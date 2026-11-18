@@ -1,0 +1,47 @@
+{
+   "application" : {
+      "guiFrameworkStatus" : "Independent application implementation; not an XTLS-prescribed GUI framework",
+      "language" : "Rust",
+      "role" : "GUI, configuration management, lifecycle and operating-system integration; no protocol reimplementation"
+   },
+   "auxiliaryLanguages" : [
+      "Perl",
+      "Shell",
+      "platform-native language only when required by OS interfaces"
+   ],
+   "currentPlatformPriority" : "macOS",
+   "engine" : {
+      "language" : "Go",
+      "organization" : "XTLS",
+      "policy" : "Use verified official stable artifacts and upstream configuration/API semantics; retain checksum manifests and upstream licenses.",
+      "release" : "v26.11.9"
+   },
+   "excluded" : [
+      "sing-box",
+      "Python runtime or project build dependency",
+      "advertising",
+      "promotion entries"
+   ],
+   "featurePolicy" : "Audit v2RayTun features first. Map each to official Xray capabilities. Record platform and verification limits; do not claim support from UI controls alone.",
+   "functionalReference" : "v2RayTun",
+   "product" : "AI Free VPN",
+   "technicalAuthority" : [
+      "https://github.com/XTLS/Xray-core",
+      "https://github.com/XTLS/libXray"
+   ],
+   "theme" : {
+      "background" : "#000000",
+      "green" : "#00FF41",
+      "policy" : "Black-dominant surfaces; green actions, yellow attention and information, red danger. Distinct semantic navigation icons and original Open Gate brand mark.",
+      "red" : "#FF3048",
+      "requiredColors" : [
+         "black",
+         "green",
+         "yellow",
+         "red"
+      ],
+      "yellow" : "#FFD60A"
+   },
+   "updated" : "2026-11-16",
+   "verificationPolicy" : "No unsolicited per-node connectivity or speed tests. Compilation, local parsing, UI review and feature audit remain permitted."
+}

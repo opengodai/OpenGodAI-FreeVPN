@@ -1,0 +1,186 @@
+{
+  "revision": "2026-11-18-minimal-empty-home",
+  "implementation": "Original Rust/Leptos components and CSS; reference interaction patterns adapted to existing capabilities; no vendor component code imported",
+  "references": [
+    "https://weui.io/1.x/",
+    "https://docs.v2raytun.com/",
+    "https://github.com/meta/astryx"
+  ],
+  "navigation": {
+    "primary": [
+      "connect",
+      "tools",
+      "settings"
+    ],
+    "tools": {
+      "network": [
+        "diagnostics",
+        "logs"
+      ],
+      "extensions": [
+        "virtual",
+        "tor",
+        "ai"
+      ],
+      "resources": [
+        "nodes",
+        "subscriptions"
+      ]
+    },
+    "settings": {
+      "connection": [
+        "network",
+        "routing"
+      ],
+      "general": [
+        "appearance",
+        "updates (desktop only)",
+        "about"
+      ]
+    },
+    "nodeDetails": "nodes > node-detail",
+    "behavior": "Child pages retain the parent tab highlight and have an explicit back button. Import entry points stay clipboard/file/QR. Selecting a node does not start a connection.",
+    "network": [
+      "dns",
+      "tunnel",
+      "behavior"
+    ]
+  },
+  "tokensSource": "web/product.css",
+  "colorRoles": {
+    "primaryText": "#ffffff / #000000",
+    "secondaryText": "#9e9e9e / #474747",
+    "background": "#1b1b1b / #f1f1f1",
+    "surface": "#262626 / #ffffff",
+    "action": "#f1f1f1 / #1b1b1b",
+    "information": "#6d9cfe / #0074e2",
+    "warning": "#eec448 / #836700",
+    "danger": "#ffaea7 / #c0262c",
+    "success": "#90ca90 / #2f7d33"
+  },
+  "typography": {
+    "mobileTitle": "17px / 500",
+    "mobileRow": "17px / 400",
+    "mobileBody": "16px / 400",
+    "mobileSecondary": "14px / 400",
+    "desktopBody": "14px",
+    "desktopTitle": "20px",
+    "numericAndCode": "System monospace only for technical content",
+    "family": "Locally bundled Figtree; system CJK fallback; SF Mono for code",
+    "base": "14px, Astryx geometric ratio 1.2",
+    "heading": "600; display 29px; supporting 12px",
+    "listTitle": "15px / 400, identical in workbench and settings",
+    "listSupporting": "12px / 400"
+  },
+  "spacing": {
+    "scalePx": [
+      4,
+      8,
+      12,
+      16,
+      20,
+      24,
+      32
+    ],
+    "mobilePageInsetPx": 20,
+    "minimumControlPx": 48,
+    "bottomTabHeightPx": 60,
+    "minimumAndroidGestureInsetPx": 24
+  },
+  "accessibility": {
+    "explanatoryTextContrastMinimum": 4.5,
+    "stateMeaning": "Text and icons accompany color",
+    "focusIndicator": "Visible 2px information-color outline",
+    "navigation": "Three equal fixed phone tabs: 连接 / 工作台 / 设置; labels, aria-current and keyboard focus",
+    "androidGestureArea": "CSS safe-area inset with minimum 24px Android fallback"
+  },
+  "brand": {
+    "approvedSource": "web/brand-dove-transparent.png",
+    "generation": "AI-edited transparent PNG; original black-background master retained",
+    "notification": "native/android/res/drawable/ic_vpn_status.xml",
+    "tray": "tools/cmd/icon/main.go",
+    "master": "output/imagegen/white-dove-nine-tail-transparent-2026-11-18.png",
+    "scope": "Approved nine-color tail dove used in web UI; native launcher/tray/notification assets and installed packages are not regenerated in this revision"
+  },
+  "regression": {
+    "runner": "scripts/mobile/android_acceptance.sh",
+    "liveNodeScope": [
+      "AKL",
+      "IAD"
+    ],
+    "defaultFixturesContactLiveNodes": false,
+    "offlineUi": "cargo +stable test -p ai-free-vpn built_ui_all_panels_and_languages_offline --offline -- --ignored --nocapture",
+    "screenshots": "audit/ui-intent-2026-11-18/"
+  },
+  "referenceRoles": {
+    "WeUI": "Fixed labeled tabs, grouped rows and clear nested return paths",
+    "v2RayTun": "Connection, nodes, subscriptions and proxy/routing configuration concepts",
+    "Astryx": "Semantic theme roles, consistent component states and typography; no React dependency"
+  },
+  "themes": {
+    "default": "dark",
+    "choices": [
+      "dark",
+      "light",
+      "system"
+    ],
+    "storage": "ai-free-vpn.theme in WebView localStorage",
+    "system": "Live prefers-color-scheme CSS media query",
+    "saveFailure": "Visible notice; selection applies to current session only",
+    "light": {
+      "background": "#f1f1f1",
+      "surface": "#ffffff",
+      "text": "#000000",
+      "explanation": "#474747",
+      "action": "#1b1b1b"
+    }
+  },
+  "referenceMatrix": "design/reference-matrix.json",
+  "interaction": {
+    "connection": "Swipe dove upward; keyboard Enter/Space supported",
+    "add": "Top-right plus opens contextual add/import",
+    "delete": "Horizontal swipe reveals delete; separate confirmation required",
+    "intent": "Persistent composer, slash palette and local navigation; explicit AI input uses existing configured model, streaming and cancellation",
+    "preview": "http://127.0.0.1:57110/; synthetic in-memory data; no live VPN or inference",
+    "importDialog": "Centered in both themes; compact three-row palette, right-top close, outside click / Escape dismissal, focus trap and restoration, busy-state close guard"
+  },
+  "earth": {
+    "geometry": "Offline Natural Earth coastline and 7,342 city anchors; orthographic projection",
+    "citySource": "Profile city, familiar aliases / airport codes in name, optional local city-name preference",
+    "precision": "City level; not live IP geolocation; no coordinate input",
+    "coverage": "Only cities resolved from actual configured profiles render; no global inventory panel or legend on home",
+    "interaction": "Quaternion camera: horizontal, vertical and diagonal dragging across both poles; arrow-key rotation; no drag instruction text",
+    "state": "Neutral city dots while disconnected; only the selected node in a connection attempt receives connecting, connected or failure state",
+    "reducedMotion": "No automatic rotation or pulsing; static status rings remain",
+    "network": "No geocoding, device location, map tiles or endpoint uploads"
+  },
+  "language": "Phone landing-page header plus settings first level; existing nine locales and persistence",
+  "ai": {
+    "entry": "Settings > AI settings; custom endpoint/model/key and optional authentication",
+    "endpoint": "OpenAI-compatible base URL, custom prefixes supported; HTTPS remote or HTTP literal loopback/localhost",
+    "authentication": "Required by default for existing settings; user may explicitly select no key; stored key is not read or sent in that mode",
+    "routing": "Remote requests retain the existing VPN-only path; local loopback is direct",
+    "quality": "No model fallback, context or output-quality changes"
+  },
+  "tor": {
+    "default": "Unmodified official browser payload included by native build scripts",
+    "macos": "16.0.1; Tor Project Apple Developer ID verified; nested app resource",
+    "android": "16.0.2 aarch64; official OpenPGP and APK signatures verified; bundled APK requires system installation confirmation on first enable",
+    "source": "scripts/native/prepare_tor.sh; tools/torbundle/",
+    "network": "Existing explicit VPN → Tor launch policy retained",
+    "installedApplicationChanged": false
+  },
+  "homeCopy": "No slogan, English eyebrow, hero title, or gesture instruction",
+  "defaults": "Empty nodes and subscriptions in user preview; native first launch has no automatic import or fabricated node names; existing stored profiles preserved",
+  "latency": {
+    "placement": "Download / Latency / Upload in one row",
+    "metric": "Latest measured zero-byte HTTPS round trip through the current VPN SOCKS listener; client pooled by core generation, profile, mode and port",
+    "refresh": "Approximately once per second, no overlapping probes; active during uploads/downloads; stopped on page exit/disconnection",
+    "timeoutSeconds": 8,
+    "noData": "—",
+    "failure": "失败 plus compact error code",
+    "binding": "Selected profile and connection mode; prior-scope responses ignored",
+    "liveVpnTestExecuted": false
+  },
+  "failurePresentation": "Compact localized Failed + error code; detailed redacted reasons in local session logs"
+}

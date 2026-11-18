@@ -1,0 +1,23 @@
+<!-- Merge into the host Android manifest. VPN credentials are never in this manifest. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <application>
+
+        <activity android:name="ai.freevpn.engine.QrCaptureActivity" android:exported="false"
+            android:screenOrientation="fullSensor" android:stateNotNeeded="false"
+            android:theme="@style/zxing_CaptureTheme" />
+        <activity android:name="ai.freevpn.engine.VirtualBrowserActivity" android:exported="false" android:process=":virtual_browser" />
+        <service android:name="ai.freevpn.engine.VpnEngineService"
+            android:permission="android.permission.BIND_VPN_SERVICE"
+            android:exported="false" android:foregroundServiceType="specialUse">
+            <intent-filter><action android:name="android.net.VpnService" /></intent-filter>
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="VPN tunnel" />
+        </service>
+    </application>
+</manifest>

@@ -1,0 +1,19 @@
+{
+  "date": "2026-11-16",
+  "checks": {
+    "officialAndroidArtifactSha256": "passed",
+    "officialAppleArtifactSha256": "passed",
+    "androidNativeKotlin": "passed: :vpn:compileDebugKotlin; final incremental build 7 seconds",
+    "iosPacketTunnelArm64Release": "passed: unsigned extension compiled and linked with official LibXray.xcframework",
+    "iosTauriPluginArm64Release": "passed: Swift package built against official Tauri 2.12.5 API",
+    "shellSyntax": "passed",
+    "rustPlugin": "passed: cargo +stable check -p tauri-plugin-vpn, macOS arm64 host",
+    "privilegedHelper": "passed: isolated Rust compilation for macOS arm64, Linux x64/arm64, and Windows x64/arm64; Windows TUN implemented, runtime not verified"
+  },
+  "outputs": {
+    "iosExtension": "native/build/ios/products/Release-iphoneos/PacketTunnel.appex",
+    "iosPlugin": "plugins/vpn/ios/.build/out/Products/Release-iphoneos/libtauri-plugin-vpn.a",
+    "androidCompiledClasses": "plugins/vpn/android/build/tmp/kotlin-classes/debug"
+  },
+  "notPerformed": ["device installation", "iOS signing", "host app extension embedding", "node connectivity testing", "changes to the running VPN"]
+}

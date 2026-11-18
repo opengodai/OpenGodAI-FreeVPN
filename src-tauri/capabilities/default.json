@@ -1,0 +1,6 @@
+{
+  "identifier": "main",
+  "description": "Local app window only; no shell or filesystem API exposed to the interface",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "OpenGodAI FreeVPN",
+  "version": "0.1.9",
+  "identifier": "ai.opengod.freevpn",
+  "build": { "frontendDist": "../dist" },
+  "app": {
+    "windows": [{"title": "OpenGodAI FreeVPN", "theme":"Dark", "width": 1120, "height": 820, "minWidth": 390, "minHeight": 620}],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; frame-src 'none'; base-uri 'none'"
+    }
+  },
+  "bundle": { "active": true, "targets": "all", "category": "Utility", "shortDescription": "Private Xray VPN client", "icon":["icons/icon.icns","icons/icon.ico","icons/icon.png"] }
+}

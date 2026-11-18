@@ -1,0 +1,121 @@
+use crate::{
+    action,
+    i18n::{tf, tr},
+};
+use ai_free_vpn_model::{ProfileSummary, Snapshot};
+use leptos::prelude::*;
+use serde_json::json;
+pub fn matches(p: &ProfileSummary, query: &str, group: &str) -> bool {
+    (p.name.to_lowercase().contains(&query.to_lowercase())
+        || p.city.to_lowercase().contains(&query.to_lowercase()))
+        && match group {
+            "all" => true,
+            "none" => p.group.is_empty(),
+            g => g.strip_prefix("g:").is_some_and(|g| g == p.group),
+        }
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct Probes {
+    rows: RwSignal<Vec<ai_free_vpn_model::connection::NodeProbe>>,
+    running: RwSignal<bool>,
+    epoch: RwSignal<u64>,
+}
+pub(crate) fn initialize_probes() {
+    provide_context(Probes {
+        rows: RwSignal::new(vec![]),
+        running: RwSignal::new(false),
+        epoch: RwSignal::new(0),
+    });
+}
+#[component]
+pub(crate) fn ProbeControl(snapshot: RwSignal<Snapshot>, error: RwSignal<String>) -> impl IntoView {
+    let probes = use_context::<Probes>().unwrap();
+    let scope = Memo::new(move |_| {
+        snapshot.with(|s| {
+            (
+                s.selected_id.clone(),
+                s.state.clone(),
+                s.operation.request_id,
+            )
+        })
+    });
+    Effect::new(move |_| {
+        let _ = scope.get();
+        if probes.running.get_untracked() {
+            probes.epoch.update(|v| *v += 1);
+            probes.running.set(false);
+            leptos::task::spawn_local(async {
+                let _ = crate::rpc::<()>("cancel_node_probes", json!({})).await;
+            });
+        }
+    });
+    view! {<Show when=move||!snapshot.get().platform.starts_with("android")><button class="node-probe-action" disabled=move||snapshot.get().profiles.is_empty() on:click=move |_|{
+        if probes.running.get_untracked(){probes.epoch.update(|v|*v+=1);probes.running.set(false);leptos::task::spawn_local(async{let _=crate::rpc::<()>("cancel_node_probes",json!({})).await;});return;}
+        probes.epoch.update(|v|*v+=1);let epoch=probes.epoch.get_untracked();probes.running.set(true);error.set(String::new());
+        leptos::task::spawn_local(async move{let result=crate::rpc("probe_profiles",json!({})).await;if probes.epoch.get_untracked()!=epoch{return;}match result{Ok(rows)=>probes.rows.set(rows),Err(e)=>error.set(e)}probes.running.set(false);});
+    }>{move||if probes.running.get(){tr("取消检测")}else{tr("检测延迟")}}</button></Show>}
+}
+#[component]
+pub(crate) fn ProbeValue(id: String) -> impl IntoView {
+    let probes = use_context::<Probes>().unwrap();
+    view! {<span class="node-latency" title=move||tr("当前网络路径的 HTTP 延迟")>{move||probes.rows.with(|rows|rows.iter().find(|r|r.id==id).map(|r|r.latency_ms.map(|ms|format!("{ms:.0} ms")).unwrap_or_else(||r.error_code.clone().unwrap_or_default())).unwrap_or_default())}</span>}
+}
+#[component]
+pub fn Detail(
+    snapshot: RwSignal<Snapshot>,
+    error: RwSignal<String>,
+    busy: RwSignal<bool>,
+    name: RwSignal<String>,
+    profile: Signal<Option<ProfileSummary>>,
+) -> impl IntoView {
+    let locked = move || {
+        busy.get()
+            || !["disconnected", "error"].contains(&snapshot.get().state.as_str())
+            || snapshot.get().guard_active
+    };
+    view! {
+      <section class="node-editor node-details">
+        <header class="node-identity"><span class="flag">{move||match profile.get().map(|p|p.country).as_deref(){Some("NZ")=>"🇳🇿",Some("US")=>"🇺🇸",_=>"🌐"}}</span><div><h3>{move||profile.get().map(|p|p.name).unwrap_or_default()}</h3><p>{move||profile.get().map(|p|p.city).unwrap_or_default()}</p></div></header>
+        <div class="node-property-list">
+          <label class="node-name-field"><span>{move||tr("节点别名")}</span><input aria-label=move||tr("节点别名") disabled=locked prop:value=move||name.get() placeholder=move||profile.get().map(|p|p.name).unwrap_or_default() on:input=move|e|name.set(crate::event_target_value(&e))/><Show when=move||!name.get().trim().is_empty()&&profile.get().is_some_and(|p|p.name!=name.get())><button class="node-save" disabled=locked on:click=move |_|if let Some(p)=profile.get(){action("rename_profile",json!({"id":p.id,"name":name.get()}),snapshot,error,busy)}>{move||tr("保存名称")}</button></Show></label>
+          <div class="node-meta-row"><span>{move||tr("协议")}</span><strong>{move||profile.get().map(|p|p.protocol).unwrap_or_default()}</strong></div>
+          <div class="node-meta-row"><span>{move||tr("传输")}</span><strong>{move||profile.get().map(|p|p.transport).unwrap_or_default()}</strong></div>
+          <div class="node-meta-row"><span>{move||tr("分组")}</span><strong>{move||profile.get().map(|p|if p.group.is_empty(){tr("未分组")}else{p.group}).unwrap_or_default()}</strong></div>
+        </div>
+        <crate::features::AdvancedNode snapshot error selected_id=Signal::derive(move||profile.get().map(|p|p.id))/>
+        <div class="node-delete-row"><crate::navigation::ConfirmAction label="删除选中节点" disabled=Signal::derive(move||locked()||profile.get().is_none()) on_confirm=move |_|if let Some(p)=profile.get(){action("remove_profile",json!({"id":p.id}),snapshot,error,busy)}/></div>
+      </section>
+    }
+}
+#[component]
+pub fn NodeBatch(
+    snapshot: RwSignal<Snapshot>,
+    error: RwSignal<String>,
+    busy: RwSignal<bool>,
+    selected: RwSignal<Vec<String>>,
+    query: RwSignal<String>,
+    group_filter: RwSignal<String>,
+) -> impl IntoView {
+    let group = RwSignal::new(String::new());
+    let confirm = RwSignal::new(false);
+    let disabled = move || {
+        busy.get()
+            || [
+                "connected",
+                "connecting",
+                "reconnecting",
+                "blocked",
+                "disconnecting",
+            ]
+            .contains(&snapshot.get().state.as_str())
+            || snapshot.get().guard_active
+    };
+    view! {<section class="batch-tools" aria-label=move||tr("分组与批量管理")>
+      <div class="card-actions"><button class="secondary-button" disabled=disabled on:click=move |_|selected.set(snapshot.get().profiles.into_iter().filter(|p|matches(p,&query.get(),&group_filter.get())).map(|p|p.id).collect())>{move||tr("选择当前列表")}</button><button class="secondary-button" on:click=move |_|{selected.set(vec![]);confirm.set(false);}>{move||tr("清除选择")}</button><span class="value-tag">{move||tf("已选择 {} 个",&[selected.get().len().to_string()])}</span></div>
+      <label>{move||tr("分组")}<input aria-label=move||tr("分组") placeholder=move||tr("未分组") prop:value=move||group.get() on:input=move|e|group.set(event_target_value(&e))/></label>
+      <div class="card-actions"><button class="primary-button" disabled=move||disabled()||selected.get().is_empty() on:click=move |_|action("batch_profiles",json!({"ids":selected.get(),"group":group.get(),"remove":false}),snapshot,error,busy)>{move||tr("应用分组")}</button><button class="danger-button" disabled=move||disabled()||selected.get().is_empty() on:click=move |_|confirm.set(true)>{move||tr("批量删除")}</button></div>
+      <Show when=move||confirm.get()><div class="inline-error"><p>{move||tf("确认永久删除所选 {} 个节点？",&[selected.get().len().to_string()])}</p><button class="danger-button" disabled=disabled on:click=move |_|{let ids=selected.get();selected.set(vec![]);confirm.set(false);action("batch_profiles",json!({"ids":ids,"group":null,"remove":true}),snapshot,error,busy)}>{move||tr("确认删除")}</button><button class="secondary-button" on:click=move |_|confirm.set(false)>{move||tr("取消")}</button></div></Show>
+      <Show when=move||snapshot.get().profiles.iter().any(|p|Some(&p.id)==snapshot.get().selected_id.as_ref()&&p.full_config)><p class="field-help full-config-hint">{move||tr("完整配置保留原有 DNS、路由和出站关系；请通过完整参数编辑器修改。")}</p></Show>
+    </section>}
+}

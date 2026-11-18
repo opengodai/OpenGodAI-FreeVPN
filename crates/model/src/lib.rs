@@ -1,0 +1,176 @@
+use serde::{Deserialize, Serialize};
+pub mod connection;
+pub mod diagnostics;
+pub mod traffic;
+pub mod updates;
+pub mod virtual_device;
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ProfileSummary {
+    #[serde(default)]
+    pub group: String,
+    #[serde(default)]
+    pub full_config: bool,
+    pub id: String,
+    pub name: String,
+    pub city: String,
+    pub country: String,
+    pub protocol: String,
+    pub transport: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Snapshot {
+    #[serde(default)]
+    pub operation: connection::Operation,
+    #[serde(default)]
+    pub traffic: traffic::Traffic,
+    #[serde(default)]
+    pub guard_active: bool,
+    #[serde(default)]
+    pub recovery_pending: bool,
+    #[serde(default)]
+    pub elapsed_seconds: u64,
+    pub profiles: Vec<ProfileSummary>,
+    pub selected_id: Option<String>,
+    pub state: String,
+    pub mode: String,
+    pub error: Option<String>,
+    pub core_version: String,
+    pub platform: String,
+    pub logs: Vec<String>,
+    #[serde(default)]
+    pub network: NetworkSettings,
+}
+
+impl Default for Snapshot {
+    fn default() -> Self {
+        Self {
+            operation: Default::default(),
+            traffic: Default::default(),
+            guard_active: false,
+            recovery_pending: false,
+            elapsed_seconds: 0,
+            profiles: vec![],
+            selected_id: None,
+            state: "disconnected".into(),
+            mode: "tun".into(),
+            error: None,
+            core_version: "尚未读取".into(),
+            platform: String::new(),
+            logs: vec![],
+            network: NetworkSettings::default(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct RouteRule {
+    pub name: String,
+    pub domains: Vec<String>,
+    pub ips: Vec<String>,
+    pub port: String,
+    pub network: String,
+    pub action: String,
+    pub enabled: bool,
+}
+impl Default for RouteRule {
+    fn default() -> Self {
+        Self {
+            name: String::new(),
+            domains: vec![],
+            ips: vec![],
+            port: String::new(),
+            network: String::new(),
+            action: "proxy".into(),
+            enabled: true,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct NetworkSettings {
+    pub kill_switch: bool,
+    pub auto_reconnect: bool,
+    pub fragmentation: bool,
+    pub start_at_login: bool,
+    pub auto_connect: bool,
+    pub disconnect_on_sleep: bool,
+    pub exclude_apns: bool,
+    pub log_level: String,
+    pub routing_mode: String,
+    pub bypass_lan: bool,
+    pub dns_server: String,
+    pub dns_strategy: String,
+    pub ipv6: bool,
+    pub mtu: u16,
+    pub socks_port: u16,
+    pub sniffing: bool,
+    pub domain_strategy: String,
+    pub rules: Vec<RouteRule>,
+}
+impl Default for NetworkSettings {
+    fn default() -> Self {
+        Self {
+            kill_switch: false,
+            auto_reconnect: false,
+            fragmentation: false,
+            start_at_login: false,
+            auto_connect: false,
+            disconnect_on_sleep: false,
+            exclude_apns: false,
+            log_level: "warning".into(),
+            routing_mode: "global".into(),
+            bypass_lan: true,
+            dns_server: "https://1.1.1.1/dns-query".into(),
+            dns_strategy: "UseIP".into(),
+            ipv6: true,
+            mtu: 1500,
+            socks_port: 10880,
+            sniffing: true,
+            domain_strategy: "AsIs".into(),
+            rules: vec![],
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct VirtualProfile {
+    pub device: String,
+    pub model: String,
+    pub os: String,
+    pub os_version: String,
+    pub browser_identity: String,
+    pub locale: String,
+    pub timezone: String,
+    pub location_enabled: bool,
+    pub latitude: f64,
+    pub longitude: f64,
+    pub width: u32,
+    pub height: u32,
+    pub scale: f64,
+}
+impl Default for VirtualProfile {
+    fn default() -> Self {
+        Self {
+            device: "desktop".into(),
+            model: "Desktop".into(),
+            os: "macos".into(),
+            os_version: "26.0".into(),
+            browser_identity: "chrome".into(),
+            locale: "en-US".into(),
+            timezone: "Australia/Perth".into(),
+            location_enabled: false,
+            latitude: -31.9523,
+            longitude: 115.8613,
+            width: 1440,
+            height: 900,
+            scale: 1.,
+        }
+    }
+}

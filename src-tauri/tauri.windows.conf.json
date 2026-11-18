@@ -1,0 +1,21 @@
+{
+  "bundle": {
+    "resources": {
+      "../artifacts/windows-x64/core/": "xray/"
+    },
+    "targets": [
+      "nsis"
+    ],
+    "windows": {
+      "nsis": {
+        "displayLanguageSelector": true,
+        "installMode": "currentUser",
+        "languages": [
+          "SimpChinese",
+          "English"
+        ],
+        "template": "nsis-upgrade.nsi"
+      }
+    }
+  }
+}

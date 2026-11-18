@@ -1,0 +1,301 @@
+use crate::{
+    Icon,
+    i18n::{LanguageSelector, tr},
+};
+use leptos::prelude::*;
+use wasm_bindgen::JsCast;
+
+pub(crate) fn dialog_keys(event: web_sys::KeyboardEvent) {
+    if event.key() != "Tab" {
+        return;
+    }
+    let Some(root) = event
+        .current_target()
+        .and_then(|t| t.dyn_into::<web_sys::Element>().ok())
+    else {
+        return;
+    };
+    let Ok(nodes) = root.query_selector_all("button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex='0']") else { return; };
+    let focusable: Vec<web_sys::HtmlElement> = (0..nodes.length())
+        .filter_map(|i| nodes.item(i)?.dyn_into::<web_sys::HtmlElement>().ok())
+        .filter(|e| e.get_client_rects().length() > 0)
+        .collect();
+    let Some(first) = focusable.first() else {
+        return;
+    };
+    let Some(last) = focusable.last() else {
+        return;
+    };
+    let active = web_sys::window()
+        .and_then(|w| w.document())
+        .and_then(|d| d.active_element());
+    if event.shift_key() && active.as_ref().is_some_and(|a| a == first.as_ref()) {
+        event.prevent_default();
+        let _ = last.focus();
+    } else if !event.shift_key() && active.as_ref().is_some_and(|a| a == last.as_ref()) {
+        event.prevent_default();
+        let _ = first.focus();
+    }
+}
+
+#[component]
+fn ConfirmPanel(
+    title: &'static str,
+    detail: &'static str,
+    confirm_label: &'static str,
+    cancel_label: &'static str,
+    on_confirm: Callback<()>,
+    on_cancel: Callback<()>,
+) -> impl IntoView {
+    let previous_focus = web_sys::window()
+        .and_then(|w| w.document())
+        .and_then(|d| d.active_element())
+        .and_then(|e| e.dyn_into::<web_sys::HtmlElement>().ok());
+    on_cleanup(move || {
+        if let Some(element) = previous_focus {
+            if element.is_connected() {
+                let _ = element.focus();
+            }
+        }
+    });
+    let cancel_ref = NodeRef::<leptos::html::Button>::new();
+    Effect::new(move |_| {
+        if let Some(button) = cancel_ref.get() {
+            let _ = button.focus();
+        }
+    });
+    view! {
+        <div class="modal-backdrop" on:keydown=move |e| { if e.key()=="Escape" { on_cancel.run(()); } else { dialog_keys(e); } }>
+            <section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-action-title">
+                <h2 id="confirm-action-title">{move || tr(title)}</h2><p>{move || tr(detail)}</p>
+                <div class="dialog-actions"><button class="secondary-button" node_ref=cancel_ref on:click=move |_| on_cancel.run(())>{move || tr(cancel_label)}</button>
+                <button class="danger-button" on:click=move |_| on_confirm.run(())>{move || tr(confirm_label)}</button></div>
+            </section>
+        </div>
+    }
+}
+
+#[component]
+pub(crate) fn ConfirmAction(
+    label: &'static str,
+    #[prop(into)] on_confirm: Callback<()>,
+    #[prop(default=Signal::derive(||false))] disabled: Signal<bool>,
+) -> impl IntoView {
+    let open = RwSignal::new(false);
+    view! {
+        <button class="danger-button" disabled=move || disabled.get() on:click=move |_| open.set(true)>{move || tr(label)}</button>
+        <Show when=move || open.get()><ConfirmPanel title=label detail="此操作无法撤销，是否继续？" confirm_label="确认删除" cancel_label="取消"
+            on_cancel=Callback::new(move |_| open.set(false)) on_confirm=Callback::new(move |_| { open.set(false); if !disabled.get_untracked() { on_confirm.run(()); } })/></Show>
+    }
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct DraftGuard {
+    pub dirty: RwSignal<std::collections::BTreeSet<String>>,
+    pub pending: RwSignal<Option<&'static str>>,
+    pub resets: RwSignal<std::collections::BTreeMap<String, Callback<()>>>,
+}
+thread_local! { static GUARD: std::cell::RefCell<Option<DraftGuard>> = const { std::cell::RefCell::new(None) }; }
+
+pub(crate) fn initialize_guard(guard: DraftGuard) {
+    GUARD.with(|slot| *slot.borrow_mut() = Some(guard));
+}
+
+pub(crate) fn reset_on_discard(key: &'static str, reset: impl Fn(()) + Send + Sync + 'static) {
+    if let Some(guard) = use_context::<DraftGuard>() {
+        guard.resets.update(|resets| {
+            resets.insert(key.into(), Callback::new(reset));
+        });
+        on_cleanup(move || {
+            guard.resets.update(|resets| {
+                resets.remove(key);
+            })
+        });
+    }
+}
+
+pub(crate) fn track_draft(
+    key: impl Into<String>,
+    dirty: impl Fn() -> bool + Send + Sync + 'static,
+) {
+    let Some(guard) = use_context::<DraftGuard>() else {
+        return;
+    };
+    let key = key.into();
+    let effect_key = key.clone();
+    Effect::new(move |_| {
+        let changed = dirty();
+        guard.dirty.update(|keys| {
+            if changed {
+                keys.insert(effect_key.clone());
+            } else {
+                keys.remove(&effect_key);
+            }
+        });
+    });
+    on_cleanup(move || {
+        guard.dirty.update(|keys| {
+            keys.remove(&key);
+        })
+    });
+}
+
+pub(crate) fn go(page: RwSignal<&'static str>, target: &'static str) {
+    if target == page.get_untracked() {
+        return;
+    }
+    if let Some(guard) = GUARD.with(|slot| *slot.borrow()) {
+        if !guard.dirty.get_untracked().is_empty() {
+            guard.pending.set(Some(target));
+            return;
+        }
+    }
+    page.set(target);
+}
+
+#[component]
+pub(crate) fn UnsavedDialog(page: RwSignal<&'static str>, guard: DraftGuard) -> impl IntoView {
+    view! {
+        <Show when=move || guard.pending.get().is_some()>
+            <ConfirmPanel title="离开当前页面？" detail="未保存的修改和当前页面内容将被丢弃。" confirm_label="放弃并离开" cancel_label="继续编辑"
+                on_cancel=Callback::new(move |_| guard.pending.set(None)) on_confirm=Callback::new(move |_| {
+                            let target = guard.pending.get_untracked();
+                            let resets=guard.resets.get_untracked();
+                            for key in guard.dirty.get_untracked() { if let Some(reset)=resets.get(&key) { reset.run(()); } }
+                            guard.pending.set(None); guard.dirty.update(|keys| keys.clear());
+                            if let Some(target)=target { page.set(target); }
+                        })/>
+        </Show>
+    }
+}
+
+pub(crate) fn parent(page: &str) -> &'static str {
+    match page {
+        "dns" | "tunnel" | "behavior" => "network",
+        "node-detail" => "nodes",
+        "nodes" | "subscriptions" => "tools",
+        "diagnostics" | "virtual" | "tor" | "logs" => "tools",
+        "network" | "routing" | "appearance" | "updates" | "about" => "settings",
+        _ => "connect",
+    }
+}
+
+#[component]
+pub(crate) fn MenuRow(
+    page: RwSignal<&'static str>,
+    target: &'static str,
+    icon: &'static str,
+    label: &'static str,
+    description: &'static str,
+) -> impl IntoView {
+    let _ = description;
+    view! {
+        <button class="menu-row" on:click=move |_| go(page, target)>
+            <span class="tool-icon"><Icon name=icon/></span>
+            <span class="menu-copy"><strong>{move || tr(label)}</strong></span>
+            <Icon name="arrow"/>
+        </button>
+    }
+}
+
+#[component]
+pub(crate) fn NetworkMenu(page: RwSignal<&'static str>) -> impl IntoView {
+    view! {
+        <section class="menu-page">
+            <div class="menu-group">
+                <MenuRow page target="dns" icon="dns" label="DNS 设置" description="解析服务器与查询策略"/>
+                <MenuRow page target="tunnel" icon="connect" label="隧道设置" description="MTU、IPv6、端口与嗅探"/>
+                <MenuRow page target="behavior" icon="shield" label="连接与系统行为" description="自动连接、重连与断网保护"/>
+            </div>
+        </section>
+    }
+}
+
+#[component]
+pub(crate) fn ToolsMenu(page: RwSignal<&'static str>) -> impl IntoView {
+    view! {
+            <section class="menu-page workbench-page">
+    <h3>{move || tr("连接资源")}</h3><div class="menu-group"><MenuRow page target="nodes" icon="nodes" label="节点" description="选择与管理连接线路"/><MenuRow page target="subscriptions" icon="subscriptions" label="订阅" description="来源、流量与更新"/></div>
+                <h3>{move || tr("网络工具")}</h3><div class="menu-group">
+                    <MenuRow page target="diagnostics" icon="diagnostics" label="网络诊断" description="出口信息与手动测速"/>
+                    <MenuRow page target="logs" icon="logs" label="日志" description="应用事件与核心日志"/>
+                </div>
+                <h3>{move || tr("扩展工具")}</h3><div class="menu-group">
+                    <MenuRow page target="virtual" icon="devices" label="虚拟浏览器" description="独立浏览环境与位置设置"/>
+                </div>
+            </section>
+        }
+}
+
+#[component]
+pub(crate) fn SettingsMenu(page: RwSignal<&'static str>, desktop: Signal<bool>, error: RwSignal<String>) -> impl IntoView {
+    view! {
+        <section class="menu-page">
+            <h3>{move || tr("连接设置")}</h3><div class="menu-group">
+                <MenuRow page target="network" icon="settings" label="网络设置" description="隧道、DNS 与连接行为"/>
+                <MenuRow page target="routing" icon="routing" label="分流规则" description="代理、直连与规则顺序"/>
+            </div>
+            <h3>{move || tr("通用设置")}</h3><div class="menu-group">
+                <MenuRow page target="appearance" icon="appearance" label="外观与语言" description="主题与界面语言"/>
+                <Show when=move || desktop.get()>
+                    <MenuRow page target="updates" icon="updates" label="组件更新" description="Xray 内核与规则数据"/>
+                </Show>
+                <MenuRow page target="about" icon="shield" label="关于" description="版本、内核与隐私说明"/>
+                <button class="menu-row" on:click=move |_| wasm_bindgen_futures::spawn_local(async move {
+                    if let Err(e) = crate::rpc::<serde_json::Value>("open_repository", serde_json::json!({})).await {
+                        let _ = error.try_set(e);
+                    }
+                })><span class="tool-icon"><Icon name="code"/></span><span class="menu-copy"><strong>"GitHub"</strong></span><Icon name="arrow"/></button>
+            </div>
+            <h3>{move || tr("语言")}</h3><div class="menu-group language-setting"><LanguageSelector/></div>
+        </section>
+    }
+}
+
+#[component]
+pub(crate) fn About(snapshot: RwSignal<ai_free_vpn_model::Snapshot>) -> impl IntoView {
+    view! {
+        <section class="menu-page about-page">
+            <div class="about-brand"><crate::BrandMark/><strong>"OpenGodAI FreeVPN"</strong></div>
+            <div class="menu-group"><dl class="about-facts">
+                <div><dt>{move || tr("应用版本")}</dt><dd>{env!("CARGO_PKG_VERSION")}</dd></div>
+                <div><dt>{move || tr("官方 Xray 内核")}</dt><dd>{move || snapshot.get().core_version}</dd></div>
+                <div><dt>{move || tr("运行平台")}</dt><dd>{move || snapshot.get().platform}</dd></div>
+            </dl></div>
+            <h3>{move || tr("隐私")}</h3><div class="menu-group about-privacy"><p>{move || tr("凭据仅保存在本机")}</p><p>{move || tr("无广告")}" · "{move || tr("无遥测")}</p><p>{move || tr("诊断与测速需手动触发。")}</p></div>
+        </section>
+    }
+}
+
+pub(crate) fn initial_theme() -> String {
+    web_sys::window()
+        .and_then(|w| w.local_storage().ok().flatten())
+        .and_then(|s| s.get_item("ai-free-vpn.theme").ok().flatten())
+        .filter(|s| ["dark", "light", "system"].contains(&s.as_str()))
+        .unwrap_or_else(|| "dark".into())
+}
+
+#[component]
+pub(crate) fn Appearance(theme: RwSignal<String>) -> impl IntoView {
+    let notice = RwSignal::new(String::new());
+    view! {
+        <section class="menu-page appearance-page">
+            <h3>{move || tr("主题")}</h3>
+            <div class="menu-group theme-options" role="group" aria-label=move || tr("主题")>
+                <For each=|| [("dark", "深色"), ("light", "浅色"), ("system", "跟随系统")]
+                    key=|item| item.0 children=move |(value,label)| view! {
+                    <button class="theme-option" aria-pressed=move || (theme.get()==value).to_string()
+                        on:click=move |_| {
+                            theme.set(value.into());
+                            notice.set(String::new());
+                            let saved = web_sys::window().and_then(|w| w.local_storage().ok().flatten())
+                                .is_some_and(|s| s.set_item("ai-free-vpn.theme", value).is_ok());
+                            if !saved { notice.set(crate::failures::record("save_theme","无法保存偏好",&[])); }
+                        }><span>{move || tr(label)}</span><span class="theme-check" aria-hidden="true">{move || if theme.get()==value {"✓"} else {""}}</span></button>
+                }/>
+            </div>
+            <Show when=move || !notice.get().is_empty()><p role="status" class="field-help">{move || notice.get()}</p></Show>
+            <h3>{move || tr("语言")}</h3><div class="menu-group language-setting"><LanguageSelector/></div>
+        </section>
+    }
+}

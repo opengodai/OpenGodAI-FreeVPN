@@ -1,0 +1,70 @@
+name: Desktop artifacts
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-26, platform: darwin, arch: arm64, bundles: app }
+          - { runner: macos-26-intel, platform: darwin, arch: amd64, bundles: app }
+          - { runner: ubuntu-24.04, platform: linux, arch: amd64, bundles: 'deb,appimage' }
+          - { runner: ubuntu-24.04-arm, platform: linux, arch: arm64, bundles: 'deb,appimage' }
+          - { runner: windows-2025, platform: windows, arch: amd64, bundles: nsis }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7.0.0
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Linux desktop dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev libfuse2t64
+      - name: Rust toolchain and build tools
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add --toolchain stable wasm32-unknown-unknown
+          cargo +stable install wasm-bindgen-cli --version 0.2.130 --locked
+          cargo +stable install tauri-cli --version 2.12.4 --locked
+      - name: Unmodified official Xray and rules
+        working-directory: tools
+        run: go run ./cmd/upstream -os '${{ matrix.platform }}' -arch '${{ matrix.arch }}' -version v26.11.9 -out ../artifacts/core
+      - name: Validate and build UI
+        run: |
+          perl scripts/i18n/audit.pl
+          cargo +stable test -p ai-free-vpn --lib
+          perl scripts/build_ui.pl
+      - name: Approved dove and platform core
+        run: |
+          perl scripts/build_brand.pl
+          if [ '${{ matrix.platform }}' = windows ]; then
+            mkdir -p artifacts/windows-x64/core
+            cp -R artifacts/core/. artifacts/windows-x64/core/
+          fi
+      - name: Package native application
+        env:
+          RUSTUP_TOOLCHAIN: stable
+        run: cargo tauri build --bundles '${{ matrix.bundles }}'
+      - name: Personal-use macOS signature
+        if: matrix.platform == 'darwin'
+        run: codesign --force --sign - --timestamp=none 'target/release/bundle/macos/AI Free VPN.app'
+      - name: Archive native artifacts
+        run: tar -czf 'AI-Free-VPN-${{ matrix.platform }}-${{ matrix.arch }}.tar.gz' -C target/release/bundle .
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: AI-Free-VPN-${{ matrix.platform }}-${{ matrix.arch }}
+          path: AI-Free-VPN-${{ matrix.platform }}-${{ matrix.arch }}.tar.gz
+          retention-days: 14
+          if-no-files-found: error

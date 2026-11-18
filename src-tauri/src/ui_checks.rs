@@ -1,0 +1,1671 @@
+//! Offline UI acceptance using built WASM and synthetic IPC data only.
+use super::*;
+use base64::{Engine as _, engine::general_purpose::STANDARD};
+use std::io::{Read, Write};
+
+struct Fixture {
+    child: Child,
+    stop: Arc<AtomicBool>,
+    directory: PathBuf,
+}
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        let _ = fs::remove_dir_all(&self.directory);
+    }
+}
+#[test]
+#[ignore = "Offline Chrome UI acceptance; requires the release WASM build"]
+fn built_ui_all_panels_and_languages_offline() {
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    let dist = source.join("dist");
+    let output = source.join("audit/ui-no-ai-2026-11-19");
+    fs::create_dir_all(&output).unwrap();
+    let catalog: Vec<[String; 9]> =
+        serde_json::from_str(include_str!("../../crates/ui/src/translations.json")).unwrap();
+    let label =
+        |text: &str, index: usize| catalog.iter().find(|r| r[0] == text).unwrap()[index].clone();
+    let mut fixture_snapshot = ai_free_vpn_model::Snapshot::default();
+    fixture_snapshot.platform = "macos-fixture".into();
+    fixture_snapshot.core_version = "Xray 26.11.9".into();
+    fixture_snapshot.profiles = vec![ai_free_vpn_model::ProfileSummary {
+        id: "fixture-node".into(),
+        name: "我的节点 · 示例线路".into(),
+        city: "Auckland".into(),
+        country: "NZ".into(),
+        protocol: "VLESS".into(),
+        transport: "TCP / REALITY".into(),
+        group: "日常使用".into(),
+        full_config: false,
+    }];
+    fixture_snapshot.selected_id = Some("fixture-node".into());
+    fixture_snapshot.logs = vec!["Offline fixture · no network connection".into()];
+    let snapshot = serde_json::to_string(&fixture_snapshot).unwrap();
+
+    let virtual_profile = serde_json::to_string(&VirtualProfile::default()).unwrap();
+    let bridge = format!(
+        r#"<script>
+window.fixture={{snapshot:{snapshot},language:'zh-CN',calls:[],errors:[],callbacks:new Map(),callbackId:0}};
+console.error=(...args)=>fixture.errors.push(args.map(x=>x?.stack||String(x)).join(' '));
+window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callbackId;fixture.callbacks.set(id,fn);return id;}},unregisterCallback:(id)=>fixture.callbacks.delete(id),invoke:async(command,args)=>{{
+ fixture.calls.push(command);
+ switch(command){{
+ case 'get_latency':return {{latencyMs:fixture.latencyMs??null,errorCode:fixture.latencyCode??null,profileId:fixture.latencyProfile??fixture.snapshot.selectedId,connectionMode:fixture.snapshot.mode}};
+ case 'get_snapshot':return fixture.snapshot;
+ case 'connect':fixture.snapshot.state='connected';return fixture.snapshot;
+ case 'disconnect':fixture.snapshot.state='disconnected';return fixture.snapshot;
+ case 'select_profile':fixture.snapshot.selectedId=args.id;return fixture.snapshot;
+ case 'activate_profile':fixture.snapshot.selectedId=args.id;fixture.snapshot.state='connected';fixture.snapshot.operation={{requestId:(fixture.snapshot.operation?.requestId||0)+1,phase:'ready',targetId:args.id,verified:true,errorCode:null}};return fixture.snapshot;
+ case 'probe_profiles':await new Promise(r=>setTimeout(r,fixture.probeDelay||0));return fixture.snapshot.profiles.map(p=>({{id:p.id,latencyMs:fixture.probeMs||37,errorCode:null}}));
+ case 'cancel_node_probes':return null;
+ case 'save_network':fixture.snapshot.network=args.settings;return fixture.snapshot;
+ case 'remove_profile':fixture.snapshot.profiles=fixture.snapshot.profiles.filter(p=>p.id!==args.id);fixture.snapshot.selectedId=null;return fixture.snapshot;
+ case 'get_app_language':return fixture.language;
+ case 'set_app_language':fixture.language=args.language;return null;
+ case 'get_updates':return {{core:{{cadence:'manual',installed:'26.11.9'}},data:{{cadence:'manual',installed:'bundled'}},rollbackAvailable:false,appVersion:'0.1.0'}};
+ case 'get_route_presets':case 'get_traffic_history':return [];
+ case 'get_subscriptions':return [{{id:'fixture-source',name:'离线订阅',count:1,lastUpdated:null,error:null,traffic:{{upload:null,download:null,total:null,expire:null}},updateIntervalHours:null,cadence:'manual',nextUpdate:null,requestOptions:{{userAgent:'',allowInsecure:false}}}}];
+ case 'get_speed_status':return {{phase:'idle',completedBytes:0,totalBytes:0,currentMbps:null,elapsedMs:0,error:null}};
+ case 'get_virtual_profile':return {virtual_profile};
+ case 'tor_status':return {{installed:true,bundled:true,version:'16.0.2'}};
+ case 'import_clipboard':case 'import_file':case 'import_qr':return {snapshot};
+ default:throw new Error('Unexpected test command: '+command);
+ }}
+}}}};
+</script>"#
+    );
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let http_port = listener.local_addr().unwrap().port();
+    listener.set_nonblocking(true).unwrap();
+    let stop = Arc::new(AtomicBool::new(false));
+    let server_stop = stop.clone();
+    let empty_bridge = fs::read_to_string(source.join("audit/intent-preview/bridge.js")).unwrap();
+    let server = std::thread::spawn(move || {
+        while !server_stop.load(Ordering::Relaxed) {
+            if let Ok((mut stream, _)) = listener.accept() {
+                stream.set_nonblocking(false).unwrap();
+                let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
+                let mut bytes = [0; 8192];
+                let n = stream.read(&mut bytes).unwrap_or(0);
+                let text = String::from_utf8_lossy(&bytes[..n]);
+                let file = text
+                    .split_whitespace()
+                    .nth(1)
+                    .unwrap_or("/")
+                    .split('?')
+                    .next()
+                    .unwrap_or("/")
+                    .trim_start_matches('/');
+                let empty_preview = file == "empty-preview.html";
+                let file = if file.is_empty() || empty_preview {
+                    "index.html"
+                } else {
+                    file
+                };
+                if (file.contains('/') && !file.starts_with("fonts/")) || file.contains("..") {
+                    continue;
+                }
+                let Ok(mut body) = fs::read(dist.join(file)) else {
+                    continue;
+                };
+                let mime = if file.ends_with(".wasm") {
+                    "application/wasm"
+                } else if file.ends_with(".js") {
+                    "application/javascript"
+                } else if file.ends_with(".css") {
+                    "text/css"
+                } else if file.ends_with(".ttf") {
+                    "font/ttf"
+                } else if file.ends_with(".png") {
+                    "image/png"
+                } else {
+                    "text/html"
+                };
+                if file == "index.html" {
+                    let bridge = if empty_preview {
+                        format!("<script>{empty_bridge}</script>")
+                    } else {
+                        bridge.clone()
+                    };
+                    body = String::from_utf8(body)
+                        .unwrap()
+                        .replace("<body>", &format!("<body>{bridge}"))
+                        .into_bytes();
+                }
+                let _ = write!(
+                    stream,
+                    "HTTP/1.1 200 OK\r\nContent-Type: {mime}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    body.len()
+                );
+                let _ = stream.write_all(&body);
+            } else {
+                std::thread::sleep(Duration::from_millis(10));
+            }
+        }
+    });
+    let directory = std::env::temp_dir().join(format!("aifreevpn-ui-{}", std::process::id()));
+    fs::create_dir_all(&directory).unwrap();
+    let child = Command::new(browser().unwrap())
+        .arg(format!("--user-data-dir={}", directory.display()))
+        .args([
+            "--headless=new",
+            "--remote-debugging-port=0",
+            "--no-first-run",
+            "--disable-background-networking",
+            "--disable-sync",
+            "--proxy-server=socks5://127.0.0.1:9",
+            "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1",
+            "about:blank",
+        ])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let _cleanup = Fixture {
+        child,
+        stop: stop.clone(),
+        directory: directory.clone(),
+    };
+    let start = Instant::now();
+    let descriptor = loop {
+        if let Ok(s) = fs::read_to_string(directory.join("DevToolsActivePort")) {
+            break s;
+        }
+        assert!(start.elapsed() < Duration::from_secs(15));
+        std::thread::sleep(Duration::from_millis(100));
+    };
+    let mut lines = descriptor.lines();
+    let port = lines.next().unwrap();
+    let endpoint = format!("ws://127.0.0.1:{port}{}", lines.next().unwrap());
+    let mut c = Cdp::open(&endpoint).unwrap();
+    let targets = c.call("Target.getTargets", json!({}), None).unwrap();
+    let id = targets["targetInfos"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["type"] == "page")
+        .unwrap()["targetId"]
+        .as_str()
+        .unwrap();
+    let attached = c
+        .call(
+            "Target.attachToTarget",
+            json!({"targetId":id,"flatten":true}),
+            None,
+        )
+        .unwrap();
+    let session = attached["sessionId"].as_str().unwrap();
+    c.call(
+        "Emulation.setDeviceMetricsOverride",
+        json!({"width":1120,"height":820,"deviceScaleFactor":2,"mobile":false}),
+        Some(session),
+    )
+    .unwrap();
+    c.call(
+        "Page.navigate",
+        json!({"url":format!("http://127.0.0.1:{http_port}/")}),
+        Some(session),
+    )
+    .unwrap();
+    fn eval(c: &mut Cdp, session: &str, code: &str) -> Value {
+        let r = c
+            .call(
+                "Runtime.evaluate",
+                json!({"expression":code,"returnByValue":true,"awaitPromise":true}),
+                Some(session),
+            )
+            .unwrap();
+        assert!(r.get("exceptionDetails").is_none(), "{r}");
+        r["result"]["value"].clone()
+    }
+    let start = Instant::now();
+    while !eval(
+        &mut c,
+        session,
+        "Boolean(document.querySelector('nav button[aria-label]'))",
+    )
+    .as_bool()
+    .unwrap_or(false)
+    {
+        assert!(
+            start.elapsed() < Duration::from_secs(12),
+            "UI failed: {}",
+            eval(
+                &mut c,
+                session,
+                "({text:document.body.innerText,errors:window.fixture?.errors})"
+            )
+        );
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    fn pause() {
+        std::thread::sleep(Duration::from_millis(85));
+    }
+    fn click(c: &mut Cdp, session: &str, label: &str) {
+        eval(
+            c,
+            session,
+            &format!(
+                "(()=>{{const b=[...document.querySelectorAll('nav button,.menu-row,.node-detail-button,.node-probe-action')].find(b=>b.getAttribute('aria-label')==={}||(b.querySelector('strong')?.textContent||b.textContent.trim())==={});if(!b)throw Error('Missing destination '+{});b.click();return true}})()",
+                json!(label),
+                json!(label),
+                json!(label)
+            ),
+        );
+        pause();
+    }
+    fn shot(c: &mut Cdp, session: &str, output: &Path, name: &str) {
+        let value = c
+            .call(
+                "Page.captureScreenshot",
+                json!({"format":"png","captureBeyondViewport":false}),
+                Some(session),
+            )
+            .unwrap();
+        fs::write(
+            output.join(name),
+            STANDARD.decode(value["data"].as_str().unwrap()).unwrap(),
+        )
+        .unwrap();
+    }
+    let locales = ["zh-CN", "zh-TW", "en", "fr", "de", "nl", "es", "vi", "ko"];
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelector('.dove-lifecycle').dataset.stage"
+        ),
+        "egg"
+    );
+    for (network, visual) in [
+        ("connecting", "hatching"),
+        ("connected", "dove"),
+        ("disconnecting", "closing"),
+        ("disconnected", "egg"),
+    ] {
+        eval(
+            &mut c,
+            session,
+            &format!("fixture.snapshot.state='{network}'"),
+        );
+        std::thread::sleep(Duration::from_millis(1800));
+        assert_eq!(
+            eval(
+                &mut c,
+                session,
+                "document.querySelector('.dove-lifecycle').dataset.stage"
+            ),
+            visual
+        );
+        if visual == "dove" {
+            assert_eq!(
+                eval(
+                    &mut c,
+                    session,
+                    "Number(getComputedStyle(document.querySelector('.dove-born')).opacity)>0.95"
+                ),
+                true
+            );
+            let before = eval(
+                &mut c,
+                session,
+                "document.querySelector('.earth-land').getAttribute('d')",
+            );
+            std::thread::sleep(Duration::from_millis(350));
+            assert_ne!(
+                eval(
+                    &mut c,
+                    session,
+                    "document.querySelector('.earth-land').getAttribute('d')"
+                ),
+                before,
+                "Connected globe must keep rotating"
+            );
+        }
+        if visual == "egg" {
+            assert_eq!(
+                eval(
+                    &mut c,
+                    session,
+                    "Number(getComputedStyle(document.querySelector('.dove-egg')).opacity)>0.95"
+                ),
+                true
+            );
+        }
+        shot(&mut c, session, &output, &format!("lifecycle-{visual}.png"));
+    }
+    // Real three-destination navigation, with no AI menu or input surface.
+    for (index, locale) in locales.iter().enumerate() {
+        eval(
+            &mut c,
+            session,
+            &format!(
+                "(()=>{{const s=document.querySelector('.header-language select');s.value={};s.dispatchEvent(new Event('change',{{bubbles:true}}));return true}})()",
+                json!(locale)
+            ),
+        );
+        pause();
+        for root in ["连接", "工作台", "设置"] {
+            click(&mut c, session, &label(root, index));
+            assert_eq!(
+                eval(
+                    &mut c,
+                    session,
+                    "document.querySelectorAll('.intent-dock,.ai-config,.ai-pane,.intent-thread').length"
+                ),
+                0
+            );
+            assert_eq!(
+                eval(
+                    &mut c,
+                    session,
+                    "fixture.calls.some(c=>['get_ai_settings','run_ai','get_ai_models'].includes(c))"
+                ),
+                false
+            );
+            assert_eq!(
+                eval(
+                    &mut c,
+                    session,
+                    "document.documentElement.scrollWidth<=innerWidth"
+                ),
+                true
+            );
+            assert_eq!(
+                eval(
+                    &mut c,
+                    session,
+                    "document.querySelectorAll('nav button').length"
+                ),
+                3
+            );
+        }
+    }
+    eval(
+        &mut c,
+        session,
+        "(()=>{const s=document.querySelector('.header-language select');s.value='zh-CN';s.dispatchEvent(new Event('change',{bubbles:true}));return true})()",
+    );
+    pause();
+    click(&mut c, session, "工作台");
+    click(&mut c, session, "订阅");
+    eval(
+        &mut c,
+        session,
+        "document.querySelector('.workspace-heading .back-button').click()",
+    );
+    pause();
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelector('.app-shell').dataset.page"
+        ),
+        "tools"
+    );
+    click(&mut c, session, "订阅");
+    eval(
+        &mut c,
+        session,
+        "document.querySelector('.header-add').click()",
+    );
+    pause();
+    eval(
+        &mut c,
+        session,
+        "(()=>{const f=document.querySelector('.subscription-create input');f.value='Unsaved fixture';f.dispatchEvent(new Event('input',{bubbles:true}));return true})()",
+    );
+    pause();
+    eval(
+        &mut c,
+        session,
+        "document.querySelector('.workspace-heading .back-button').click()",
+    );
+    pause();
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "!!document.querySelector('.confirm-dialog')"
+        ),
+        true
+    );
+    eval(
+        &mut c,
+        session,
+        "document.querySelector('.confirm-dialog .secondary-button').click()",
+    );
+    pause();
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelector('.subscription-create input').value"
+        ),
+        "Unsaved fixture"
+    );
+    eval(
+        &mut c,
+        session,
+        "document.querySelector('.workspace-heading .back-button').click()",
+    );
+    pause();
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "!!document.querySelector('.confirm-dialog')"
+        ),
+        true
+    );
+    eval(
+        &mut c,
+        session,
+        "document.querySelector('.confirm-dialog .secondary-button').click()",
+    );
+    pause();
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelector('.subscription-create input').value"
+        ),
+        "Unsaved fixture"
+    );
+    eval(
+        &mut c,
+        session,
+        "(()=>{const f=document.querySelector('.subscription-create input');f.value='';f.dispatchEvent(new Event('input',{bubbles:true}));return true})()",
+    );
+    pause();
+    eval(
+        &mut c,
+        session,
+        "document.querySelector('.subscription-create .secondary-button').click();document.querySelector('.workspace-heading .back-button').click()",
+    );
+    pause();
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelector('.app-shell').dataset.page"
+        ),
+        "tools"
+    );
+    click(&mut c, session, "设置");
+    click(&mut c, session, "组件更新");
+    let alignment = eval(
+        &mut c,
+        session,
+        "(()=>{const a=document.querySelector('.updates-panel').getBoundingClientRect(),w=document.querySelector('.workspace'),b=w.getBoundingClientRect();return {left:a.left,width:a.width,workspaceLeft:b.left,workspaceWidth:b.width,clientWidth:w.clientWidth,clientLeft:w.clientLeft,align:getComputedStyle(document.querySelector('.updates-panel')).alignSelf}})()",
+    );
+    assert!(
+        (alignment["left"].as_f64().unwrap() + alignment["width"].as_f64().unwrap() / 2.
+            - alignment["workspaceLeft"].as_f64().unwrap()
+            - alignment["clientLeft"].as_f64().unwrap()
+            - alignment["clientWidth"].as_f64().unwrap() / 2.)
+            .abs()
+            < 2.,
+        "{alignment}"
+    );
+    assert_eq!(eval(&mut c, session, "document.querySelector('.workspace-heading').textContent.includes('XRAY /')"), false);
+    assert_eq!(eval(&mut c, session, "document.querySelectorAll('.component-versions strong')[1].textContent"), "随核心内置");
+    assert_eq!(eval(&mut c, session, "document.querySelector('.updates-panel').textContent.includes('仅使用 XTLS')"), false);
+    assert_eq!(eval(&mut c, session, "[...document.querySelectorAll('.update-component')].every(e=>e.getBoundingClientRect().height<280)"), true);
+    shot(&mut c, session, &output, "updates-centered.png");
+    click(&mut c, session, "工作台");
+    click(&mut c, session, "节点");
+    eval(
+        &mut c,
+        session,
+        "fixture.probeDelay=900;fixture.probeMs=37;fixture.calls=[];fixture.probeSelected=fixture.snapshot.selectedId",
+    );
+    click(&mut c, session, "检测延迟");
+    click(&mut c, session, "取消检测");
+    std::thread::sleep(Duration::from_millis(1100));
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "[...document.querySelectorAll('.node-latency')].every(e=>!e.textContent.trim())"
+        ),
+        true
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "fixture.calls.includes('cancel_node_probes')"
+        ),
+        true
+    );
+    eval(&mut c, session, "fixture.probeDelay=20");
+    click(&mut c, session, "检测延迟");
+    pause();
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "[...document.querySelectorAll('.node-latency')].some(e=>e.textContent==='37 ms')"
+        ),
+        true
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "fixture.snapshot.selectedId===fixture.probeSelected"
+        ),
+        true
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelectorAll('.node-editor,.batch-tools').length"
+        ),
+        0
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "getComputedStyle(document.querySelector('.workspace')).display"
+        ),
+        "none"
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelector('.node-sidebar').getBoundingClientRect().width<=860"
+        ),
+        true
+    );
+    eval(
+        &mut c,
+        session,
+        "document.querySelector('.node-edit-action').click();document.querySelector('.node-row').click();true",
+    );
+    pause();
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelector('.batch-tools .value-tag').textContent"
+        ),
+        "已选择 1 个"
+    );
+    eval(
+        &mut c,
+        session,
+        "document.querySelector('.node-edit-action').click();true",
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelectorAll('.batch-tools').length"
+        ),
+        0
+    );
+    eval(
+        &mut c,
+        session,
+        "fixture.inspectedSelection=fixture.snapshot.selectedId;fixture.snapshot.profiles.push({...fixture.snapshot.profiles[0],id:'fixture-inspect',name:'离线备选',city:'Tokyo',country:'JP'})",
+    );
+    std::thread::sleep(Duration::from_millis(1400));
+    eval(
+        &mut c,
+        session,
+        "document.querySelectorAll('.node-detail-button')[1].click();true",
+    );
+    pause();
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelector('.node-identity h3').textContent"
+        ),
+        "离线备选"
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "fixture.snapshot.selectedId===fixture.inspectedSelection"
+        ),
+        true
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelectorAll('.batch-tools').length"
+        ),
+        0
+    );
+    shot(
+        &mut c,
+        session,
+        &output,
+        "desktop-node-detail-separated.png",
+    );
+    click(&mut c, session, "工作台");
+    click(&mut c, session, "节点");
+    shot(&mut c, session, &output, "desktop-nodes-list-only.png");
+    eval(
+        &mut c,
+        session,
+        "fixture.snapshot.state='connected';fixture.calls=[]",
+    );
+    std::thread::sleep(Duration::from_millis(1200));
+    eval(
+        &mut c,
+        session,
+        "document.querySelectorAll('.node-row')[1].click();true",
+    );
+    pause();
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "fixture.calls.filter(c=>['activate_profile','disconnect','select_profile','connect'].includes(c))"
+        ),
+        json!(["activate_profile"])
+    );
+    assert_eq!(
+        eval(&mut c, session, "fixture.snapshot.selectedId"),
+        "fixture-inspect"
+    );
+    assert_eq!(eval(&mut c, session, "fixture.snapshot.state"), "connected");
+    eval(
+        &mut c,
+        session,
+        "fixture.snapshot.state='disconnected';fixture.snapshot.selectedId=fixture.inspectedSelection;fixture.calls=[]",
+    );
+    eval(
+        &mut c,
+        session,
+        "fixture.snapshot.profiles=fixture.snapshot.profiles.filter(p=>p.id!=='fixture-inspect')",
+    );
+    click(&mut c, session, "连接");
+    assert_eq!(
+        eval(&mut c, session, "!document.querySelector('.intent-dock')"),
+        true
+    );
+    shot(
+        &mut c,
+        session,
+        &output,
+        "desktop-home-composer-clearance.png",
+    );
+    eval(
+        &mut c,
+        session,
+        "fixture.snapshot.platform='android-fixture'",
+    );
+    pause();
+    let ready = Instant::now();
+    while eval(
+        &mut c,
+        session,
+        "document.querySelector('.app-shell').classList.contains('android')",
+    ) != true
+    {
+        assert!(ready.elapsed() < Duration::from_secs(5));
+        pause();
+    }
+    let pages = [
+        ("connect", vec!["连接"]),
+        ("tools", vec!["工作台"]),
+        ("settings", vec!["设置"]),
+        ("nodes", vec!["工作台", "节点"]),
+        ("node-detail", vec!["工作台", "节点", "节点详情"]),
+        ("subscriptions", vec!["工作台", "订阅"]),
+        ("diagnostics", vec!["工作台", "网络诊断"]),
+        ("virtual", vec!["工作台", "虚拟浏览器"]),
+        ("logs", vec!["工作台", "日志"]),
+        ("network", vec!["设置", "网络设置"]),
+        ("dns", vec!["设置", "网络设置", "DNS 设置"]),
+        ("tunnel", vec!["设置", "网络设置", "隧道设置"]),
+        ("behavior", vec!["设置", "网络设置", "连接与系统行为"]),
+        ("routing", vec!["设置", "分流规则"]),
+        ("appearance", vec!["设置", "外观与语言"]),
+        ("about", vec!["设置", "关于"]),
+    ];
+    for width in [360, 412] {
+        c.call(
+            "Emulation.setDeviceMetricsOverride",
+            json!({"width":width,"height":860,"deviceScaleFactor":2,"mobile":true}),
+            Some(session),
+        )
+        .unwrap();
+        for (theme_index, theme) in [(0, "dark"), (1, "light")] {
+            click(&mut c, session, "设置");
+            click(&mut c, session, "外观与语言");
+            eval(
+                &mut c,
+                session,
+                &format!(
+                    "(()=>{{document.querySelectorAll('.theme-option')[{theme_index}].click();return true}})()"
+                ),
+            );
+            pause();
+            for (slug, path) in &pages {
+                for item in path {
+                    click(&mut c, session, item);
+                }
+                eval(
+                    &mut c,
+                    session,
+                    "(()=>{const p=document.querySelector('.node-sidebar.mobile-visible')||document.querySelector('.workspace');p.scrollTop=0;return true})()",
+                );
+                let state = eval(
+                    &mut c,
+                    session,
+                    r#"(()=>{const visible=e=>e&&e.getClientRects().length&&getComputedStyle(e).display!=='none';const tabs=[...document.querySelectorAll('nav button')].filter(visible);const p=document.querySelector('.node-sidebar.mobile-visible')||document.querySelector('.workspace');const widths=tabs.map(e=>e.getBoundingClientRect().width);return {tabs:tabs.map(e=>e.textContent),equal:Math.max(...widths)-Math.min(...widths)<2,overflow:p.scrollWidth>p.clientWidth,targets:tabs.every(e=>e.getBoundingClientRect().width>=48&&e.getBoundingClientRect().height>=48),gesture:Math.min(...tabs.map(e=>innerHeight-e.getBoundingClientRect().bottom)),dock:!!visible(document.querySelector('.intent-dock')),error:document.querySelector('[role=alert]')?.textContent||''}})()"#,
+                );
+                assert_eq!(state["tabs"], json!(["连接", "工作台", "设置"]), "{state}");
+                assert_eq!(state["equal"], true, "{state}");
+                assert_eq!(state["targets"], true, "{state}");
+                assert_eq!(state["overflow"], false, "{width}/{theme}/{slug}:{state}");
+                assert_eq!(state["dock"], false);
+                assert!(state["gesture"].as_f64().unwrap() >= 24.);
+                assert_eq!(state["error"], "", "{slug}:{state}");
+                shot(
+                    &mut c,
+                    session,
+                    &output,
+                    &format!("android-{width}-{theme}-{slug}.png"),
+                );
+                if ["virtual", "subscriptions", "routing"].contains(slug) {
+                    eval(
+                        &mut c,
+                        session,
+                        "(()=>{document.querySelectorAll('details').forEach(e=>e.open=true);return true})()",
+                    );
+                    pause();
+                    assert_eq!(
+                        eval(
+                            &mut c,
+                            session,
+                            "document.querySelector('.workspace').scrollWidth<=document.querySelector('.workspace').clientWidth"
+                        ),
+                        true
+                    );
+                    shot(
+                        &mut c,
+                        session,
+                        &output,
+                        &format!("android-{width}-{theme}-{slug}-expanded.png"),
+                    );
+                }
+            }
+        }
+    }
+    // Theme is persistent and follows live system changes; no silent preference loss.
+    click(&mut c, session, "设置");
+    click(&mut c, session, "外观与语言");
+    eval(
+        &mut c,
+        session,
+        "(()=>{document.querySelectorAll('.theme-option')[2].click();return true})()",
+    );
+    pause();
+    for (scheme, expected) in [("dark", "rgb(27, 27, 27)"), ("light", "rgb(241, 241, 241)")] {
+        c.call(
+            "Emulation.setEmulatedMedia",
+            json!({"features":[{"name":"prefers-color-scheme","value":scheme}]}),
+            Some(session),
+        )
+        .unwrap();
+        pause();
+        assert_eq!(
+            eval(
+                &mut c,
+                session,
+                "getComputedStyle(document.querySelector('.app-shell')).backgroundColor"
+            ),
+            expected
+        );
+    }
+    eval(
+        &mut c,
+        session,
+        "(()=>{document.querySelectorAll('.theme-option')[0].click();return true})()",
+    );
+    pause();
+    assert_eq!(
+        eval(&mut c, session, "localStorage.getItem('ai-free-vpn.theme')"),
+        "dark"
+    );
+    // The approved dove is a true alpha asset, not a black tile hidden by blend modes.
+    let alpha = eval(
+        &mut c,
+        session,
+        "(async()=>{const i=new Image();i.src='/brand-dove-transparent.png';await i.decode();const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;const x=c.getContext('2d');x.drawImage(i,0,0);return {corner:x.getImageData(0,0,1,1).data[3],opposite:x.getImageData(c.width-1,c.height-1,1,1).data[3],body:x.getImageData(Math.floor(c.width*.5),Math.floor(c.height*.55),1,1).data[3]}})()",
+    );
+    assert_eq!(alpha["corner"], 0, "{alpha}");
+    assert_eq!(alpha["opposite"], 0, "{alpha}");
+    assert!(alpha["body"].as_u64().unwrap() >= 250, "{alpha}");
+    // The visible dove is a native button: tap connects, tap disconnects, Enter connects.
+
+    click(&mut c, session, "连接");
+    let center = eval(
+        &mut c,
+        session,
+        "(()=>{const r=document.querySelector('.dove-control').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()",
+    );
+    let x = center["x"].as_f64().unwrap();
+    let y = center["y"].as_f64().unwrap();
+    for (kind, at_y, buttons) in [("mousePressed", y, 1), ("mouseReleased", y, 0)] {
+        c.call(
+            "Input.dispatchMouseEvent",
+            json!({"type":kind,"x":x,"y":at_y,"button":"left","buttons":buttons,"clickCount":1}),
+            Some(session),
+        )
+        .unwrap();
+    }
+    pause();
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "fixture.calls.filter(c=>c==='connect').length"
+        ),
+        1
+    );
+    for (kind, at_y, buttons) in [("mousePressed", y, 1), ("mouseReleased", y, 0)] {
+        c.call(
+            "Input.dispatchMouseEvent",
+            json!({"type":kind,"x":x,"y":at_y,"button":"left","buttons":buttons,"clickCount":1}),
+            Some(session),
+        )
+        .unwrap();
+    }
+    pause();
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "fixture.calls.filter(c=>c==='disconnect').length"
+        ),
+        1
+    );
+    assert_eq!(
+        eval(&mut c, session, "fixture.snapshot.state"),
+        "disconnected"
+    );
+    // macOS does not focus buttons on mouse click; keyboard users enter with focus.
+    eval(
+        &mut c,
+        session,
+        "document.querySelector('.dove-control').focus();true",
+    );
+    assert_eq!(
+        eval(&mut c, session, "document.activeElement.tagName"),
+        "BUTTON"
+    );
+    for kind in ["keyDown", "keyUp"] {
+        let mut event = json!({"type":kind,"key":"Enter","code":"Enter","windowsVirtualKeyCode":13,"nativeVirtualKeyCode":36});
+        if kind == "keyDown" {
+            event["text"] = json!("\r");
+            event["unmodifiedText"] = json!("\r");
+        }
+        c.call("Input.dispatchKeyEvent", event, Some(session))
+            .unwrap();
+    }
+    pause();
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "fixture.calls.filter(c=>c==='connect').length"
+        ),
+        2
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelector('.dove-control').getAttribute('aria-pressed')"
+        ),
+        "true"
+    );
+    shot(&mut c, session, &output, "tap-connected.png");
+    eval(
+        &mut c,
+        session,
+        "document.querySelector('.dove-control').click()",
+    );
+    pause();
+    click(&mut c, session, "工作台");
+    click(&mut c, session, "节点");
+    // Swipe reveals contextual deletion and does not select or delete a node.
+    let front = eval(
+        &mut c,
+        session,
+        "(()=>{const r=document.querySelector('.node-list .swipe-front').getBoundingClientRect();return{x:r.right-36,y:r.y+r.height/2}})()",
+    );
+    let x = front["x"].as_f64().unwrap();
+    let y = front["y"].as_f64().unwrap();
+    for (kind, at_x, buttons) in [
+        ("mousePressed", x, 1),
+        ("mouseMoved", x - 76., 1),
+        ("mouseReleased", x - 76., 0),
+    ] {
+        c.call(
+            "Input.dispatchMouseEvent",
+            json!({"type":kind,"x":at_x,"y":y,"button":"left","buttons":buttons,"clickCount":1}),
+            Some(session),
+        )
+        .unwrap();
+    }
+    pause();
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelector('.node-list .swipe-surface').classList.contains('revealed')"
+        ),
+        true
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "fixture.calls.filter(c=>c==='remove_profile').length"
+        ),
+        0
+    );
+    shot(&mut c, session, &output, "node-swipe-reveal.png");
+    eval(
+        &mut c,
+        session,
+        "(()=>{document.querySelector('.node-list .swipe-action button').click();return true})()",
+    );
+    pause();
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "!!document.querySelector('.confirm-dialog')"
+        ),
+        true
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.activeElement===document.querySelector('.confirm-dialog .secondary-button')"
+        ),
+        true
+    );
+    shot(&mut c, session, &output, "node-swipe-confirm.png");
+    eval(
+        &mut c,
+        session,
+        "(()=>{document.querySelector('.confirm-dialog .secondary-button').click();return true})()",
+    );
+    pause();
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "fixture.calls.filter(c=>c==='remove_profile').length"
+        ),
+        0
+    );
+    click(&mut c, session, "连接");
+    eval(
+        &mut c,
+        session,
+        "(()=>{document.querySelector('.header-add').click();return true})()",
+    );
+    pause();
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelectorAll('.import-methods button').length"
+        ),
+        3
+    );
+    shot(&mut c, session, &output, "right-add-import-sheet.png");
+    eval(
+        &mut c,
+        session,
+        "(()=>{document.querySelector('.import-close').click();return true})()",
+    );
+    pause();
+    click(&mut c, session, "工作台");
+    click(&mut c, session, "订阅");
+    eval(
+        &mut c,
+        session,
+        "(()=>{document.querySelector('.header-add').click();return true})()",
+    );
+    pause();
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "!!document.querySelector('.subscription-create')"
+        ),
+        true
+    );
+    shot(&mut c, session, &output, "subscription-right-add.png");
+    eval(
+        &mut c,
+        session,
+        "(()=>{document.querySelector('.subscription-create .secondary-button').click();return true})()",
+    );
+    pause();
+    let rect = eval(
+        &mut c,
+        session,
+        "(()=>{const r=document.querySelector('.feature-pane .swipe-front').getBoundingClientRect();return{x:r.right-36,y:r.top+24}})()",
+    );
+    let x = rect["x"].as_f64().unwrap();
+    let y = rect["y"].as_f64().unwrap();
+    for (kind, at_x, buttons) in [
+        ("mousePressed", x, 1),
+        ("mouseMoved", x - 76., 1),
+        ("mouseReleased", x - 76., 0),
+    ] {
+        c.call(
+            "Input.dispatchMouseEvent",
+            json!({"type":kind,"x":at_x,"y":y,"button":"left","buttons":buttons,"clickCount":1}),
+            Some(session),
+        )
+        .unwrap();
+    }
+    pause();
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelector('.feature-pane .swipe-surface').classList.contains('revealed')"
+        ),
+        true
+    );
+    shot(&mut c, session, &output, "subscription-swipe.png");
+    // Dirty network drafts retain their content on cancel and require explicit saving.
+
+    click(&mut c, session, "设置");
+    click(&mut c, session, "网络设置");
+    click(&mut c, session, "DNS 设置");
+    eval(
+        &mut c,
+        session,
+        "(()=>{const i=document.querySelector('.feature-pane input');i.value='https://example.invalid/dns';i.dispatchEvent(new Event('input',{bubbles:true}));return true})()",
+    );
+    pause();
+    click(&mut c, session, "工作台");
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "!!document.querySelector('.confirm-dialog')"
+        ),
+        true
+    );
+    eval(
+        &mut c,
+        session,
+        "(()=>{document.querySelector('.confirm-dialog .secondary-button').click();return true})()",
+    );
+    pause();
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelector('.feature-pane input').value"
+        ),
+        "https://example.invalid/dns"
+    );
+    eval(
+        &mut c,
+        session,
+        "(()=>{document.querySelector('.sticky-actions .primary-button').click();return true})()",
+    );
+    pause();
+    click(&mut c, session, "工作台");
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "!!document.querySelector('.confirm-dialog')"
+        ),
+        false
+    );
+    // City geography uses every configured profile, clusters same-city nodes and
+    // never turns a selected/disconnected node into a connected map marker.
+    click(&mut c, session, "连接");
+    eval(
+        &mut c,
+        session,
+        r#"(()=>{const base=fixture.snapshot.profiles[0];fixture.snapshot.profiles=[{...base,id:'map-akl',city:'Auckland',country:'NZ'},{...base,id:'map-akl-2',city:'奥克兰',country:'NZ'},{...base,id:'map-tyo',name:'东京',city:'Tokyo',country:'JP'},{...base,id:'map-iad',name:'阿什本',city:'Ashburn',country:'US'},{...base,id:'map-unknown',name:'未标注城市',city:'自定义节点',country:'VPN'}];fixture.snapshot.selectedId='map-iad';fixture.snapshot.state='disconnected';return true})()"#,
+    );
+    std::thread::sleep(Duration::from_millis(1650));
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelectorAll('.earth-city').length"
+        ),
+        3
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelectorAll('.earth-inventory,.earth-legend,.earth-node').length"
+        ),
+        0
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelector('.earth-city[data-city=Auckland] title').textContent.includes('2')"
+        ),
+        true
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelectorAll('.earth-city.selected').length"
+        ),
+        0
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelectorAll('.earth-city.connected').length"
+        ),
+        0
+    );
+    assert_eq!(
+        eval(&mut c, session, "document.fonts.check('14px Figtree')"),
+        true
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "getComputedStyle(document.querySelector('.app-shell')).getPropertyValue('--accent').trim()"
+        ),
+        "#f1f1f1"
+    );
+    eval(
+        &mut c,
+        session,
+        "fixture.latencyMs=42.7;fixture.latencyCode=null",
+    );
+    for (state, marker) in [
+        ("connecting", "connecting"),
+        ("connected", "connected"),
+        ("error", "failed"),
+    ] {
+        eval(
+            &mut c,
+            session,
+            &format!("fixture.snapshot.state='{state}'"),
+        );
+        std::thread::sleep(Duration::from_millis(1650));
+        assert_eq!(
+            eval(
+                &mut c,
+                session,
+                &format!("document.querySelectorAll('.earth-city.{marker}').length")
+            ),
+            1
+        );
+        assert_eq!(
+            eval(
+                &mut c,
+                session,
+                &format!(
+                    "document.querySelector('.earth-city.{marker}').getAttribute('data-city')"
+                )
+            ),
+            "Ashburn"
+        );
+        if state == "connected" {
+            eval(&mut c,session,"document.querySelector('.native-telemetry').open=true");
+            assert_eq!(eval(&mut c,session,"document.querySelector('.native-telemetry').textContent.includes('下载速率')||document.querySelector('.native-telemetry').textContent.includes('上传速率')"),false);
+            assert_eq!(
+                eval(
+                    &mut c,
+                    session,
+                    "[...document.querySelectorAll('.ambient-metrics>div>span')].map(e=>e.textContent)"
+                ),
+                json!(["下载速率", "延迟", "上传速率"])
+            );
+            assert_eq!(
+                eval(
+                    &mut c,
+                    session,
+                    "document.querySelector('.latency-metric strong').textContent"
+                ),
+                "43 ms"
+            );
+            // Values must refresh while the same connection remains active.
+            eval(
+                &mut c,
+                session,
+                "fixture.latencyMs=76.4;fixture.snapshot.traffic.downloadBps=2048;fixture.snapshot.traffic.uploadBps=1024",
+            );
+            std::thread::sleep(Duration::from_millis(6250));
+            assert_eq!(
+                eval(
+                    &mut c,
+                    session,
+                    "document.querySelector('.latency-metric strong').textContent"
+                ),
+                "76 ms"
+            );
+            assert_eq!(
+                eval(
+                    &mut c,
+                    session,
+                    "[...document.querySelectorAll('.ambient-metrics>div strong')].map(e=>e.textContent)"
+                ),
+                json!(["2.0 KB/s", "76 ms", "1.0 KB/s"])
+            );
+            assert_eq!(
+                eval(
+                    &mut c,
+                    session,
+                    "document.querySelector('.ambient-metrics').scrollWidth<=document.querySelector('.ambient-metrics').clientWidth"
+                ),
+                true
+            );
+        }
+        shot(
+            &mut c,
+            session,
+            &output,
+            &format!("earth-dark-{marker}.png"),
+        );
+    }
+    eval(
+        &mut c,
+        session,
+        "fixture.latencyMs=null;fixture.latencyCode='E_TIMEOUT'",
+    );
+    eval(&mut c, session, "fixture.snapshot.state='connected'");
+
+    std::thread::sleep(Duration::from_millis(1650));
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelector('.latency-metric strong').textContent"
+        ),
+        "—"
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelector('.latency-code').textContent"
+        ),
+        "E_TIMEOUT"
+    );
+    let coast_before = eval(
+        &mut c,
+        session,
+        "document.querySelector('.earth-land').getAttribute('d')",
+    );
+    let origin = eval(
+        &mut c,
+        session,
+        "(()=>{const r=document.querySelector('.earth-stage').getBoundingClientRect();return {x:r.left+30,y:r.top+r.height*.6}})()",
+    );
+    let x = origin["x"].as_f64().unwrap();
+    let y = origin["y"].as_f64().unwrap();
+    for (kind, at_x, buttons) in [
+        ("mousePressed", x, 1),
+        ("mouseMoved", x + 75., 1),
+        ("mouseReleased", x + 75., 0),
+    ] {
+        c.call(
+            "Input.dispatchMouseEvent",
+            json!({"type":kind,"x":at_x,"y":y,"button":"left","buttons":buttons,"clickCount":1}),
+            Some(session),
+        )
+        .unwrap();
+    }
+    pause();
+    assert_ne!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelector('.earth-land').getAttribute('d')"
+        ),
+        coast_before
+    );
+    let horizontal = eval(
+        &mut c,
+        session,
+        "document.querySelector('.earth-land').getAttribute('d')",
+    );
+    for (kind, at_y, buttons) in [
+        ("mousePressed", y, 1),
+        ("mouseMoved", y + 100., 1),
+        ("mouseReleased", y + 100., 0),
+    ] {
+        c.call("Input.dispatchMouseEvent",json!({"type":kind,"x":x+75.,"y":at_y,"button":"left","buttons":buttons,"clickCount":1}),Some(session)).unwrap();
+    }
+    pause();
+    assert_ne!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelector('.earth-land').getAttribute('d')"
+        ),
+        horizontal
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelector('.intent-home').textContent.includes('拖动地球旋转')"
+        ),
+        false
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelector('.header-language select').getBoundingClientRect().height>=44"
+        ),
+        true
+    );
+    // Capture the home without a duplicate node inventory panel.
+    click(&mut c, session, "设置");
+    click(&mut c, session, "外观与语言");
+    eval(
+        &mut c,
+        session,
+        "document.querySelectorAll('.theme-option')[1].click()",
+    );
+    pause();
+    click(&mut c, session, "连接");
+    shot(&mut c, session, &output, "earth-light-connected.png");
+    // Removing the last configured node of a city removes that city entirely.
+    eval(
+        &mut c,
+        session,
+        "fixture.snapshot.profiles=fixture.snapshot.profiles.filter(p=>!['map-tyo','map-unknown'].includes(p.id))",
+    );
+    std::thread::sleep(Duration::from_millis(1650));
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelectorAll('.earth-city[data-city=Tokyo]').length"
+        ),
+        0
+    );
+    eval(
+        &mut c,
+        session,
+        "fixture.snapshot.profiles=[];fixture.snapshot.selectedId=null;fixture.snapshot.state='disconnected'",
+    );
+    std::thread::sleep(Duration::from_millis(1650));
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelectorAll('.earth-city,.earth-inventory,.earth-legend,.intent-heading,.aura-status').length"
+        ),
+        0
+    );
+    shot(&mut c, session, &output, "empty-home-no-demo-nodes.png");
+    click(&mut c, session, "设置");
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelector('.language-setting select').getBoundingClientRect().height>=44"
+        ),
+        true
+    );
+    assert_eq!(eval(&mut c, session, "fixture.errors"), json!([]));
+    // The user-facing preview adapter itself starts empty, independently of test fixtures.
+    c.call(
+        "Page.navigate",
+        json!({"url":format!("http://127.0.0.1:{http_port}/empty-preview.html")}),
+        Some(session),
+    )
+    .unwrap();
+    let ready = Instant::now();
+    while !eval(&mut c, session, "location.pathname==='/empty-preview.html'&&!window.fixture&&!!document.querySelector('.earth-globe')")
+        .as_bool()
+        .unwrap_or(false)
+    {
+        assert!(ready.elapsed() < Duration::from_secs(12));
+        pause();
+    }
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "window.__TAURI_INTERNALS__.invoke('get_snapshot',{}).then(s=>({count:s.profiles.length,selected:s.selectedId}))"
+        ),
+        json!({"count":0,"selected":null})
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "window.__TAURI_INTERNALS__.invoke('get_subscriptions',{})"
+        ),
+        json!([])
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelectorAll('.earth-city,.earth-inventory,.earth-legend,.intent-heading').length"
+        ),
+        0
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelector('.latency-metric strong').textContent"
+        ),
+        "—"
+    );
+    shot(&mut c, session, &output, "preview-empty-home.png");
+    eval(
+        &mut c,
+        session,
+        "document.querySelector('.dove-control').click();true",
+    );
+    pause();
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "!!document.querySelector('.import-dialog')"
+        ),
+        true
+    );
+    eval(
+        &mut c,
+        session,
+        "document.querySelector('.import-dialog button').click();true",
+    );
+    click(&mut c, session, "工作台");
+    click(&mut c, session, "节点");
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelectorAll('.node-row').length"
+        ),
+        0
+    );
+    shot(&mut c, session, &output, "preview-empty-nodes.png");
+    click(&mut c, session, "工作台");
+    let list_type = eval(
+        &mut c,
+        session,
+        "(()=>{const title=getComputedStyle(document.querySelector('.menu-copy strong')),sub=getComputedStyle(document.querySelector('.menu-page h3'));return {title:title.fontSize,weight:title.fontWeight,sub:sub.fontSize}})()",
+    );
+    click(&mut c, session, "设置");
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "(()=>{const title=getComputedStyle(document.querySelector('.menu-copy strong')),sub=getComputedStyle(document.querySelector('.menu-page h3'));return {title:title.fontSize,weight:title.fontWeight,sub:sub.fontSize}})()"
+        ),
+        list_type
+    );
+    shot(
+        &mut c,
+        session,
+        &output,
+        "settings-matched-workbench-type.png",
+    );
+    for (theme, index) in [("dark", 0), ("light", 1)] {
+        click(&mut c, session, "设置");
+        click(&mut c, session, "外观与语言");
+        eval(
+            &mut c,
+            session,
+            &format!("document.querySelectorAll('.theme-option')[{index}].click()"),
+        );
+        pause();
+        click(&mut c, session, "连接");
+        eval(
+            &mut c,
+            session,
+            "(()=>{const add=document.querySelector('.header-add');add.focus();add.click();return true})()",
+        );
+        std::thread::sleep(Duration::from_millis(300));
+        assert_eq!(
+            eval(
+                &mut c,
+                session,
+                "(()=>{const r=document.querySelector('.import-dialog').getBoundingClientRect();return Math.abs(r.x+r.width/2-innerWidth/2)<1&&Math.abs(r.y+r.height/2-innerHeight/2)<1&&r.height<320&&r.left>=16&&r.right<=innerWidth-16})()"
+            ),
+            true
+        );
+        assert_eq!(
+            eval(
+                &mut c,
+                session,
+                "document.querySelectorAll('.import-methods button').length"
+            ),
+            3
+        );
+        shot(
+            &mut c,
+            session,
+            &output,
+            &format!("import-centered-{theme}.png"),
+        );
+        eval(
+            &mut c,
+            session,
+            "document.querySelector('.import-close').click()",
+        );
+        pause();
+        assert_eq!(
+            eval(
+                &mut c,
+                session,
+                "document.activeElement===document.querySelector('.header-add')"
+            ),
+            true
+        );
+    }
+    eval(
+        &mut c,
+        session,
+        "document.querySelector('.header-add').click()",
+    );
+    pause();
+    eval(
+        &mut c,
+        session,
+        "document.querySelector('.import-heading h2').click()",
+    );
+    pause();
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "!!document.querySelector('.import-dialog')"
+        ),
+        true
+    );
+    eval(
+        &mut c,
+        session,
+        "document.querySelector('.import-backdrop').click()",
+    );
+    pause();
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "!!document.querySelector('.import-dialog')"
+        ),
+        false
+    );
+    eval(
+        &mut c,
+        session,
+        "document.querySelector('.header-add').click()",
+    );
+    pause();
+    eval(
+        &mut c,
+        session,
+        "document.querySelector('.import-methods button').click()",
+    );
+    pause();
+    let failure = eval(
+        &mut c,
+        session,
+        "document.querySelector('.import-dialog .import-error').textContent",
+    );
+    assert!(failure.as_str().unwrap().starts_with('E'));
+    assert!(!failure.as_str().unwrap().contains("离线"));
+    shot(&mut c, session, &output, "import-failed-with-code.png");
+    eval(
+        &mut c,
+        session,
+        "document.querySelector('.import-close').click()",
+    );
+    pause();
+    click(&mut c, session, "工作台");
+    click(&mut c, session, "日志");
+    let logs = eval(
+        &mut c,
+        session,
+        "document.querySelector('.log-lines').textContent",
+    );
+    assert!(logs.as_str().unwrap().contains("import_clipboard"));
+    assert!(
+        logs.as_str()
+            .unwrap()
+            .contains("离线预览不读取或导入真实凭据")
+    );
+    stop.store(true, Ordering::Relaxed);
+    drop(c);
+    let _ = server.join();
+}
