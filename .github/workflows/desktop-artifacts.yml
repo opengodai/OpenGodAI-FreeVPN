@@ -59,7 +59,7 @@ jobs:
         run: cargo tauri build --bundles '${{ matrix.bundles }}'
       - name: Personal-use macOS signature
         if: matrix.platform == 'darwin'
-        run: codesign --force --sign - --timestamp=none 'target/release/bundle/macos/AI Free VPN.app'
+        run: codesign --force --sign - --timestamp=none 'target/release/bundle/macos/OpenGodAI FreeVPN.app'
       - name: Archive native artifacts
         run: tar -czf 'AI-Free-VPN-${{ matrix.platform }}-${{ matrix.arch }}.tar.gz' -C target/release/bundle .
       - uses: actions/upload-artifact@v7.0.2
