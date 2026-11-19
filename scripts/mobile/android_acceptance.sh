@@ -31,7 +31,7 @@ case "${1:-fixtures}" in
     methods="$class#releaseSubscriptionBackToWorkbench"
     ;;
   alignment)
-    methods="$class#releaseNodeHeaderAndComponentUpdates,$class#releasePhoneHierarchyAndNavigation,$class#releaseSubscriptionBackToWorkbench"
+    methods="$class#releaseNodeHeaderAndComponentUpdates,$class#releasePhoneHierarchyAndNavigation,$class#releaseSubscriptionBackToWorkbench,$class#releaseSystemBackFollowsPageDraftAndModalNavigation"
     ;;
   icon)
     methods="$class#releaseDoveIconResources"

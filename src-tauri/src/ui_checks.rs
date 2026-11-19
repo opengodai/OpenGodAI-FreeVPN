@@ -1722,7 +1722,14 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
     );
     pause();
     click(&mut c, session, "工作台");
-    assert_eq!(eval(&mut c, session, "document.querySelectorAll('.logs-panel,.log-lines,.traffic-history').length"), 0);
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelectorAll('.logs-panel,.log-lines,.traffic-history').length"
+        ),
+        0
+    );
     stop.store(true, Ordering::Relaxed);
     drop(c);
     let _ = server.join();

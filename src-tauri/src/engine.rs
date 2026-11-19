@@ -329,7 +329,7 @@ impl Engine {
             helper: false,
             state: "disconnected".into(),
             error: None,
-            logs: vec!["应用已就绪 · 未发起节点测速或连接".into()],
+            logs: vec![],
             network,
             connected_since: None,
             stats_port: None,
@@ -1316,25 +1316,18 @@ impl Engine {
                 .map_err(|_| "无法准备 VPN 助手")?;
             private_write(&runtime.join("ready.json"), &serde_json::to_vec(&json!({"ready":false,"state":"connecting","guardActive":false,"recoveryPending":recovery_pending||guarded})).map_err(|_|"状态编码失败")?)
                 .map_err(|_| "无法准备 VPN 助手")?;
+            #[cfg(not(target_os = "macos"))]
             let executable = std::env::current_exe().map_err(|_| "无法定位应用")?;
             let parent = std::process::id().to_string();
             #[cfg(target_os = "macos")]
-            let mut command = {
-                let shell = format!(
-                    "{} --vpn-helper {} {} {}",
-                    shell_quote(&executable.to_string_lossy()),
-                    shell_quote(&path.to_string_lossy()),
-                    shell_quote(&self.core.to_string_lossy()),
-                    parent
-                );
-                let script = format!(
-                    "do shell script {} with administrator privileges",
-                    serde_json::to_string(&shell).map_err(|_| "命令编码失败")?
-                );
-                let mut cmd = Command::new("/usr/bin/osascript");
-                cmd.arg("-e").arg(script);
-                cmd
-            };
+            let mut command = crate::macos_privilege::command(
+                "--vpn-helper",
+                &[
+                    path.as_os_str(),
+                    self.core.as_os_str(),
+                    std::ffi::OsStr::new(&parent),
+                ],
+            )?;
             #[cfg(target_os = "linux")]
             let mut command = {
                 let mut cmd = Command::new("pkexec");
@@ -1453,24 +1446,16 @@ impl Engine {
                 && ready_path.exists()
                 && !ready.as_ref().is_some_and(|v| v["state"] == "disconnected"))
         {
-            let executable = std::env::current_exe().map_err(|_| "无法定位应用")?;
-            let shell = format!(
-                "{} --vpn-helper-release {} {}",
-                shell_quote(&executable.to_string_lossy()),
-                shell_quote(&self.root.join("runtime").to_string_lossy()),
-                std::process::id()
-            );
-            let script = format!(
-                "do shell script {} with administrator privileges",
-                serde_json::to_string(&shell).map_err(|_| "命令编码失败")?
-            );
-            let result = Command::new("/usr/bin/osascript")
-                .arg("-e")
-                .arg(script)
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status()
-                .map_err(|_| "无法解除断网保护")?;
+            let runtime = self.root.join("runtime");
+            let parent = std::process::id().to_string();
+            let result = crate::macos_privilege::command(
+                "--vpn-helper-release",
+                &[runtime.as_os_str(), std::ffi::OsStr::new(&parent)],
+            )?
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .map_err(|_| "无法解除断网保护")?;
             if !result.success() {
                 return Err("断网保护尚未解除，请重试断开连接".into());
             }
@@ -1682,11 +1667,6 @@ pub fn proxy_helper_entry() -> bool {
     let _ = child.wait();
     let _ = private_write(&runtime.join("ready.json"), b"{\"ready\":false}");
     true
-}
-
-#[cfg(target_os = "macos")]
-fn shell_quote(text: &str) -> String {
-    format!("'{}'", text.replace('\'', "'\\''"))
 }
 
 pub fn build_config(outbound: Value, tun: bool) -> Value {

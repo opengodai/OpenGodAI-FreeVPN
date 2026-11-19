@@ -19,3 +19,7 @@ The client applies least privilege: constrained native IPC, current-user local c
 Open source permits inspection, modification and recompilation. Signatures help recipients detect unauthorized release changes; they cannot stop every crack, copying or repackaging. Modified distributions must follow AGPL-3.0-only and third-party licenses. No DRM, source-obfuscation promise or incompatible restriction is added.
 
 Report vulnerabilities through the private repository's security/contact channels. Never attach node credentials or private keys.
+
+## macOS connection authorization
+
+The first setup installs a root-owned, signature-verified copy of this application under `/Library/PrivilegedHelperTools/OpenGodAI-FreeVPN-Helper.app`. A sudoers rule authorizes only this user's two fixed helper entry points: start the validated VPN supervisor and restore its network state. It grants no general shell, arbitrary executable, SETENV or GUI-as-root access. Each request checks the running GUI's kernel code-signing hash against the installed helper and binds the sudo caller to the GUI owner. Core/config/data checks remain enforced inside the privileged supervisor. Subsequent connect/disconnect requests use noninteractive authorization. Application code changes require revalidating/replacing the helper once; passwords are never retained by the client. Removing the application does not automatically remove this authorization; uninstall the helper bundle and `/private/etc/sudoers.d/opengodai-freevpn` as administrator when retiring the client.

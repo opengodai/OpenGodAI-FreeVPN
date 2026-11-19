@@ -43,6 +43,40 @@ class AndroidAcceptanceTest {
         assertEquals("false",eval("!!document.querySelector('[role=alert]')"))
         device.takeScreenshot(java.io.File(context.getExternalFilesDir(null),"android-component-updates.png"))
     }
+    @Test fun releaseSystemBackFollowsPageDraftAndModalNavigation() {
+        val context=instrument.targetContext
+        context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!)
+        Thread.sleep(2500)
+        val device=androidx.test.uiautomator.UiDevice.getInstance(instrument)
+        navigate("DNS 设置")
+        device.pressBack(); Thread.sleep(600)
+        assertEquals("true",eval("document.querySelector('.workspace-heading h2').textContent==='网络设置'"))
+        navigate("隧道设置")
+        eval("(()=>{const s=document.querySelector('.feature-pane input[type=number]');s.value=s.value==='1440'?'1460':'1440';s.dispatchEvent(new Event('input',{bubbles:true}));return true})()")
+        device.pressBack(); Thread.sleep(500)
+        assertEquals("true",eval("!!document.querySelector('.confirm-dialog')"))
+        device.pressBack(); Thread.sleep(400)
+        assertEquals("false",eval("!!document.querySelector('.confirm-dialog')"))
+        assertEquals("true",eval("document.querySelector('.workspace-heading h2').textContent==='隧道设置'"))
+        device.pressBack(); Thread.sleep(300)
+        eval("document.querySelector('.confirm-dialog .danger-button').click();true")
+        Thread.sleep(400)
+        navigate("节点")
+        eval("document.querySelector('.sidebar-heading .icon-button').click();true")
+        Thread.sleep(300)
+        device.pressBack(); Thread.sleep(400)
+        assertEquals("false",eval("!!document.querySelector('.import-dialog')"))
+        assertEquals("true",eval("document.querySelector('.node-sidebar').classList.contains('mobile-visible')"))
+        device.pressBack(); Thread.sleep(400)
+        assertEquals("true",eval("document.querySelector('.workspace-heading h2').textContent==='工作台'"))
+        device.pressBack(); Thread.sleep(400)
+        assertEquals("true",eval("document.querySelector('.workspace-heading h2').textContent==='连接'"))
+        device.pressBack(); Thread.sleep(400)
+        assertNotEquals("Root Back should background the activity",context.packageName,device.currentPackageName)
+        context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!)
+        Thread.sleep(500)
+    }
+
     private var cached: WebView? = null
     private val instrument = InstrumentationRegistry.getInstrumentation()
     @org.junit.After fun stopFixtureVpn() {

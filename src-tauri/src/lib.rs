@@ -14,6 +14,8 @@ mod importer;
 #[cfg(target_os = "macos")]
 mod local_control;
 #[cfg(target_os = "macos")]
+mod macos_privilege;
+#[cfg(target_os = "macos")]
 mod native_lifecycle;
 mod network;
 #[cfg(target_os = "macos")]
@@ -653,7 +655,7 @@ async fn import_qr(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<
 
 pub fn helper_entry() -> bool {
     #[cfg(target_os = "macos")]
-    if local_control::entry() {
+    if macos_privilege::entry() || local_control::entry() {
         return true;
     }
     engine::proxy_helper_entry() || helper::entry()

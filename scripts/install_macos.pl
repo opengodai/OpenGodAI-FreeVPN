@@ -19,6 +19,7 @@ my$had_previous=-d$existing;
 rename($existing,$previous) or die "Cannot stage the previous application: $!\n" if$had_previous;
 if(!rename($stage,$target)){rename($previous,$existing) if$had_previous;die "Cannot activate application: $!\n";}
 if(system('/usr/bin/codesign','--verify',$target)!=0){rename($target,$stage);rename($previous,$existing) if$had_previous;die "Installed signature verification failed\n";}
+run('/usr/bin/perl',"$FindBin::Bin/install_macos_helper.pl");
 run('/usr/bin/open','-a',$target);
 remove_tree($previous) if$had_previous;
 print "Installed and opened: $target\n";

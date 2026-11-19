@@ -314,6 +314,35 @@ fn App() -> impl IntoView {
             .collect::<Vec<_>>()
     };
     let importing = RwSignal::new(false);
+    // Native system back (edge gesture or navigation button) shares page/draft logic.
+    let back_listener = leptos::leptos_dom::helpers::window_event_listener_untyped(
+        "opengodai-back",
+        move |event| {
+            let document = web_sys::window().and_then(|w| w.document());
+            if let Some(modal) = document
+                .as_ref()
+                .and_then(|d| d.query_selector(".modal-backdrop").ok().flatten())
+            {
+                event.prevent_default();
+                let options = web_sys::KeyboardEventInit::new();
+                options.set_key("Escape");
+                options.set_bubbles(true);
+                if let Ok(key) =
+                    web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &options)
+                {
+                    let _ = modal.dispatch_event(&key);
+                }
+                return;
+            }
+            let current = page.get_untracked();
+            if current != "connect" {
+                event.prevent_default();
+                navigation::go(page, navigation::parent(current));
+            }
+        },
+    );
+    on_cleanup(move || back_listener.remove());
+
     let import_ref = NodeRef::<leptos::html::Section>::new();
     let import_previous_focus = StoredValue::new_local(None::<web_sys::HtmlElement>);
     Effect::new(move |_| {

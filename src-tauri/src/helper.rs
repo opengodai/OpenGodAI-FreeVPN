@@ -678,9 +678,13 @@ mod supervisor {
             return Err("Administrator authorization required.".into());
         }
         let uid = parent_uid(parent)?;
-        if executable_path(parent).as_ref() != Some(&std::env::current_exe().map_err(io_error)?) {
-            return Err("The requesting application is unavailable.".into());
+        #[cfg(target_os = "macos")]
+        if let Ok(request_uid) = std::env::var("SUDO_UID") {
+            if request_uid.parse::<u32>().ok() != Some(uid) {
+                return Err("E_HELPER_IDENTITY".into());
+            }
         }
+        crate::macos_privilege::verify_parent(parent)?;
         let mut ready = Ready::new(runtime, uid)?;
         let root = private_root()?;
         let _lock = root_lock(&root)?;
@@ -704,10 +708,18 @@ mod supervisor {
     }
 
     pub fn run(config: &Path, core: &Path, parent: u32) -> Result<()> {
+        #[cfg(target_os = "macos")]
+        crate::macos_privilege::verify_parent(parent)?;
         if unsafe { libc::geteuid() } != 0 {
             return Err("The VPN supervisor requires administrator authorization.".into());
         }
         let uid = parent_uid(parent)?;
+        #[cfg(target_os = "macos")]
+        if let Ok(request_uid) = std::env::var("SUDO_UID") {
+            if request_uid.parse::<u32>().ok() != Some(uid) {
+                return Err("E_HELPER_IDENTITY".into());
+            }
+        }
         let parent_executable = executable_path(parent).ok_or("The GUI process is unavailable.")?;
         let runtime = config.parent().ok_or("Missing runtime directory.")?;
         let mut ready = Ready::new(runtime, uid)?;
