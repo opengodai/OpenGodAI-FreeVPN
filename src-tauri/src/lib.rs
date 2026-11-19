@@ -24,8 +24,10 @@ mod network_guard;
 mod node_probe;
 mod preferences;
 mod privacy;
+mod private_fs;
 #[cfg(not(target_os = "ios"))]
 mod route_presets;
+mod secure_store;
 mod storage;
 mod subscriptions;
 mod telemetry;

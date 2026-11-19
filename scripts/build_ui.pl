@@ -2,13 +2,16 @@
 use strict;
 use warnings;
 use FindBin;
+use lib "$FindBin::Bin/lib";
+use BuildToolchain;
 use File::Path qw(make_path);
 use File::Copy qw(copy);
 use Cwd qw(abs_path);
 my $root=abs_path("$FindBin::Bin/..");
 chdir $root or die "Cannot enter project: $!";
+BuildToolchain::pin($root);
 sub run { system(@_)==0 or die "Build command failed: @_\n"; }
-run('cargo','+stable','build','--locked','-p','ai-free-vpn-ui','--target','wasm32-unknown-unknown','--release');
+run('cargo','build','--locked','-p','ai-free-vpn-ui','--target','wasm32-unknown-unknown','--release');
 make_path('dist');
 my $bindgen=$ENV{WASM_BINDGEN}//"$ENV{HOME}/.cargo/bin/wasm-bindgen";
 run($bindgen,'target/wasm32-unknown-unknown/release/ai_free_vpn_ui.wasm','--target','web','--out-dir','dist','--no-typescript');

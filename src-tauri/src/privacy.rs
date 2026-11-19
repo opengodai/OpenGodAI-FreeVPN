@@ -1,6 +1,50 @@
 //! Client privacy boundary: no persistent connection, traffic, DNS or event history.
 use std::path::Path;
 
+pub(crate) struct TransientInput(Option<std::path::PathBuf>);
+impl TransientInput {
+    pub(crate) fn new(path: &Path) -> Self {
+        Self(Some(path.to_owned()))
+    }
+    pub(crate) fn retain(mut self) {
+        self.0.take();
+    }
+}
+impl Drop for TransientInput {
+    fn drop(&mut self) {
+        if let Some(path) = &self.0 {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+}
+
+/// Decrypted inputs are transient. The supervisor owns a separate protected
+/// snapshot, so orphaned GUI inputs are unnecessary after restart/disconnect.
+pub(crate) fn purge_runtime_configs(root: &Path) -> Result<(), String> {
+    let entries = match std::fs::read_dir(root.join("runtime")) {
+        Ok(v) => v,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(_) => return Err("E_PRIVACY_RUNTIME".into()),
+    };
+    for entry in entries {
+        let entry = entry.map_err(|_| "E_PRIVACY_RUNTIME")?;
+        let name = entry.file_name();
+        let Some(name) = name.to_str() else { continue };
+        let generated = name
+            .strip_prefix("config-")
+            .and_then(|v| v.strip_suffix(".json"))
+            .is_some_and(|v| !v.is_empty() && v.bytes().all(|b| b.is_ascii_digit()));
+        if generated || name == "validate.json" {
+            match std::fs::remove_file(entry.path()) {
+                Ok(()) => (),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),
+                Err(_) => return Err("E_PRIVACY_RUNTIME".into()),
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Remove only known historical log files, never configuration or recovery journals.
 /// remove_file unlinks a symlink itself, so migration cannot follow it outside root.
 pub(crate) fn purge_legacy(root: &Path) -> Result<(), String> {
@@ -21,6 +65,40 @@ pub(crate) fn purge_legacy(root: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn transient_inputs_are_removed_without_touching_recovery_or_address_cache() {
+        let root = std::env::temp_dir().join(format!("opengodai-transient-{}", std::process::id()));
+        let runtime = root.join("runtime");
+        std::fs::create_dir_all(&runtime).unwrap();
+        for name in [
+            "config-1.json",
+            "validate.json",
+            "ready.json",
+            "endpoint-cache.json",
+            "network-guard.json",
+            "config-user.json",
+        ] {
+            std::fs::write(runtime.join(name), b"fixture").unwrap();
+        }
+        let path = runtime.join("config-2.json");
+        std::fs::write(&path, b"temporary").unwrap();
+        {
+            let _guard = TransientInput::new(&path);
+        }
+        assert!(!path.exists());
+        purge_runtime_configs(&root).unwrap();
+        assert!(!runtime.join("config-1.json").exists());
+        assert!(!runtime.join("validate.json").exists());
+        for name in [
+            "ready.json",
+            "endpoint-cache.json",
+            "network-guard.json",
+            "config-user.json",
+        ] {
+            assert!(runtime.join(name).exists());
+        }
+        std::fs::remove_dir_all(root).unwrap();
+    }
     #[test]
     fn migration_removes_history_but_preserves_configuration_and_recovery() {
         let root = std::env::temp_dir().join(format!("opengodai-privacy-{}", std::process::id()));

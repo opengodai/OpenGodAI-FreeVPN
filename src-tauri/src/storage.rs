@@ -19,26 +19,37 @@ pub(crate) struct Transaction {
     journal: Journal,
 }
 fn write_journal(root: &Path, journal: &Journal) -> io::Result<()> {
-    private_write(&root.join(JOURNAL), &serde_json::to_vec(journal)?)
+    crate::secure_store::write(root, JOURNAL, &serde_json::to_vec(journal)?)
 }
 pub(crate) fn recover(root: &Path) -> io::Result<()> {
     let path = root.join(JOURNAL);
-    let bytes = match fs::read(&path) {
-        Ok(b) => b,
-        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(()),
-        Err(e) => return Err(e),
+    let Some(record) = crate::secure_store::read(root, JOURNAL, 96 * 1024 * 1024)? else {
+        return Ok(());
     };
-    if bytes.len() > 96 * 1024 * 1024 {
-        return Err(io::Error::other("subscription transaction too large"));
-    }
-    let journal: Journal = serde_json::from_slice(&bytes)?;
+    let journal: Journal = serde_json::from_slice(&record.bytes)?;
     if !journal.committed {
-        for (file, before) in FILES.iter().zip(journal.before) {
+        // Validate every backup before modifying either destination. Encrypt an
+        // old plaintext journal before the first replacement can be interrupted.
+        let replacements = FILES
+            .iter()
+            .zip(&journal.before)
+            .map(|(file, before)| {
+                before
+                    .as_ref()
+                    .map(|b| {
+                        let bytes = STANDARD.decode(b).map_err(io::Error::other)?;
+                        if bytes.len() > 32 * 1024 * 1024 + 36 {
+                            return Err(io::Error::other("subscription backup too large"));
+                        }
+                        crate::secure_store::prepare_restore(root, file, &bytes)
+                    })
+                    .transpose()
+            })
+            .collect::<io::Result<Vec<_>>>()?;
+        crate::secure_store::migrate(root, JOURNAL, &record)?;
+        for (file, before) in FILES.iter().zip(replacements) {
             match before {
-                Some(encoded) => private_write(
-                    &root.join(file),
-                    &STANDARD.decode(encoded).map_err(io::Error::other)?,
-                )?,
+                Some(encoded) => private_write(&root.join(file), &encoded)?,
                 None => match fs::remove_file(root.join(file)) {
                     Ok(()) => (),
                     Err(e) if e.kind() == io::ErrorKind::NotFound => (),
@@ -54,16 +65,8 @@ impl Transaction {
         recover(root)?;
         let mut before = [None, None];
         for (index, file) in FILES.iter().enumerate() {
-            before[index] = match fs::read(root.join(file)) {
-                Ok(b) => {
-                    if b.len() > 32 * 1024 * 1024 {
-                        return Err(io::Error::other("subscription store too large"));
-                    }
-                    Some(STANDARD.encode(b))
-                }
-                Err(e) if e.kind() == io::ErrorKind::NotFound => None,
-                Err(e) => return Err(e),
-            };
+            before[index] = crate::secure_store::snapshot(root, file, 32 * 1024 * 1024)?
+                .map(|b| STANDARD.encode(&*b));
         }
         let journal = Journal {
             committed: false,
@@ -88,6 +91,36 @@ impl Transaction {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn invalid_second_backup_cannot_partially_restore_the_first_file() {
+        let p = root("invalid-backup");
+        crate::secure_store::write(&p, FILES[0], b"current-profile").unwrap();
+        crate::secure_store::write(&p, FILES[1], b"current-source").unwrap();
+        let first = fs::read(p.join(FILES[0])).unwrap();
+        let second = fs::read(p.join(FILES[1])).unwrap();
+        write_journal(
+            &p,
+            &Journal {
+                committed: false,
+                before: [
+                    Some(STANDARD.encode(b"old profile secret")),
+                    Some("%%%invalid-base64".into()),
+                ],
+            },
+        )
+        .unwrap();
+        let journal = fs::read(p.join(JOURNAL)).unwrap();
+        assert!(
+            !journal
+                .windows(b"old profile secret".len())
+                .any(|w| w == b"old profile secret")
+        );
+        assert!(recover(&p).is_err());
+        assert_eq!(fs::read(p.join(FILES[0])).unwrap(), first);
+        assert_eq!(fs::read(p.join(FILES[1])).unwrap(), second);
+        assert_eq!(fs::read(p.join(JOURNAL)).unwrap(), journal);
+        fs::remove_dir_all(p).unwrap();
+    }
     fn root(label: &str) -> PathBuf {
         let p = std::env::temp_dir().join(format!(
             "aifreevpn-transaction-{label}-{}",
@@ -104,8 +137,22 @@ mod tests {
         let _abandoned = Transaction::begin(&p).unwrap();
         private_write(&p.join(FILES[0]), b"new profiles").unwrap();
         recover(&p).unwrap();
-        assert_eq!(fs::read(p.join(FILES[0])).unwrap(), b"old profiles");
-        assert_eq!(fs::read(p.join(FILES[1])).unwrap(), b"old sources");
+        assert_eq!(
+            crate::secure_store::read(&p, FILES[0], 1024)
+                .unwrap()
+                .unwrap()
+                .bytes
+                .as_slice(),
+            b"old profiles"
+        );
+        assert_eq!(
+            crate::secure_store::read(&p, FILES[1], 1024)
+                .unwrap()
+                .unwrap()
+                .bytes
+                .as_slice(),
+            b"old sources"
+        );
         fs::remove_dir_all(p).unwrap();
     }
     #[test]

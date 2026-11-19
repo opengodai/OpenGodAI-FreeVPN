@@ -3,4 +3,5 @@
 -keep class libXray.** { *; }
 -keep class ai.freevpn.engine.VpnPlugin { *; }
 -keep class ai.freevpn.engine.StartArgs { *; }
+-keep class ai.freevpn.engine.StorageKey { *; }
 -keep, includedescriptorclasses class org.rustls.platformverifier.** { *; }

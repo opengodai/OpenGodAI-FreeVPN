@@ -20,10 +20,10 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.27.4'
           cache: false
@@ -34,38 +34,40 @@ jobs:
           sudo apt-get install -y build-essential libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev
       - name: Rust toolchain and build tools
         run: |
-          rustup toolchain install stable --profile minimal
-          rustup target add --toolchain stable wasm32-unknown-unknown
-          cargo +stable install wasm-bindgen-cli --version 0.2.130 --locked
-          cargo +stable install tauri-cli --version 2.12.4 --locked
+          channel=$(perl scripts/toolchain.pl)
+          export RUSTUP_TOOLCHAIN="$channel"
+          echo "RUSTUP_TOOLCHAIN=$channel" >> "$GITHUB_ENV"
+          rustup toolchain install "$channel" --profile minimal
+          rustup target add --toolchain "$RUSTUP_TOOLCHAIN" wasm32-unknown-unknown
+          cargo install wasm-bindgen-cli --version 0.2.130 --locked
+          cargo install tauri-cli --version 2.12.4 --locked
       - name: Unmodified official Xray and rules
         working-directory: tools
         run: go run ./cmd/upstream -os '${{ matrix.platform }}' -arch '${{ matrix.arch }}' -version v26.11.9 -out ../artifacts/core
       - name: Validate and build UI
         run: |
           perl scripts/i18n/audit.pl
-          cargo +stable test -p ai-free-vpn --lib
+          cargo test -p ai-free-vpn-model -p ai-free-vpn --lib --locked
           perl scripts/build_ui.pl
       - name: Approved dove and platform core
         run: |
           perl scripts/build_brand.pl
+          perl scripts/check_brand.pl
           if [ '${{ matrix.platform }}' = windows ]; then
             label='${{ matrix.arch }}'
             if [ "$label" = amd64 ]; then label=x64; fi
             mkdir -p "artifacts/windows-$label/core"
             cp -R artifacts/core/. "artifacts/windows-$label/core/"
-            rustup target add --toolchain stable '${{ matrix.target }}'
+            rustup target add --toolchain "$RUSTUP_TOOLCHAIN" '${{ matrix.target }}'
           fi
       - name: Package native application
-        env:
-          RUSTUP_TOOLCHAIN: stable
         run: |
           if [ '${{ matrix.platform }}' = windows ]; then
-            cargo tauri build --target '${{ matrix.target }}' --config '${{ matrix.config }}' --bundles nsis
+            cargo tauri build --target '${{ matrix.target }}' --config '${{ matrix.config }}' --bundles nsis -- --locked
           elif [ '${{ matrix.platform }}' = linux ]; then
-            cargo tauri build --bundles deb,rpm --config src-tauri/tauri.linux.conf.json
+            cargo tauri build --bundles deb,rpm --config src-tauri/tauri.linux.conf.json -- --locked
           else
-            cargo tauri build --bundles app
+            cargo tauri build --bundles app -- --locked
           fi
       - name: Personal-use macOS signature
         if: matrix.platform == 'darwin'
@@ -75,7 +77,7 @@ jobs:
           bundle_dir=target/release/bundle
           if [ '${{ matrix.platform }}' = windows ]; then bundle_dir='target/${{ matrix.target }}/release/bundle'; fi
           tar -czf 'AI-Free-VPN-${{ matrix.platform }}-${{ matrix.arch }}.tar.gz' -C "$bundle_dir" .
-      - uses: actions/upload-artifact@v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: AI-Free-VPN-${{ matrix.platform }}-${{ matrix.arch }}
           path: AI-Free-VPN-${{ matrix.platform }}-${{ matrix.arch }}.tar.gz

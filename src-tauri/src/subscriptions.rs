@@ -26,7 +26,7 @@ impl RequestOptions {
     }
     pub fn user_agent(&self) -> &str {
         if self.user_agent.trim().is_empty() {
-            "AI-Free-VPN/0.1 (Xray)"
+            concat!("OpenGodAI-FreeVPN/", env!("CARGO_PKG_VERSION"))
         } else {
             self.user_agent.trim()
         }
@@ -104,17 +104,12 @@ pub struct SubscriptionSummary {
 #[cfg(not(target_os = "ios"))]
 mod desktop {
     use super::*;
-    use crate::{
-        engine::{Engine, private_write},
-        importer,
-    };
+    use crate::{engine::Engine, importer};
     use base64::{Engine as _, engine::general_purpose};
     use chrono::{Datelike, Days, Local, Months, NaiveDateTime, TimeZone};
     use reqwest::header::HeaderMap;
     use sha2::{Digest, Sha256};
     use std::{
-        fs,
-        io::Read,
         path::Path,
         sync::{Arc, Mutex},
         time::{SystemTime, UNIX_EPOCH},
@@ -145,44 +140,18 @@ mod desktop {
 
     impl Store {
         fn load(root: &Path) -> Result<Self, String> {
-            let path = root.join("sources.json");
-            let mut options = fs::OpenOptions::new();
-            options.read(true);
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::OpenOptionsExt;
-                options.custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC);
-            }
-            let file = match options.open(path) {
-                Ok(file) => file,
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                    return Ok(Self::default());
-                }
-                Err(_) => return Err("无法读取私有订阅文件".into()),
+            let Some(record) = crate::secure_store::read(root, "sources.json", MAX_STORE as usize)
+                .map_err(|e| e.to_string())?
+            else {
+                return Ok(Self::default());
             };
-            let metadata = file.metadata().map_err(|_| "无法读取订阅文件属性")?;
-            if !metadata.is_file() || metadata.len() > MAX_STORE {
-                return Err("订阅文件大小或类型无效".into());
-            }
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::MetadataExt;
-                if metadata.uid() != unsafe { libc::geteuid() } || metadata.mode() & 0o077 != 0 {
-                    return Err("订阅文件必须由当前用户私有保存（权限 600）".into());
-                }
-            }
-            let mut bytes = Vec::new();
-            file.take(MAX_STORE + 1)
-                .read_to_end(&mut bytes)
-                .map_err(|_| "无法读取私有订阅文件")?;
-            if bytes.len() > MAX_STORE as usize {
-                return Err("订阅文件过大".into());
-            }
             let store: Self =
-                serde_json::from_slice(&bytes).map_err(|_| "订阅文件损坏；未覆盖原文件")?;
+                serde_json::from_slice(&record.bytes).map_err(|_| "订阅文件损坏；未覆盖原文件")?;
             if store.sources.len() > MAX_SOURCES {
                 return Err("订阅数量超过限制".into());
             }
+            crate::secure_store::migrate(root, "sources.json", &record)
+                .map_err(|e| e.to_string())?;
             Ok(store)
         }
 
@@ -191,8 +160,7 @@ mod desktop {
             if bytes.len() > MAX_STORE as usize {
                 return Err("订阅文件超过大小限制".into());
             }
-            private_write(&root.join("sources.json"), &bytes)
-                .map_err(|_| "无法保存私有订阅文件".into())
+            crate::secure_store::write(root, "sources.json", &bytes).map_err(|e| e.to_string())
         }
 
         fn list(&self) -> Vec<SubscriptionSummary> {
@@ -205,6 +173,10 @@ mod desktop {
 
     pub fn list(root: &Path) -> Result<Vec<SubscriptionSummary>, String> {
         Ok(Store::load(root)?.list())
+    }
+
+    pub(super) fn migrate(root: &Path) -> Result<(), String> {
+        Store::load(root).map(|_| ())
     }
 
     pub fn options(
@@ -733,6 +705,11 @@ mod desktop {
 #[cfg(not(target_os = "ios"))]
 pub use desktop::{add, list, refresh, remove, schedule, start};
 
+#[cfg(not(target_os = "ios"))]
+pub(crate) fn migrate(root: &std::path::Path) -> Result<(), String> {
+    desktop::migrate(root)
+}
+
 #[cfg(test)]
 mod option_tests {
     use super::*;
@@ -740,7 +717,10 @@ mod option_tests {
     fn tls_verification_is_default_and_user_agent_cannot_inject_headers() {
         let defaults: RequestOptions = serde_json::from_str("{}").unwrap();
         assert!(!defaults.allow_insecure);
-        assert_eq!(defaults.user_agent(), "AI-Free-VPN/0.1 (Xray)");
+        assert_eq!(
+            defaults.user_agent(),
+            concat!("OpenGodAI-FreeVPN/", env!("CARGO_PKG_VERSION"))
+        );
         for value in [
             "Client\r\nAuthorization: injected".to_owned(),
             "bad\0value".into(),

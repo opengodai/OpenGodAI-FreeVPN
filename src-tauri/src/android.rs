@@ -77,3 +77,79 @@ pub extern "system" fn Java_ai_opengod_freevpn_MainActivity_restoreUi(
         RESTORING.store(false, Ordering::Release);
     });
 }
+
+/// Keystore-backed configuration keys use the application context directly.
+/// Calling an asynchronous mobile plugin here would deadlock synchronous setup.
+pub(crate) fn credential_read(account: &str) -> Result<Option<String>, String> {
+    credential(account, None)
+}
+pub(crate) fn credential_write(account: &str, value: &str) -> Result<(), String> {
+    credential(account, Some(value)).map(|_| ())
+}
+fn credential(account: &str, value: Option<&str>) -> Result<Option<String>, String> {
+    let context = ndk_context::android_context();
+    let vm = unsafe { jni::JavaVM::from_raw(context.vm().cast()) };
+    vm.attach_current_thread(|env| -> jni::errors::Result<Option<String>> {
+        let result = (|| -> jni::errors::Result<Option<String>> {
+            use jni::objects::{JClass, JObject, JString, JValue};
+            let application = unsafe { JObject::from_raw(env, context.context().cast()) };
+            let loader = env
+                .call_method(
+                    &application,
+                    jni::jni_str!("getClassLoader"),
+                    jni::jni_sig!("()Ljava/lang/ClassLoader;"),
+                    &[],
+                )?
+                .l()?;
+            let name = env.new_string("ai.freevpn.engine.StorageKey")?;
+            let class = env
+                .call_method(
+                    &loader,
+                    jni::jni_str!("loadClass"),
+                    jni::jni_sig!("(Ljava/lang/String;)Ljava/lang/Class;"),
+                    &[JValue::Object(&name)],
+                )?
+                .l()?;
+            let class = env.cast_local::<JClass>(class)?;
+            let account = env.new_string(account)?;
+            if let Some(value) = value {
+                let value = env.new_string(value)?;
+                env.call_static_method(
+                    &class,
+                    jni::jni_str!("save"),
+                    jni::jni_sig!(
+                        "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)V"
+                    ),
+                    &[
+                        JValue::Object(&application),
+                        JValue::Object(&account),
+                        JValue::Object(&value),
+                    ],
+                )?;
+                Ok(None)
+            } else {
+                let result = env
+                    .call_static_method(
+                        &class,
+                        jni::jni_str!("load"),
+                        jni::jni_sig!(
+                            "(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;"
+                        ),
+                        &[JValue::Object(&application), JValue::Object(&account)],
+                    )?
+                    .l()?;
+                if result.is_null() {
+                    Ok(None)
+                } else {
+                    let result = env.cast_local::<JString>(result)?;
+                    Ok(Some(env.get_string(&result)?.into()))
+                }
+            }
+        })();
+        if result.is_err() {
+            let _ = env.exception_clear();
+        }
+        result
+    })
+    .map_err(|_| "E_STORE_KEY_SERVICE".to_owned())
+}

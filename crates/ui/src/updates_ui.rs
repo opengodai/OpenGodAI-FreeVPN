@@ -22,7 +22,7 @@ fn time(value: Option<u64>) -> String {
 }
 #[component]
 pub fn UpdatesPane(snapshot: RwSignal<Snapshot>, error: RwSignal<String>) -> impl IntoView {
-    view! {<Show when=move||snapshot.get().platform.starts_with("android") fallback=move||view!{<DesktopUpdatesPane snapshot error/>}><MobileUpdatesPane snapshot error/></Show>}
+    view! {<Show when=move||!snapshot.get().capabilities.supports_component_update fallback=move||view!{<DesktopUpdatesPane snapshot error/>}><MobileUpdatesPane snapshot error/></Show>}
 }
 #[component]
 fn MobileUpdatesPane(snapshot: RwSignal<Snapshot>, error: RwSignal<String>) -> impl IntoView {

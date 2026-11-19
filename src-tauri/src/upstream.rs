@@ -39,7 +39,7 @@ pub fn client(proxy: Option<u16>) -> Result<reqwest::blocking::Client, String> {
         .no_proxy()
         .connect_timeout(Duration::from_secs(15))
         .timeout(Duration::from_secs(180))
-        .user_agent("AI-Free-VPN/0.1 official-updater")
+        .user_agent(concat!("OpenGodAI-FreeVPN/", env!("CARGO_PKG_VERSION")))
         .redirect(reqwest::redirect::Policy::custom(|attempt| {
             if attempt.previous().len() >= 5 {
                 return attempt.error("redirect limit");

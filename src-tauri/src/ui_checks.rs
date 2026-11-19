@@ -29,6 +29,8 @@ fn built_ui_all_panels_and_languages_offline() {
         |text: &str, index: usize| catalog.iter().find(|r| r[0] == text).unwrap()[index].clone();
     let mut fixture_snapshot = ai_free_vpn_model::Snapshot::default();
     fixture_snapshot.platform = "macos-fixture".into();
+    fixture_snapshot.capabilities =
+        ai_free_vpn_model::capabilities::Capabilities::for_platform("macos");
     fixture_snapshot.core_version = "Xray 26.11.9".into();
     fixture_snapshot.profiles = vec![ai_free_vpn_model::ProfileSummary {
         id: "fixture-node".into(),
@@ -761,10 +763,60 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         &output,
         "desktop-home-composer-clearance.png",
     );
+    // The same UI must not advertise a control that its native driver cannot
+    // implement. Exercise desktop variants and SOCKS without real OS changes.
+    for (platform, mode) in [
+        ("macos", "tun"),
+        ("windows", "tun"),
+        ("linux", "tun"),
+        ("macos", "socks"),
+    ] {
+        let caps =
+            ai_free_vpn_model::capabilities::Capabilities::for_platform(platform).for_mode(mode);
+        eval(
+            &mut c,
+            session,
+            &format!(
+                "fixture.snapshot.platform='{platform}-fixture';fixture.snapshot.mode='{mode}';fixture.snapshot.capabilities={}",
+                serde_json::to_string(&caps).unwrap()
+            ),
+        );
+        std::thread::sleep(Duration::from_millis(650));
+        click(&mut c, session, "设置");
+        click(&mut c, session, "网络设置");
+        click(&mut c, session, "连接与系统行为");
+        for (label, expected) in [
+            ("系统断网保护（macOS TUN）", caps.supports_kill_switch),
+            ("登录时启动应用", caps.supports_start_at_login),
+            ("核心异常退出时自动重连", caps.supports_background_reconnect),
+            ("系统睡眠时断开连接", caps.supports_disconnect_on_sleep),
+            ("应用启动时自动连接所选节点", caps.supports_auto_connect),
+        ] {
+            assert_eq!(
+                eval(
+                    &mut c,
+                    session,
+                    &format!(
+                        "[...document.querySelectorAll('.check-row span')].some(e=>e.textContent==={})",
+                        serde_json::to_string(label).unwrap()
+                    )
+                ),
+                json!(expected),
+                "{platform}/{mode}: {label}"
+            );
+        }
+        click(&mut c, session, "连接");
+    }
     eval(
         &mut c,
         session,
-        "fixture.snapshot.platform='android-fixture'",
+        &format!(
+            "fixture.snapshot.mode='tun';fixture.snapshot.platform='android-fixture';fixture.snapshot.capabilities={}",
+            serde_json::to_string(
+                &ai_free_vpn_model::capabilities::Capabilities::for_platform("android")
+            )
+            .unwrap()
+        ),
     );
     pause();
     let ready = Instant::now();

@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+pub mod capabilities;
 pub mod connection;
 pub mod diagnostics;
 pub mod traffic;
@@ -24,6 +25,8 @@ pub struct ProfileSummary {
 #[serde(rename_all = "camelCase")]
 pub struct Snapshot {
     #[serde(default)]
+    pub capabilities: capabilities::Capabilities,
+    #[serde(default)]
     pub operation: connection::Operation,
     #[serde(default)]
     pub traffic: traffic::Traffic,
@@ -48,6 +51,7 @@ pub struct Snapshot {
 impl Default for Snapshot {
     fn default() -> Self {
         Self {
+            capabilities: Default::default(),
             operation: Default::default(),
             traffic: Default::default(),
             guard_active: false,

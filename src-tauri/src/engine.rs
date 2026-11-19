@@ -82,41 +82,7 @@ fn connected_system_vpn() -> Result<Option<String>, String> {
     Ok(None)
 }
 
-pub fn private_write(path: &Path, contents: &[u8]) -> io::Result<()> {
-    use std::io::Write;
-    let nonce = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_nanos();
-    let temporary = path.with_extension(format!("{}.{nonce}.tmp", std::process::id()));
-    let mut options = fs::OpenOptions::new();
-    options.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
-    }
-    let mut file = options.open(&temporary)?;
-    let result = (|| {
-        file.write_all(contents)?;
-        file.sync_all()?;
-        fs::rename(&temporary, path)
-    })();
-    if result.is_err() {
-        let _ = fs::remove_file(temporary);
-    }
-    result
-}
-
-pub(crate) fn private_dir(path: &Path) -> io::Result<()> {
-    fs::create_dir_all(path)?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(path, fs::Permissions::from_mode(0o700))?;
-    }
-    Ok(())
-}
+pub(crate) use crate::private_fs::{private_dir, private_write};
 
 fn profile(name: &str, mut outbound: Value) -> Result<Profile, String> {
     let protocol = outbound["protocol"].as_str().unwrap_or_default().to_owned();
@@ -270,18 +236,18 @@ impl Engine {
         crate::storage::recover(&root)?;
         private_dir(&root.join("runtime"))?;
         crate::privacy::purge_legacy(&root)?;
-        let network_path = root.join("network.json");
-        let network = if network_path.exists() {
-            let mut settings: NetworkSettings = serde_json::from_slice(&fs::read(&network_path)?)?;
+        let network_record = crate::secure_store::read(&root, "network.json", 32 * 1024 * 1024)?;
+        let mut network = if let Some(record) = &network_record {
+            let mut settings: NetworkSettings = serde_json::from_slice(&record.bytes)?;
             settings.log_level = "none".into();
             crate::network::validate(&settings)?;
             settings
         } else {
             NetworkSettings::default()
         };
-        let file = root.join("profiles.json");
-        let store = if file.exists() {
-            serde_json::from_slice::<Store>(&fs::read(&file)?)?
+        let record = crate::secure_store::read(&root, "profiles.json", 32 * 1024 * 1024)?;
+        let store = if let Some(record) = &record {
+            serde_json::from_slice::<Store>(&record.bytes)?
         } else {
             Store {
                 profiles: vec![],
@@ -289,9 +255,38 @@ impl Engine {
                 mode: "tun".into(),
             }
         };
-        if !file.exists() {
-            private_write(&file, &serde_json::to_vec_pretty(&store)?)?;
+        if !["tun", "socks"].contains(&store.mode.as_str()) {
+            return Err("E_STORE_MODE".into());
         }
+        ai_free_vpn_model::capabilities::Capabilities::for_platform(std::env::consts::OS)
+            .for_mode(&store.mode)
+            .normalize_legacy(&mut network);
+        // Parse every legacy store before replacing its plaintext. Recoverable
+        // transactions have already been handled, so no plaintext backup remains.
+        #[cfg(not(target_os = "ios"))]
+        crate::subscriptions::migrate(&root).map_err(io::Error::other)?;
+        if let Some(record) = &record {
+            crate::secure_store::migrate(&root, "profiles.json", record)?;
+        } else {
+            crate::secure_store::write(
+                &root,
+                "profiles.json",
+                &serde_json::to_vec_pretty(&store)?,
+            )?;
+        }
+        if let Some(record) = &network_record {
+            crate::secure_store::migrate(&root, "network.json", record)?;
+        }
+        if let Some(cache) =
+            crate::secure_store::read(&root, "runtime/endpoint-cache.json", 1048576)?
+        {
+            // Preserve address snapshots used to reconnect while the network is
+            // guarded. This derived cache must not expose outbound credentials.
+            let _: Value = serde_json::from_slice(&cache.bytes)?;
+            crate::secure_store::migrate(&root, "runtime/endpoint-cache.json", &cache)?;
+        }
+        crate::secure_store::finish_migration(&root)?;
+        crate::privacy::purge_runtime_configs(&root)?;
         let filename = if cfg!(windows) { "xray.exe" } else { "xray" };
         let bundled = resource.join("xray").join(filename);
         let core = if bundled.is_file() {
@@ -341,8 +336,9 @@ impl Engine {
     }
 
     fn persist(&mut self) -> Result<(), String> {
-        let result = private_write(
-            &self.root.join("profiles.json"),
+        let result = crate::secure_store::write(
+            &self.root,
+            "profiles.json",
             &serde_json::to_vec_pretty(&self.store).map_err(|_| "保存失败")?,
         )
         .map_err(|_| "无法写入私有配置".to_owned());
@@ -502,6 +498,9 @@ impl Engine {
         if cfg!(any(target_os = "android", target_os = "ios")) && mode != "tun" {
             return Err("移动端使用系统 VPN 隧道".into());
         }
+        ai_free_vpn_model::capabilities::Capabilities::for_platform(std::env::consts::OS)
+            .for_mode(mode)
+            .validate_network(&self.network)?;
         self.store.mode = mode.into();
         self.persist()
     }
@@ -902,6 +901,7 @@ impl Engine {
             &serde_json::to_vec(&config).map_err(|_| "配置生成失败")?,
         )
         .map_err(|_| "无法写入校验配置")?;
+        let _input = crate::privacy::TransientInput::new(&path);
         let result = Command::new(&self.core)
             .args(["run", "-test", "-config"])
             .arg(&path)
@@ -909,10 +909,12 @@ impl Engine {
                 "XRAY_LOCATION_ASSET",
                 self.core.parent().unwrap_or(Path::new(".")),
             )
-            .output()
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
             .map_err(|_| "无法执行官方 Xray 配置校验")?;
         let _ = fs::remove_file(path);
-        if !result.status.success() {
+        if !result.success() {
             return Err(
                 "官方 Xray 配置校验未通过，请检查节点、DNS 与路由规则；当前配置未改变".into(),
             );
@@ -920,6 +922,9 @@ impl Engine {
         Ok(())
     }
     pub fn save_network(&mut self, mut settings: NetworkSettings) -> Result<(), String> {
+        ai_free_vpn_model::capabilities::Capabilities::for_platform(std::env::consts::OS)
+            .for_mode(&self.store.mode)
+            .validate_network(&settings)?;
         settings.log_level = "none".into();
         self.ensure_stopped()?;
         crate::network::validate(&settings)?;
@@ -953,8 +958,9 @@ impl Engine {
         if settings.start_at_login != self.network.start_at_login {
             crate::native_lifecycle::set_login_option(settings.start_at_login)?;
         }
-        let saved = private_write(
-            &self.root.join("network.json"),
+        let saved = crate::secure_store::write(
+            &self.root,
+            "network.json",
             &serde_json::to_vec_pretty(&settings).map_err(|_| "网络配置保存失败")?,
         );
         if saved.is_err() {
@@ -1033,6 +1039,10 @@ impl Engine {
             self.connected_since = None;
         }
         Snapshot {
+            capabilities: ai_free_vpn_model::capabilities::Capabilities::for_platform(
+                std::env::consts::OS,
+            )
+            .for_mode(&self.store.mode),
             operation: Default::default(),
             traffic: crate::telemetry::snapshot(),
             guard_active: self.helper
@@ -1198,10 +1208,10 @@ impl Engine {
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
             .as_secs();
-        let cache = fs::read(runtime.join("endpoint-cache.json"))
+        let cache = crate::secure_store::read(&self.root, "runtime/endpoint-cache.json", 1048576)
             .ok()
-            .filter(|b| b.len() <= 1048576)
-            .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+            .flatten()
+            .and_then(|b| serde_json::from_slice::<Value>(&b.bytes).ok())
             .filter(|v| {
                 v["profileId"] == profile.summary.id
                     && v["hash"] == graph_hash
@@ -1245,6 +1255,7 @@ impl Engine {
             &serde_json::to_vec(&config).map_err(|_| "配置生成失败")?,
         )
         .map_err(|_| "无法写入运行配置")?;
+        let input = crate::privacy::TransientInput::new(&path);
         let mut validation = Command::new(&self.core)
             .args(["run", "-test", "-config"])
             .arg(&path)
@@ -1278,11 +1289,13 @@ impl Engine {
         if !status.success() {
             return Err("官方 Xray 配置校验未通过；未启动连接".into());
         }
-        private_write(
-            &runtime.join("endpoint-cache.json"),
+        crate::secure_store::write(
+            &self.root,
+            "runtime/endpoint-cache.json",
             &serde_json::to_vec(&cache).map_err(|_| "地址缓存编码失败")?,
         )
         .map_err(|_| "无法保存代理地址缓存")?;
+        input.retain();
         Ok(PreparedStart {
             tun,
             runtime,
@@ -1299,6 +1312,7 @@ impl Engine {
             guarded,
             recovery_pending,
         } = prepared;
+        let input = crate::privacy::TransientInput::new(&path);
         if tun {
             private_write(&runtime.join("recovery-options.json"),&serde_json::to_vec(&json!({"enabled":self.network.kill_switch,"allowLan":self.network.bypass_lan,"reconnect":self.network.auto_reconnect})).map_err(|_|"恢复选项编码失败")?).map_err(|_|"无法保存恢复选项")?;
             let _ = fs::remove_file(runtime.join("retry"));
@@ -1372,7 +1386,7 @@ impl Engine {
             self.child = Some(
                 Command::new(std::env::current_exe().map_err(|_| "无法定位应用")?)
                     .arg("--proxy-helper")
-                    .arg(path)
+                    .arg(&path)
                     .arg(&self.core)
                     .arg(std::process::id().to_string())
                     .stdout(Stdio::null())
@@ -1384,6 +1398,7 @@ impl Engine {
             self.state = "connecting".into();
             self.log(&format!("SOCKS5 · 127.0.0.1:{}", self.network.socks_port));
         }
+        input.retain();
         Ok(())
     }
     pub fn stop(&mut self) -> Result<(), String> {
@@ -1477,6 +1492,7 @@ impl Engine {
         }
         private_write(&self.root.join("runtime/ready.json"),br#"{"ready":false,"state":"disconnected","guardActive":false,"recoveryPending":false}"#).map_err(|_|"无法更新断开状态")?;
         crate::telemetry::finish();
+        crate::privacy::purge_runtime_configs(&self.root)?;
         self.stats_port = None;
         self.helper = false;
         Ok(())
@@ -1805,7 +1821,7 @@ mod tests {
             std::env::temp_dir().join(format!("aifreevpn-source-failure-{}", std::process::id()));
         let mut engine = Engine::new(PathBuf::new(), root.clone()).unwrap();
         engine.import(r#"{"protocol":"socks","settings":{"servers":[{"address":"192.0.2.1","port":1080}]}}"#,"original").unwrap();
-        private_write(&root.join("sources.json"), b"original sources").unwrap();
+        crate::secure_store::write(&root, "sources.json", b"original sources").unwrap();
         let old = fs::read(root.join("profiles.json")).unwrap();
         let id = engine.store.selected.clone().unwrap();
         let result: Result<(), String> = engine.source_transaction(|engine| {
@@ -1816,7 +1832,11 @@ mod tests {
         assert_eq!(engine.store.profiles[0].summary.name, "original");
         assert_eq!(fs::read(root.join("profiles.json")).unwrap(), old);
         assert_eq!(
-            fs::read(root.join("sources.json")).unwrap(),
+            crate::secure_store::read(&root, "sources.json", 1024)
+                .unwrap()
+                .unwrap()
+                .bytes
+                .as_slice(),
             b"original sources"
         );
         fs::remove_dir_all(root).unwrap();
@@ -1839,6 +1859,9 @@ mod tests {
             selected: Some(id.clone()),
             mode: "tun".into(),
         };
+        // The legacy profile belongs to a separate pre-upgrade installation.
+        let root = root.join("legacy-install");
+        private_dir(&root).unwrap();
         private_write(
             &root.join("profiles.json"),
             &serde_json::to_vec(&existing).unwrap(),
@@ -1849,6 +1872,83 @@ mod tests {
         assert_eq!(snapshot.profiles.len(), 1);
         assert_eq!(snapshot.selected_id, Some(id));
         std::fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn legacy_profiles_sources_dns_and_endpoint_cache_migrate_without_losing_values() {
+        let root =
+            std::env::temp_dir().join(format!("opengodai-full-migration-{}", std::process::id()));
+        private_dir(&root).unwrap();
+        private_dir(&root.join("runtime")).unwrap();
+        let mut p=profile("User node",json!({"protocol":"trojan","settings":{"servers":[{"address":"192.0.2.1","port":443,"password":"synthetic-vault-secret"}]},"streamSettings":{"security":"tls","tlsSettings":{"serverName":"example.invalid"}}})).unwrap();
+        p.subscription_id = Some("source-fixture".into());
+        let id = p.summary.id.clone();
+        let out = p.outbound.clone();
+        let store = Store {
+            profiles: vec![p],
+            selected: Some(id.clone()),
+            mode: "tun".into(),
+        };
+        let sources = json!({"sources":[{"url":"https://provider.invalid/sub?token=synthetic-vault-secret","custom_name":true,"summary":{"id":"source-fixture","name":"Private source","count":1,"lastUpdated":null,"error":null,"traffic":{}}}]});
+        let network = NetworkSettings {
+            dns_server: "https://dns.invalid/query?token=synthetic-vault-secret".into(),
+            ..Default::default()
+        };
+        let cache = json!({"profileId":id,"hash":"fixture","updated":0,"outbounds":[out]});
+        let files = [
+            ("profiles.json", serde_json::to_value(&store).unwrap()),
+            ("sources.json", sources),
+            ("network.json", serde_json::to_value(&network).unwrap()),
+            ("runtime/endpoint-cache.json", cache),
+        ];
+        for (name, value) in &files {
+            private_write(&root.join(name), &serde_json::to_vec(value).unwrap()).unwrap();
+        }
+        private_write(
+            &root.join("runtime/config-1.json"),
+            b"synthetic-vault-secret",
+        )
+        .unwrap();
+        let mut engine = Engine::new(root.join("no-resource"), root.clone()).unwrap();
+        assert_eq!(engine.snapshot().selected_id, Some(id));
+        assert_eq!(crate::subscriptions::list(&root).unwrap().len(), 1);
+        assert_eq!(engine.network.dns_server, network.dns_server);
+        for (name, value) in &files {
+            let disk = fs::read(root.join(name)).unwrap();
+            assert!(
+                !disk
+                    .windows(b"synthetic-vault-secret".len())
+                    .any(|w| w == b"synthetic-vault-secret")
+            );
+            let loaded = crate::secure_store::read(&root, name, 32 * 1024 * 1024)
+                .unwrap()
+                .unwrap();
+            assert_eq!(
+                &serde_json::from_slice::<Value>(&loaded.bytes).unwrap(),
+                value
+            );
+        }
+        assert!(!root.join("runtime/config-1.json").exists());
+        drop(engine);
+        assert!(Engine::new(root.join("no-resource"), root.clone()).is_ok());
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn invalid_legacy_subscription_keeps_both_original_files() {
+        let root = std::env::temp_dir().join(format!(
+            "opengodai-invalid-migration-{}",
+            std::process::id()
+        ));
+        private_dir(&root).unwrap();
+        let profiles = br#"{"profiles":[],"selected":null,"mode":"tun"}"#;
+        private_write(&root.join("profiles.json"), profiles).unwrap();
+        private_write(&root.join("sources.json"), b"invalid subscription data").unwrap();
+        assert!(Engine::new(root.join("no-resource"), root.clone()).is_err());
+        assert_eq!(fs::read(root.join("profiles.json")).unwrap(), profiles);
+        assert_eq!(
+            fs::read(root.join("sources.json")).unwrap(),
+            b"invalid subscription data"
+        );
+        fs::remove_dir_all(root).unwrap();
     }
     #[test]
     fn stale_helper_record_never_claims_verified_protection_after_restart() {

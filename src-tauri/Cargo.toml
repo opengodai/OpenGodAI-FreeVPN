@@ -32,6 +32,9 @@ percent-encoding = "=2.3.2"
 chrono = { version = "=0.4.45", default-features = false, features = ["clock", "std"] }
 
 sha2 = "0.10"
+chacha20poly1305 = { version = "=0.11.0", default-features = false, features = ["alloc", "zeroize"] }
+getrandom = "=0.4.3"
+zeroize = "=1.9.1"
 tauri-plugin-vpn = { path = "../plugins/vpn" }
 
 [features]
@@ -50,6 +53,7 @@ ndk-context = "=0.1.1"
 rustls-platform-verifier = "=0.7.1"
 
 [target.'cfg(any(target_os = "macos", target_os = "linux", windows))'.dependencies]
+keyring = "=4.2.0"
 tauri = { version = "=2.12.5", features = ["tray-icon"] }
 tauri-plugin-single-instance = "=2.5.5"
 arboard = "=3.7.0"
