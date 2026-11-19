@@ -1,1 +1,1 @@
-{"bundle":{"resources":{"../artifacts/core/":"xray/"},"linux":{"deb":{"depends":["pkexec","iproute2","iptables","xdg-utils"]}}}}
+{"bundle":{"resources":{"../artifacts/core/":"xray/"},"linux":{"deb":{"depends":["pkexec","iproute2","iptables","xdg-utils","fonts-noto-cjk"]}}}}
