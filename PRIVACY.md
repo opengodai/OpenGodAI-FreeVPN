@@ -1,7 +1,31 @@
-# Client privacy policy
+# 隐私政策
 
-OpenGodAI FreeVPN 0.1.12 and later do not collect advertising identifiers, analytics, crash uploads, browsing history, DNS query history, connection-event logs or persistent traffic-session history. There are no advertisements or advertising SDKs. Xray logging is forced off, including imported logging options. Core stdout and stderr are discarded. The client sends no usage telemetry to OpenGodAI.
+OpenGodAI FreeVPN 由 OpenGodAI（[@opengodai](https://github.com/opengodai)）一人独立开发并维护。本说明适用于 0.1.12 起的客户端隐私实现；当前已发布版本及设备适配状态见 [README](README.md)。尚未发布的 iOS 工程不代表已经提供对应服务。
 
-Current traffic counters and a bounded chart exist only in memory during the active connection and are cleared on disconnect. Errors are shown as codes without an event history. Upgrading removes the known legacy core log and traffic-history files. This is file deletion, not a forensic secure erase guarantee on SSDs or backups.
+## 客户端数据处理
 
-The client retains user-imported nodes, subscriptions, preferences, security keys and the minimal recovery state needed to restore network settings after a crash. Subscriptions, DNS, configured VPN servers, explicit connectivity checks, release checks and GitHub links necessarily contact their corresponding services. Those providers and the operating system have independent policies; this client cannot guarantee their logging behavior. This policy is a source-code commitment, not an independent zero-logs audit.
+- 无广告、广告 SDK、广告标识符采集、使用行为遥测或崩溃自动上传。
+- 不保存浏览历史、DNS 查询历史、连接事件日志或流量会话历史。
+- Xray 日志被强制关闭，导入配置中的日志选项不能重新开启日志；核心标准输出与错误输出被丢弃。
+- 当前连接的累计流量与有限长度的速率图表仅保存在内存，断开后清除。
+- 错误以错误码显示，不累积事件历史。
+
+升级会删除已知的旧核心日志、流量历史及流量检查点文件。这属于文件删除，不代表 SSD、系统备份或其他存储介质上的取证级安全擦除。
+
+## 必要的本地保存
+
+客户端会保存用户主动导入的节点、订阅、偏好、安全密钥及系统网络恢复所必需的状态。恢复文件用于在异常退出后恢复网络设置，不作为流量或访问历史。不同操作系统使用各自的应用数据目录与安全存储机制。
+
+更新请使用同平台、同应用标识与兼容签名的安装包。卸载、清除应用数据或更换不兼容的签名可能影响已保存配置。
+
+## 网络请求与外部服务
+
+订阅更新、DNS、用户配置的 VPN 节点、连接验证、用户主动执行的诊断、版本检查和 GitHub 链接，会联系相应的服务。节点、操作系统、DNS 提供方和下载平台有各自的数据处理政策；客户端不能保证这些外部主体的日志行为。
+
+当前客户端没有内置会员购买或支付系统。节点服务商另行提供的账户、套餐、订单与付款，应以该服务商的隐私说明为准。
+
+## 验证范围与反馈
+
+本政策描述当前源码实现，尚未经过独立零日志审计。各设备的实际验证范围见 [README](README.md)，发布完整性和权限边界见 [SECURITY.md](SECURITY.md)。
+
+通过获授权的私有仓库渠道联系维护者时，请提供操作系统、设备架构、应用版本和错误码，勿发送节点密码、完整订阅链接或私钥。

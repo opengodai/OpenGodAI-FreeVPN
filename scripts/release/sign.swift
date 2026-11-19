@@ -58,9 +58,22 @@ if args.count == 4 && args[1] == "windows" {
     let verification = try run("/opt/homebrew/bin/osslsigncode",["verify","-CAfile",cert,"-in",temporary])
     print(String(decoding: verification, as: UTF8.self))
     guard rename(temporary, args[3]) == 0 else { fatalError("Cannot activate signed installer") }
+} else if args.count == 3 && args[1] == "rpm" {
+    // Unlock the encrypted signing key through Keychain/stdin, never by exporting it.
+    let warmSignature = root.appendingPathComponent("rpm-unlock-" + UUID().uuidString + ".sig")
+    defer { try? fm.removeItem(at: warmSignature) }
+    try run(gpg,base+["--yes","--pinentry-mode","loopback","--passphrase-fd","0","--local-user",String(fingerprint),"--output",warmSignature.path,"--detach-sign",args[2]],password:true)
+    let signResult = try run("/opt/homebrew/bin/rpmsign",["--define","__gpg /opt/homebrew/bin/gpg","--define","_gpg_path " + home,"--define","_gpg_sign_cmd_extra_args --batch --pinentry-mode loopback","--key-id",String(fingerprint),"--addsign",args[2]])
+    print(String(decoding:signResult,as:UTF8.self))
+    let publicDb = root.appendingPathComponent("rpm-public-db").path
+    try fm.createDirectory(atPath:publicDb,withIntermediateDirectories:true,attributes:[.posixPermissions:0o700])
+    try run("/opt/homebrew/bin/rpm",["--dbpath",publicDb,"--import",publicKey.path])
+    let verification = try run("/opt/homebrew/bin/rpm",["--dbpath",publicDb,"--checksig","--verbose",args[2]])
+    print(String(decoding:verification,as:UTF8.self))
+
 } else if args.count == 3 && args[1] == "manifest" {
     try run(gpg,base+["--yes","--pinentry-mode","loopback","--passphrase-fd","0","--local-user",String(fingerprint),"--armor","--detach-sign",args[2]],password:true)
     try run(gpg,base+["--verify",args[2]+".asc",args[2]])
-} else if args.count != 2 || args[1] != "setup" { fatalError("Usage: sign.swift setup | windows input output | manifest path") }
+} else if args.count != 2 || args[1] != "setup" { fatalError("Usage: sign.swift setup | windows input output | rpm package | manifest path") }
 print("Release signing fingerprint: \(fingerprint)")
 print("Public verification files: \(publicKey.path), \(cert)")

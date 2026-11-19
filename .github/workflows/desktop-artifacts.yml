@@ -10,10 +10,10 @@ jobs:
       matrix:
         include:
           - { runner: macos-26, platform: darwin, arch: arm64, bundles: app }
-          - { runner: macos-26-intel, platform: darwin, arch: amd64, bundles: app }
-          - { runner: ubuntu-24.04, platform: linux, arch: amd64, bundles: 'deb' }
-          - { runner: ubuntu-24.04-arm, platform: linux, arch: arm64, bundles: 'deb' }
-          - { runner: windows-2025, platform: windows, arch: amd64, bundles: nsis }
+          - { runner: ubuntu-24.04, platform: linux, arch: amd64, bundles: 'deb,rpm' }
+          - { runner: ubuntu-24.04-arm, platform: linux, arch: arm64, bundles: 'deb,rpm' }
+          - { runner: windows-2025, platform: windows, arch: amd64, bundles: nsis, target: x86_64-pc-windows-msvc, config: src-tauri/tauri.windows-x64.conf.json }
+          - { runner: windows-2025, platform: windows, arch: arm64, bundles: nsis, target: aarch64-pc-windows-msvc, config: src-tauri/tauri.windows-arm64.conf.json }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 75
     defaults:
@@ -50,18 +50,31 @@ jobs:
         run: |
           perl scripts/build_brand.pl
           if [ '${{ matrix.platform }}' = windows ]; then
-            mkdir -p artifacts/windows-x64/core
-            cp -R artifacts/core/. artifacts/windows-x64/core/
+            label='${{ matrix.arch }}'
+            if [ "$label" = amd64 ]; then label=x64; fi
+            mkdir -p "artifacts/windows-$label/core"
+            cp -R artifacts/core/. "artifacts/windows-$label/core/"
+            rustup target add --toolchain stable '${{ matrix.target }}'
           fi
       - name: Package native application
         env:
           RUSTUP_TOOLCHAIN: stable
-        run: cargo tauri build --bundles '${{ matrix.bundles }}'
+        run: |
+          if [ '${{ matrix.platform }}' = windows ]; then
+            cargo tauri build --target '${{ matrix.target }}' --config '${{ matrix.config }}' --bundles nsis
+          elif [ '${{ matrix.platform }}' = linux ]; then
+            cargo tauri build --bundles deb,rpm --config src-tauri/tauri.linux.conf.json
+          else
+            cargo tauri build --bundles app
+          fi
       - name: Personal-use macOS signature
         if: matrix.platform == 'darwin'
         run: codesign --force --sign - --timestamp=none 'target/release/bundle/macos/OpenGodAI FreeVPN.app'
       - name: Archive native artifacts
-        run: tar -czf 'AI-Free-VPN-${{ matrix.platform }}-${{ matrix.arch }}.tar.gz' -C target/release/bundle .
+        run: |
+          bundle_dir=target/release/bundle
+          if [ '${{ matrix.platform }}' = windows ]; then bundle_dir='target/${{ matrix.target }}/release/bundle'; fi
+          tar -czf 'AI-Free-VPN-${{ matrix.platform }}-${{ matrix.arch }}.tar.gz' -C "$bundle_dir" .
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: AI-Free-VPN-${{ matrix.platform }}-${{ matrix.arch }}

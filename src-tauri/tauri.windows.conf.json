@@ -1,8 +1,5 @@
 {
   "bundle": {
-    "resources": {
-      "../artifacts/windows-x64/core/": "xray/"
-    },
     "targets": [
       "nsis"
     ],

@@ -1,5 +1,9 @@
 # Windows TUN supervisor
 
+OpenGodAI FreeVPN is independently developed and maintained by OpenGodAI ([](https://github.com/opengodai)) as a sole developer. Release 0.1.13 provides Windows x64 and native ARM64 installers. Both payload architectures, official core/Wintun resources and signatures must be checked separately; neither build is a substitute for Windows device acceptance. Device downloads and current compatibility limits are listed in the [main README](../../README.md).
+
+Windows installers have local self-signed Authenticode signing and is covered by the signed release checksum manifest. This does not establish public CA or SmartScreen trust. Native Windows runtime acceptance remains pending; see [SECURITY.md](../../SECURITY.md).
+
 The Windows x64 and ARM64 implementation is in `src-tauri/src/helper_windows.rs`, selected by `helper.rs`. It uses the official Xray executable and the signed Wintun DLL shipped in XTLS's Windows release ZIP. No packet-processing code or Wintun driver has been rewritten.
 
 The helper checks an elevated token, opens the real GUI process handle, and validates ownership and DACLs on the GUI's configuration/status files. File handles reject reparse points and hard links and deny concurrent writes/deletion. Administrator snapshots are stored under the system-known ProgramData directory with a protected ACL owned by Administrators and restricted to Administrators/SYSTEM. Both binary hashes are pinned in source and must agree with `manifest.json` (`version`, `sha256`, `wintunSha256`). The child runs a verified copy with an explicit minimal environment, protected working directory, and a private console.

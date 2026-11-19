@@ -1,5 +1,7 @@
 # Native VPN plugin
 
+This is the native adapter for OpenGodAI FreeVPN, independently developed and maintained by OpenGodAI ([](https://github.com/opengodai)) as a sole developer. Android ARM64 is distributed in release 0.1.13; the early iOS bridge is incomplete and has no installable release. The supported package and device matrix is in the [main README](../../README.md).
+
 Register `tauri_plugin_vpn::init()` in the Tauri builder. Desktop registration is a no-op; desktop engines remain in the host. On Android and iOS, use Tauri 2.12.5's asynchronous native plugin API so Android VPN consent never blocks the UI thread:
 
 ```rust,ignore
@@ -22,7 +24,7 @@ async fn mobile_call(
 
 `start`, `stop`, and `status` return `{state, error?, profileName?}`. States are `disconnected`, `connecting`, `connected`, `disconnecting`, or `error`. `version` returns `{version}`. Native `status` events carry the same state object. A connected state means the OS tunnel and core started; it does not claim Internet reachability. A start response may be `connecting`; poll status or subscribe to native plugin events until the OS completes the transition. Android consent cancellation rejects the pending command.
 
-The native plugin receives a complete Xray JSON configuration. It replaces its inbounds with the official Xray TUN inbound and passes the OS descriptor via `env["xray.tun.fd"]`. Node credentials are kept out of OS preference files and logs. Android retains startup arguments only in process memory; iOS passes them as ephemeral extension start options. The host owns any persistence of profiles.
+The native plugin receives a complete Xray JSON configuration. It replaces its inbounds with the official Xray TUN inbound and passes the OS descriptor via `env["xray.tun.fd"]`. Node credentials are kept out of OS preference files and logs. Android protects the minimal restartable VPN configuration using Keystore-backed encrypted storage and clears the intentional-stop session; it does not persist traffic history. The early iOS implementation passes start arguments as ephemeral extension options. The host owns any persistence of profiles.
 
 ## Integration
 
@@ -32,4 +34,4 @@ iOS additionally requires the `native/ios/PacketTunnel.xcodeproj` extension targ
 
 The host must not load a second Go runtime on iOS: only the extension links LibXray. The Swift plugin talks to NetworkExtension and uses provider IPC for the live version. Stopped version reports the pinned bundled release explicitly.
 
-Configurations referencing `geoip.dat` or `geosite.dat` need those assets supplied separately in the engine asset directory; the app-generated configurations should use explicit routing rules until those assets are packaged.
+Android packaging includes `geoip.dat` and `geosite.dat` in the application assets and the native layer supplies their private runtime directory. The early iOS project declares corresponding extension resources, but package declarations do not establish successful signing, installation or runtime validation. Core logging must remain disabled, including restored and imported configurations. See [PRIVACY.md](../../PRIVACY.md) and [SECURITY.md](../../SECURITY.md).
