@@ -6,11 +6,11 @@ Von **[OpenGodAI (@opengodai)](https://github.com/opengodai)** als einzelnem Ent
 
 **OpenGodAI FreeVPN 0.1.12+** · [Passenden Download wählen](README.md)
 
-Keine Werbung, Werbe-SDKs, Nutzungstelemetrie oder automatischen Absturz-Uploads. Kein gespeicherter Verlauf für besuchte Seiten, DNS-Abfragen, Xray-Protokolle, Verbindungsereignisse oder Verkehrssitzungen. Protokollierung ist deaktiviert; aktuelle Zähler und begrenzte Diagramme bleiben im Arbeitsspeicher und werden beim Trennen gelöscht.
+Keine Werbung oder Nutzungstelemetrie. Es werden weder Browserverlauf noch DNS-Abfrageprotokolle gespeichert.
 
-Importierte Konfigurationen, Abonnements, Einstellungen, Sicherheitsschlüssel und notwendiger Wiederherstellungszustand bleiben erhalten. Updates entfernen bekannte alte Protokolle, garantieren aber keine Löschung aus SSDs oder Sicherungen. Jedes Gerät speichert seine eigene Konfiguration.
+Jedes Gerät speichert die für die Nutzung benötigten Knoten, Abonnements und Einstellungen.
 
-Abonnements, DNS, VPN-Knoten, Verbindungsprüfungen, Diagnosen und Updates kontaktieren ihre jeweiligen Dienste. Betriebssystem und externe Anbieter haben eigene Datenschutzregeln. Für diese Implementierung liegt kein unabhängiges No-Logs-Audit vor. Externe Konten, Bestellungen und Zahlungen unterliegen den Regeln ihrer Anbieter.
+Für die Datenverarbeitung durch Knoten-, Abonnement-, DNS- und andere externe Dienste gelten deren Datenschutzrichtlinien.
 
 Über einen berechtigten privaten Kanal Betriebssystem, Architektur, App-Version und Fehlercode melden. Keine Passwörter, vollständigen Abonnement-Links, Knotenzugangsdaten oder privaten Schlüssel senden.
 

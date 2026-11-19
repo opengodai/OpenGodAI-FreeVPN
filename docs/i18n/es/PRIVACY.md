@@ -6,11 +6,11 @@ Desarrollado y mantenido de forma independiente por una sola persona: **[OpenGod
 
 **OpenGodAI FreeVPN 0.1.12+** · [Elegir descarga](README.md)
 
-Sin anuncios, SDK publicitarios, telemetría de uso ni envío automático de fallos. No se guardan historiales de navegación, DNS, registros del motor, eventos de conexión ni sesiones de tráfico. Los registros están desactivados; contadores y gráfico limitado permanecen en memoria y se borran al desconectar.
+Sin anuncios ni telemetría de uso. No se guardan historiales de navegación ni registros de consultas DNS.
 
-Se conservan configuraciones importadas, suscripciones, preferencias, claves y estado necesario para restaurar la red. Las actualizaciones eliminan registros antiguos conocidos, sin garantizar el borrado de SSD o copias de seguridad. Cada dispositivo guarda su configuración.
+Cada dispositivo conserva los nodos, suscripciones y preferencias necesarios para su uso.
 
-Suscripciones, DNS, nodos VPN, verificaciones, diagnósticos y actualizaciones contactan con sus respectivos servicios. El sistema y los proveedores externos tienen políticas propias. Esta implementación no cuenta con auditoría independiente de ausencia de registros. Las cuentas, pedidos y pagos externos siguen las políticas de sus proveedores.
+El tratamiento de datos por servicios de nodos, suscripciones, DNS y otros proveedores externos se rige por sus respectivas políticas de privacidad.
 
 Use un canal privado autorizado e indique sistema, arquitectura, versión y código de error. No envíe contraseñas, enlaces de suscripción completos, credenciales de nodos ni claves privadas.
 

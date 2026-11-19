@@ -14,7 +14,7 @@ import (
 	"text/template"
 )
 
-type Locale struct{ Code, Name, Author, Intro, Private, Download, Platform, Architecture, Package, Status, Mac, Android, Windows, Linux, Compatibility, Install, MacInstall, AndroidInstall, WindowsInstall, LinuxInstall, Usage, UsageText, Screenshots, ScreenshotNote, Privacy, PrivacyText, Retention, External, Security, SignatureText, Helper, Trust, Source, LicenseText, Help, HelpText, Technical, Changelog, ReleaseUpdate string }
+type Locale struct{ Code, Name, Author, Intro, Private, Download, Platform, Architecture, Package, Acceptance, Connection, Workbench, Settings, Install, MacInstall, AndroidInstall, WindowsInstall, LinuxInstall, Usage, UsageText, Screenshots, ScreenshotNote, Privacy, PrivacyText, Retention, External, Security, Source, LicenseText, Help, HelpText, Changelog, ReleaseUpdate string }
 type View struct {
 	Locale
 	Root, Langbar, Release, SourceURL string
@@ -36,18 +36,16 @@ const guide = `<p align="center"><img src="{{.Root}}docs/images/logo.png" width=
 
 ## {{.Download}}
 
-| {{.Platform}} | {{.Architecture}} | {{.Package}} | {{.Status}} |
-| --- | --- | --- | --- |
-| macOS | M5 / M5 Pro / M5 Max / M5 Ultra · ARM64 | [DMG]({{.Release}}OpenGodAI-FreeVPN-macOS-M5-Max.dmg) · [ZIP]({{.Release}}OpenGodAI-FreeVPN-macOS-M5-Max.zip) | {{.Mac}} |
-| Android | ARM64 / arm64-v8a | [APK]({{.Release}}OpenGodAI-FreeVPN-Android-arm64.apk) | {{.Android}} |
-| Windows | x64 / x86_64 | [EXE]({{.Release}}OpenGodAI-FreeVPN-Windows-x64-setup.exe) | {{.Windows}} |
-| Windows | ARM64 / aarch64 | [EXE]({{.Release}}OpenGodAI-FreeVPN-Windows-arm64-setup.exe) | {{.Windows}} |
-| Linux | x64 / amd64 / x86_64 | [DEB]({{.Release}}OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM]({{.Release}}OpenGodAI-FreeVPN-Linux-x64.rpm) | {{.Linux}} |
-| Linux | ARM64 / aarch64 | [DEB]({{.Release}}OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM]({{.Release}}OpenGodAI-FreeVPN-Linux-arm64.rpm) | {{.Linux}} |
+| {{.Platform}} | {{.Architecture}} | {{.Package}} |
+| --- | --- | --- |
+| macOS | M5 / M5 Pro / M5 Max / M5 Ultra · ARM64 | [DMG]({{.Release}}OpenGodAI-FreeVPN-macOS-M5-Max.dmg) · [ZIP]({{.Release}}OpenGodAI-FreeVPN-macOS-M5-Max.zip) |
+| Android | ARM64 / arm64-v8a | [APK]({{.Release}}OpenGodAI-FreeVPN-Android-arm64.apk) |
+| Windows | x64 / x86_64 | [EXE]({{.Release}}OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
+| Windows | ARM64 / aarch64 | [EXE]({{.Release}}OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
+| Linux | x64 / amd64 / x86_64 | [DEB]({{.Release}}OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM]({{.Release}}OpenGodAI-FreeVPN-Linux-x64.rpm) |
+| Linux | ARM64 / aarch64 | [DEB]({{.Release}}OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM]({{.Release}}OpenGodAI-FreeVPN-Linux-arm64.rpm) |
 
-{{.Compatibility}}
-
-[Apple M5 Pro / M5 Max](https://www.apple.com/newsroom/2026/03/apple-debuts-m5-pro-and-m5-max-to-supercharge-the-most-demanding-pro-workflows/) · [Apple M5 Ultra](https://www.apple.com/mac-studio/) · [LLVM apple-m5](https://github.com/llvm/llvm-project/blob/main/llvm/lib/TargetParser/Host.cpp)
+{{.Acceptance}}
 
 ## {{.Install}}
 
@@ -68,9 +66,7 @@ const guide = `<p align="center"><img src="{{.Root}}docs/images/logo.png" width=
 
 {{.ScreenshotNote}}
 
-![Linux ARM64]({{.Root}}docs/images/linux-arm64-home.png)
-
-<p><img src="{{.Root}}docs/images/android-nodes.png" width="300" alt="{{.Screenshots}} · Android"> <img src="{{.Root}}docs/images/android-updates.png" width="300" alt="{{.Screenshots}} · Android"></p>
+<table><tr><th>{{.Connection}}</th><th>{{.Workbench}}</th><th>{{.Settings}}</th></tr><tr><td><img src="{{.Root}}docs/images/connection.png" width="260" alt="{{.Connection}}"></td><td><img src="{{.Root}}docs/images/workbench.png" width="260" alt="{{.Workbench}}"></td><td><img src="{{.Root}}docs/images/settings.png" width="260" alt="{{.Settings}}"></td></tr></table>
 
 ## {{.Privacy}}
 
@@ -82,14 +78,6 @@ const guide = `<p align="center"><img src="{{.Root}}docs/images/logo.png" width=
 
 [{{.Privacy}}]({{.Root}}docs/i18n/{{.Code}}/PRIVACY.md)
 
-## {{.Security}}
-
-{{.SignatureText}}
-
-{{.Trust}}
-
-[{{.Security}}]({{.Root}}docs/i18n/{{.Code}}/SECURITY.md)
-
 ## {{.Source}}
 
 {{.LicenseText}}
@@ -99,8 +87,6 @@ const guide = `<p align="center"><img src="{{.Root}}docs/images/logo.png" width=
 ## {{.Help}}
 
 {{.HelpText}}
-
-[{{.Technical}}]({{.Root}}docs/DEVELOPMENT.md)
 `
 const privacy = `# {{.Privacy}}
 
@@ -126,14 +112,6 @@ const security = `# {{.Security}}
 
 {{.Author}}
 
-{{.SignatureText}}
-
-` + "```text\n29B7C42691EC31F7B444B386FE6CE9E95925240A\n```\n\n```sh\ngpg --import release-key.asc\ngpg --fingerprint 29B7C42691EC31F7B444B386FE6CE9E95925240A\ngpg --verify SHA256SUMS.txt.asc SHA256SUMS.txt\ngpg --verify SHA256SUMS-platforms.txt.asc SHA256SUMS-platforms.txt\nsha256sum --check SHA256SUMS.txt\nsha256sum --check SHA256SUMS-platforms.txt\n# macOS\nshasum -a 256 --check SHA256SUMS.txt\nshasum -a 256 --check SHA256SUMS-platforms.txt\n\n# RPM\nsudo rpm --import release-key.asc\nrpm -Kv OpenGodAI-FreeVPN-Linux-arm64.rpm\nrpm -Kv OpenGodAI-FreeVPN-Linux-x64.rpm\n```\n" + `
-{{.Trust}}
-
-{{.Helper}}
-
-` + "```text\n/Library/PrivilegedHelperTools/OpenGodAI-FreeVPN-Helper.app\n/private/etc/sudoers.d/opengodai-freevpn\n```\n" + `
 {{.HelpText}}
 
 [{{.Privacy}}](PRIVACY.md) · [{{.Download}}](README.md)
@@ -211,19 +189,19 @@ func main() {
 				}
 			}
 			render(filepath.Join(*root, "docs/i18n", l.Code, kind+".md"), v)
-			if kind == "README" && l.Code == "zh-CN" {
+			if l.Code == "zh-CN" {
 				v.Root = ""
 				links = nil
 				for _, other := range locales {
-					links = append(links, fmt.Sprintf("[%s](docs/i18n/%s/README.md)", other.Name, other.Code))
+					links = append(links, fmt.Sprintf("[%s](docs/i18n/%s/%s.md)", other.Name, other.Code, kind))
 				}
 				v.Langbar = strings.Join(links, " · ")
-				render(filepath.Join(*root, "README.md"), v)
+				render(filepath.Join(*root, kind+".md"), v)
 			}
 		}
 	}
 	if *check {
-		for _, name := range []string{"logo.png", "linux-arm64-home.png", "android-nodes.png", "android-updates.png"} {
+		for _, name := range []string{"logo.png", "connection.png", "workbench.png", "settings.png"} {
 			b, err := os.ReadFile(filepath.Join(*root, "docs/images", name))
 			if err != nil {
 				panic(err)
@@ -262,15 +240,13 @@ const changelog = `# {{.Changelog}}
 
 {{.ReleaseUpdate}}
 
-| {{.Platform}} | {{.Package}} | {{.Status}} |
-| --- | --- | --- |
-| Windows ARM64 | [EXE]({{.Release}}OpenGodAI-FreeVPN-Windows-arm64-setup.exe) | {{.Windows}} |
-| Linux ARM64 | [RPM]({{.Release}}OpenGodAI-FreeVPN-Linux-arm64.rpm) | {{.Linux}} |
-| Linux x64 | [RPM]({{.Release}}OpenGodAI-FreeVPN-Linux-x64.rpm) | {{.Linux}} |
+| {{.Platform}} | {{.Package}} |
+| --- | --- |
+| Windows ARM64 | [EXE]({{.Release}}OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
+| Linux ARM64 | [RPM]({{.Release}}OpenGodAI-FreeVPN-Linux-arm64.rpm) |
+| Linux x64 | [RPM]({{.Release}}OpenGodAI-FreeVPN-Linux-x64.rpm) |
 
-{{.Compatibility}}
-
-{{.SignatureText}}
+{{.Acceptance}}
 
 [{{.Download}}](README.md) · [{{.Privacy}}](PRIVACY.md) · [{{.Security}}](SECURITY.md) · [{{.Source}}]({{.SourceURL}})
 `

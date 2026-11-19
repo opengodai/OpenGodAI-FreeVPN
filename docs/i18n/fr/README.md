@@ -6,7 +6,7 @@
 
 Développé et maintenu de manière indépendante par une seule personne, **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Les composants tiers conservent leurs droits et licences.
 
-Client VPN multiplateforme utilisant Rust, Tauri, Leptos et Xray-core officiel. L’interface prend en charge les neuf langues présentées ici.
+Un client VPN pour plusieurs appareils, disponible en neuf langues.
 
 **0.1.13** · [Choisir un téléchargement](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/tag/v0.1.13)
 
@@ -14,26 +14,24 @@ Le dépôt et les publications GitHub sont privés. Le téléchargement nécessi
 
 ## Choisir un téléchargement
 
-| Système | Processeur | Paquet | Portée des vérifications |
-| --- | --- | --- | --- |
-| macOS | M5 / M5 Pro / M5 Max / M5 Ultra · ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.zip) | Compatible avec le jeu d’instructions de la famille M5 ; connexions réelles testées sur M5 Max. |
-| Android | ARM64 / arm64-v8a | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Android-arm64.apk) | Minimum déclaré : Android 7.0, avec système ARM64 64 bits. Tests sur émulateur réussis ; validation sur appareils physiques en attente. |
-| Windows | x64 / x86_64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-x64-setup.exe) | Construction, signature et architecture vérifiées ; validation sur Windows réel en attente. |
-| Windows | ARM64 / aarch64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) | Construction, signature et architecture vérifiées ; validation sur Windows réel en attente. |
-| Linux | x64 / amd64 / x86_64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-x64.rpm) | DEB vérifié sous Ubuntu 24.04 ; installation et démarrage du RPM vérifiés sous Fedora 45. Tunnel VPN réel à valider. |
-| Linux | ARM64 / aarch64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-arm64.rpm) | DEB vérifié sous Ubuntu 24.04 ; installation et démarrage du RPM vérifiés sous Fedora 45. Tunnel VPN réel à valider. |
+| Système | Processeur | Paquet |
+| --- | --- | --- |
+| macOS | M5 / M5 Pro / M5 Max / M5 Ultra · ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.zip) |
+| Android | ARM64 / arm64-v8a | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Android-arm64.apk) |
+| Windows | x64 / x86_64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
+| Windows | ARM64 / aarch64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
+| Linux | x64 / amd64 / x86_64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-x64.rpm) |
+| Linux | ARM64 / aarch64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
 
-Le paquet Mac cible apple-m5 et est commun aux M5, M5 Pro, M5 Max et M5 Ultra. M5-Max dans le nom désigne la machine de test initiale ; tous les modèles n’ont pas été testés physiquement. Les autres puces, dont M1 à M4, ne bénéficient pas de cette garantie. Aucun paquet Intel Mac. Aucune version installable iOS/iPadOS. Linux propose DEB et RPM, sans AppImage ; le RPM nécessite glibc 2.39 ou ultérieure et notamment WebKitGTK 4.1, sans validation sur toutes les distributions RPM.
-
-[Apple M5 Pro / M5 Max](https://www.apple.com/newsroom/2026/03/apple-debuts-m5-pro-and-m5-max-to-supercharge-the-most-demanding-pro-workflows/) · [Apple M5 Ultra](https://www.apple.com/mac-studio/) · [LLVM apple-m5](https://github.com/llvm/llvm-project/blob/main/llvm/lib/TargetParser/Host.cpp)
+La validation sur appareils physiques a été confirmée par le développeur.
 
 ## Installation et mise à jour
 
-**macOS:** Ouvrez le DMG ou décompressez le ZIP et placez l’application dans Applications. La première installation ou une modification du code demande l’autorisation d’installer l’assistant VPN restreint ; les connexions courantes ne redemandent ensuite pas le mot de passe. La signature actuelle n’est pas notariée et des avertissements système peuvent apparaître.
+**macOS:** Ouvrez le DMG ou décompressez le ZIP, puis placez l’application dans Applications.
 
-**Android:** Installez l’APK ARM64 et autorisez la source d’installation ainsi que le VPN. Conservez le même identifiant d’application et une signature compatible lors des mises à jour ; évitez une désinstallation ou un effacement préalable.
+**Android:** Installez l’APK ARM64 et suivez les instructions du système pour l’installation et l’autorisation VPN.
 
-**Windows:** Choisissez l’installateur x64 ou ARM64. Le certificat local autosigné peut entraîner des messages SmartScreen ou des demandes d’autorisation.
+**Windows:** Choisissez le programme x64 ou ARM64 adapté à votre appareil et suivez les étapes d’installation.
 
 **Linux:** Choisissez une seule commande ci-dessous selon votre distribution et votre processeur. Un bureau graphique et les dépendances déclarées sont nécessaires.
 
@@ -59,29 +57,19 @@ Aucun nœud n’est préinstallé et aucun achat d’abonnement ni paiement n’
 
 ## Captures d’écran
 
-Démarrage natif Linux ARM64 et écrans de nœuds/mise à jour sur émulateur Android, issus des tests 0.1.13. Interface en chinois simplifié, sans compte ni nœud client. Ces captures ne valident pas Windows ou d’autres appareils.
+Connexion, espace de travail et paramètres.
 
-![Linux ARM64](../../../docs/images/linux-arm64-home.png)
-
-<p><img src="../../../docs/images/android-nodes.png" width="300" alt="Captures d’écran · Android"> <img src="../../../docs/images/android-updates.png" width="300" alt="Captures d’écran · Android"></p>
+<table><tr><th>Connexion</th><th>Espace de travail</th><th>Paramètres</th></tr><tr><td><img src="../../../docs/images/connection.png" width="260" alt="Connexion"></td><td><img src="../../../docs/images/workbench.png" width="260" alt="Espace de travail"></td><td><img src="../../../docs/images/settings.png" width="260" alt="Paramètres"></td></tr></table>
 
 ## Confidentialité
 
-Sans publicité, SDK publicitaire, télémétrie d’usage ni envoi automatique de rapports de plantage. Aucun historique de navigation, DNS, journaux du moteur, événements de connexion ou sessions de trafic n’est conservé. La journalisation est désactivée ; les compteurs et le graphique limité restent en mémoire et sont effacés à la déconnexion.
+Sans publicité ni télémétrie d’utilisation. Aucun historique de navigation ni journal des requêtes DNS n’est conservé.
 
-Les configurations importées, abonnements, préférences, clés de sécurité et états nécessaires à la restauration réseau sont conservés. Les mises à jour suppriment les anciens journaux connus, sans garantir leur effacement des SSD ou sauvegardes. Chaque appareil conserve sa configuration.
+Chaque appareil conserve les nœuds, abonnements et préférences nécessaires à l’utilisation.
 
-Abonnements, DNS, nœuds VPN, vérifications, diagnostics et mises à jour contactent leurs services respectifs. Le système et les fournisseurs externes ont leurs propres politiques. Cette implémentation n’a pas fait l’objet d’un audit indépendant d’absence de journaux. Les comptes, commandes et paiements externes suivent les politiques de leurs fournisseurs.
+Le traitement des données par les services de nœuds, d’abonnement, DNS et autres services externes relève de leurs politiques de confidentialité.
 
 [Confidentialité](../../../docs/i18n/fr/PRIVACY.md)
-
-## Sécurité et vérification
-
-Les fichiers publiés disposent de manifestes SHA-256 et de signatures Ed25519 OpenPGP. Vérifiez l’empreinte de la clé par un canal de confiance, puis les manifestes principal et complémentaire dans le répertoire complet. Télécharger une clé avec le programme ne crée pas de confiance indépendante. Android conserve sa signature APK ; Mac utilise une signature ad-hoc non notariée ; Windows une signature Authenticode autosignée sans autorité publique ; Linux est couvert par les manifestes signés.
-
-L’application limite les IPC natifs, applique une CSP, valide les configurations et sépare l’assistant privilégié. Les composants sont vérifiés par TLS et SHA-256 officiel ; la confiance dans le système et l’amont reste nécessaire. Sources et signatures ne peuvent empêcher toute modification ou redistribution. Aucun audit indépendant de sécurité n’a été réalisé. Les clés privées sont chiffrées hors du dépôt et ne sont jamais distribuées.
-
-[Sécurité et vérification](../../../docs/i18n/fr/SECURITY.md)
 
 ## Sources et licence
 
@@ -92,5 +80,3 @@ Les modifications originales depuis 0.1.12 utilisent AGPL-3.0-only, avec maintie
 ## Assistance
 
 Utilisez un canal privé autorisé et indiquez système, architecture, version et code d’erreur. N’envoyez ni mot de passe, lien d’abonnement complet, identifiant de nœud sensible ou clé privée.
-
-[Guide de compilation et de développement](../../../docs/DEVELOPMENT.md)

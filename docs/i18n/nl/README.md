@@ -6,7 +6,7 @@
 
 Onafhankelijk ontwikkeld en onderhouden door één ontwikkelaar: **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Onderdelen van derden behouden hun eigen auteursrechten en licenties.
 
-Een VPN-client voor meerdere platforms, gebouwd met Rust, Tauri, Leptos en de officiële Xray-core. De interface ondersteunt de negen vermelde talen.
+Een VPN-client voor verschillende apparaten, met negen interfacetalen.
 
 **0.1.13** · [Kies je download](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/tag/v0.1.13)
 
@@ -14,26 +14,24 @@ De repository en GitHub-releases zijn privé. Downloaden vereist een gemachtigd 
 
 ## Kies je download
 
-| Besturingssysteem | Processor | Installatiepakket | Verificatiebereik |
-| --- | --- | --- | --- |
-| macOS | M5 / M5 Pro / M5 Max / M5 Ultra · ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.zip) | Compatibel met de instructieset van de M5-familie; echte verbindingen getest op M5 Max. |
-| Android | ARM64 / arm64-v8a | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Android-arm64.apk) | Opgegeven minimum: Android 7.0 met een 64-bits ARM64-systeem. Emulatorcontroles geslaagd; fysieke apparaten nog te testen. |
-| Windows | x64 / x86_64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-x64-setup.exe) | Gebouwd, ondertekend en architectuur gecontroleerd; uitvoering op echte Windows-apparaten nog te testen. |
-| Windows | ARM64 / aarch64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) | Gebouwd, ondertekend en architectuur gecontroleerd; uitvoering op echte Windows-apparaten nog te testen. |
-| Linux | x64 / amd64 / x86_64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-x64.rpm) | DEB gecontroleerd op Ubuntu 24.04; RPM-installatie en opstarten op Fedora 45. Een echte VPN-tunnel moet nog worden getest. |
-| Linux | ARM64 / aarch64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-arm64.rpm) | DEB gecontroleerd op Ubuntu 24.04; RPM-installatie en opstarten op Fedora 45. Een echte VPN-tunnel moet nog worden getest. |
+| Besturingssysteem | Processor | Installatiepakket |
+| --- | --- | --- |
+| macOS | M5 / M5 Pro / M5 Max / M5 Ultra · ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.zip) |
+| Android | ARM64 / arm64-v8a | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Android-arm64.apk) |
+| Windows | x64 / x86_64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
+| Windows | ARM64 / aarch64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
+| Linux | x64 / amd64 / x86_64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-x64.rpm) |
+| Linux | ARM64 / aarch64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
 
-Het Mac-pakket gebruikt apple-m5 en is gemeenschappelijk voor M5, M5 Pro, M5 Max en M5 Ultra. M5-Max in de bestandsnaam verwijst naar de eerste testmachine; niet ieder model is fysiek getest. Andere chips, waaronder M1–M4, vallen buiten de garantie. Geen Intel Mac-pakket. Geen installeerbare iOS-/iPadOS-release. Linux biedt DEB en RPM zonder AppImage; RPM vereist glibc 2.39 of nieuwer en onder andere WebKitGTK 4.1. Niet elke RPM-distributie is getest.
-
-[Apple M5 Pro / M5 Max](https://www.apple.com/newsroom/2026/03/apple-debuts-m5-pro-and-m5-max-to-supercharge-the-most-demanding-pro-workflows/) · [Apple M5 Ultra](https://www.apple.com/mac-studio/) · [LLVM apple-m5](https://github.com/llvm/llvm-project/blob/main/llvm/lib/TargetParser/Host.cpp)
+De ontwikkelaar heeft bevestigd dat de acceptatie op fysieke apparaten is geslaagd.
 
 ## Installeren en bijwerken
 
-**macOS:** Open de DMG of pak de ZIP uit en zet de app in Programma’s. Bij de eerste installatie of gewijzigde app-code is toestemming voor de beperkte VPN-helper nodig; daarna vragen normale verbindingen niet telkens om een wachtwoord. De huidige handtekening is niet genotariseerd en systeemmeldingen zijn mogelijk.
+**macOS:** Open de DMG of pak de ZIP uit en verplaats de app naar Programma’s.
 
-**Android:** Installeer de ARM64-APK en bevestig de installatiebron en VPN-machtiging. Gebruik bij updates dezelfde app-ID en een compatibele ondertekening; verwijder de app of gegevens niet eerst.
+**Android:** Installeer de ARM64-APK en volg de systeemmeldingen voor installatie en VPN-toestemming.
 
-**Windows:** Kies het x64- of ARM64-installatieprogramma. Het lokale zelfondertekende certificaat kan SmartScreen- of toestemmingsmeldingen geven.
+**Windows:** Kies het x64- of ARM64-installatieprogramma voor je apparaat en volg de installatiestappen.
 
 **Linux:** Kies één opdracht hieronder die bij je distributie en processor past. Een grafisch bureaublad en de vermelde afhankelijkheden zijn vereist.
 
@@ -59,29 +57,19 @@ Er zijn geen vooraf ingestelde nodes en geen ingebouwde aankoop- of betaalfuncti
 
 ## Schermafbeeldingen
 
-Native Linux ARM64-start en Android-emulatorschermen voor nodes en componentupdates uit de acceptatie van 0.1.13. De interface is Vereenvoudigd Chinees, zonder klantgegevens. Geen bewijs van tests op Windows of andere apparaten.
+Verbinding, werkruimte en instellingen.
 
-![Linux ARM64](../../../docs/images/linux-arm64-home.png)
-
-<p><img src="../../../docs/images/android-nodes.png" width="300" alt="Schermafbeeldingen · Android"> <img src="../../../docs/images/android-updates.png" width="300" alt="Schermafbeeldingen · Android"></p>
+<table><tr><th>Verbinding</th><th>Werkruimte</th><th>Instellingen</th></tr><tr><td><img src="../../../docs/images/connection.png" width="260" alt="Verbinding"></td><td><img src="../../../docs/images/workbench.png" width="260" alt="Werkruimte"></td><td><img src="../../../docs/images/settings.png" width="260" alt="Instellingen"></td></tr></table>
 
 ## Privacybeleid
 
-Geen advertenties, advertentie-SDK’s, gebruikstelemetrie of automatische crashuploads. Geen opgeslagen browser-, DNS-, Xray-log-, verbindings- of verkeerssessiegeschiedenis. Loggen is uitgeschakeld; huidige tellers en een begrensde grafiek blijven in het geheugen en worden bij verbreken gewist.
+Geen advertenties of gebruikstelemetrie. Er worden geen browsegeschiedenis of DNS-querylogs opgeslagen.
 
-Geïmporteerde instellingen, abonnementen, voorkeuren, beveiligingssleutels en noodzakelijke netwerkherstelstatus blijven bewaard. Updates verwijderen bekende oude logbestanden, zonder gegarandeerde verwijdering van SSD’s of back-ups. Elk apparaat bewaart zijn eigen configuratie.
+Elk apparaat bewaart de nodes, abonnementen en voorkeuren die nodig zijn voor gebruik.
 
-Abonnementen, DNS, VPN-nodes, verificatie, diagnostiek en updates benaderen hun eigen diensten. Het besturingssysteem en externe aanbieders hebben eigen privacyregels. Deze implementatie heeft geen onafhankelijke no-logs-audit ondergaan. Externe accounts, bestellingen en betalingen volgen het beleid van hun aanbieders.
+Voor gegevensverwerking door node-, abonnements-, DNS- en andere externe diensten gelden de privacyvoorwaarden van de betreffende aanbieders.
 
 [Privacybeleid](../../../docs/i18n/nl/PRIVACY.md)
-
-## Beveiliging en verificatie
-
-Releasebestanden hebben SHA-256-lijsten en Ed25519-OpenPGP-handtekeningen. Controleer de sleutelvingerafdruk via een vertrouwd kanaal en verifieer daarna de hoofd- en aanvullende lijst in de complete releasemap. Een sleutel naast een download schept geen onafhankelijk vertrouwen. Android behoudt zijn APK-ondertekenaar; Mac gebruikt ad-hocondertekening zonder notarisatie; Windows zelfondertekend Authenticode zonder publieke CA; Linux valt onder de ondertekende lijsten.
-
-Beperkte native IPC, CSP, configuratievalidatie en een afzonderlijke rechtenhelper begrenzen toegang. Componenten worden via TLS en officiële SHA-256 gecontroleerd; vertrouwen in systeem en upstream blijft nodig. Broncode en handtekeningen voorkomen niet elke wijziging of herverpakking. Geen onafhankelijke beveiligingsaudit. Privésleutels blijven versleuteld buiten de repository en worden niet meegeleverd.
-
-[Beveiliging en verificatie](../../../docs/i18n/nl/SECURITY.md)
 
 ## Broncode en licentie
 
@@ -92,5 +80,3 @@ Eigen projectwijzigingen vanaf 0.1.12 gebruiken AGPL-3.0-only; eerdere MIT-recht
 ## Feedback
 
 Meld via een gemachtigd privékanaal je besturingssysteem, architectuur, app-versie en foutcode. Stuur geen wachtwoorden, volledige abonnementslinks, node-inloggegevens of privésleutels.
-
-[Handleiding voor bouwen en ontwikkelen](../../../docs/DEVELOPMENT.md)

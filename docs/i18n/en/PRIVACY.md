@@ -6,11 +6,11 @@ Independently developed and maintained by **[OpenGodAI (@opengodai)](https://git
 
 **OpenGodAI FreeVPN 0.1.12+** · [Choose your download](README.md)
 
-No ads, advertising SDKs, usage telemetry or automatic crash uploads. No browsing, DNS-query, core, connection-event or traffic-session history is saved. Logging is forced off; current traffic totals and a bounded chart remain in memory and are cleared on disconnect.
+No advertising, usage telemetry, browsing history or DNS query logs.
 
-Imported configuration, subscriptions, preferences, security keys and necessary network recovery state are retained. Upgrades remove known old logs and traffic history; this does not guarantee erasure from SSDs or backups. Each device stores its own configuration.
+Each device retains the nodes, subscriptions and preferences needed for use.
 
-Subscriptions, DNS, VPN nodes, connectivity verification, diagnostics and updates contact their respective services. The OS and external providers have independent data policies. This source implementation has no independent zero-logs audit. External accounts, orders and payments follow their providers' policies.
+Data handling by node, subscription, DNS and other external services is governed by their providers’ privacy policies.
 
 Use an authorized private channel and include OS version, device architecture, app version and error code. Do not send passwords, complete subscription links, node credentials or private keys.
 

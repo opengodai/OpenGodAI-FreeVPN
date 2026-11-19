@@ -6,11 +6,11 @@
 
 **OpenGodAI FreeVPN 0.1.12+** · [Chọn bản tải xuống](README.md)
 
-Không quảng cáo, SDK quảng cáo, đo lường sử dụng hoặc tự tải báo cáo sự cố. Không lưu lịch sử duyệt, truy vấn DNS, nhật ký lõi, sự kiện kết nối hoặc phiên lưu lượng. Nhật ký bị tắt bắt buộc; bộ đếm và biểu đồ giới hạn chỉ nằm trong RAM, xóa khi ngắt kết nối.
+Không quảng cáo, không thu thập dữ liệu đo lường sử dụng, không lưu lịch sử truy cập hoặc nhật ký truy vấn DNS.
 
-Giữ cấu hình nhập vào, đăng ký, tùy chọn, khóa bảo mật và trạng thái cần thiết để khôi phục mạng. Bản cập nhật xóa các nhật ký cũ đã biết nhưng không bảo đảm xóa sạch trên SSD hoặc bản sao lưu. Mỗi thiết bị lưu cấu hình riêng.
+Mỗi thiết bị lưu các nút, đăng ký và tùy chọn cần thiết để sử dụng.
 
-Đăng ký, DNS, nút VPN, kiểm tra kết nối, chẩn đoán và cập nhật liên hệ dịch vụ tương ứng. Hệ điều hành và nhà cung cấp bên ngoài có chính sách riêng. Mã hiện tại chưa qua kiểm toán không lưu nhật ký độc lập. Tài khoản, đơn hàng và thanh toán bên ngoài theo chính sách nhà cung cấp.
+Việc xử lý dữ liệu của dịch vụ nút, đăng ký, DNS và các dịch vụ bên ngoài tuân theo chính sách quyền riêng tư của nhà cung cấp.
 
 Dùng kênh riêng được cấp quyền, cung cấp hệ điều hành, kiến trúc, phiên bản ứng dụng và mã lỗi. Không gửi mật khẩu, liên kết đăng ký đầy đủ, thông tin nút nhạy cảm hoặc khóa riêng.
 

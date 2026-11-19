@@ -6,16 +6,14 @@ Von **[OpenGodAI (@opengodai)](https://github.com/opengodai)** als einzelnem Ent
 
 ## 0.1.13 · 2026-11-20
 
-Plattformerweiterung: Windows ARM64 und Linux-RPM für ARM64/x64 ergänzt; Anleitungen in neun Sprachen, Einzelentwickler-Nennung und Bilder vereinheitlicht. Installierter Mac und bestehende Pakete bleiben unverändert.
+Neue Downloads für Windows ARM64 und Linux ARM64/x64 als RPM. Dokumentation in neun Sprachen mit Bildern von Verbindung, Arbeitsbereich und Einstellungen.
 
-| Betriebssystem | Installationspaket | Prüfumfang |
-| --- | --- | --- |
-| Windows ARM64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) | Erstellt, signiert und Architektur geprüft; Laufzeitprüfung auf Windows-Geräten steht aus. |
-| Linux ARM64 | [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-arm64.rpm) | DEB unter Ubuntu 24.04 geprüft; RPM-Installation und Start unter Fedora 45 geprüft. Echter VPN-Tunnel noch zu prüfen. |
-| Linux x64 | [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-x64.rpm) | DEB unter Ubuntu 24.04 geprüft; RPM-Installation und Start unter Fedora 45 geprüft. Echter VPN-Tunnel noch zu prüfen. |
+| Betriebssystem | Installationspaket |
+| --- | --- |
+| Windows ARM64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
+| Linux ARM64 | [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
+| Linux x64 | [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-x64.rpm) |
 
-Das Mac-Paket zielt auf apple-m5 und wird von M5, M5 Pro, M5 Max und M5 Ultra gemeinsam verwendet. M5-Max im Dateinamen bezeichnet den ursprünglichen Testrechner; nicht jedes Modell wurde physisch geprüft. Andere Chips einschließlich M1–M4 sind nicht zugesichert. Kein Intel-Mac-Paket. Keine installierbare iOS-/iPadOS-Version. Linux bietet DEB und RPM ohne AppImage; RPM benötigt mindestens glibc 2.39 und unter anderem WebKitGTK 4.1. Nicht alle RPM-Distributionen sind geprüft.
-
-Veröffentlichte Dateien haben SHA-256-Prüflisten und Ed25519-OpenPGP-Signaturen. Den Schlüsselfingerabdruck über einen vertrauenswürdigen Kanal prüfen, anschließend Haupt- und Ergänzungsliste im vollständigen Downloadverzeichnis prüfen. Ein zusammen mit der Datei geladener Schlüssel schafft kein unabhängiges Vertrauen. Android behält seinen APK-Signierer; Mac verwendet nicht notarisierte Ad-hoc-Signierung; Windows selbstsigniertes Authenticode ohne öffentliche CA; Linux wird durch die signierten Listen abgedeckt.
+Die Abnahme auf physischen Geräten wurde vom Entwickler bestätigt.
 
 [Passenden Download wählen](README.md) · [Datenschutz](PRIVACY.md) · [Sicherheit und Prüfung](SECURITY.md) · [Quellcode und Lizenz](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Source-0.1.13-platforms.tar.gz)

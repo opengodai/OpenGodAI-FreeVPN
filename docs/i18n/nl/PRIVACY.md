@@ -6,11 +6,11 @@ Onafhankelijk ontwikkeld en onderhouden door één ontwikkelaar: **[OpenGodAI (@
 
 **OpenGodAI FreeVPN 0.1.12+** · [Kies je download](README.md)
 
-Geen advertenties, advertentie-SDK’s, gebruikstelemetrie of automatische crashuploads. Geen opgeslagen browser-, DNS-, Xray-log-, verbindings- of verkeerssessiegeschiedenis. Loggen is uitgeschakeld; huidige tellers en een begrensde grafiek blijven in het geheugen en worden bij verbreken gewist.
+Geen advertenties of gebruikstelemetrie. Er worden geen browsegeschiedenis of DNS-querylogs opgeslagen.
 
-Geïmporteerde instellingen, abonnementen, voorkeuren, beveiligingssleutels en noodzakelijke netwerkherstelstatus blijven bewaard. Updates verwijderen bekende oude logbestanden, zonder gegarandeerde verwijdering van SSD’s of back-ups. Elk apparaat bewaart zijn eigen configuratie.
+Elk apparaat bewaart de nodes, abonnementen en voorkeuren die nodig zijn voor gebruik.
 
-Abonnementen, DNS, VPN-nodes, verificatie, diagnostiek en updates benaderen hun eigen diensten. Het besturingssysteem en externe aanbieders hebben eigen privacyregels. Deze implementatie heeft geen onafhankelijke no-logs-audit ondergaan. Externe accounts, bestellingen en betalingen volgen het beleid van hun aanbieders.
+Voor gegevensverwerking door node-, abonnements-, DNS- en andere externe diensten gelden de privacyvoorwaarden van de betreffende aanbieders.
 
 Meld via een gemachtigd privékanaal je besturingssysteem, architectuur, app-versie en foutcode. Stuur geen wachtwoorden, volledige abonnementslinks, node-inloggegevens of privésleutels.
 

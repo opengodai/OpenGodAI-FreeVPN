@@ -6,11 +6,11 @@ Développé et maintenu de manière indépendante par une seule personne, **[Ope
 
 **OpenGodAI FreeVPN 0.1.12+** · [Choisir un téléchargement](README.md)
 
-Sans publicité, SDK publicitaire, télémétrie d’usage ni envoi automatique de rapports de plantage. Aucun historique de navigation, DNS, journaux du moteur, événements de connexion ou sessions de trafic n’est conservé. La journalisation est désactivée ; les compteurs et le graphique limité restent en mémoire et sont effacés à la déconnexion.
+Sans publicité ni télémétrie d’utilisation. Aucun historique de navigation ni journal des requêtes DNS n’est conservé.
 
-Les configurations importées, abonnements, préférences, clés de sécurité et états nécessaires à la restauration réseau sont conservés. Les mises à jour suppriment les anciens journaux connus, sans garantir leur effacement des SSD ou sauvegardes. Chaque appareil conserve sa configuration.
+Chaque appareil conserve les nœuds, abonnements et préférences nécessaires à l’utilisation.
 
-Abonnements, DNS, nœuds VPN, vérifications, diagnostics et mises à jour contactent leurs services respectifs. Le système et les fournisseurs externes ont leurs propres politiques. Cette implémentation n’a pas fait l’objet d’un audit indépendant d’absence de journaux. Les comptes, commandes et paiements externes suivent les politiques de leurs fournisseurs.
+Le traitement des données par les services de nœuds, d’abonnement, DNS et autres services externes relève de leurs politiques de confidentialité.
 
 Utilisez un canal privé autorisé et indiquez système, architecture, version et code d’erreur. N’envoyez ni mot de passe, lien d’abonnement complet, identifiant de nœud sensible ou clé privée.
 

@@ -6,16 +6,14 @@
 
 ## 0.1.13 · 2026-11-20
 
-Bổ sung nền tảng: thêm Windows ARM64 và RPM Linux ARM64/x64; đồng bộ tài liệu chín ngôn ngữ, thông tin tác giả duy nhất và ảnh giao diện. Mac đã cài và các gói hiện có không thay đổi.
+Bổ sung bản Windows ARM64 và RPM Linux ARM64/x64. Tài liệu hỗ trợ chín ngôn ngữ với ảnh màn hình kết nối, bàn làm việc và cài đặt.
 
-| Hệ điều hành | Gói cài đặt | Phạm vi kiểm tra |
-| --- | --- | --- |
-| Windows ARM64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) | Đã biên dịch, ký và kiểm tra kiến trúc; chưa nghiệm thu chạy trên máy Windows thật. |
-| Linux ARM64 | [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-arm64.rpm) | DEB được kiểm tra trên Ubuntu 24.04; cài đặt và khởi động RPM trên Fedora 45. Đường hầm VPN thực tế chưa nghiệm thu. |
-| Linux x64 | [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-x64.rpm) | DEB được kiểm tra trên Ubuntu 24.04; cài đặt và khởi động RPM trên Fedora 45. Đường hầm VPN thực tế chưa nghiệm thu. |
+| Hệ điều hành | Gói cài đặt |
+| --- | --- |
+| Windows ARM64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
+| Linux ARM64 | [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
+| Linux x64 | [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-x64.rpm) |
 
-Gói Mac dùng đích apple-m5, dùng chung cho M5, M5 Pro, M5 Max và M5 Ultra. M5-Max trong tên tệp là máy thử ban đầu, không có nghĩa mọi mẫu đã được thử thực tế. Các chip khác, gồm M1–M4, nằm ngoài phạm vi bảo đảm. Không có gói Intel Mac hoặc bản iOS/iPadOS cài được. Linux cung cấp DEB và RPM, không có AppImage; RPM cần glibc 2.39 trở lên cùng các thư viện như WebKitGTK 4.1, chưa được kiểm tra trên mọi bản phân phối RPM.
-
-Tệp phát hành có danh sách SHA-256 và chữ ký Ed25519 OpenPGP. Xác minh dấu vân tay khóa qua kênh đáng tin trước, rồi kiểm tra danh sách chính và bổ sung trong thư mục phát hành đầy đủ. Tải khóa cùng tệp không tự tạo độ tin cậy độc lập. Android giữ chữ ký APK; Mac dùng chữ ký ad-hoc chưa công chứng; Windows dùng Authenticode tự ký không có CA công cộng; gói Linux được bao phủ bởi danh sách đã ký.
+Nhà phát triển đã xác nhận nghiệm thu trên thiết bị thực thành công.
 
 [Chọn bản tải xuống](README.md) · [Chính sách quyền riêng tư](PRIVACY.md) · [Bảo mật và xác minh](SECURITY.md) · [Mã nguồn và giấy phép](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Source-0.1.13-platforms.tar.gz)
