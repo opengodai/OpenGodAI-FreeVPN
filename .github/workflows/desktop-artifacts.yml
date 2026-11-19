@@ -11,8 +11,8 @@ jobs:
         include:
           - { runner: macos-26, platform: darwin, arch: arm64, bundles: app }
           - { runner: macos-26-intel, platform: darwin, arch: amd64, bundles: app }
-          - { runner: ubuntu-24.04, platform: linux, arch: amd64, bundles: 'deb,appimage' }
-          - { runner: ubuntu-24.04-arm, platform: linux, arch: arm64, bundles: 'deb,appimage' }
+          - { runner: ubuntu-24.04, platform: linux, arch: amd64, bundles: 'deb' }
+          - { runner: ubuntu-24.04-arm, platform: linux, arch: arm64, bundles: 'deb' }
           - { runner: windows-2025, platform: windows, arch: amd64, bundles: nsis }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 75
@@ -31,7 +31,7 @@ jobs:
         if: matrix.platform == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev libfuse2t64
+          sudo apt-get install -y build-essential libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev
       - name: Rust toolchain and build tools
         run: |
           rustup toolchain install stable --profile minimal

@@ -49,7 +49,9 @@ class AndroidAcceptanceTest {
         Thread.sleep(2500)
         val device=androidx.test.uiautomator.UiDevice.getInstance(instrument)
         navigate("DNS 设置")
-        device.pressBack(); Thread.sleep(600)
+        val gestureMode=device.executeShellCommand("cmd overlay lookup android android:integer/config_navBarInteractionMode").trim()=="2"
+        if(gestureMode) device.swipe(1,device.displayHeight/2,device.displayWidth/2,device.displayHeight/2,24) else device.pressBack()
+        Thread.sleep(700)
         assertEquals("true",eval("document.querySelector('.workspace-heading h2').textContent==='网络设置'"))
         navigate("隧道设置")
         eval("(()=>{const s=document.querySelector('.feature-pane input[type=number]');s.value=s.value==='1440'?'1460':'1440';s.dispatchEvent(new Event('input',{bubbles:true}));return true})()")

@@ -1,6 +1,7 @@
 #!/usr/bin/swift
 // Local release signing. Private keys never enter the repository; passphrases travel only over stdin.
 import Foundation
+import Darwin
 import Security
 let fm = FileManager.default
 let root = fm.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/OpenGodAI Release Signing")
@@ -52,8 +53,11 @@ if !fm.fileExists(atPath:privateKey) {
 }
 let args = CommandLine.arguments
 if args.count == 4 && args[1] == "windows" {
-    try run("/opt/homebrew/bin/osslsigncode",["sign","-certs",cert,"-key",privateKey,"-readpass","-","-h","sha256","-n","OpenGodAI FreeVPN","-in",args[2],"-out",args[3]],password:true)
-    try run("/opt/homebrew/bin/osslsigncode",["verify","-CAfile",cert,"-in",args[3]])
+    let temporary = args[3] + "." + UUID().uuidString + ".exe"
+    try run("/opt/homebrew/bin/osslsigncode",["sign","-certs",cert,"-key",privateKey,"-readpass","-","-h","sha256","-n","OpenGodAI FreeVPN","-in",args[2],"-out",temporary],password:true)
+    let verification = try run("/opt/homebrew/bin/osslsigncode",["verify","-CAfile",cert,"-in",temporary])
+    print(String(decoding: verification, as: UTF8.self))
+    guard rename(temporary, args[3]) == 0 else { fatalError("Cannot activate signed installer") }
 } else if args.count == 3 && args[1] == "manifest" {
     try run(gpg,base+["--yes","--pinentry-mode","loopback","--passphrase-fd","0","--local-user",String(fingerprint),"--armor","--detach-sign",args[2]],password:true)
     try run(gpg,base+["--verify",args[2]+".asc",args[2]])

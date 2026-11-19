@@ -15,7 +15,6 @@ jobs:
     timeout-minutes: 60
     env:
       RUSTUP_TOOLCHAIN: stable
-      APPIMAGE_EXTRACT_AND_RUN: '1'
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -27,7 +26,7 @@ jobs:
       - name: Install Linux dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev libfuse2t64 xvfb dbus-x11 imagemagick fonts-noto-cjk
+          sudo apt-get install -y build-essential libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev xvfb dbus-x11 imagemagick fonts-noto-cjk
       - name: Install compatible Rust build tools
         run: |
           rustup toolchain install stable --profile minimal
@@ -44,7 +43,7 @@ jobs:
           perl scripts/build_ui.pl
           perl scripts/build_brand.pl
       - name: Build native packages
-        run: cargo +stable tauri build --bundles deb,appimage --config src-tauri/tauri.linux.conf.json
+        run: cargo +stable tauri build --bundles deb --config src-tauri/tauri.linux.conf.json
       - name: Verify packages and architecture
         run: |
           mkdir -p linux-delivery
@@ -55,11 +54,7 @@ jobs:
             dpkg-deb --contents "$p" > linux-delivery/deb-contents.txt
             cp "$p" 'linux-delivery/OpenGodAI-FreeVPN-Linux-${{ matrix.label }}.deb'
           done
-          for p in target/release/bundle/appimage/*.AppImage; do
-            file "$p" > linux-delivery/appimage-info.txt
-            cp "$p" 'linux-delivery/OpenGodAI-FreeVPN-Linux-${{ matrix.label }}.AppImage'
-          done
-          sha256sum linux-delivery/*.deb linux-delivery/*.AppImage > linux-delivery/SHA256SUMS.txt
+          sha256sum linux-delivery/*.deb > linux-delivery/SHA256SUMS.txt
       - name: Native Linux startup smoke check
         env:
           WEBKIT_DISABLE_COMPOSITING_MODE: '1'

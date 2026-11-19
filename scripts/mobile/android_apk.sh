@@ -17,6 +17,12 @@ scripts/native/fetch_libxray.sh android
 mkdir -p src-tauri/gen/android/app/src/main/assets/xray
 cp artifacts/core/geoip.dat artifacts/core/geosite.dat src-tauri/gen/android/app/src/main/assets/xray/
 cp crates/ui/src/translations.json src-tauri/gen/android/app/src/main/assets/i18n.json
+# Preserve distribution licenses inside the APK as well as beside the release.
+mkdir -p src-tauri/gen/android/app/src/main/assets/legal
+cp LICENSE NOTICE PRIVACY.md SECURITY.md src-tauri/gen/android/app/src/main/assets/legal/
+ditto legal src-tauri/gen/android/app/src/main/assets/legal/notices
+ditto native/licenses src-tauri/gen/android/app/src/main/assets/legal/native
+cp design/geography/NOTICE.txt src-tauri/gen/android/app/src/main/assets/legal/geography-NOTICE.txt
 # Only data belongs in the mobile package; libXray supplies its native core.
 rm -f src-tauri/gen/android/app/src/main/assets/xray/xray src-tauri/gen/android/app/src/main/assets/xray/xray.exe
 exec cargo-tauri android build --target aarch64 --apk --split-per-abi --ci
