@@ -1,6 +1,6 @@
 {
-  "revision": "2026-11-18-astryx-earth",
-  "scope": "Full existing Rust/Leptos application UI; preserve native connection and inference contracts",
+  "revision": "2026-11-20-current-navigation",
+  "scope": "Current shared application navigation and layout",
   "references": [
     {
       "name": "WeChat / official WeUI",
@@ -57,9 +57,7 @@
   "implementation": "Independently authored Rust/Leptos and CSS. Reference images and MIT-noticed source extracts are retained only as audit evidence, not imported into the application.",
   "entryPoints": [
     "连接",
-    "节点",
-    "订阅",
-    "工具",
+    "工作台",
     "设置"
   ],
   "pages": {
@@ -69,28 +67,31 @@
     },
     "nodes": {
       "label": "节点",
-      "purpose": "Name-first rows, search/group filters, selected-node detail and explicit management mode"
+      "purpose": "Name-first rows, search/group filters, selected-node detail and explicit management mode",
+      "parent": "tools"
     },
     "node-detail": {
-      "label": "节点管理",
+      "label": "节点详情",
       "parent": "nodes",
       "purpose": "Rename, grouping, batch deletion, JSON editing and export"
     },
     "subscriptions": {
       "label": "订阅",
-      "purpose": "Source list, measured usage, expandable details, separate creation, request settings and removal"
+      "purpose": "Source list, measured usage, expandable details, separate creation, request settings and removal",
+      "parent": "tools"
     },
     "tools": {
-      "label": "工具",
+      "label": "工作台",
       "groups": {
+        "连接资源": [
+          "nodes",
+          "subscriptions"
+        ],
         "网络工具": [
-          "diagnostics",
-          "logs"
+          "diagnostics"
         ],
         "扩展工具": [
-          "virtual",
-          "tor",
-          "ai"
+          "virtual"
         ]
       }
     },
@@ -99,25 +100,10 @@
       "parent": "tools",
       "purpose": "Manual exit lookup and speed test with connection prerequisites"
     },
-    "logs": {
-      "label": "日志",
-      "parent": "tools",
-      "purpose": "Log level, events and masked core logs"
-    },
     "virtual": {
       "label": "虚拟浏览器",
       "parent": "tools",
       "purpose": "Expandable identity, display/region and geolocation settings; explicit save then launch"
-    },
-    "tor": {
-      "label": "Tor 浏览器",
-      "parent": "tools",
-      "purpose": "Official browser installation status and explicit VPN → Tor launch"
-    },
-    "ai": {
-      "label": "AI 助手",
-      "parent": "tools",
-      "purpose": "Task tabs, text input and result, optional glossary and separate connection settings"
     },
     "settings": {
       "label": "设置",
@@ -128,8 +114,9 @@
         ],
         "通用设置": [
           "appearance",
-          "updates (desktop only)",
-          "about"
+          "updates",
+          "about",
+          "github"
         ]
       }
     },
@@ -150,7 +137,7 @@
     "tunnel": {
       "label": "隧道设置",
       "parent": "network",
-      "purpose": "MTU, local port, IPv6, sniffing and log level"
+      "purpose": "MTU, local port, IPv6 and traffic options"
     },
     "behavior": {
       "label": "连接与系统行为",
@@ -170,22 +157,27 @@
     "about": {
       "label": "关于",
       "parent": "settings",
-      "purpose": "Actual app version, runtime platform, core version and privacy boundaries"
+      "purpose": "Product information and application version"
     },
     "updates": {
       "label": "组件更新",
       "parent": "settings",
-      "platform": "desktop only",
-      "purpose": "Existing core/rule-data updater and rollback controls"
+      "platform": "All released platforms",
+      "purpose": "Component and application updates"
+    },
+    "github": {
+      "label": "GitHub",
+      "parent": "settings",
+      "url": "https://github.com/opengodai/OpenGodAI-FreeVPN"
     }
   },
   "interactionRules": [
-    "Viewing or selecting a node never auto-connects",
+    "Viewing a node is separate from selecting it; selecting a node connects or reconnects",
     "All nested pages retain their top-level tab highlight and deterministic parent back action",
     "Uncommitted form edits prompt before navigation; cancel preserves content and discard permits leaving",
     "Network changes validate and save explicitly; clean/active-state save actions are disabled",
     "Subscription schedule and refresh pause while unsaved request options exist",
-    "Deleting a node, subscription/source, route preset or AI key uses a separate confirmation",
+    "Deleting a node, subscription/source or route preset uses a separate confirmation",
     "Confirmation dialogs focus the safe action, trap Tab and handle Escape",
     "Import sheet offers clipboard/file/QR, focuses its controls and handles Escape while idle",
     "Virtual browser launch requires saved profile settings",
@@ -218,5 +210,5 @@
     "bottomTabHeightPx": 60,
     "minimumAndroidGestureInsetPx": 24
   },
-  "deliveryBoundary": "Source and offline rendered UI, not a new installed/signed application package or native-device certification"
+  "deliveryBoundary": "Current source documentation; physical-device acceptance confirmed by the developer on 2026-11-20"
 }

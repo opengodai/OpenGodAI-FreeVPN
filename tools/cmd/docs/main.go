@@ -17,7 +17,7 @@ import (
 type Locale struct{ Code, Name, Author, Intro, Private, Download, Platform, Architecture, Package, Acceptance, Connection, Workbench, Settings, Install, MacInstall, AndroidInstall, WindowsInstall, LinuxInstall, Usage, UsageText, Screenshots, ScreenshotNote, Privacy, PrivacyText, Retention, External, Security, Source, LicenseText, Help, HelpText, Changelog, ReleaseUpdate string }
 type View struct {
 	Locale
-	Root, Langbar, Release, SourceURL string
+	Root, Langbar, Release, SourceURL, Version string
 }
 
 const guide = `<p align="center"><img src="{{.Root}}docs/images/logo.png" width="96" alt="OpenGodAI FreeVPN"></p>
@@ -30,7 +30,7 @@ const guide = `<p align="center"><img src="{{.Root}}docs/images/logo.png" width=
 
 {{.Intro}}
 
-**0.1.13** · [{{.Download}}](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/tag/v0.1.13)
+**{{.Version}}** · [{{.Download}}](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/tag/v{{.Version}})
 
 {{.Private}}
 
@@ -94,7 +94,7 @@ const privacy = `# {{.Privacy}}
 
 {{.Author}}
 
-**OpenGodAI FreeVPN 0.1.12+** · [{{.Download}}](README.md)
+**OpenGodAI FreeVPN {{.Version}}** · [{{.Download}}](README.md)
 
 {{.PrivacyText}}
 
@@ -121,6 +121,17 @@ func main() {
 	root := flag.String("root", "..", "repository root")
 	check := flag.Bool("check", false, "validate generated files without writing")
 	flag.Parse()
+	var product struct{ Version, Repository, SourceArchive string }
+	productData, err := os.ReadFile(filepath.Join(*root, "docs/product.json"))
+	if err != nil {
+		panic(err)
+	}
+	if err = json.Unmarshal(productData, &product); err != nil {
+		panic(err)
+	}
+	if product.Version == "" || product.Repository == "" || product.SourceArchive == "" {
+		panic("incomplete product metadata")
+	}
 	b, e := os.ReadFile(filepath.Join(*root, "docs/i18n/catalog.json"))
 	if e != nil {
 		panic(e)
@@ -158,7 +169,8 @@ func main() {
 			for _, other := range locales {
 				links = append(links, fmt.Sprintf("[%s](%sdocs/i18n/%s/%s.md)", other.Name, base, other.Code, kind))
 			}
-			v := View{l, base, strings.Join(links, " · "), "https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/", "https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Source-0.1.13-platforms.tar.gz"}
+			release := "https://github.com/" + product.Repository + "/releases/download/v" + product.Version + "/"
+			v := View{Locale: l, Root: base, Langbar: strings.Join(links, " · "), Release: release, SourceURL: release + product.SourceArchive, Version: product.Version}
 			body := guide
 			if kind == "PRIVACY" {
 				body = privacy
@@ -236,7 +248,7 @@ const changelog = `# {{.Changelog}}
 
 {{.Author}}
 
-## 0.1.13 · 2026-11-20
+## {{.Version}} · 2026-11-20
 
 {{.ReleaseUpdate}}
 

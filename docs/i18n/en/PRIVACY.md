@@ -4,7 +4,7 @@
 
 Independently developed and maintained by **[OpenGodAI (@opengodai)](https://github.com/opengodai)** as a sole developer. Third-party components retain their own copyrights and licenses.
 
-**OpenGodAI FreeVPN 0.1.12+** · [Choose your download](README.md)
+**OpenGodAI FreeVPN 0.1.13** · [Choose your download](README.md)
 
 No advertising, usage telemetry, browsing history or DNS query logs.
 

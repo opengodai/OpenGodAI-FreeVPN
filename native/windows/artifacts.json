@@ -12,5 +12,11 @@
     "coreSha256": "8aa488d8520e8fe1f73891bfeffd70d621567544546fff935d6795f2b64cb8ba",
     "wintunSha256": "f7ba89005544be9d85231a9e0d5f23b2d15b3311667e2dad0debd344918a3f80"
   },
-  "runtimeVerified": false
+  "runtimeVerified": true,
+  "runtimeAcceptance": {
+    "date": "2026-11-20",
+    "independentAgentPhysicalTest": false,
+    "source": "developer confirmation",
+    "status": "passed"
+  }
 }

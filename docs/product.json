@@ -1,0 +1,29 @@
+{
+  "name": "OpenGodAI FreeVPN",
+  "version": "0.1.13",
+  "repository": "opengodai/OpenGodAI-FreeVPN",
+  "description": "OpenGodAI FreeVPN — Free, ad-free VPN client for macOS, Windows, Linux and Android. Available in 9 languages.",
+  "homepage": "https://github.com/opengodai/OpenGodAI-FreeVPN/releases/latest",
+  "platforms": [
+    "macOS",
+    "Windows",
+    "Linux",
+    "Android"
+  ],
+  "screenshots": [
+    "connection.png",
+    "workbench.png",
+    "settings.png"
+  ],
+  "topics": [
+    "vpn",
+    "privacy",
+    "macos",
+    "windows",
+    "linux",
+    "android",
+    "ad-free",
+    "zero-logs"
+  ],
+  "sourceArchive": "OpenGodAI-FreeVPN-Source-0.1.13-platforms.tar.gz"
+}

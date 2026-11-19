@@ -10,11 +10,12 @@
     "name": "OpenGodAI"
   },
   "auxiliaryLanguages": [
+    "Go",
     "Perl",
     "Shell",
     "platform-native language only when required by OS interfaces"
   ],
-  "currentPlatformPriority": "Keep installed Mac unchanged; extend Windows ARM64 and Linux RPM distribution",
+  "currentPlatformPriority": "macOS M5-family ARM64, Windows x64/ARM64, Linux x64/ARM64 DEB/RPM and Android ARM64",
   "distributionScope": {
     "ios": "No installable release",
     "linuxArchitectures": [
