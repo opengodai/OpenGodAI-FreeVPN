@@ -29,3 +29,7 @@ Android: `scripts/mobile/android_apk.sh`. Windows x64 uses cargo-xwin and the NS
 This Mac's real AKL/IAD connections have passed HTTPS, TUN traffic, node selection and cancel/restore checks; LAX was excluded. Switching uses controlled disconnect/reconnect, not a seamless same-TUN handover. macOS is ad-hoc signed for personal use, without notarization. Android emulator acceptance does not establish behavior on every physical phone. Windows package integrity does not replace Windows runtime testing. Physical sleep, network-change, crash recovery and leak scenarios remain a broader acceptance task.
 
 Local audit reports and deliverables are excluded from version control. User configurations, node credentials, signing material and local session data must remain outside this repository. Configuration root: `~/Library/Application Support/ai.opengod.freevpn/`. The Mac control socket is restricted to the current user and typed VPN actions; it exposes no arbitrary shell execution or TCP management endpoint.
+
+## Distribution and privacy
+
+From 0.1.12, original project changes use AGPL-3.0-only; third-party notices and previous MIT grants are preserved. See `LICENSE`, `NOTICE`, `PRIVACY.md` and `SECURITY.md`. Every distributed binary is accompanied by corresponding source and a signed checksum manifest. Private repository visibility does not restrict the AGPL rights of recipients.

@@ -99,7 +99,7 @@ pub fn validate(settings: &NetworkSettings) -> Result<(), String> {
 }
 
 pub fn apply(config: &mut Value, settings: &NetworkSettings) {
-    config["log"]["loglevel"] = json!(settings.log_level);
+    config["log"] = json!({"loglevel":"none"});
     let inbound = &mut config["inbounds"][0];
     if inbound["protocol"] == "tun" {
         inbound["settings"]["mtu"] = json!(settings.mtu);

@@ -218,7 +218,6 @@ pub(crate) fn ToolsMenu(page: RwSignal<&'static str>) -> impl IntoView {
     <h3>{move || tr("连接资源")}</h3><div class="menu-group"><MenuRow page target="nodes" icon="nodes" label="节点" description="选择与管理连接线路"/><MenuRow page target="subscriptions" icon="subscriptions" label="订阅" description="来源、流量与更新"/></div>
                 <h3>{move || tr("网络工具")}</h3><div class="menu-group">
                     <MenuRow page target="diagnostics" icon="diagnostics" label="网络诊断" description="出口信息与手动测速"/>
-                    <MenuRow page target="logs" icon="logs" label="日志" description="应用事件与核心日志"/>
                 </div>
                 <h3>{move || tr("扩展工具")}</h3><div class="menu-group">
                     <MenuRow page target="virtual" icon="devices" label="虚拟浏览器" description="独立浏览环境与位置设置"/>

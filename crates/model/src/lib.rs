@@ -123,7 +123,7 @@ impl Default for NetworkSettings {
             auto_connect: false,
             disconnect_on_sleep: false,
             exclude_apns: false,
-            log_level: "warning".into(),
+            log_level: "none".into(),
             routing_mode: "global".into(),
             bypass_lan: true,
             dns_server: "https://1.1.1.1/dns-query".into(),

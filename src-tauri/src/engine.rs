@@ -269,9 +269,11 @@ impl Engine {
         private_dir(&root)?;
         crate::storage::recover(&root)?;
         private_dir(&root.join("runtime"))?;
+        crate::privacy::purge_legacy(&root)?;
         let network_path = root.join("network.json");
         let network = if network_path.exists() {
-            let settings: NetworkSettings = serde_json::from_slice(&fs::read(&network_path)?)?;
+            let mut settings: NetworkSettings = serde_json::from_slice(&fs::read(&network_path)?)?;
+            settings.log_level = "none".into();
             crate::network::validate(&settings)?;
             settings
         } else {
@@ -372,20 +374,8 @@ impl Engine {
         }
         outcome
     }
-    fn log(&mut self, message: &str) {
-        let time = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_secs();
-        self.logs.push(format!(
-            "{:02}:{:02}:{:02}  {message}",
-            (time / 3600) % 24,
-            (time / 60) % 60,
-            time % 60
-        ));
-        if self.logs.len() > 100 {
-            self.logs.remove(0);
-        }
+    fn log(&mut self, _message: &str) {
+        self.logs.clear();
     }
     pub(crate) fn record_connection_failure(&mut self, message: &str) {
         self.log(&format!("连接操作失败 · {message}"));
@@ -929,7 +919,8 @@ impl Engine {
         }
         Ok(())
     }
-    pub fn save_network(&mut self, settings: NetworkSettings) -> Result<(), String> {
+    pub fn save_network(&mut self, mut settings: NetworkSettings) -> Result<(), String> {
+        settings.log_level = "none".into();
         self.ensure_stopped()?;
         crate::network::validate(&settings)?;
         if let Some(p) = self
@@ -979,47 +970,7 @@ impl Engine {
         Ok(())
     }
     fn collect_core_logs(&mut self) {
-        use std::io::{Read, Seek, SeekFrom};
-        let Ok(mut file) = fs::File::open(self.root.join("runtime/core.log")) else {
-            return;
-        };
-        if let Ok(meta) = file.metadata() {
-            if meta.len() < self.log_offset {
-                self.log_offset = 0;
-                self.log_partial.clear();
-            }
-        }
-        if file.seek(SeekFrom::Start(self.log_offset)).is_err() {
-            return;
-        }
-        let mut bytes = Vec::new();
-        if file.take(65536).read_to_end(&mut bytes).is_err() || bytes.is_empty() {
-            return;
-        }
-        self.log_offset += bytes.len() as u64;
-        self.log_partial.push_str(&String::from_utf8_lossy(&bytes));
-        let mut lines = self
-            .log_partial
-            .split('\n')
-            .map(str::to_owned)
-            .collect::<Vec<_>>();
-        self.log_partial = lines.pop().unwrap_or_default();
-        if self.log_partial.len() > 4096 {
-            self.log_partial.clear();
-        }
-        for mut line in lines.into_iter().take(128) {
-            for secret in &self.log_redactions {
-                line = line.replace(secret, "[REDACTED]");
-            }
-            let text = line
-                .chars()
-                .filter(|c| !c.is_control() || *c == '\t')
-                .take(800)
-                .collect::<String>();
-            if !text.trim().is_empty() {
-                self.log(&format!("XRAY {text}"));
-            }
-        }
+        self.logs.clear();
     }
     pub fn snapshot(&mut self) -> Snapshot {
         self.collect_core_logs();
@@ -1198,7 +1149,6 @@ impl Engine {
     fn prepare_start(&mut self, ticket: u64) -> Result<PreparedStart, String> {
         self.ensure_stopped()?;
         self.error = None;
-        private_write(&self.root.join("runtime/core.log"), b"").map_err(|_| "无法准备核心日志")?;
         self.log_offset = 0;
         self.log_partial.clear();
         if !self.core.is_file() {
@@ -1679,24 +1629,14 @@ pub fn proxy_helper_entry() -> bool {
             core.parent().unwrap_or(Path::new(".")),
         )
         .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
         .spawn()
     {
         Ok(child) => child,
         Err(_) => std::process::exit(1),
     };
-    match fs::OpenOptions::new()
-        .write(true)
-        .open(runtime.join("core.log"))
-    {
-        Ok(file) => pipe_core_logs(&mut child, file),
-        Err(_) => {
-            let _ = child.kill();
-            let _ = child.wait();
-            std::process::exit(1);
-        }
-    }
+
     std::thread::sleep(std::time::Duration::from_millis(500));
     if child.try_wait().ok().flatten().is_some() {
         std::process::exit(1)
@@ -1764,7 +1704,7 @@ pub fn build_config(outbound: Value, tun: bool) -> Value {
     } else {
         json!({"tag":"vpn-in", "listen":"127.0.0.1", "port":10880,"protocol":"socks","settings":{"auth":"noauth","udp":true}})
     };
-    json!({"log":{"loglevel":"warning"}, "dns":{"servers":["https://1.1.1.1/dns-query"],"tag":"internal-dns"},
+    json!({"log":{"loglevel":"none"}, "dns":{"servers":["https://1.1.1.1/dns-query"],"tag":"internal-dns"},
     "inbounds":[inbound], "outbounds":[outbound, {"tag":"direct","protocol":"freedom"}, {"tag":"dns-out","protocol":"dns"}],
     "routing":{"domainStrategy":"AsIs","rules":[
         {"type":"field","inboundTag":["vpn-in"],"port":"53","outboundTag":"dns-out"},
@@ -2267,48 +2207,6 @@ fn credential_values(value: &Value) -> Vec<String> {
     result.sort_by_key(|s| std::cmp::Reverse(s.len()));
     result.dedup();
     result
-}
-
-pub(crate) fn pipe_core_logs(child: &mut Child, file: fs::File) {
-    use std::io::{Read, Write};
-    use std::sync::{
-        Arc, Mutex,
-        atomic::{AtomicUsize, Ordering},
-    };
-    let written = Arc::new(AtomicUsize::new(
-        file.metadata().map(|m| m.len() as usize).unwrap_or(0),
-    ));
-    let file = Arc::new(Mutex::new(file));
-    fn reader<R: Read + Send + 'static>(
-        mut source: R,
-        file: Arc<Mutex<fs::File>>,
-        count: Arc<AtomicUsize>,
-    ) {
-        std::thread::spawn(move || {
-            let mut bytes = [0u8; 4096];
-            loop {
-                let Ok(n) = source.read(&mut bytes) else {
-                    break;
-                };
-                if n == 0 {
-                    break;
-                }
-                let previous = count.fetch_add(n, Ordering::Relaxed);
-                let available = (1024 * 1024usize).saturating_sub(previous).min(n);
-                if available > 0 {
-                    if let Ok(mut target) = file.lock() {
-                        let _ = target.write_all(&bytes[..available]);
-                    }
-                }
-            }
-        });
-    }
-    if let Some(out) = child.stdout.take() {
-        reader(out, file.clone(), written.clone());
-    }
-    if let Some(err) = child.stderr.take() {
-        reader(err, file, written);
-    }
 }
 
 fn validate_transport_options(out: &Value, network: &NetworkSettings) -> Result<(), String> {

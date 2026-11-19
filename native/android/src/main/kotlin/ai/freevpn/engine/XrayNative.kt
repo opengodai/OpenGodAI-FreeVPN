@@ -54,6 +54,7 @@ internal object XrayNative {
 
     fun configForTunnel(config: String, fd: Int, assetDir: String, options: JSONObject): String {
         val root = JSONObject(config)
+        root.put("log", JSONObject().put("loglevel", "none"))
         require(root.optJSONArray("outbounds")?.length()?.let { it > 0 } == true) {
             "The profile has no Xray outbound."
         }

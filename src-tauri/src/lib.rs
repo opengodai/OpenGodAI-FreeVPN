@@ -21,6 +21,7 @@ mod network_guard;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 mod node_probe;
 mod preferences;
+mod privacy;
 #[cfg(not(target_os = "ios"))]
 mod route_presets;
 mod storage;
@@ -60,23 +61,50 @@ async fn system_vpn_settings(app: tauri::AppHandle) -> Result<(), String> {
 struct AppState(Arc<Mutex<Engine>>);
 
 #[tauri::command]
-async fn open_releases(app: tauri::AppHandle) -> Result<(), String> { open_project_page(app, true).await }
+async fn open_releases(app: tauri::AppHandle) -> Result<(), String> {
+    open_project_page(app, true).await
+}
 #[tauri::command]
-async fn open_repository(app: tauri::AppHandle) -> Result<(), String> { open_project_page(app, false).await }
+async fn open_repository(app: tauri::AppHandle) -> Result<(), String> {
+    open_project_page(app, false).await
+}
 async fn open_project_page(app: tauri::AppHandle, releases: bool) -> Result<(), String> {
     #[cfg(target_os = "android")]
-    { mobile_call(app, if releases { "openReleases" } else { "openRepository" }, serde_json::json!({})).await?; Ok(()) }
+    {
+        mobile_call(
+            app,
+            if releases {
+                "openReleases"
+            } else {
+                "openRepository"
+            },
+            serde_json::json!({}),
+        )
+        .await?;
+        Ok(())
+    }
     #[cfg(not(target_os = "android"))]
     {
         let _ = app;
-        let url = if releases { "https://github.com/opengodai/OpenGodAI-FreeVPN/releases/latest" } else { "https://github.com/opengodai/OpenGodAI-FreeVPN" };
+        let url = if releases {
+            "https://github.com/opengodai/OpenGodAI-FreeVPN/releases/latest"
+        } else {
+            "https://github.com/opengodai/OpenGodAI-FreeVPN"
+        };
         #[cfg(target_os = "macos")]
-        let result = std::process::Command::new("/usr/bin/open").arg(url).status();
+        let result = std::process::Command::new("/usr/bin/open")
+            .arg(url)
+            .status();
         #[cfg(target_os = "windows")]
-        let result = std::process::Command::new("rundll32.exe").args(["url.dll,FileProtocolHandler", url]).status();
+        let result = std::process::Command::new("rundll32.exe")
+            .args(["url.dll,FileProtocolHandler", url])
+            .status();
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         let result = std::process::Command::new("xdg-open").arg(url).status();
-        match result { Ok(s) if s.success() => Ok(()), _ => Err("E_REPOSITORY_OPEN".into()) }
+        match result {
+            Ok(s) if s.success() => Ok(()),
+            _ => Err("E_REPOSITORY_OPEN".into()),
+        }
     }
 }
 

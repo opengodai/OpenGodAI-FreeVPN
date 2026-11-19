@@ -16,9 +16,7 @@ static SAMPLE_EPOCH: AtomicU64 = AtomicU64::new(0);
 #[path = "telemetry_tests.rs"]
 mod integration_tests;
 struct Store {
-    root: PathBuf,
     traffic: Traffic,
-    history: Vec<Session>,
     current: Option<Session>,
     key: u64,
     previous: Option<(u64, u64, Instant)>,
@@ -47,49 +45,15 @@ pub fn snapshot() -> Traffic {
         .unwrap_or_default()
 }
 pub fn history() -> Result<Vec<Session>, String> {
-    STORE
-        .get()
-        .ok_or("统计尚未初始化")?
-        .lock()
-        .map(|s| s.history.clone())
-        .map_err(|_| "统计不可用".into())
+    Ok(Vec::new())
 }
 fn end(s: &mut Store) -> Result<(), String> {
-    if let Some(mut row) = s.current.take() {
-        row.ended = now();
-        row.uploaded = s.traffic.uploaded;
-        row.downloaded = s.traffic.downloaded;
-        s.history.push(row);
-        if s.history.len() > 1000 {
-            s.history.drain(..s.history.len() - 1000);
-        }
-        crate::engine::private_write(
-            &s.root.join("traffic-history.json"),
-            &serde_json::to_vec(&s.history).map_err(|_| "统计记录编码失败")?,
-        )
-        .map_err(|_| "统计记录保存失败")?;
-    }
-    let path = s.root.join("traffic-active.json");
-    if path.exists() {
-        std::fs::remove_file(path).map_err(|_| "统计记录保存失败")?;
-    }
+    s.current = None;
     s.previous = None;
-    s.traffic.upload_bps = 0.;
-    s.traffic.download_bps = 0.;
-    s.traffic.available = false;
+    s.traffic = Traffic::default();
     Ok(())
 }
 fn checkpoint(s: &mut Store) -> Result<(), String> {
-    if let Some(mut row) = s.current.clone() {
-        row.ended = now();
-        row.uploaded = s.traffic.uploaded;
-        row.downloaded = s.traffic.downloaded;
-        crate::engine::private_write(
-            &s.root.join("traffic-active.json"),
-            &serde_json::to_vec(&row).map_err(|_| "统计记录编码失败")?,
-        )
-        .map_err(|_| "统计记录保存失败")?;
-    }
     s.checkpoint = Instant::now();
     Ok(())
 }
@@ -217,45 +181,10 @@ fn parse(bytes: &[u8]) -> Result<(u64, u64), String> {
     Ok((up, down))
 }
 pub fn start(root: PathBuf, engine: Arc<Mutex<crate::engine::Engine>>) -> Result<(), String> {
-    let path = root.join("traffic-history.json");
-    let mut history = if path.exists() {
-        let b = std::fs::read(&path).map_err(|_| "无法读取统计历史")?;
-        if b.len() > 1048576 {
-            return Err("统计历史过大".into());
-        }
-        let rows: Vec<Session> = serde_json::from_slice(&b).map_err(|_| "统计历史格式无效")?;
-        if rows.len() > 1000 {
-            return Err("统计历史过大".into());
-        }
-        rows
-    } else {
-        vec![]
-    };
-    let active = root.join("traffic-active.json");
-    if active.exists() {
-        let b = std::fs::read(&active).map_err(|_| "无法读取统计历史")?;
-        if b.len() > 16384 {
-            return Err("统计历史过大".into());
-        }
-        let row: Session = serde_json::from_slice(&b).map_err(|_| "统计历史格式无效")?;
-        if !row.id.is_empty() && !history.iter().any(|r| r.id == row.id) {
-            history.push(row);
-            if history.len() > 1000 {
-                history.remove(0);
-            }
-            crate::engine::private_write(
-                &path,
-                &serde_json::to_vec(&history).map_err(|_| "统计记录编码失败")?,
-            )
-            .map_err(|_| "统计记录保存失败")?;
-        }
-        std::fs::remove_file(active).map_err(|_| "统计记录保存失败")?;
-    }
+    crate::privacy::purge_legacy(&root)?;
     STORE
         .set(Mutex::new(Store {
-            root,
             traffic: Traffic::default(),
-            history,
             current: None,
             key: 0,
             previous: None,

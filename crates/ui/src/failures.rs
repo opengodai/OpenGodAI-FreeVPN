@@ -1,31 +1,6 @@
-//! Compact operation errors; detailed, redacted records stay in local session logs.
-use leptos::prelude::*;
+//! Operation error codes only; no event history is collected.
 use serde_json::Value;
-use std::cell::RefCell;
-
-#[derive(Clone)]
-pub(crate) struct Record {
-    pub id: u64,
-    pub text: String,
-    pub code: String,
-}
-thread_local! {
- static LOG:RefCell<Option<RwSignal<Vec<Record>>>>=const{RefCell::new(None)};
- static NEXT:std::cell::Cell<u64>=const{std::cell::Cell::new(0)};
-}
-pub(crate) fn initialize() {
-    LOG.with(|log| *log.borrow_mut() = Some(RwSignal::new(vec![])));
-}
-pub(crate) fn entries() -> Vec<Record> {
-    LOG.with(|log| log.borrow().and_then(|s| s.try_get()).unwrap_or_default())
-}
-pub(crate) fn clear() {
-    LOG.with(|log| {
-        if let Some(s) = *log.borrow() {
-            s.set(vec![]);
-        }
-    });
-}
+pub(crate) fn initialize() {}
 fn is_code(s: &str) -> bool {
     s.starts_with("E_")
         && s.len() <= 32
@@ -99,71 +74,8 @@ pub(crate) fn secrets(args: &Value) -> Vec<String> {
     out.sort_by_key(|s| std::cmp::Reverse(s.len()));
     out
 }
-fn redact(cause: &str, secrets: &[String]) -> String {
-    let mut clean = cause.to_owned();
-    for secret in secrets {
-        if !secret.is_empty() {
-            clean = clean.replace(secret, "[REDACTED]");
-        }
-    }
-    clean
-        .split_whitespace()
-        .map(|word| {
-            let lower = word.to_ascii_lowercase();
-            if lower.contains("://")
-                || lower.starts_with("sk-")
-                || lower.contains("password=")
-                || lower.contains("token=")
-                || lower.contains("authorization:")
-            {
-                "[REDACTED]"
-            } else {
-                word
-            }
-        })
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-pub(crate) fn record(operation: &str, cause: &str, secrets: &[String]) -> String {
-    let code = code(operation, cause);
-    LOG.with(|slot| {
-        if let Some(log) = *slot.borrow() {
-            if !log.with_untracked(|rows| rows.iter().any(|r| r.code == code)) {
-                let id = NEXT.with(|n| {
-                    let id = n.get() + 1;
-                    n.set(id);
-                    id
-                });
-                let timestamp = js_timestamp();
-                let text = format!(
-                    "{timestamp}  [{code}] {operation}: {}",
-                    redact(cause, secrets)
-                );
-                log.update(|rows| {
-                    rows.push(Record {
-                        id,
-                        text,
-                        code: code.clone(),
-                    });
-                    if rows.len() > 200 {
-                        rows.remove(0);
-                    }
-                });
-            }
-        }
-    });
-    code
-}
-#[cfg(target_arch = "wasm32")]
-fn js_timestamp() -> String {
-    js_sys::Date::new_0()
-        .to_iso_string()
-        .as_string()
-        .unwrap_or_default()
-}
-#[cfg(not(target_arch = "wasm32"))]
-fn js_timestamp() -> String {
-    String::new()
+pub(crate) fn record(operation: &str, cause: &str, _secrets: &[String]) -> String {
+    code(operation, cause)
 }
 pub(crate) fn display(cause: &str) -> String {
     display_for("operation", cause)
@@ -188,16 +100,5 @@ mod tests {
         assert_ne!(code("connect", "timeout"), code("import_file", "timeout"));
         assert_eq!(code("get_latency", "E_TIMEOUT"), "E_TIMEOUT");
         assert!(!display("provider returned a long message").contains("provider"));
-    }
-    #[test]
-    fn log_redacts_credentials_and_urls() {
-        let args = serde_json::json!({"key":"private-key-value","url":"https://secret.invalid/?token=private","configJson":"{\"password\":\"node-password\"}"});
-        let text = redact(
-            "private-key-value node-password https://secret.invalid/?token=private",
-            &secrets(&args),
-        );
-        assert!(!text.contains("private-key-value"));
-        assert!(!text.contains("node-password"));
-        assert!(!text.contains("secret.invalid"));
     }
 }

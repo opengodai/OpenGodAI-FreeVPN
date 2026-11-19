@@ -179,15 +179,8 @@ pub fn runtime(source: &Value, tun: bool, settings: &NetworkSettings) -> Result<
     let mut template = crate::engine::build_config(primary(source)?, tun);
     crate::network::apply(&mut template, settings);
     config["inbounds"] = template["inbounds"].clone();
-    // Runtime logging is an application control; the stored source stays intact.
-    if !config["log"].is_object() {
-        config["log"] = json!({});
-    }
-    config["log"]
-        .as_object_mut()
-        .unwrap()
-        .retain(|key, _| !key.eq_ignore_ascii_case("loglevel"));
-    config["log"]["loglevel"] = json!(settings.log_level);
+    // Never inherit imported log destinations or levels.
+    config["log"] = json!({"loglevel":"none"});
     if let Some(rules) = config["routing"]["rules"].as_array_mut() {
         for rule in rules {
             if let Some(original) = rule["inboundTag"].as_array() {

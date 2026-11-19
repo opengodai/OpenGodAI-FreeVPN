@@ -58,7 +58,7 @@ mod supervisor {
     use serde_json::{Value, json};
     use std::{
         fs::{self, File, OpenOptions},
-        io::{Read, Seek, SeekFrom, Write},
+        io::{Read, Write},
         os::{
             fd::{AsRawFd, FromRawFd},
             unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt},
@@ -826,8 +826,7 @@ mod supervisor {
             };
             verify_guard(true)?;
             let mut command = clean_command(&private_core);
-            let core_log = checked_file(&runtime.join("core.log"), uid, true)?;
-            command.stdout(Stdio::piped()).stderr(Stdio::piped());
+            command.stdout(Stdio::null()).stderr(Stdio::null());
             command
                 .args(["run", "-config"])
                 .arg(&private_config)
@@ -854,7 +853,6 @@ mod supervisor {
                 session.child.as_ref().unwrap().child.id(),
                 Ordering::Relaxed,
             );
-            crate::engine::pipe_core_logs(&mut session.child.as_mut().unwrap().child, core_log);
             session.recovery.pid = session.child.as_ref().map(|c| c.child.id());
             session.recovery.save(&session.root)?;
             let deadline = Instant::now() + Duration::from_secs(10);
@@ -961,9 +959,6 @@ mod supervisor {
                         session.child.as_ref().unwrap().child.id(),
                         Ordering::Relaxed,
                     );
-                    let mut log = checked_file(&runtime.join("core.log"), uid, true)?;
-                    log.seek(SeekFrom::End(0)).map_err(io_error)?;
-                    crate::engine::pipe_core_logs(&mut session.child.as_mut().unwrap().child, log);
                     session.recovery.pid = session.child.as_ref().map(|c| c.child.id());
                     session.recovery.save(&session.root)?;
                     let deadline = Instant::now() + Duration::from_secs(10);

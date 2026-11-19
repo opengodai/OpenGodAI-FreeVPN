@@ -510,22 +510,71 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
             < 2.,
         "{alignment}"
     );
-    assert_eq!(eval(&mut c, session, "document.querySelector('.workspace-heading').textContent.includes('XRAY /')"), false);
-    assert_eq!(eval(&mut c, session, "document.querySelectorAll('.component-versions strong')[1].textContent"), "随核心内置");
-    assert_eq!(eval(&mut c, session, "document.querySelector('.updates-panel').textContent.includes('仅使用 XTLS')"), false);
-    assert_eq!(eval(&mut c, session, "[...document.querySelectorAll('.update-component')].every(e=>e.getBoundingClientRect().height<280)"), true);
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelector('.workspace-heading').textContent.includes('XRAY /')"
+        ),
+        false
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelectorAll('.component-versions strong')[1].textContent"
+        ),
+        "随核心内置"
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelector('.updates-panel').textContent.includes('仅使用 XTLS')"
+        ),
+        false
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "[...document.querySelectorAll('.update-component')].every(e=>e.getBoundingClientRect().height<280)"
+        ),
+        true
+    );
     shot(&mut c, session, &output, "updates-centered.png");
-    assert_eq!(eval(&mut c,session,"(()=>{const h=document.querySelector('.workspace-heading').getBoundingClientRect(),p=document.querySelector('.updates-panel').getBoundingClientRect();return Math.abs(h.left-p.left)<2&&Math.abs(h.width-p.width)<2})()"),true);
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "(()=>{const h=document.querySelector('.workspace-heading').getBoundingClientRect(),p=document.querySelector('.updates-panel').getBoundingClientRect();return Math.abs(h.left-p.left)<2&&Math.abs(h.width-p.width)<2})()"
+        ),
+        true
+    );
     let title_centered = "(()=>{const h=document.querySelector('.workspace-heading h2').getBoundingClientRect(),w=document.querySelector('.workspace'),r=w.getBoundingClientRect();return Math.abs(h.left+h.width/2-r.left-w.clientLeft-w.clientWidth/2)<2})()";
-    assert_eq!(eval(&mut c,session,title_centered),true);
+    assert_eq!(eval(&mut c, session, title_centered), true);
     click(&mut c, session, "工作台");
     click(&mut c, session, "订阅");
-    assert_eq!(eval(&mut c,session,title_centered),true);
-    assert_eq!(eval(&mut c,session,"(()=>{const p=document.querySelector('.subscription-pane').getBoundingClientRect(),w=document.querySelector('.workspace'),r=w.getBoundingClientRect();return Math.abs(p.left+p.width/2-r.left-w.clientLeft-w.clientWidth/2)<2&&p.width<=720})()"),true);
+    assert_eq!(eval(&mut c, session, title_centered), true);
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "(()=>{const p=document.querySelector('.subscription-pane').getBoundingClientRect(),w=document.querySelector('.workspace'),r=w.getBoundingClientRect();return Math.abs(p.left+p.width/2-r.left-w.clientLeft-w.clientWidth/2)<2&&p.width<=720})()"
+        ),
+        true
+    );
     shot(&mut c, session, &output, "subscriptions-aligned.png");
     click(&mut c, session, "工作台");
     click(&mut c, session, "节点");
-    assert_eq!(eval(&mut c,session,"(()=>{const p=document.querySelector('.node-pane-active'),r=p.getBoundingClientRect(),mid=r.left+p.clientLeft+p.clientWidth/2;return ['.sidebar-heading h1','.search-box','.node-list'].every(s=>{const b=p.querySelector(s).getBoundingClientRect();return Math.abs(b.left+b.width/2-mid)<2})&&p.querySelector('.search-box').getBoundingClientRect().width<=672})()"),true);
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "(()=>{const p=document.querySelector('.node-pane-active'),r=p.getBoundingClientRect(),mid=r.left+p.clientLeft+p.clientWidth/2;return ['.sidebar-heading h1','.search-box','.node-list'].every(s=>{const b=p.querySelector(s).getBoundingClientRect();return Math.abs(b.left+b.width/2-mid)<2})&&p.querySelector('.search-box').getBoundingClientRect().width<=672})()"
+        ),
+        true
+    );
     shot(&mut c, session, &output, "nodes-aligned.png");
     eval(
         &mut c,
@@ -737,7 +786,6 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         ("subscriptions", vec!["工作台", "订阅"]),
         ("diagnostics", vec!["工作台", "网络诊断"]),
         ("virtual", vec!["工作台", "虚拟浏览器"]),
-        ("logs", vec!["工作台", "日志"]),
         ("network", vec!["设置", "网络设置"]),
         ("dns", vec!["设置", "网络设置", "DNS 设置"]),
         ("tunnel", vec!["设置", "网络设置", "隧道设置"]),
@@ -1248,8 +1296,19 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
             "Ashburn"
         );
         if state == "connected" {
-            eval(&mut c,session,"document.querySelector('.native-telemetry').open=true");
-            assert_eq!(eval(&mut c,session,"document.querySelector('.native-telemetry').textContent.includes('下载速率')||document.querySelector('.native-telemetry').textContent.includes('上传速率')"),false);
+            eval(
+                &mut c,
+                session,
+                "document.querySelector('.native-telemetry').open=true",
+            );
+            assert_eq!(
+                eval(
+                    &mut c,
+                    session,
+                    "document.querySelector('.native-telemetry').textContent.includes('下载速率')||document.querySelector('.native-telemetry').textContent.includes('上传速率')"
+                ),
+                false
+            );
             assert_eq!(
                 eval(
                     &mut c,
@@ -1663,18 +1722,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
     );
     pause();
     click(&mut c, session, "工作台");
-    click(&mut c, session, "日志");
-    let logs = eval(
-        &mut c,
-        session,
-        "document.querySelector('.log-lines').textContent",
-    );
-    assert!(logs.as_str().unwrap().contains("import_clipboard"));
-    assert!(
-        logs.as_str()
-            .unwrap()
-            .contains("离线预览不读取或导入真实凭据")
-    );
+    assert_eq!(eval(&mut c, session, "document.querySelectorAll('.logs-panel,.log-lines,.traffic-history').length"), 0);
     stop.store(true, Ordering::Relaxed);
     drop(c);
     let _ = server.join();

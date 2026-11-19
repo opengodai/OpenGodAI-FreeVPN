@@ -11,7 +11,7 @@ mod home;
 mod latency;
 mod navigation;
 mod swipe;
-use features::{LogSettings, NetworkPane, SubscriptionsPane};
+use features::{NetworkPane, SubscriptionsPane};
 use navigation::go;
 mod diagnostics;
 use diagnostics::DiagnosticsPane;
@@ -481,7 +481,7 @@ fn App() -> impl IntoView {
           <Show when=move || page.get()=="connect"><home::Canvas page snapshot error busy importing/></Show>
           <Show when=move||page.get()=="node-detail"><nodes::Detail snapshot error busy name=edit_name profile=Signal::derive(selected)/></Show>
           <Show when=move || page.get()=="network"><navigation::NetworkMenu page/></Show><Show when=move || ["dns","tunnel","behavior"].contains(&page.get())><NetworkPane snapshot=snapshot error=error section=Signal::derive(move || page.get())/></Show><Show when=move || page.get()=="updates"><updates_ui::UpdatesPane snapshot=snapshot error=error/></Show><Show when=move || page.get()=="routing"><NetworkPane snapshot=snapshot error=error routing=true/></Show><Show when=move || page.get()=="subscriptions"><SubscriptionsPane snapshot=snapshot error=error adding=adding_subscription/></Show>
-          <Show when=move || page.get()=="diagnostics"><DiagnosticsPane snapshot=snapshot error=error/></Show><Show when=move || page.get()=="virtual"><VirtualPane snapshot=snapshot error=error/></Show><Show when=move || page.get()=="logs"><section class="logs-panel"><LogSettings snapshot=snapshot error=error/><p>{move || tr("显示应用事件与核心日志；已掩码节点凭据。不自动测速。")}</p><button class="secondary-button" on:click=move |_|{failures::clear();action("clear_logs",json!({}),snapshot,error,busy)}>{move || tr("清空日志")}</button><div class="log-lines"><For each=move || snapshot.get().logs key=|line|line.clone() children=|line|view!{<div><span>"›"</span>{move||i18n::status(&line)}</div>}/><For each=failures::entries key=|row|row.id children=|row|view!{<div class="failure-log-entry"><span>"›"</span>{row.text}</div>}/></div></section></Show>
+          <Show when=move || page.get()=="diagnostics"><DiagnosticsPane snapshot=snapshot error=error/></Show><Show when=move || page.get()=="virtual"><VirtualPane snapshot=snapshot error=error/></Show>
           <footer class="workspace-footer"><span>"OpenGodAI FreeVPN"</span><span>{move || tr("为你的自由而构建")}</span></footer>
         </main>
         <navigation::UnsavedDialog page guard=draft_guard/>

@@ -229,7 +229,7 @@ class AndroidAcceptanceTest {
         Thread.sleep(3000)
         val directory=context.getExternalFilesDir(null)!!
         val device=androidx.test.uiautomator.UiDevice.getInstance(instrument)
-        for(label in listOf("连接","工作台","节点","订阅","设置","网络设置","DNS 设置","隧道设置","连接与系统行为","分流规则","外观与语言","网络诊断","虚拟浏览器","日志","关于")) {
+        for(label in listOf("连接","工作台","节点","订阅","设置","网络设置","DNS 设置","隧道设置","连接与系统行为","分流规则","外观与语言","网络诊断","虚拟浏览器","关于")) {
             navigate(label)
             Thread.sleep(650)
             val layout=JSONObject(JSONTokener(eval("JSON.stringify((()=>{const w=document.querySelector('.node-sidebar.mobile-visible')||document.querySelector('.workspace');const heading=w.querySelector('h1,h2');const visible=[...w.querySelectorAll('h1,h2,h3')].filter(e=>e.getClientRects().length&&getComputedStyle(e).display!=='none').map(e=>e.textContent.trim());return {overflow:w.scrollWidth>w.clientWidth+1,font:parseFloat(getComputedStyle(heading).fontSize),duplicates:visible.length!==new Set(visible).size}})())")).nextValue().toString())
@@ -529,7 +529,7 @@ class AndroidAcceptanceTest {
         assertTrue((0 until outbounds.length()).all{outbounds.getJSONObject(it).getString("tag").let{n->n.contains("AKL")||n.contains("IAD")}})
         var snapshot=rpc("get_snapshot").getJSONObject("value")
         val savedNetwork=JSONObject(snapshot.getJSONObject("network").toString())
-        assertTrue(rpc("save_network",JSONObject().put("settings",JSONObject(savedNetwork.toString()).put("logLevel","debug"))).optBoolean("ok"))
+        assertTrue(rpc("save_network",JSONObject().put("settings",JSONObject(savedNetwork.toString()).put("logLevel","none"))).optBoolean("ok"))
         val existing=snapshot.getJSONArray("profiles")
         for(i in 0 until existing.length()){
             val p=existing.getJSONObject(i)

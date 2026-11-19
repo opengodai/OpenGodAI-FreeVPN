@@ -159,7 +159,6 @@ async fn sample(
     }
     let managed = cfg!(all(target_os = "macos", not(test)));
     let mut command = if managed {
-        private_write(&directory.join("core.log"), b"").map_err(|_| "E_PROBE_STORAGE")?;
         let mut cmd = Command::new(std::env::current_exe().map_err(|_| "E_CORE")?);
         cmd.arg("--proxy-helper")
             .arg(&path)

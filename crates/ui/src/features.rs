@@ -217,7 +217,7 @@ pub fn NetworkPane(
     };
     view! {<section class="feature-pane"><details class="page-help"><summary>{move || tr("功能说明")}</summary><p>{move || tr("设置会生成官方 Xray 配置，保存前执行本地配置校验。请先断开连接再修改。")}</p><Show when=full><p class="field-help">{move||tr("完整配置使用自身 DNS 与路由，请在节点完整参数编辑器中修改")}</p></Show></details><fieldset style="border:0;padding:0;margin:0;min-width:0" disabled=move||working.get()||(routing&&full())>
       <Show when=move||!routing><Show when=move || ["all","behavior"].contains(&scope())><TunnelOptions draft=draft full=Signal::derive(full) android=Signal::derive(move||snapshot.get().platform.starts_with("android"))/></Show><Show when=move || ["all","dns"].contains(&scope())><div class="feature-card"><h4>{move || tr("解析选项")}</h4><div class="form-grid"><label>{move || tr("远程 DNS / DoH")}<input disabled=full prop:value=move||draft.get().dns_server on:input=move|e|draft.update(|s|s.dns_server=event_target_value(&e))/></label><label>{move || tr("DNS 查询策略")}<select disabled=full prop:value=move||draft.get().dns_strategy on:change=move|e|draft.update(|s|s.dns_strategy=event_target_value(&e))><option value="UseIP">"IPv4 + IPv6"</option><option value="UseIPv4">{move || tr("仅 IPv4")}</option><option value="UseIPv6">{move || tr("仅 IPv6")}</option></select></label></div><p class="field-help">{move || tr("支持 IP 或 HTTPS DoH。DNS 请求交给 Xray；代理服务器域名会在接管网络前解析。")}</p></div></Show>
-      <Show when=move || ["all","tunnel"].contains(&scope())><div class="feature-card"><h4>{move || tr("基础参数")}</h4><div class="form-grid"><label>"MTU"<input type="number" min="1280" max="9000" prop:value=move||draft.get().mtu on:input=move|e|{if let Ok(v)=event_target_value(&e).parse(){draft.update(|s|s.mtu=v)}}/></label><label>{move || tr("本地 SOCKS5 端口")}<input type="number" min="1024" max="65535" prop:value=move||draft.get().socks_port on:input=move|e|{if let Ok(v)=event_target_value(&e).parse(){draft.update(|s|s.socks_port=v)}}/></label></div><label>{move||tr("核心日志级别")}<select prop:value=move||draft.get().log_level on:change=move|e|draft.update(|s|s.log_level=event_target_value(&e))><option value="none">{move||tr("关闭日志")}</option><option value="error">{move||tr("错误")}</option><option value="warning">{move||tr("警告")}</option><option value="info">{move||tr("信息")}</option><option value="debug">{move||tr("调试")}</option></select></label><p class="field-help">{move||tr("调试日志包含更多连接信息。保存后下次连接生效，导出或分享前请检查内容。")}</p><label class="check-row"><input type="checkbox" prop:checked=move||draft.get().ipv6 on:change=move|e|draft.update(|s|s.ipv6=event_target_checked(&e))/><span>{move || tr("允许 IPv6 流量")}</span></label><p class="field-help">{move || tr("关闭时，IPv6 仍进入隧道后被阻断，避免绕过隧道直连。")}</p><label class="check-row"><input type="checkbox" prop:checked=move||draft.get().sniffing on:change=move|e|draft.update(|s|s.sniffing=event_target_checked(&e))/><span>{move || tr("域名嗅探 / 仅用于路由")}</span></label></div></Show></Show>
+      <Show when=move || ["all","tunnel"].contains(&scope())><div class="feature-card"><h4>{move || tr("基础参数")}</h4><div class="form-grid"><label>"MTU"<input type="number" min="1280" max="9000" prop:value=move||draft.get().mtu on:input=move|e|{if let Ok(v)=event_target_value(&e).parse(){draft.update(|s|s.mtu=v)}}/></label><label>{move || tr("本地 SOCKS5 端口")}<input type="number" min="1024" max="65535" prop:value=move||draft.get().socks_port on:input=move|e|{if let Ok(v)=event_target_value(&e).parse(){draft.update(|s|s.socks_port=v)}}/></label></div><label class="check-row"><input type="checkbox" prop:checked=move||draft.get().ipv6 on:change=move|e|draft.update(|s|s.ipv6=event_target_checked(&e))/><span>{move || tr("允许 IPv6 流量")}</span></label><p class="field-help">{move || tr("关闭时，IPv6 仍进入隧道后被阻断，避免绕过隧道直连。")}</p><label class="check-row"><input type="checkbox" prop:checked=move||draft.get().sniffing on:change=move|e|draft.update(|s|s.sniffing=event_target_checked(&e))/><span>{move || tr("域名嗅探 / 仅用于路由")}</span></label></div></Show></Show>
       <Show when=move||routing><div class="feature-card"><h4>{move || tr("流量模式")}</h4><div class="form-grid"><label>{move || tr("默认路由")}<select prop:value=move||draft.get().routing_mode on:change=move|e|draft.update(|s|s.routing_mode=event_target_value(&e))><option value="global">{move || tr("默认代理")}</option><option value="bypass_cn">{move || tr("绕过中国大陆")}</option><option value="custom">{move || tr("自定义规则，未匹配走代理")}</option><option value="direct">{move || tr("默认直连")}</option></select></label><label>{move || tr("域名匹配策略")}<select prop:value=move||draft.get().domain_strategy on:change=move|e|draft.update(|s|s.domain_strategy=event_target_value(&e))><option value="AsIs">{move || tr("按域名匹配 / AsIs")}</option><option value="IPIfNonMatch">{move || tr("未匹配时解析 IP")}</option><option value="IPOnDemand">{move || tr("按需解析 IP")}</option></select></label></div><label class="check-row"><input type="checkbox" prop:checked=move||draft.get().bypass_lan on:change=move|e|draft.update(|s|s.bypass_lan=event_target_checked(&e))/><span>{move || tr("绕过局域网与私有地址")}</span></label><p class="field-help">{move || tr("顺序：DNS 劫持 → IPv6 策略 → 局域网 → 自定义规则 → 地区规则 → 默认路由。")}</p></div>
 
       <div class="feature-card"><h4>{move || tr("规则顺序")}</h4><p class="field-help">{move || tr("从上向下匹配，第一条命中生效。规则修改后点击保存。")}</p>{move||draft.get().rules.into_iter().enumerate().map(|(index,r)|{
@@ -289,39 +289,6 @@ pub fn AdvancedNode(
         }
     };
     view! {<div class="advanced-node"><div class="node-actions node-property-actions"><button class="secondary-button" disabled=move||working.get()||selected().is_none() on:click=load>{move || tr("编辑完整参数")}</button><button class="secondary-button" disabled=move||working.get()||selected().is_none() on:click=move |_|export("auto")>{move || tr("复制分享配置")}</button><button class="secondary-button" disabled=move||working.get()||selected().is_none() on:click=move |_|export("json")>{move || tr("复制 Xray JSON")}</button></div><Show when=move||!notice.get().is_empty()><p class="success-message">{move||crate::i18n::status(&notice.get())}</p></Show><Show when=move||editing.get()><label>{move || tr("官方 Xray 出站配置")}<textarea class="config-editor" spellcheck="false" prop:value=move||source.get() on:input=move|e|source.set(event_target_value(&e))/></label><button class="primary-button" disabled=move||working.get()||!["disconnected","error"].contains(&snapshot.get().state.as_str())||snapshot.get().guard_active on:click=move |_|{if let Some(id)=editing_id.get(){if selected_id.get_untracked().as_ref()!=Some(&id){editing.set(false);source.set(String::new());return}let edited=source.get_untracked();working.set(true);spawn_local(async move{match invoke("update_profile_config",json!({"id":id,"configJson":edited,"name":""})).await{Ok(s)=>{snapshot.set(s);notice.set(tr("节点参数已保存").into());editing.set(false);editing_id.set(None);source.set(String::new())},Err(e)=>error.set(e)}working.set(false);});}}>{move || tr("校验并保存参数")}</button><button class="secondary-button" disabled=move||working.get() on:click=move |_|{editing.set(false);editing_id.set(None);source.set(String::new());}>{move || tr("取消编辑")}</button></Show></div>}
-}
-
-#[component]
-pub fn LogSettings(snapshot: RwSignal<Snapshot>, error: RwSignal<String>) -> impl IntoView {
-    let level = RwSignal::new(snapshot.get_untracked().network.log_level);
-    crate::navigation::track_draft("log-level", move || {
-        level.get() != snapshot.get().network.log_level
-    });
-    let working = RwSignal::new(false);
-    let notice = RwSignal::new(String::new());
-    let active = move || {
-        [
-            "connected",
-            "connecting",
-            "reconnecting",
-            "blocked",
-            "disconnecting",
-        ]
-        .contains(&snapshot.get().state.as_str())
-            || snapshot.get().guard_active
-    };
-    view! {<div class="feature-card"><label>{move||tr("核心日志级别")}<select prop:value=move||level.get() on:change=move|e|level.set(event_target_value(&e))>
-        <option value="none">{move||tr("关闭日志")}</option><option value="error">{move||tr("错误")}</option><option value="warning">{move||tr("警告")}</option><option value="info">{move||tr("信息")}</option><option value="debug">{move||tr("调试")}</option>
-    </select></label><p class="field-help">{move||tr("调试日志包含更多连接信息。保存后下次连接生效，导出或分享前请检查内容。")}</p>
-    <button class="secondary-button" disabled=move||working.get()||active() on:click=move |_|{
-        if working.get_untracked(){return}working.set(true);error.set(String::new());notice.set(String::new());
-        let mut settings=snapshot.get_untracked().network;settings.log_level=level.get_untracked();
-        spawn_local(async move{match invoke("save_network",json!({"settings":settings})).await{
-            Ok(s)=>{snapshot.set(s);notice.set("日志级别已保存，下次连接生效".into())},Err(e)=>error.set(e)
-        }working.set(false);});
-    }>{move||if working.get(){tr("正在校验…")}else{tr("保存日志级别")}}</button>
-    <Show when=move||active()><p class="field-help">{move||tr("请先断开连接再修改日志级别")}</p></Show>
-    <Show when=move||!notice.get().is_empty()><p class="success-message">{move||crate::i18n::status(&notice.get())}</p></Show></div>}
 }
 
 #[component]

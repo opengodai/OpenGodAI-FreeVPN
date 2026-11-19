@@ -103,5 +103,5 @@ fn DesktopUpdatesPane(snapshot: RwSignal<Snapshot>, error: RwSignal<String>) -> 
 
 #[component]
 fn AppUpdateRow(error: RwSignal<String>) -> impl IntoView {
-    view!{<div class="update-component"><div class="component-versions"><div><small>{move||tr("应用版本")}</small><strong>{env!("CARGO_PKG_VERSION")}</strong></div></div><button class="secondary-button" on:click=move |_|spawn_local(async move{if let Err(e)=rpc::<serde_json::Value>("open_releases",json!({})).await{let _=error.try_set(e);}})>{move||tr("更新应用")}</button></div>}
+    view! {<div class="update-component"><div class="component-versions"><div><small>{move||tr("应用版本")}</small><strong>{env!("CARGO_PKG_VERSION")}</strong></div></div><button class="secondary-button" on:click=move |_|spawn_local(async move{if let Err(e)=rpc::<serde_json::Value>("open_releases",json!({})).await{let _=error.try_set(e);}})>{move||tr("更新应用")}</button></div>}
 }
