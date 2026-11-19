@@ -228,7 +228,7 @@ pub(crate) fn ToolsMenu(page: RwSignal<&'static str>) -> impl IntoView {
 }
 
 #[component]
-pub(crate) fn SettingsMenu(page: RwSignal<&'static str>, desktop: Signal<bool>, error: RwSignal<String>) -> impl IntoView {
+pub(crate) fn SettingsMenu(page: RwSignal<&'static str>, error: RwSignal<String>) -> impl IntoView {
     view! {
         <section class="menu-page">
             <h3>{move || tr("连接设置")}</h3><div class="menu-group">
@@ -237,9 +237,7 @@ pub(crate) fn SettingsMenu(page: RwSignal<&'static str>, desktop: Signal<bool>, 
             </div>
             <h3>{move || tr("通用设置")}</h3><div class="menu-group">
                 <MenuRow page target="appearance" icon="appearance" label="外观与语言" description="主题与界面语言"/>
-                <Show when=move || desktop.get()>
-                    <MenuRow page target="updates" icon="updates" label="组件更新" description="Xray 内核与规则数据"/>
-                </Show>
+                <MenuRow page target="updates" icon="updates" label="组件更新" description="Xray 内核与规则数据"/>
                 <MenuRow page target="about" icon="shield" label="关于" description="版本、内核与隐私说明"/>
                 <button class="menu-row" on:click=move |_| wasm_bindgen_futures::spawn_local(async move {
                     if let Err(e) = crate::rpc::<serde_json::Value>("open_repository", serde_json::json!({})).await {

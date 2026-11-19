@@ -1,0 +1,82 @@
+name: Linux ARM64 and x64
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-24.04, arch: amd64, label: x64, machine: 'Advanced Micro Devices X86-64'}
+          - {runner: ubuntu-24.04-arm, arch: arm64, label: arm64, machine: AArch64}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      RUSTUP_TOOLCHAIN: stable
+      APPIMAGE_EXTRACT_AND_RUN: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev libfuse2t64 xvfb dbus-x11 imagemagick
+      - name: Install compatible Rust build tools
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add --toolchain stable wasm32-unknown-unknown
+          cargo +stable install wasm-bindgen-cli --version 0.2.130 --locked
+          cargo +stable install tauri-cli --version 2.12.4 --locked
+      - name: Fetch verified official Xray and rule assets
+        working-directory: tools
+        run: go run ./cmd/upstream -os linux -arch '${{ matrix.arch }}' -version v26.11.9 -out ../artifacts/core
+      - name: Validate and build shared UI
+        run: |
+          perl scripts/i18n/audit.pl
+          cargo +stable test -p ai-free-vpn --lib --locked
+          perl scripts/build_ui.pl
+          perl scripts/build_brand.pl
+      - name: Build native packages
+        run: cargo +stable tauri build --bundles deb,appimage --config src-tauri/tauri.linux.conf.json
+      - name: Verify packages and architecture
+        run: |
+          mkdir -p linux-delivery
+          readelf -h target/release/ai-free-vpn | tee linux-delivery/elf.txt
+          readelf -h target/release/ai-free-vpn | grep -F '${{ matrix.machine }}'
+          for p in target/release/bundle/deb/*.deb; do
+            dpkg-deb --info "$p" > linux-delivery/deb-info.txt
+            dpkg-deb --contents "$p" > linux-delivery/deb-contents.txt
+            cp "$p" 'linux-delivery/OpenGodAI-FreeVPN-Linux-${{ matrix.label }}.deb'
+          done
+          for p in target/release/bundle/appimage/*.AppImage; do
+            file "$p" > linux-delivery/appimage-info.txt
+            cp "$p" 'linux-delivery/OpenGodAI-FreeVPN-Linux-${{ matrix.label }}.AppImage'
+          done
+          sha256sum linux-delivery/*.deb linux-delivery/*.AppImage > linux-delivery/SHA256SUMS.txt
+      - name: Native Linux startup smoke check
+        env:
+          WEBKIT_DISABLE_COMPOSITING_MODE: '1'
+        run: |
+          dbus-run-session -- xvfb-run -a sh -c '
+            ./target/release/ai-free-vpn > linux-delivery/startup.log 2>&1 &
+            app_pid=$!
+            sleep 12
+            kill -0 "$app_pid"
+            import -window root linux-delivery/native-window.png
+            kill "$app_pid"
+            wait "$app_pid" || true
+          '
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: OpenGodAI-FreeVPN-Linux-${{ matrix.label }}
+          path: linux-delivery/
+          retention-days: 14
+          if-no-files-found: warn

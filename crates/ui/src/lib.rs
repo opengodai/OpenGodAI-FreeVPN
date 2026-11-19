@@ -476,7 +476,7 @@ fn App() -> impl IntoView {
           <Show when=move || !importing.get()&&(!error.get().is_empty() || page.get()=="connect"&&snapshot.get().error.is_some())><div role="alert" class="error-banner">{move || failures::display(&if !error.get().is_empty() {error.get()} else {snapshot.get().error.unwrap_or_default()})}</div></Show>
           <Show when=move||(snapshot.get().guard_active||snapshot.get().recovery_pending)&&!active()&&!connecting()><div class="guard-banner"><span>{move||if snapshot.get().guard_active{tr("断网保护已保留。重试连接，或主动解除保护以恢复普通网络。")}else{tr("系统网络需要恢复，请重试连接或恢复普通网络。")}}</span><button class="danger-button" disabled=move||busy.get() on:click=move |_|action("disconnect",json!({}),snapshot,error,busy)>{move||if snapshot.get().guard_active{tr("解除断网保护")}else{tr("恢复系统网络")}}</button></div></Show>
           <Show when=move||page.get()=="tools"><navigation::ToolsMenu page/></Show>
-          <Show when=move||page.get()=="settings"><navigation::SettingsMenu page error desktop=Signal::derive(move || !["android","ios"].iter().any(|os|snapshot.get().platform.starts_with(os)))/></Show>
+          <Show when=move||page.get()=="settings"><navigation::SettingsMenu page error/></Show>
           <Show when=move||page.get()=="appearance"><navigation::Appearance theme/></Show><Show when=move||page.get()=="about"><navigation::About snapshot/></Show>
           <Show when=move || page.get()=="connect"><home::Canvas page snapshot error busy importing/></Show>
           <Show when=move||page.get()=="node-detail"><nodes::Detail snapshot error busy name=edit_name profile=Signal::derive(selected)/></Show>

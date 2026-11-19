@@ -85,6 +85,12 @@ class VpnPlugin(initialActivity: Activity) : Plugin(initialActivity) {
             invoke.resolve()
         } catch (_: Exception) { invoke.reject("E_REPOSITORY_OPEN") }
     }
+    @Command fun openReleases(invoke: Invoke) {
+        try {
+            activity.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/opengodai/OpenGodAI-FreeVPN/releases/latest")))
+            invoke.resolve()
+        } catch (_: Exception) { invoke.reject("E_REPOSITORY_OPEN") }
+    }
     @Command fun systemVpnSettings(invoke: Invoke) {
         try { activity.startActivity(Intent(android.provider.Settings.ACTION_VPN_SETTINGS)); invoke.resolve() }
         catch (_: Exception) { invoke.reject("无法打开系统 VPN 设置") }

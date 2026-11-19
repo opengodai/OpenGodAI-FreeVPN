@@ -515,8 +515,17 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
     assert_eq!(eval(&mut c, session, "document.querySelector('.updates-panel').textContent.includes('仅使用 XTLS')"), false);
     assert_eq!(eval(&mut c, session, "[...document.querySelectorAll('.update-component')].every(e=>e.getBoundingClientRect().height<280)"), true);
     shot(&mut c, session, &output, "updates-centered.png");
+    let title_centered = "(()=>{const h=document.querySelector('.workspace-heading h2').getBoundingClientRect(),w=document.querySelector('.workspace'),r=w.getBoundingClientRect();return Math.abs(h.left+h.width/2-r.left-w.clientLeft-w.clientWidth/2)<2})()";
+    assert_eq!(eval(&mut c,session,title_centered),true);
+    click(&mut c, session, "工作台");
+    click(&mut c, session, "订阅");
+    assert_eq!(eval(&mut c,session,title_centered),true);
+    assert_eq!(eval(&mut c,session,"(()=>{const p=document.querySelector('.subscription-pane').getBoundingClientRect(),w=document.querySelector('.workspace'),r=w.getBoundingClientRect();return Math.abs(p.left+p.width/2-r.left-w.clientLeft-w.clientWidth/2)<2&&p.width<=720})()"),true);
+    shot(&mut c, session, &output, "subscriptions-aligned.png");
     click(&mut c, session, "工作台");
     click(&mut c, session, "节点");
+    assert_eq!(eval(&mut c,session,"(()=>{const p=document.querySelector('.node-pane-active'),r=p.getBoundingClientRect(),mid=r.left+p.clientLeft+p.clientWidth/2;return ['.sidebar-heading h1','.search-box','.node-list'].every(s=>{const b=p.querySelector(s).getBoundingClientRect();return Math.abs(b.left+b.width/2-mid)<2})&&p.querySelector('.search-box').getBoundingClientRect().width<=672})()"),true);
+    shot(&mut c, session, &output, "nodes-aligned.png");
     eval(
         &mut c,
         session,
@@ -580,7 +589,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         eval(
             &mut c,
             session,
-            "document.querySelector('.node-sidebar').getBoundingClientRect().width<=860"
+            "document.querySelector('.node-sidebar .node-list').getBoundingClientRect().width<=672"
         ),
         true
     );

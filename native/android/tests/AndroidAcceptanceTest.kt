@@ -21,6 +21,28 @@ import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class AndroidAcceptanceTest {
+    @Test fun releaseNodeHeaderAndComponentUpdates() {
+        val context=instrument.targetContext
+        context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!)
+        Thread.sleep(4000)
+        assertTrue(rpc("get_snapshot").optBoolean("ok"))
+        navigate("节点")
+        val geometry=JSONObject(JSONTokener(eval("JSON.stringify((()=>{const h=document.querySelector('.sidebar-heading'),r=h.getBoundingClientRect(),s=document.querySelector('.search-box').getBoundingClientRect(),t=h.querySelector('h1').getBoundingClientRect(),a=h.querySelector('.back-button').getBoundingClientRect(),b=h.querySelector('.icon-button').getBoundingClientRect();return {searchBelow:s.top>=r.bottom,backInside:a.top>=r.top&&a.bottom<=r.bottom,addInside:b.top>=r.top&&b.bottom<=r.bottom,titleCentered:Math.abs(t.left+t.width/2-r.left-r.width/2)<2}})())")).nextValue().toString())
+        assertTrue(geometry.toString(),geometry.getBoolean("searchBelow"))
+        assertTrue(geometry.toString(),geometry.getBoolean("backInside"))
+        assertTrue(geometry.toString(),geometry.getBoolean("addInside"))
+        assertTrue(geometry.toString(),geometry.getBoolean("titleCentered"))
+        val xy=IntArray(2)
+        val target=web(); instrument.runOnMainSync { target.getLocationOnScreen(xy) }
+        assertTrue("WebView must be below the status bar",xy[1]>0)
+        val device=androidx.test.uiautomator.UiDevice.getInstance(instrument)
+        device.takeScreenshot(java.io.File(context.getExternalFilesDir(null),"node-header-safe-area.png"))
+        navigate("组件更新")
+        assertEquals("true",eval("!![...document.querySelectorAll('button')].find(b=>b.textContent==='更新应用'&&!b.disabled)"))
+        assertEquals("true",eval("document.querySelector('.updates-panel').textContent.includes('随应用更新')"))
+        assertEquals("false",eval("!!document.querySelector('[role=alert]')"))
+        device.takeScreenshot(java.io.File(context.getExternalFilesDir(null),"android-component-updates.png"))
+    }
     private var cached: WebView? = null
     private val instrument = InstrumentationRegistry.getInstrumentation()
     @org.junit.After fun stopFixtureVpn() {

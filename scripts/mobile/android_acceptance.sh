@@ -30,6 +30,9 @@ case "${1:-fixtures}" in
   navigation)
     methods="$class#releaseSubscriptionBackToWorkbench"
     ;;
+  alignment)
+    methods="$class#releaseNodeHeaderAndComponentUpdates,$class#releasePhoneHierarchyAndNavigation,$class#releaseSubscriptionBackToWorkbench"
+    ;;
   icon)
     methods="$class#releaseDoveIconResources"
     ;;

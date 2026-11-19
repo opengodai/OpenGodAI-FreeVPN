@@ -60,16 +60,16 @@ async fn system_vpn_settings(app: tauri::AppHandle) -> Result<(), String> {
 struct AppState(Arc<Mutex<Engine>>);
 
 #[tauri::command]
-async fn open_repository(app: tauri::AppHandle) -> Result<(), String> {
+async fn open_releases(app: tauri::AppHandle) -> Result<(), String> { open_project_page(app, true).await }
+#[tauri::command]
+async fn open_repository(app: tauri::AppHandle) -> Result<(), String> { open_project_page(app, false).await }
+async fn open_project_page(app: tauri::AppHandle, releases: bool) -> Result<(), String> {
     #[cfg(target_os = "android")]
-    {
-        mobile_call(app, "openRepository", serde_json::json!({})).await?;
-        return Ok(());
-    }
+    { mobile_call(app, if releases { "openReleases" } else { "openRepository" }, serde_json::json!({})).await?; Ok(()) }
     #[cfg(not(target_os = "android"))]
     {
         let _ = app;
-        let url = "https://github.com/opengodai/OpenGodAI-FreeVPN";
+        let url = if releases { "https://github.com/opengodai/OpenGodAI-FreeVPN/releases/latest" } else { "https://github.com/opengodai/OpenGodAI-FreeVPN" };
         #[cfg(target_os = "macos")]
         let result = std::process::Command::new("/usr/bin/open").arg(url).status();
         #[cfg(target_os = "windows")]
@@ -728,6 +728,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             open_repository,
+            open_releases,
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
             activate_profile,
             #[cfg(not(any(target_os = "android", target_os = "ios")))]

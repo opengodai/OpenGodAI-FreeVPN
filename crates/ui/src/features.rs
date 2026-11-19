@@ -127,10 +127,10 @@ pub fn SubscriptionsPane(
             working.set(false);
         });
     };
-    view! {<section class="feature-pane"><div class="subscription-toolbar"><p>{move || tr("订阅来源")}</p></div>
+    view! {<section class="feature-pane subscription-pane">
           <Show when=move || adding.get()><div class="feature-card subscription-create"><div class="card-title"><h4>{move || tr("添加订阅")}</h4><button class="secondary-button" disabled=move || working.get() on:click=move |_| adding.set(false)>{move || tr("收起")}</button></div><div class="form-grid"><label>{move || tr("订阅名称")}<input placeholder=move || tr("可选，优先读取服务商名称") prop:value=move||name.get() on:input=move|e|name.set(event_target_value(&e))/></label><label>{move || tr("订阅链接")}<input type="password" autocomplete="off" placeholder="https://…" prop:value=move||url.get() on:input=move|e|url.set(event_target_value(&e))/></label></div><button class="primary-button" disabled=move||working.get()||url.get().trim().is_empty() on:click=move |_|operation("add_subscription",json!({"url":url.get(),"name":name.get()}))>{move||if working.get(){tr("处理中…")}else{tr("添加订阅")}}</button></div></Show>
           <Show when=move||!notice.get().is_empty()><p class="success-message">{move||crate::i18n::status(&notice.get())}</p></Show>
-          <Show when=move||sources.get().is_empty()><div class="feature-card empty-state"><p>{move || tr("尚未添加订阅来源。一次性导入的节点仍在节点列表中。")}</p><button class="primary-button" on:click=move |_| adding.set(true)>{move || tr("添加订阅")}</button></div></Show>
+          <Show when=move||sources.get().is_empty()&&!adding.get()><div class="feature-card empty-state"><button class="primary-button" on:click=move |_| adding.set(true)>{move || tr("添加订阅")}</button></div></Show>
           <For each=move||sources.get() key=|s|serde_json::to_string(s).unwrap_or_else(|_|s.id.clone()) children=move|s|{
             let expansion = StoredValue::new(s.id.clone()); let swipe_id=expansion;
             let refresh=s.id.clone();let schedule=s.id.clone();let remove=s.id.clone();let detach=s.id.clone();let options_id=s.id.clone();let user_agent=RwSignal::new(s.request_options.user_agent.clone());let allow_insecure=RwSignal::new(s.request_options.allow_insecure);
@@ -150,7 +150,6 @@ pub fn SubscriptionsPane(
     <p class="field-help">{move||tf("当前：{}更新。服务商建议：{}。",&[cadence(&cadence_help),interval.map(|v|tr("每 {v} 小时").replace("{v}",&v.to_string())).unwrap_or(tr("未提供"))])}</p>
             </details><details class="disclosure"><summary>{move || tr("管理订阅")}</summary><div class="card-actions"><crate::navigation::ConfirmAction label="移除来源，保留节点" disabled=Signal::derive(move || working.get()) on_confirm=move |_|operation("remove_subscription",json!({"id":detach,"removeNodes":false}))/><crate::navigation::ConfirmAction label="删除来源及节点" disabled=Signal::derive(move || working.get()) on_confirm=move |_|operation("remove_subscription",json!({"id":remove,"removeNodes":true}))/></div></details></div></details></crate::swipe::Surface>}
           }/>
-          <details class="disclosure"><summary>{move || tr("更新说明")}</summary><p class="field-help">{move || tr("自动更新在应用运行时执行。VPN 活动期间延后；下次启动会补查到期任务，不会改变当前连接。")}</p></details>
         </section>}
 }
 

@@ -22,6 +22,18 @@ fn time(value: Option<u64>) -> String {
 }
 #[component]
 pub fn UpdatesPane(snapshot: RwSignal<Snapshot>, error: RwSignal<String>) -> impl IntoView {
+    view! {<Show when=move||snapshot.get().platform.starts_with("android") fallback=move||view!{<DesktopUpdatesPane snapshot error/>}><MobileUpdatesPane snapshot error/></Show>}
+}
+#[component]
+fn MobileUpdatesPane(snapshot: RwSignal<Snapshot>, error: RwSignal<String>) -> impl IntoView {
+    view! {<section class="updates-panel feature-pane">
+        <div class="update-component"><h4>"Xray-core"</h4><div class="component-versions"><div><small>{move||tr("当前版本")}</small><strong>{move||snapshot.get().core_version}</strong></div></div></div>
+        <div class="update-component"><h4>"GeoIP + GeoSite"</h4><div class="component-versions"><div><small>{move||tr("当前版本")}</small><strong>{move||tr("随应用更新")}</strong></div></div></div>
+        <AppUpdateRow error/>
+    </section>}
+}
+#[component]
+fn DesktopUpdatesPane(snapshot: RwSignal<Snapshot>, error: RwSignal<String>) -> impl IntoView {
     let alive = StoredValue::new(Arc::new(AtomicBool::new(true)));
     let cleanup = alive.get_value();
     on_cleanup(move || cleanup.store(false, Ordering::Release));
@@ -85,6 +97,11 @@ pub fn UpdatesPane(snapshot: RwSignal<Snapshot>, error: RwSignal<String>) -> imp
       <button class="secondary-button" disabled=locked on:click=move |_|run("update_component",json!({"component":kind}))>{move||if busy.get(){tr("处理中")}else if snapshot.get().state!="disconnected"{tr("断开后更新")}else if snapshot.get().guard_active||snapshot.get().recovery_pending{tr("恢复网络后更新")}else{tr("检查并更新")}}</button>
       <Show when=move||job().error.is_some()><p class="field-help">{move||crate::failures::display(&job().error.unwrap_or_default())}</p></Show>
      </div>}
-    }/><Show when=move||status.get().rollback_available><button class="secondary-button" disabled=locked on:click=move |_|run("rollback_components",json!({}))>{move||tr("回退上一次组件更新")}</button></Show><p class="field-help">{move||tr("应用程序版本")}{move||format!(" {}",status.get().app_version)}</p></Show>
+    }/><Show when=move||status.get().rollback_available><button class="secondary-button" disabled=locked on:click=move |_|run("rollback_components",json!({}))>{move||tr("回退上一次组件更新")}</button></Show><AppUpdateRow error/></Show>
     </section>}
+}
+
+#[component]
+fn AppUpdateRow(error: RwSignal<String>) -> impl IntoView {
+    view!{<div class="update-component"><div class="component-versions"><div><small>{move||tr("应用版本")}</small><strong>{env!("CARGO_PKG_VERSION")}</strong></div></div><button class="secondary-button" on:click=move |_|spawn_local(async move{if let Err(e)=rpc::<serde_json::Value>("open_releases",json!({})).await{let _=error.try_set(e);}})>{move||tr("更新应用")}</button></div>}
 }
