@@ -515,6 +515,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
     assert_eq!(eval(&mut c, session, "document.querySelector('.updates-panel').textContent.includes('仅使用 XTLS')"), false);
     assert_eq!(eval(&mut c, session, "[...document.querySelectorAll('.update-component')].every(e=>e.getBoundingClientRect().height<280)"), true);
     shot(&mut c, session, &output, "updates-centered.png");
+    assert_eq!(eval(&mut c,session,"(()=>{const h=document.querySelector('.workspace-heading').getBoundingClientRect(),p=document.querySelector('.updates-panel').getBoundingClientRect();return Math.abs(h.left-p.left)<2&&Math.abs(h.width-p.width)<2})()"),true);
     let title_centered = "(()=>{const h=document.querySelector('.workspace-heading h2').getBoundingClientRect(),w=document.querySelector('.workspace'),r=w.getBoundingClientRect();return Math.abs(h.left+h.width/2-r.left-w.clientLeft-w.clientWidth/2)<2})()";
     assert_eq!(eval(&mut c,session,title_centered),true);
     click(&mut c, session, "工作台");

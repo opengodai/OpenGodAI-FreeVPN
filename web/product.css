@@ -588,6 +588,7 @@ details.disclosure>summary::-webkit-details-marker { display:none; }details.disc
 }
 @media(min-width:760px){
  .workspace,.node-sidebar.node-pane-active{scrollbar-gutter:stable}
+ .workspace-heading{width:100%;max-width:var(--content-width);align-self:center;padding:var(--s3) var(--s6)}
  .node-sidebar.node-pane-active{width:100%;max-width:none;min-width:0;justify-self:stretch;margin:0;padding:0 var(--s6) var(--s5)}
  .node-sidebar.node-pane-active>*{width:100%;max-width:calc(var(--content-width) - 2 * var(--s6));margin-left:auto;margin-right:auto;flex-shrink:0}
  .node-sidebar .sidebar-heading{position:relative;min-height:76px;padding:var(--s3) 0}
