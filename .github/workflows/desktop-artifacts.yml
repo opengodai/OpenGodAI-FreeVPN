@@ -51,7 +51,7 @@ jobs:
           perl scripts/build_ui.pl
       - name: Approved dove and platform core
         run: |
-          perl scripts/build_brand.pl
+          if [ '${{ matrix.platform }}' != darwin ]; then perl scripts/build_brand.pl; fi
           perl scripts/check_brand.pl
           if [ '${{ matrix.platform }}' = windows ]; then
             label='${{ matrix.arch }}'
@@ -67,15 +67,13 @@ jobs:
           elif [ '${{ matrix.platform }}' = linux ]; then
             cargo tauri build --bundles deb,rpm --config src-tauri/tauri.linux.conf.json -- --locked
           else
-            cargo tauri build --bundles app -- --locked
+            perl scripts/build_macos.pl
           fi
-      - name: Personal-use macOS signature
-        if: matrix.platform == 'darwin'
-        run: codesign --force --sign - --timestamp=none 'target/release/bundle/macos/OpenGodAI FreeVPN.app'
       - name: Archive native artifacts
         run: |
           bundle_dir=target/release/bundle
           if [ '${{ matrix.platform }}' = windows ]; then bundle_dir='target/${{ matrix.target }}/release/bundle'; fi
+          if [ '${{ matrix.platform }}' = darwin ]; then bundle_dir=target/aarch64-apple-darwin/release/bundle; fi
           tar -czf 'AI-Free-VPN-${{ matrix.platform }}-${{ matrix.arch }}.tar.gz' -C "$bundle_dir" .
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

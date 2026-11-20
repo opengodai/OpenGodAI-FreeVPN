@@ -8,12 +8,17 @@ OpenGodAI FreeVPN is independently developed and maintained by [OpenGodAI (@open
 
 | Platform | Command |
 | --- | --- |
+| macOS ARM64 (Apple Silicon) | `perl scripts/build_macos.pl` |
 | Windows x64 | `scripts/build_windows.sh x64` |
 | Windows ARM64 | `scripts/build_windows.sh arm64` |
 | Linux ARM64 / x64 | `cargo tauri build --bundles deb,rpm --config src-tauri/tauri.linux.conf.json` on the matching architecture |
 | Android ARM64 | `scripts/mobile/android_apk.sh` |
 
 Use the repository's pinned toolchain configuration. Keep published installation files unchanged when updating documentation.
+
+The macOS distribution build targets generic ARM64 for Apple Silicon (M1–M5 families), with macOS 13.0 as the minimum required by the bundled core. It does not target the build host's CPU. Local builds and CI share the same entry point and validate every bundled Mach-O executable. Inherited Rust flags are rejected to prevent accidental chip-specific builds. Builds and architecture checks do not replace device testing on each supported generation.
+
+The generic ARM64 build is currently a development artifact. Existing published macOS 0.1.13 files retain their M5-specific download names and compatibility description until a new portable package is released; do not relabel those immutable packages as tested on earlier chips.
 
 ## Documentation
 

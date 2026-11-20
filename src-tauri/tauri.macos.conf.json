@@ -1,1 +1,1 @@
-{"bundle":{"resources":{"../artifacts/core/":"xray/"}}}
+{"bundle":{"macOS":{"minimumSystemVersion":"13.0"},"resources":{"../artifacts/core/":"xray/"}}}
