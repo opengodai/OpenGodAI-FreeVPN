@@ -42,6 +42,10 @@ android {
             }
         }
         getByName("release") {
+            packaging {
+                // Compress native libraries in the APK; Android extracts them at install time.
+                jniLibs.useLegacyPackaging = true
+            }
             // Self-use package: optimized Release code, signed with the local debug key.
             signingConfig = signingConfigs.getByName("debug")
             optimization {
