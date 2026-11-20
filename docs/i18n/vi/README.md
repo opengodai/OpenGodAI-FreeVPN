@@ -49,7 +49,7 @@ sudo dnf install ./OpenGodAI-FreeVPN-Linux-arm64.rpm
 
 ## Bắt đầu kết nối
 
-1. Nhập nút tự quản hoặc được cấp quyền trong khu vực làm việc, hoặc thêm liên kết đăng ký của nhà cung cấp.
+1. Nhập nút của bạn hoặc nút được phép sử dụng, hoặc thêm liên kết đăng ký của nhà cung cấp.
 2. Chọn nút để kết nối ngay. Chạm quả trứng hoặc chim bồ câu để kết nối/ngắt; đổi nút sẽ ngắt rồi kết nối lại.
 3. Thao tác Quay lại của Android xử lý bàn phím, hộp thoại và thay đổi chưa lưu trước khi về trang cha. Tại trang chính, ứng dụng chuyển xuống nền.
 

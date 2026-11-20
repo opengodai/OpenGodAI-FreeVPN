@@ -3,7 +3,6 @@ pub mod capabilities;
 pub mod connection;
 pub mod diagnostics;
 pub mod traffic;
-pub mod updates;
 pub mod virtual_device;
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]

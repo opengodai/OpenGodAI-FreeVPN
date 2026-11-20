@@ -32,8 +32,6 @@ mod storage;
 mod subscriptions;
 mod telemetry;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
-mod updates;
-#[cfg(not(any(target_os = "android", target_os = "ios")))]
 mod upstream;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 mod virtual_browser;
@@ -91,7 +89,7 @@ async fn open_project_page(app: tauri::AppHandle, releases: bool) -> Result<(), 
     {
         let _ = app;
         let url = if releases {
-            "https://github.com/opengodai/OpenGodAI-FreeVPN/releases/latest"
+            "https://github.com/opengodai/OpenGodAI-FreeVPN/releases"
         } else {
             "https://github.com/opengodai/OpenGodAI-FreeVPN"
         };
@@ -754,8 +752,6 @@ pub fn run() {
             native_lifecycle::install(app.handle().clone());
             #[cfg(not(target_os = "ios"))]
             subscriptions::start(root.clone(), &engine).map_err(std::io::Error::other)?;
-            #[cfg(not(any(target_os = "android", target_os = "ios")))]
-            updates::start(root, engine);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -767,14 +763,6 @@ pub fn run() {
             node_probe::probe_profiles,
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
             node_probe::cancel_node_probes,
-            #[cfg(not(any(target_os = "android", target_os = "ios")))]
-            updates::get_updates,
-            #[cfg(not(any(target_os = "android", target_os = "ios")))]
-            updates::set_update_schedule,
-            #[cfg(not(any(target_os = "android", target_os = "ios")))]
-            updates::update_component,
-            #[cfg(not(any(target_os = "android", target_os = "ios")))]
-            updates::rollback_components,
             #[cfg(not(target_os = "ios"))]
             route_presets::get_route_presets,
             #[cfg(not(target_os = "ios"))]

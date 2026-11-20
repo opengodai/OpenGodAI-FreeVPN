@@ -49,7 +49,7 @@ sudo dnf install ./OpenGodAI-FreeVPN-Linux-arm64.rpm
 
 ## Verbindung herstellen
 
-1. Eigene oder berechtigte Knoten im Arbeitsbereich importieren oder einen Abonnement-Link hinzufügen.
+1. Eigene oder berechtigte Knoten importieren oder einen Abonnement-Link des Anbieters hinzufügen.
 2. Einen Knoten auswählen, um sich zu verbinden. Ei oder Taube antippen, um zu verbinden oder zu trennen. Ein Knotenwechsel trennt die Verbindung und baut sie neu auf.
 3. Android-Zurück behandelt zuerst Tastatur, Dialoge und ungespeicherte Änderungen, dann die übergeordnete Seite. Auf der Startseite wechselt die App in den Hintergrund.
 

@@ -49,7 +49,7 @@ sudo dnf install ./OpenGodAI-FreeVPN-Linux-arm64.rpm
 
 ## Verbinding maken
 
-1. Importeer eigen of toegestane nodes in de werkruimte of voeg een abonnementslink toe.
+1. Importeer eigen of toegestane nodes of voeg een abonnementslink van je aanbieder toe.
 2. Een node selecteren maakt verbinding. Tik op het ei of de duif om te verbinden of te verbreken; een andere node selecteren verbreekt en herstelt de verbinding.
 3. Android Terug verwerkt eerst het toetsenbord, vensters en niet-opgeslagen wijzigingen en gaat daarna een pagina terug. Op de startpagina gaat de app naar de achtergrond.
 

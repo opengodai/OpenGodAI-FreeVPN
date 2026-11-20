@@ -1,4 +1,4 @@
-use crate::{BrandMark, Icon, action, i18n::tr, navigation::go};
+use crate::{BrandMark, action, i18n::tr, navigation::go};
 use ai_free_vpn_model::Snapshot;
 use leptos::prelude::*;
 use serde_json::json;
@@ -83,17 +83,6 @@ pub(crate) fn Canvas(
             );
         }
     };
-    let selected = move || {
-        let s = snapshot.get();
-        s.profiles.into_iter().find(|p| {
-            Some(&p.id)
-                == s.operation
-                    .target_id
-                    .as_ref()
-                    .filter(|_| s.operation.active())
-                    .or(s.selected_id.as_ref())
-        })
-    };
     view! {
         <section class="intent-home" class:online=connected class:pending=pending>
             <div class="network-aura">
@@ -117,7 +106,7 @@ pub(crate) fn Canvas(
             </div>
 
             <crate::features::ConnectionElapsed snapshot/>
-            <div class="route-ribbon"><span class="ribbon-dot"/><span>{move||tr("当前线路")}</span><button on:click=move |_|go(page,"nodes")>{move||selected().map(|p|p.name).unwrap_or(tr("选择节点"))}<Icon name="arrow"/></button></div>
+            <crate::navigation::ConnectionsMenu page snapshot error/>
             <div class="ambient-metrics"><div><span>{move||tr("下载速率")}</span><strong>{move||rate(snapshot.get().traffic.download_bps).0}<small>{move||format!(" {}",rate(snapshot.get().traffic.download_bps).1)}</small></strong></div><crate::latency::Metric snapshot/><div><span>{move||tr("上传速率")}</span><strong>{move||rate(snapshot.get().traffic.upload_bps).0}<small>{move||format!(" {}",rate(snapshot.get().traffic.upload_bps).1)}</small></strong></div></div>
             <details class="native-telemetry"><summary>{move||tr("实时流量")}</summary><crate::traffic_ui::TrafficPanel snapshot error/></details>
         </section>

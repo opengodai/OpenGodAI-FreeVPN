@@ -1,5 +1,4 @@
 use ai_free_vpn_model::{NetworkSettings, ProfileSummary, Snapshot};
-use directories::BaseDirs;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -288,20 +287,9 @@ impl Engine {
         crate::secure_store::finish_migration(&root)?;
         crate::privacy::purge_runtime_configs(&root)?;
         let filename = if cfg!(windows) { "xray.exe" } else { "xray" };
-        let bundled = resource.join("xray").join(filename);
-        let core = if bundled.is_file() {
-            bundled
-        } else {
-            BaseDirs::new()
-                .map(|base| {
-                    base.home_dir()
-                        .join(".local/share/xray/26.11.9")
-                        .join(filename)
-                })
-                .unwrap_or(bundled)
-        };
-        #[cfg(not(any(target_os = "android", target_os = "ios")))]
-        let core = crate::updates::selected(&root)?.unwrap_or(core);
+        // Executables and rules are distributed together in the application.
+        // Preserve legacy downloads, but never select or refresh them.
+        let core = resource.join("xray").join(filename);
         let version = Command::new(&core)
             .arg("version")
             .output()
@@ -385,65 +373,6 @@ impl Engine {
         } else {
             Ok(())
         }
-    }
-    #[cfg(not(any(target_os = "android", target_os = "ios")))]
-    pub(crate) fn update_gate(&mut self) -> Result<PathBuf, String> {
-        self.ensure_stopped()?;
-        let state = self.snapshot();
-        if state.guard_active || state.recovery_pending {
-            return Err("请先恢复系统网络，再更新核心或数据".into());
-        }
-        Ok(self.core.clone())
-    }
-    #[cfg(not(any(target_os = "android", target_os = "ios")))]
-    pub(crate) fn core_identity(&self) -> (PathBuf, String) {
-        (self.core.clone(), self.version.clone())
-    }
-    #[cfg(not(any(target_os = "android", target_os = "ios")))]
-    pub(crate) fn restore_core_identity(&mut self, identity: (PathBuf, String)) {
-        self.core = identity.0;
-        self.version = identity.1;
-    }
-    #[cfg(not(any(target_os = "android", target_os = "ios")))]
-    pub(crate) fn activate_core(&mut self, path: PathBuf) -> Result<(), String> {
-        self.update_gate()?;
-        let result = Command::new(&path)
-            .arg("version")
-            .output()
-            .map_err(|_| "更新的官方核心无法启动")?;
-        if !result.status.success() || result.stdout.len() > 16384 {
-            return Err("更新的官方核心无法启动".into());
-        }
-        let version = String::from_utf8(result.stdout)
-            .ok()
-            .and_then(|s| s.lines().next().map(str::to_owned))
-            .ok_or("更新的官方核心版本无效")?;
-        let previous = self.core.clone();
-        self.core = path;
-        let result = (|| {
-            if let Some(p) = self
-                .store
-                .profiles
-                .iter()
-                .find(|p| Some(&p.summary.id) == self.store.selected.as_ref())
-            {
-                let config = if let Some(source) = &p.full_config {
-                    crate::full_config::runtime(source, self.store.mode == "tun", &self.network)?
-                } else {
-                    let mut c = build_config(p.outbound.clone(), self.store.mode == "tun");
-                    crate::network::apply(&mut c, &self.network);
-                    c
-                };
-                self.validate_value(&config)?;
-            }
-            Ok(())
-        })();
-        if let Err(e) = result {
-            self.core = previous;
-            return Err(e);
-        }
-        self.version = version;
-        Ok(())
     }
     pub fn select(&mut self, id: &str) -> Result<(), String> {
         self.ensure_stopped()?;
@@ -1711,6 +1640,37 @@ pub fn build_config(outbound: Value, tun: bool) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn installed_package_ignores_legacy_component_selection_without_deleting_it() {
+        let root =
+            std::env::temp_dir().join(format!("opengodai-bundled-core-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        let legacy = root.join("active-components.json");
+        fs::write(
+            &legacy,
+            b"invalid legacy selection; must not execute or delete",
+        )
+        .unwrap();
+        fs::write(
+            root.join("updates.json"),
+            b"{\"core\":{\"cadence\":\"daily\",\"nextUpdate\":1}}",
+        )
+        .unwrap();
+        let resources = root.join("resources");
+        let engine = Engine::new(resources.clone(), root.clone()).unwrap();
+        assert_eq!(
+            engine.core,
+            resources
+                .join("xray")
+                .join(if cfg!(windows) { "xray.exe" } else { "xray" })
+        );
+        assert_eq!(
+            fs::read(legacy).unwrap(),
+            b"invalid legacy selection; must not execute or delete"
+        );
+        assert!(root.join("updates.json").is_file());
+        fs::remove_dir_all(root).unwrap();
+    }
     #[test]
     fn node_probe_configuration_does_not_modify_profile_or_create_tun() {
         let root = std::env::temp_dir().join(format!("aifree-probe-config-{}", std::process::id()));

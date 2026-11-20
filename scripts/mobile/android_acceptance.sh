@@ -12,7 +12,9 @@ test_dir=src-tauri/gen/android/app/src/androidTest
 mkdir -p "$test_dir/java/ai/opengod/freevpn" "$test_dir/assets"
 cp native/android/tests/AndroidAcceptanceTest.kt "$test_dir/java/ai/opengod/freevpn/"
 cp native/android/tests/assets/qr.png "$test_dir/assets/"
-src-tauri/gen/android/gradlew -p src-tauri/gen/android :app:assembleArm64ReleaseAndroidTest -x :app:rustBuildArm64Release --console=plain
+# Isolate instrumentation shrinking from stale target mappings/configuration;
+# the release application keeps its normal optimized build configuration.
+src-tauri/gen/android/gradlew -p src-tauri/gen/android :app:assembleArm64ReleaseAndroidTest -x :app:rustBuildArm64Release --no-build-cache --no-configuration-cache --max-workers=1 --console=plain
 "$adb_bin" -s "$serial" install -r src-tauri/gen/android/app/build/outputs/apk/arm64/release/app-arm64-release.apk
 "$adb_bin" -s "$serial" install -r src-tauri/gen/android/app/build/outputs/apk/androidTest/arm64/release/app-arm64-release-androidTest.apk
 class=ai.opengod.freevpn.AndroidAcceptanceTest
@@ -33,10 +35,10 @@ case "${1:-fixtures}" in
     methods="$class#releaseNoAiSurfacesOrCommands,$class#releaseHomeMetricsAndCenteredImportFailure,$class#releaseDoveIconResources,$class#releaseVpnConsentTunnelStatisticsAndDisconnect"
     ;;
   navigation)
-    methods="$class#releaseSubscriptionBackToWorkbench"
+    methods="$class#releaseSubscriptionBackToConnection"
     ;;
   alignment)
-    methods="$class#releaseNodeHeaderAndComponentUpdates,$class#releasePhoneHierarchyAndNavigation,$class#releaseSubscriptionBackToWorkbench,$class#releaseSystemBackFollowsPageDraftAndModalNavigation"
+    methods="$class#releaseNodeHeaderAndAppUpdates,$class#releasePhoneHierarchyAndNavigation,$class#releaseSubscriptionBackToConnection,$class#releaseSystemBackFollowsPageDraftAndModalNavigation,$class#releaseSemanticPhoneDesign"
     ;;
   icon)
     methods="$class#releaseDoveIconResources"

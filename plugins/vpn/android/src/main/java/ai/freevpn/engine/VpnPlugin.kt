@@ -94,7 +94,7 @@ class VpnPlugin(initialActivity: Activity) : Plugin(initialActivity) {
     }
     @Command fun openReleases(invoke: Invoke) {
         try {
-            activity.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/opengodai/OpenGodAI-FreeVPN/releases/latest")))
+            activity.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/opengodai/OpenGodAI-FreeVPN/releases")))
             invoke.resolve()
         } catch (_: Exception) { invoke.reject("E_REPOSITORY_OPEN") }
     }

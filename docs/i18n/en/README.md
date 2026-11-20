@@ -49,7 +49,7 @@ sudo dnf install ./OpenGodAI-FreeVPN-Linux-arm64.rpm
 
 ## Get connected
 
-1. Import your own or authorized nodes in Workbench, or add a provider subscription link.
+1. Import your own or authorized nodes, or add a provider subscription link.
 2. Selecting a node connects immediately. Tap the egg/dove to connect or disconnect; selecting another node disconnects and reconnects.
 3. Android system Back handles the keyboard, dialogs and unsaved changes before returning to the parent page. Back on the home page backgrounds the app.
 

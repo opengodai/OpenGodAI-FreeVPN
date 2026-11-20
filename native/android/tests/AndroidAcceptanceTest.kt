@@ -188,11 +188,11 @@ class AndroidAcceptanceTest {
         navigate("连接与系统行为")
         assertEquals("false",eval("[...document.querySelectorAll('.check-row span')].some(e=>e.textContent==='系统断网保护（macOS TUN）')"))
         assertEquals("true",eval("[...document.querySelectorAll('button')].some(e=>e.textContent==='打开系统 VPN 设置')"))
-        navigate("组件更新")
-        assertEquals("true",eval("[...document.querySelectorAll('button')].some(e=>e.textContent==='更新应用')"))
+        navigate("应用更新")
+        assertEquals("true",eval("[...document.querySelectorAll('button')].some(e=>e.textContent==='从 GitHub 下载更新')"))
         assertEquals("disconnected",rpc("get_snapshot").getJSONObject("value").getString("state"))
     }
-    @Test fun releaseNodeHeaderAndComponentUpdates() {
+    @Test fun releaseNodeHeaderAndAppUpdates() {
         val context=instrument.targetContext
         context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!)
         Thread.sleep(4000)
@@ -208,9 +208,9 @@ class AndroidAcceptanceTest {
         assertTrue("WebView must be below the status bar",xy[1]>0)
         val device=androidx.test.uiautomator.UiDevice.getInstance(instrument)
         device.takeScreenshot(java.io.File(context.getExternalFilesDir(null),"node-header-safe-area.png"))
-        navigate("组件更新")
-        assertEquals("true",eval("!![...document.querySelectorAll('button')].find(b=>b.textContent==='更新应用'&&!b.disabled)"))
-        assertEquals("true",eval("document.querySelector('.updates-panel').textContent.includes('随应用更新')"))
+        navigate("应用更新")
+        assertEquals("true",eval("!![...document.querySelectorAll('button')].find(b=>b.textContent==='从 GitHub 下载更新'&&!b.disabled)"))
+        assertEquals("true",eval("document.querySelector('.updates-panel').textContent.includes('从 GitHub 下载更新')"))
         assertEquals("false",eval("!!document.querySelector('[role=alert]')"))
         device.takeScreenshot(java.io.File(context.getExternalFilesDir(null),"android-component-updates.png"))
     }
@@ -240,8 +240,6 @@ class AndroidAcceptanceTest {
         device.pressBack(); Thread.sleep(400)
         assertEquals("false",eval("!!document.querySelector('.import-dialog')"))
         assertEquals("true",eval("document.querySelector('.node-sidebar').classList.contains('mobile-visible')"))
-        device.pressBack(); Thread.sleep(400)
-        assertEquals("true",eval("document.querySelector('.workspace-heading h2').textContent==='工作台'"))
         device.pressBack(); Thread.sleep(400)
         assertEquals("true",eval("document.querySelector('.workspace-heading h2').textContent==='连接'"))
         device.pressBack(); Thread.sleep(400)
@@ -329,11 +327,12 @@ class AndroidAcceptanceTest {
     }
     private fun navigate(label:String) {
         val rootLabels=setOf("连接","工作台","设置")
-        val settingsLabels=setOf("网络设置","分流规则","外观与语言","关于","组件更新")
+        val settingsLabels=setOf("网络设置","分流规则","外观与语言","关于","应用更新")
         val nestedNetwork=setOf("DNS 设置","隧道设置","连接与系统行为")
         val path=when {
             label in rootLabels -> listOf(label)
             label in nestedNetwork -> listOf("设置","网络设置",label)
+            label in setOf("节点","订阅") -> listOf("连接",label)
             label in settingsLabels -> listOf("设置",label)
             else -> listOf("工作台",label)
         }
@@ -506,7 +505,7 @@ class AndroidAcceptanceTest {
         val checks=JSONObject(JSONTokener(eval("""JSON.stringify((()=>{
             const style=e=>getComputedStyle(e), rgb=c=>c.match(/[\d.]+/g).slice(0,3).map(Number);
             const luminance=c=>rgb(c).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0);
-            const workspace=document.querySelector('.workspace'), help=document.querySelector('.route-ribbon>span:not(.ribbon-dot)'), title=document.querySelector('.workspace-heading h2');
+            const workspace=document.querySelector('.workspace'), help=document.querySelector('.connection-resources .menu-detail'), title=document.querySelector('.workspace-heading h2');
             const a=luminance(style(help).color),b=luminance(style(workspace).backgroundColor);
             const nav=[...document.querySelectorAll('.rail button')].filter(e=>e.getClientRects().length&&style(e).display!=='none');
             return {contrast:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),distinct:style(help).color!==style(title).color,bodyFamily:style(document.body).fontFamily,numberFamily:style(document.querySelector('.ambient-metrics strong')).fontFamily,navCount:nav.length,targets:nav.every(e=>{const r=e.getBoundingClientRect();return r.width>=48&&r.height>=48}),gestureClearance:Math.min(...nav.map(e=>innerHeight-e.getBoundingClientRect().bottom)),logo:document.querySelector('.brand-image').getAttribute('src')};
@@ -728,19 +727,33 @@ class AndroidAcceptanceTest {
         }finally{content.delete(file,null,null);content.delete(image,null,null)}
     }
 
-    @Test fun releaseSubscriptionBackToWorkbench() {
+    @Test fun releaseSubscriptionBackToConnection() {
         val context=instrument.targetContext
         context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!)
         Thread.sleep(3000)
         val before=rpc("get_snapshot").getJSONObject("value")
         navigate("订阅")
+        assertEquals("连接",JSONTokener(eval("document.querySelector('.rail button[aria-current=page]').textContent")).nextValue().toString())
         assertEquals("Subscriptions need one back entry","1",eval("document.querySelectorAll('.workspace-heading .back-button').length"))
         eval("document.querySelector('.workspace-heading .back-button').click();true")
         Thread.sleep(300)
-        assertEquals("tools",JSONTokener(eval("document.querySelector('.app-shell').dataset.page")).nextValue().toString())
+        assertEquals("connect",JSONTokener(eval("document.querySelector('.app-shell').dataset.page")).nextValue().toString())
         val after=rpc("get_snapshot").getJSONObject("value")
         assertEquals(before.optString("selectedId"),after.optString("selectedId"))
         assertEquals(before.optString("state"),after.optString("state"))
+        navigate("工作台")
+        assertEquals("false",eval("[...document.querySelectorAll('.workbench-page .menu-row strong')].some(e=>e.textContent==='节点'||e.textContent==='订阅')"))
+        navigate("设置")
+        assertEquals("0",eval("document.querySelectorAll('.settings-menu .language-setting').length"))
+        eval("const q=document.querySelector('.settings-search input');q.value='DNS';q.dispatchEvent(new Event('input',{bubbles:true}));true")
+        Thread.sleep(250)
+        eval("document.querySelector('.settings-menu [data-destination=dns]').click();true")
+        Thread.sleep(250)
+        assertEquals("dns",JSONTokener(eval("document.querySelector('.app-shell').dataset.page")).nextValue().toString())
+        eval("document.querySelector('.workspace-heading .back-button').click();true")
+        Thread.sleep(250)
+        assertEquals("settings",JSONTokener(eval("document.querySelector('.app-shell').dataset.page")).nextValue().toString())
+        assertEquals("DNS",JSONTokener(eval("document.querySelector('.settings-search input').value")).nextValue().toString())
     }
     @Test fun releaseNoAiSurfacesOrCommands() {
         val context=instrument.targetContext

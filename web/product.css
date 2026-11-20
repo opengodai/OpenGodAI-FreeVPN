@@ -121,6 +121,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .settings-search>button { display:grid; place-items:center; min-width:48px; min-height:48px; margin-right:calc(-1 * var(--s4)); flex-shrink:0; border-radius:8px; }
 .settings-search>button:hover { background:var(--hover); }
 .settings-empty { text-align:center; color:var(--secondary); margin:var(--s8) var(--s4); }
+.connection-resources { width:100%; min-width:0; border-block:1px solid var(--line); }
+.connection-resources .menu-group { background:transparent; border-radius:0; }
+.connection-resources .menu-row { min-width:0; min-height:56px; padding:var(--s3) 0; }
+.connection-resources .menu-row+.menu-row::before { left:40px; right:0; }
+.connection-resources .menu-detail { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.app-update { padding:var(--s5) 0; }
 .theme-option { width:100%; min-height:56px; display:flex; align-items:center; justify-content:space-between; padding:var(--s3) var(--s5); position:relative; text-align:left; font-size:var(--row-size); }
 .theme-option+.theme-option::before { content:""; position:absolute; top:0; left:var(--s5); right:var(--s5); background:var(--line); height:1px; transform:scaleY(.5); }
 .theme-check { color:var(--accent); font-weight:600; }

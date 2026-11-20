@@ -38,7 +38,7 @@ impl Capabilities {
             supports_auto_connect: mac || android,
             supports_start_at_login: mac,
             supports_disconnect_on_sleep: mac,
-            supports_component_update: desktop,
+            supports_component_update: false,
             supports_app_update: desktop || android,
         }
     }
@@ -131,6 +131,9 @@ mod tests {
             caps.normalize_legacy(&mut old);
             assert!(caps.validate_network(&old).is_ok());
             assert!(!old.kill_switch);
+        }
+        for platform in ["macos", "windows", "linux", "android", "ios"] {
+            assert!(!Capabilities::for_platform(platform).supports_component_update);
         }
         assert!(!Capabilities::for_platform("android").supports_component_update);
         assert!(Capabilities::for_platform("android").supports_app_update);

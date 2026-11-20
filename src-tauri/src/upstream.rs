@@ -149,6 +149,7 @@ pub fn digest(asset: &Asset) -> Result<&str, String> {
         })
         .ok_or("官方发布没有有效的 SHA-256，已拒绝更新".into())
 }
+#[cfg(test)]
 pub fn download(asset: &Asset, proxy: Option<u16>, maximum: usize) -> Result<Vec<u8>, String> {
     if asset.size > maximum as u64 {
         return Err("官方发布文件超过大小限制".into());

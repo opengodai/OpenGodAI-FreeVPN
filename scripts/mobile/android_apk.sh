@@ -13,7 +13,6 @@ if [ ! -d src-tauri/gen/android ]; then
   mkdir -p src-tauri/gen/android
   ditto native/templates/android src-tauri/gen/android
 fi
-perl scripts/build_brand.pl
 perl scripts/check_brand.pl
 scripts/native/fetch_libxray.sh android
 mkdir -p src-tauri/gen/android/app/src/main/assets/xray

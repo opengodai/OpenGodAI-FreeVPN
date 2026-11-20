@@ -16,6 +16,8 @@ OpenGodAI FreeVPN is independently developed and maintained by [OpenGodAI (@open
 
 Use the repository's pinned toolchain configuration. Keep published installation files unchanged when updating documentation.
 
+Current source navigation places nodes and subscriptions under Connection; Workbench contains diagnostics and extension tools. Settings search opens matching subpages directly and returns to the preserved query. Language is configured inside Appearance and language. Application updates open the fixed GitHub releases page for complete platform installers; there is no component scheduler, component-update IPC or dynamic core selection. Legacy downloaded files are preserved but ignored. Published package versions remain those listed in `docs/product.json` until a new release is made.
+
 The macOS distribution build targets generic ARM64 for Apple Silicon (M1–M5 families), with macOS 13.0 as the minimum required by the bundled core. It does not target the build host's CPU. Local builds and CI share the same entry point and validate every bundled Mach-O executable. Inherited Rust flags are rejected to prevent accidental chip-specific builds. Builds and architecture checks do not replace device testing on each supported generation.
 
 The generic ARM64 build is currently a development artifact. Existing published macOS 0.1.13 files retain their M5-specific download names and compatibility description until a new portable package is released; do not relabel those immutable packages as tested on earlier chips.

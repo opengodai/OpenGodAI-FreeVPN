@@ -7185,5 +7185,7 @@
   ["搜索设置", "搜尋設定", "Search settings", "Rechercher dans les paramètres", "Einstellungen suchen", "Instellingen zoeken", "Buscar ajustes", "Tìm kiếm cài đặt", "설정 검색"],
   ["清除搜索", "清除搜尋", "Clear search", "Effacer la recherche", "Suche löschen", "Zoekopdracht wissen", "Borrar búsqueda", "Xóa tìm kiếm", "검색 지우기"],
   ["没有匹配的设置", "沒有符合的設定", "No matching settings", "Aucun paramètre correspondant", "Keine passenden Einstellungen", "Geen overeenkomende instellingen", "No hay ajustes coincidentes", "Không có cài đặt phù hợp", "일치하는 설정이 없습니다"],
-  ["重试", "重試", "Retry", "Réessayer", "Erneut versuchen", "Opnieuw proberen", "Reintentar", "Thử lại", "다시 시도"]
+  ["重试", "重試", "Retry", "Réessayer", "Erneut versuchen", "Opnieuw proberen", "Reintentar", "Thử lại", "다시 시도"],
+  ["应用更新", "應用更新", "App updates", "Mises à jour de l’application", "App-Updates", "App-updates", "Actualizaciones de la aplicación", "Cập nhật ứng dụng", "앱 업데이트"],
+  ["从 GitHub 下载更新", "從 GitHub 下載更新", "Download update from GitHub", "Télécharger la mise à jour sur GitHub", "Update von GitHub herunterladen", "Update downloaden van GitHub", "Descargar actualización desde GitHub", "Tải bản cập nhật từ GitHub", "GitHub에서 업데이트 다운로드"]
 ]

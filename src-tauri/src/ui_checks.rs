@@ -62,6 +62,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
  case 'activate_profile':fixture.snapshot.selectedId=args.id;fixture.snapshot.state='connected';fixture.snapshot.operation={{requestId:(fixture.snapshot.operation?.requestId||0)+1,phase:'ready',targetId:args.id,verified:true,errorCode:null}};return fixture.snapshot;
  case 'probe_profiles':await new Promise(r=>setTimeout(r,fixture.probeDelay||0));return fixture.snapshot.profiles.map(p=>({{id:p.id,latencyMs:fixture.probeMs||37,errorCode:null}}));
  case 'cancel_node_probes':return null;
+ case 'set_mode':fixture.snapshot.mode=args.mode;return fixture.snapshot;
  case 'save_network':fixture.snapshot.network=args.settings;return fixture.snapshot;
  case 'remove_profile':fixture.snapshot.profiles=fixture.snapshot.profiles.filter(p=>p.id!==args.id);fixture.snapshot.selectedId=null;return fixture.snapshot;
  case 'get_app_language':return fixture.language;
@@ -220,7 +221,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
                 Some(session),
             )
             .unwrap();
-        assert!(r.get("exceptionDetails").is_none(), "{r}");
+        assert!(r.get("exceptionDetails").is_none(), "{code}: {r}");
         r["result"]["value"].clone()
     }
     let start = Instant::now();
@@ -352,12 +353,20 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         pause();
         for root in ["连接", "工作台", "设置"] {
             click(&mut c, session, &label(root, index));
-            if root == "工作台" {
+            if root == "连接" {
                 assert_eq!(
                     eval(
                         &mut c,
                         session,
-                        "[...document.querySelectorAll('.workbench-page .menu-value')].map(e=>e.textContent)"
+                        "(()=>{const r=document.querySelector('.intent-home>.connection-resources'),a=document.querySelector('.network-aura').getBoundingClientRect(),m=document.querySelector('.ambient-metrics').getBoundingClientRect();return !!r&&r.getBoundingClientRect().top>=a.bottom&&r.getBoundingClientRect().bottom<=m.top})()"
+                    ),
+                    true
+                );
+                assert_eq!(
+                    eval(
+                        &mut c,
+                        session,
+                        "[...document.querySelectorAll('.connection-resources .menu-value')].map(e=>e.textContent)"
                     ),
                     json!(["1", "1"])
                 );
@@ -383,7 +392,38 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
                         session,
                         "[...document.querySelectorAll('.settings-menu .menu-row')].map(e=>e.dataset.destination)"
                     ),
-                    json!(["network"])
+                    json!(["dns"])
+                );
+                click(&mut c, session, &label("DNS 设置", index));
+                assert_eq!(
+                    eval(
+                        &mut c,
+                        session,
+                        "document.querySelector('.app-shell').dataset.page"
+                    ),
+                    "dns"
+                );
+                eval(
+                    &mut c,
+                    session,
+                    "document.querySelector('.workspace-heading .back-button').click()",
+                );
+                pause();
+                assert_eq!(
+                    eval(
+                        &mut c,
+                        session,
+                        "document.querySelector('.app-shell').dataset.page"
+                    ),
+                    "settings"
+                );
+                assert_eq!(
+                    eval(
+                        &mut c,
+                        session,
+                        "document.querySelector('.settings-search input').value"
+                    ),
+                    "  dns  "
                 );
                 eval(
                     &mut c,
@@ -510,7 +550,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         "(()=>{const s=document.querySelector('.header-language select');s.value='zh-CN';s.dispatchEvent(new Event('change',{bubbles:true}));return true})()",
     );
     pause();
-    click(&mut c, session, "工作台");
+    click(&mut c, session, "连接");
     click(&mut c, session, "订阅");
     eval(
         &mut c,
@@ -524,7 +564,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
             session,
             "document.querySelector('.app-shell').dataset.page"
         ),
-        "tools"
+        "connect"
     );
     click(&mut c, session, "订阅");
     eval(
@@ -613,10 +653,10 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
             session,
             "document.querySelector('.app-shell').dataset.page"
         ),
-        "tools"
+        "connect"
     );
     click(&mut c, session, "设置");
-    click(&mut c, session, "组件更新");
+    click(&mut c, session, "应用更新");
     // Summaries describe the actual saved mode; full profiles own their routing.
     eval(
         &mut c,
@@ -647,7 +687,89 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         "fixture.snapshot.mode='tun';fixture.snapshot.profiles[0].fullConfig=false",
     );
     std::thread::sleep(Duration::from_millis(1100));
-    click(&mut c, session, "组件更新");
+    click(&mut c, session, "应用更新");
+    // Tunnel mode is actionable only while stopped and without conflicting flags.
+    eval(
+        &mut c,
+        session,
+        "fixture.savedModeState=fixture.snapshot.state;fixture.snapshot.state='disconnected'",
+    );
+    std::thread::sleep(Duration::from_millis(1100));
+    click(&mut c, session, "设置");
+    click(&mut c, session, "网络设置");
+    click(&mut c, session, "隧道设置");
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelector('.connection-mode').disabled"
+        ),
+        false
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "[...document.querySelectorAll('.check-row span')].some(e=>e.textContent==='TLS 握手分片')"
+        ),
+        true
+    );
+    eval(
+        &mut c,
+        session,
+        "(()=>{const mode=document.querySelector('.connection-mode');mode.value='socks';mode.dispatchEvent(new Event('change',{bubbles:true}));return true})()",
+    );
+    pause();
+    assert_eq!(eval(&mut c, session, "fixture.snapshot.mode"), "socks");
+    eval(
+        &mut c,
+        session,
+        "(()=>{const mode=document.querySelector('.connection-mode');mode.value='tun';mode.dispatchEvent(new Event('change',{bubbles:true}));return true})()",
+    );
+    pause();
+    eval(&mut c, session, "fixture.snapshot.network.killSwitch=true");
+    std::thread::sleep(Duration::from_millis(1100));
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelector('.connection-mode option[value=socks]').disabled"
+        ),
+        true
+    );
+    assert_eq!(
+        eval(&mut c, session, "fixture.snapshot.network.killSwitch"),
+        true
+    );
+    eval(
+        &mut c,
+        session,
+        "fixture.snapshot.network.killSwitch=false;fixture.snapshot.state=fixture.savedModeState",
+    );
+    std::thread::sleep(Duration::from_millis(1100));
+    click(&mut c, session, "设置");
+    click(&mut c, session, "分流规则");
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "[...document.querySelectorAll('.check-row span')].some(e=>e.textContent==='Apple 推送直连规则')"
+        ),
+        true
+    );
+    click(&mut c, session, "设置");
+    click(&mut c, session, "网络设置");
+    click(&mut c, session, "连接与系统行为");
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "[...document.querySelectorAll('.check-row span')].some(e=>/TLS 握手分片|Apple 推送直连规则/.test(e.textContent))"
+        ),
+        false
+    );
+    click(&mut c, session, "设置");
+    click(&mut c, session, "应用更新");
     let alignment = eval(
         &mut c,
         session,
@@ -674,9 +796,9 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         eval(
             &mut c,
             session,
-            "document.querySelectorAll('.component-versions strong')[1].textContent"
+            "document.querySelectorAll('.component-versions strong').length"
         ),
-        "随核心内置"
+        1
     );
     assert_eq!(
         eval(
@@ -695,45 +817,25 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         true
     );
     shot(&mut c, session, &output, "updates-centered.png");
-    // Local update metadata failure must retain app updates and allow recovery.
-    click(&mut c, session, "设置");
-    eval(&mut c, session, "fixture.failUpdates=true");
-    click(&mut c, session, "组件更新");
-    assert_eq!(
-        eval(
-            &mut c,
-            session,
-            "!!document.querySelector('.updates-retry')"
-        ),
-        true
-    );
-    assert_eq!(
-        eval(
-            &mut c,
-            session,
-            "[...document.querySelectorAll('.updates-panel button')].some(e=>e.textContent==='更新应用')"
-        ),
-        true
-    );
     eval(
         &mut c,
         session,
-        "fixture.failUpdates=false;document.querySelector('.updates-retry').click()",
+        "fixture.releaseBefore=fixture.calls.filter(c=>c==='open_releases').length;document.querySelector('.app-update button').click();document.querySelector('.app-update button').click()",
     );
     pause();
     assert_eq!(
         eval(
             &mut c,
             session,
-            "document.querySelectorAll('.component-versions strong').length"
+            "fixture.calls.filter(c=>c==='open_releases').length-fixture.releaseBefore"
         ),
-        3
+        1
     );
     assert_eq!(
         eval(
             &mut c,
             session,
-            "!!document.querySelector('.updates-retry')"
+            "fixture.calls.some(c=>['get_updates','update_component','set_update_schedule','rollback_components'].includes(c))"
         ),
         false
     );
@@ -761,7 +863,13 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
     eval(
         &mut c,
         session,
-        "fixture.externalDelay=0;fixture.failExternal=false;document.querySelector('.workbench-import').click()",
+        "fixture.externalDelay=0;fixture.failExternal=false;document.querySelector('.rail button[aria-label=\"连接\"]').click()",
+    );
+    pause();
+    eval(
+        &mut c,
+        session,
+        "document.querySelector('.header-add').click()",
     );
     pause();
     assert_eq!(
@@ -787,7 +895,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         false
     );
     click(&mut c, session, "设置");
-    click(&mut c, session, "组件更新");
+    click(&mut c, session, "应用更新");
     assert_eq!(
         eval(
             &mut c,
@@ -798,7 +906,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
     );
     let title_centered = "(()=>{const h=document.querySelector('.workspace-heading h2').getBoundingClientRect(),w=document.querySelector('.workspace'),r=w.getBoundingClientRect();return Math.abs(h.left+h.width/2-r.left-w.clientLeft-w.clientWidth/2)<2})()";
     assert_eq!(eval(&mut c, session, title_centered), true);
-    click(&mut c, session, "工作台");
+    click(&mut c, session, "连接");
     click(&mut c, session, "订阅");
     assert_eq!(eval(&mut c, session, title_centered), true);
     assert_eq!(
@@ -810,7 +918,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         true
     );
     shot(&mut c, session, &output, "subscriptions-aligned.png");
-    click(&mut c, session, "工作台");
+    click(&mut c, session, "连接");
     click(&mut c, session, "节点");
     assert_eq!(
         eval(
@@ -957,7 +1065,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         &output,
         "desktop-node-detail-separated.png",
     );
-    click(&mut c, session, "工作台");
+    click(&mut c, session, "连接");
     click(&mut c, session, "节点");
     shot(&mut c, session, &output, "desktop-nodes-list-only.png");
     eval(
@@ -1027,6 +1135,24 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         std::thread::sleep(Duration::from_millis(650));
         click(&mut c, session, "设置");
         click(&mut c, session, "网络设置");
+        if !caps.supports_kill_switch
+            && !caps.supports_always_on
+            && !caps.supports_background_reconnect
+            && !caps.supports_start_at_login
+            && !caps.supports_auto_connect
+            && !caps.supports_disconnect_on_sleep
+        {
+            assert_eq!(
+                eval(
+                    &mut c,
+                    session,
+                    "!!document.querySelector('[data-destination=behavior]')"
+                ),
+                false
+            );
+            click(&mut c, session, "连接");
+            continue;
+        }
         click(&mut c, session, "连接与系统行为");
         for (label, expected) in [
             ("系统断网保护（macOS TUN）", caps.supports_kill_switch),
@@ -1076,9 +1202,9 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         ("connect", vec!["连接"]),
         ("tools", vec!["工作台"]),
         ("settings", vec!["设置"]),
-        ("nodes", vec!["工作台", "节点"]),
-        ("node-detail", vec!["工作台", "节点", "节点详情"]),
-        ("subscriptions", vec!["工作台", "订阅"]),
+        ("nodes", vec!["连接", "节点"]),
+        ("node-detail", vec!["连接", "节点", "节点详情"]),
+        ("subscriptions", vec!["连接", "订阅"]),
         ("diagnostics", vec!["工作台", "网络诊断"]),
         ("virtual", vec!["工作台", "虚拟浏览器"]),
         ("network", vec!["设置", "网络设置"]),
@@ -1295,7 +1421,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         "document.querySelector('.dove-control').click()",
     );
     pause();
-    click(&mut c, session, "工作台");
+    click(&mut c, session, "连接");
     click(&mut c, session, "节点");
     // Swipe reveals contextual deletion and does not select or delete a node.
     let front = eval(
@@ -1394,7 +1520,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         "(()=>{document.querySelector('.import-close').click();return true})()",
     );
     pause();
-    click(&mut c, session, "工作台");
+    click(&mut c, session, "连接");
     click(&mut c, session, "订阅");
     eval(
         &mut c,
@@ -1799,6 +1925,15 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         eval(
             &mut c,
             session,
+            "document.querySelectorAll('.language-setting').length"
+        ),
+        0
+    );
+    click(&mut c, session, "外观与语言");
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
             "document.querySelector('.language-setting select').getBoundingClientRect().height>=44"
         ),
         true
@@ -1871,7 +2006,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         session,
         "document.querySelector('.import-dialog button').click();true",
     );
-    click(&mut c, session, "工作台");
+    click(&mut c, session, "连接");
     click(&mut c, session, "节点");
     assert_eq!(
         eval(

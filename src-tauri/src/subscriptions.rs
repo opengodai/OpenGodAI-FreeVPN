@@ -67,11 +67,6 @@ pub enum Cadence {
     Monthly,
     Yearly,
 }
-#[cfg(not(target_os = "ios"))]
-pub(crate) fn next_update(cadence: Cadence, anchor: u64, after: u64) -> Option<u64> {
-    desktop::next_due(cadence, anchor, after)
-}
-
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Traffic {

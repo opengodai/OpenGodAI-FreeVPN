@@ -30,7 +30,7 @@
     "Settings": "设置",
     "Source": "源码与许可",
     "Usage": "开始使用",
-    "UsageText": "1. 在工作台导入自有或获授权的节点，或添加服务商的订阅链接。\n2. 选择节点即可连接；点击蛋或白鸽可连接、断开，选择其他节点会断开并重连。\n3. Android 系统返回先处理键盘、弹窗和未保存修改，再返回上级；首页返回进入后台。\n\n客户端不预装节点，也没有内置会员购买或支付。节点费用和设备数量以服务商条款为准。",
+    "UsageText": "1. 导入自有或获授权的节点，或添加服务商的订阅链接。\n2. 选择节点即可连接；点击蛋或白鸽可连接、断开，选择其他节点会断开并重连。\n3. Android 系统返回先处理键盘、弹窗和未保存修改，再返回上级；首页返回进入后台。\n\n客户端不预装节点，也没有内置会员购买或支付。节点费用和设备数量以服务商条款为准。",
     "WindowsInstall": "根据设备选择 x64 或 ARM64 安装程序，打开后按提示安装。",
     "Workbench": "工作台"
   },
@@ -65,7 +65,7 @@
     "Settings": "設定",
     "Source": "原始碼與授權",
     "Usage": "開始使用",
-    "UsageText": "1. 在工作台匯入自有或獲授權的節點，或加入服務商的訂閱連結。\n2. 選擇節點即可連線；點擊蛋或白鴿可連線、斷線，選擇其他節點會斷線後重新連線。\n3. Android 系統返回優先處理鍵盤、對話框與未儲存修改，再返回上一層；首頁返回會進入背景。\n\n用戶端不預裝節點，也沒有內建會員購買或付款。節點費用與裝置數量依服務商條款而定。",
+    "UsageText": "1. 匯入自有或獲授權的節點，或加入服務商的訂閱連結。\n2. 選擇節點即可連線；點擊蛋或白鴿可連線、斷線，選擇其他節點會斷線後重新連線。\n3. Android 系統返回優先處理鍵盤、對話框與未儲存修改，再返回上一層；首頁返回會進入背景。\n\n用戶端不預裝節點，也沒有內建會員購買或付款。節點費用與裝置數量依服務商條款而定。",
     "WindowsInstall": "依裝置選擇 x64 或 ARM64 安裝程式，開啟後依提示安裝。",
     "Workbench": "工作台"
   },
@@ -100,7 +100,7 @@
     "Settings": "Settings",
     "Source": "Source and license",
     "Usage": "Get connected",
-    "UsageText": "1. Import your own or authorized nodes in Workbench, or add a provider subscription link.\n2. Selecting a node connects immediately. Tap the egg/dove to connect or disconnect; selecting another node disconnects and reconnects.\n3. Android system Back handles the keyboard, dialogs and unsaved changes before returning to the parent page. Back on the home page backgrounds the app.\n\nNo nodes are preinstalled and there is no built-in membership purchase or payment system. Node prices and device limits depend on your provider.",
+    "UsageText": "1. Import your own or authorized nodes, or add a provider subscription link.\n2. Selecting a node connects immediately. Tap the egg/dove to connect or disconnect; selecting another node disconnects and reconnects.\n3. Android system Back handles the keyboard, dialogs and unsaved changes before returning to the parent page. Back on the home page backgrounds the app.\n\nNo nodes are preinstalled and there is no built-in membership purchase or payment system. Node prices and device limits depend on your provider.",
     "WindowsInstall": "Choose the x64 or ARM64 installer for your device and follow the installation steps.",
     "Workbench": "Workbench"
   },
@@ -135,7 +135,7 @@
     "Settings": "Paramètres",
     "Source": "Sources et licence",
     "Usage": "Se connecter",
-    "UsageText": "1. Importez vos propres nœuds ou des nœuds autorisés dans l’espace de travail, ou ajoutez un lien d’abonnement.\n2. Choisir un nœud lance la connexion. Touchez l’œuf ou la colombe pour connecter ou déconnecter ; changer de nœud provoque une reconnexion.\n3. Le retour système Android traite d’abord le clavier, les boîtes de dialogue et les modifications non enregistrées. Depuis l’accueil, il place l’application en arrière-plan.\n\nAucun nœud n’est préinstallé et aucun achat d’abonnement ni paiement n’est intégré. Les tarifs et limites d’appareils dépendent du fournisseur.",
+    "UsageText": "1. Importez vos propres nœuds ou des nœuds autorisés, ou ajoutez un lien d’abonnement fourni par votre prestataire.\n2. Choisir un nœud lance la connexion. Touchez l’œuf ou la colombe pour connecter ou déconnecter ; changer de nœud provoque une reconnexion.\n3. Le retour système Android traite d’abord le clavier, les boîtes de dialogue et les modifications non enregistrées. Depuis l’accueil, il place l’application en arrière-plan.\n\nAucun nœud n’est préinstallé et aucun achat d’abonnement ni paiement n’est intégré. Les tarifs et limites d’appareils dépendent du fournisseur.",
     "WindowsInstall": "Choisissez le programme x64 ou ARM64 adapté à votre appareil et suivez les étapes d’installation.",
     "Workbench": "Espace de travail"
   },
@@ -170,7 +170,7 @@
     "Settings": "Einstellungen",
     "Source": "Quellcode und Lizenz",
     "Usage": "Verbindung herstellen",
-    "UsageText": "1. Eigene oder berechtigte Knoten im Arbeitsbereich importieren oder einen Abonnement-Link hinzufügen.\n2. Einen Knoten auswählen, um sich zu verbinden. Ei oder Taube antippen, um zu verbinden oder zu trennen. Ein Knotenwechsel trennt die Verbindung und baut sie neu auf.\n3. Android-Zurück behandelt zuerst Tastatur, Dialoge und ungespeicherte Änderungen, dann die übergeordnete Seite. Auf der Startseite wechselt die App in den Hintergrund.\n\nKeine vorinstallierten Knoten und kein integrierter Mitgliedschaftskauf oder Zahlungsdienst. Preise und Gerätelimits bestimmt der Anbieter.",
+    "UsageText": "1. Eigene oder berechtigte Knoten importieren oder einen Abonnement-Link des Anbieters hinzufügen.\n2. Einen Knoten auswählen, um sich zu verbinden. Ei oder Taube antippen, um zu verbinden oder zu trennen. Ein Knotenwechsel trennt die Verbindung und baut sie neu auf.\n3. Android-Zurück behandelt zuerst Tastatur, Dialoge und ungespeicherte Änderungen, dann die übergeordnete Seite. Auf der Startseite wechselt die App in den Hintergrund.\n\nKeine vorinstallierten Knoten und kein integrierter Mitgliedschaftskauf oder Zahlungsdienst. Preise und Gerätelimits bestimmt der Anbieter.",
     "WindowsInstall": "Das passende x64- oder ARM64-Installationsprogramm auswählen und den Installationsschritten folgen.",
     "Workbench": "Arbeitsbereich"
   },
@@ -205,7 +205,7 @@
     "Settings": "Instellingen",
     "Source": "Broncode en licentie",
     "Usage": "Verbinding maken",
-    "UsageText": "1. Importeer eigen of toegestane nodes in de werkruimte of voeg een abonnementslink toe.\n2. Een node selecteren maakt verbinding. Tik op het ei of de duif om te verbinden of te verbreken; een andere node selecteren verbreekt en herstelt de verbinding.\n3. Android Terug verwerkt eerst het toetsenbord, vensters en niet-opgeslagen wijzigingen en gaat daarna een pagina terug. Op de startpagina gaat de app naar de achtergrond.\n\nEr zijn geen vooraf ingestelde nodes en geen ingebouwde aankoop- of betaalfunctie. Prijzen en apparaatlimieten zijn afhankelijk van de aanbieder.",
+    "UsageText": "1. Importeer eigen of toegestane nodes of voeg een abonnementslink van je aanbieder toe.\n2. Een node selecteren maakt verbinding. Tik op het ei of de duif om te verbinden of te verbreken; een andere node selecteren verbreekt en herstelt de verbinding.\n3. Android Terug verwerkt eerst het toetsenbord, vensters en niet-opgeslagen wijzigingen en gaat daarna een pagina terug. Op de startpagina gaat de app naar de achtergrond.\n\nEr zijn geen vooraf ingestelde nodes en geen ingebouwde aankoop- of betaalfunctie. Prijzen en apparaatlimieten zijn afhankelijk van de aanbieder.",
     "WindowsInstall": "Kies het x64- of ARM64-installatieprogramma voor je apparaat en volg de installatiestappen.",
     "Workbench": "Werkruimte"
   },
@@ -240,7 +240,7 @@
     "Settings": "Ajustes",
     "Source": "Código fuente y licencia",
     "Usage": "Conectarse",
-    "UsageText": "1. Importe nodos propios o autorizados en el área de trabajo, o añada un enlace de suscripción.\n2. Seleccionar un nodo inicia la conexión. Toque el huevo o la paloma para conectar o desconectar; otro nodo provoca una desconexión y reconexión.\n3. Atrás de Android trata primero el teclado, los diálogos y los cambios sin guardar. En la página principal, envía la aplicación al segundo plano.\n\nNo hay nodos preinstalados ni compras de membresía o pagos integrados. Las tarifas y los límites de dispositivos dependen del proveedor.",
+    "UsageText": "1. Importe nodos propios o autorizados, o añada un enlace de suscripción de su proveedor.\n2. Seleccionar un nodo inicia la conexión. Toque el huevo o la paloma para conectar o desconectar; otro nodo provoca una desconexión y reconexión.\n3. Atrás de Android trata primero el teclado, los diálogos y los cambios sin guardar. En la página principal, envía la aplicación al segundo plano.\n\nNo hay nodos preinstalados ni compras de membresía o pagos integrados. Las tarifas y los límites de dispositivos dependen del proveedor.",
     "WindowsInstall": "Elige el instalador x64 o ARM64 de tu dispositivo y sigue los pasos de instalación.",
     "Workbench": "Panel de trabajo"
   },
@@ -275,7 +275,7 @@
     "Settings": "Cài đặt",
     "Source": "Mã nguồn và giấy phép",
     "Usage": "Bắt đầu kết nối",
-    "UsageText": "1. Nhập nút tự quản hoặc được cấp quyền trong khu vực làm việc, hoặc thêm liên kết đăng ký của nhà cung cấp.\n2. Chọn nút để kết nối ngay. Chạm quả trứng hoặc chim bồ câu để kết nối/ngắt; đổi nút sẽ ngắt rồi kết nối lại.\n3. Thao tác Quay lại của Android xử lý bàn phím, hộp thoại và thay đổi chưa lưu trước khi về trang cha. Tại trang chính, ứng dụng chuyển xuống nền.\n\nKhông có nút cài sẵn hay hệ thống mua thành viên/thanh toán tích hợp. Giá và giới hạn thiết bị do nhà cung cấp quy định.",
+    "UsageText": "1. Nhập nút của bạn hoặc nút được phép sử dụng, hoặc thêm liên kết đăng ký của nhà cung cấp.\n2. Chọn nút để kết nối ngay. Chạm quả trứng hoặc chim bồ câu để kết nối/ngắt; đổi nút sẽ ngắt rồi kết nối lại.\n3. Thao tác Quay lại của Android xử lý bàn phím, hộp thoại và thay đổi chưa lưu trước khi về trang cha. Tại trang chính, ứng dụng chuyển xuống nền.\n\nKhông có nút cài sẵn hay hệ thống mua thành viên/thanh toán tích hợp. Giá và giới hạn thiết bị do nhà cung cấp quy định.",
     "WindowsInstall": "Chọn bộ cài x64 hoặc ARM64 phù hợp và làm theo hướng dẫn cài đặt.",
     "Workbench": "Bàn làm việc"
   },
@@ -310,7 +310,7 @@
     "Settings": "설정",
     "Source": "소스 및 라이선스",
     "Usage": "연결 시작",
-    "UsageText": "1. 작업 공간에서 소유하거나 사용 권한이 있는 노드를 가져오거나 공급자의 구독 링크를 추가합니다.\n2. 노드를 선택하면 바로 연결합니다. 알이나 비둘기를 눌러 연결 또는 해제하고, 다른 노드를 선택하면 해제 후 다시 연결합니다.\n3. Android 시스템 뒤로 가기는 키보드, 대화상자 및 저장하지 않은 변경을 먼저 처리한 뒤 상위 페이지로 이동합니다. 홈에서는 앱을 백그라운드로 보냅니다.\n\n미리 설치된 노드나 내장 회원 구매·결제 기능은 없습니다. 노드 요금과 기기 제한은 공급자 약관을 따릅니다.",
+    "UsageText": "1. 본인 소유 또는 사용 허가를 받은 노드를 가져오거나 제공업체의 구독 링크를 추가하세요.\n2. 노드를 선택하면 바로 연결합니다. 알이나 비둘기를 눌러 연결 또는 해제하고, 다른 노드를 선택하면 해제 후 다시 연결합니다.\n3. Android 시스템 뒤로 가기는 키보드, 대화상자 및 저장하지 않은 변경을 먼저 처리한 뒤 상위 페이지로 이동합니다. 홈에서는 앱을 백그라운드로 보냅니다.\n\n미리 설치된 노드나 내장 회원 구매·결제 기능은 없습니다. 노드 요금과 기기 제한은 공급자 약관을 따릅니다.",
     "WindowsInstall": "기기에 맞는 x64 또는 ARM64 설치 프로그램을 선택하고 안내에 따라 설치하세요.",
     "Workbench": "작업 공간"
   }

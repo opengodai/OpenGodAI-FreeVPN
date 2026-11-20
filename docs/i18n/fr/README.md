@@ -49,7 +49,7 @@ sudo dnf install ./OpenGodAI-FreeVPN-Linux-arm64.rpm
 
 ## Se connecter
 
-1. Importez vos propres nœuds ou des nœuds autorisés dans l’espace de travail, ou ajoutez un lien d’abonnement.
+1. Importez vos propres nœuds ou des nœuds autorisés, ou ajoutez un lien d’abonnement fourni par votre prestataire.
 2. Choisir un nœud lance la connexion. Touchez l’œuf ou la colombe pour connecter ou déconnecter ; changer de nœud provoque une reconnexion.
 3. Le retour système Android traite d’abord le clavier, les boîtes de dialogue et les modifications non enregistrées. Depuis l’accueil, il place l’application en arrière-plan.
 

@@ -96,6 +96,9 @@ pub(crate) struct DraftGuard {
     pub resets: RwSignal<std::collections::BTreeMap<String, Callback<()>>>,
 }
 thread_local! { static GUARD: std::cell::RefCell<Option<DraftGuard>> = const { std::cell::RefCell::new(None) }; }
+thread_local! { static SEARCH_ORIGINS: std::cell::RefCell<std::collections::BTreeSet<&'static str>> = const { std::cell::RefCell::new(std::collections::BTreeSet::new()) }; }
+#[derive(Clone, Copy)]
+pub(crate) struct SettingsSearch(pub RwSignal<String>);
 
 pub(crate) fn initialize_guard(guard: DraftGuard) {
     GUARD.with(|slot| *slot.borrow_mut() = Some(guard));
@@ -150,7 +153,18 @@ pub(crate) fn go(page: RwSignal<&'static str>, target: &'static str) {
             return;
         }
     }
+    SEARCH_ORIGINS.with(|origins| {
+        origins.borrow_mut().remove(target);
+    });
     page.set(target);
+}
+fn go_search(page: RwSignal<&'static str>, target: &'static str) {
+    go(page, target);
+    if page.get_untracked() == target {
+        SEARCH_ORIGINS.with(|origins| {
+            origins.borrow_mut().insert(target);
+        });
+    }
 }
 
 #[component]
@@ -170,10 +184,13 @@ pub(crate) fn UnsavedDialog(page: RwSignal<&'static str>, guard: DraftGuard) -> 
 }
 
 pub(crate) fn parent(page: &str) -> &'static str {
+    if SEARCH_ORIGINS.with(|origins| origins.borrow().contains(page)) {
+        return "settings";
+    }
     match page {
         "dns" | "tunnel" | "behavior" => "network",
         "node-detail" => "nodes",
-        "nodes" | "subscriptions" => "tools",
+        "nodes" | "subscriptions" => "connect",
         "diagnostics" | "virtual" | "tor" | "logs" => "tools",
         "network" | "routing" | "appearance" | "updates" | "about" => "settings",
         _ => "connect",
@@ -188,37 +205,49 @@ pub(crate) fn MenuRow(
     label: &'static str,
     #[prop(optional)] description: &'static str,
     #[prop(default=Signal::derive(String::new))] value: Signal<String>,
+    #[prop(default=Signal::derive(String::new))] detail: Signal<String>,
+    #[prop(default = false)] search_result: bool,
 ) -> impl IntoView {
     let _ = description;
     view! {
-        <button class="menu-row" data-destination=target on:click=move |_| go(page, target)>
+        <button class="menu-row" data-destination=target on:click=move |_| if search_result {go_search(page,target)}else{go(page, target)}>
             <span class="tool-icon"><Icon name=icon/></span>
-            <span class="menu-copy"><strong>{move || tr(label)}</strong></span>
+            <span class="menu-copy"><strong>{move || tr(label)}</strong><Show when=move||!detail.get().is_empty()><small class="menu-detail" title=move||detail.get()>{move||detail.get()}</small></Show></span>
             <Show when=move || !value.get().is_empty()><span class="menu-value" title=move || value.get()>{move || value.get()}</span></Show>
             <Icon name="arrow"/>
         </button>
     }
 }
 
+pub(crate) fn has_behavior(c: &ai_free_vpn_model::capabilities::Capabilities) -> bool {
+    c.supports_kill_switch
+        || c.supports_always_on
+        || c.supports_background_reconnect
+        || c.supports_start_at_login
+        || c.supports_auto_connect
+        || c.supports_disconnect_on_sleep
+}
 #[component]
-pub(crate) fn NetworkMenu(page: RwSignal<&'static str>) -> impl IntoView {
+pub(crate) fn NetworkMenu(
+    page: RwSignal<&'static str>,
+    snapshot: RwSignal<ai_free_vpn_model::Snapshot>,
+) -> impl IntoView {
     view! {
         <section class="menu-page">
             <div class="menu-group">
                 <MenuRow page target="dns" icon="dns" label="DNS 设置" description="解析服务器与查询策略"/>
                 <MenuRow page target="tunnel" icon="connect" label="隧道设置" description="MTU、IPv6、端口与嗅探"/>
-                <MenuRow page target="behavior" icon="shield" label="连接与系统行为" description="自动连接、重连与断网保护"/>
+                <Show when=move||snapshot.with(|s|has_behavior(&s.capabilities))><MenuRow page target="behavior" icon="shield" label="连接与系统行为"/></Show>
             </div>
         </section>
     }
 }
 
 #[component]
-pub(crate) fn ToolsMenu(
+pub(crate) fn ConnectionsMenu(
     page: RwSignal<&'static str>,
     snapshot: RwSignal<ai_free_vpn_model::Snapshot>,
     error: RwSignal<String>,
-    importing: RwSignal<bool>,
 ) -> impl IntoView {
     let sources = RwSignal::new(None::<usize>);
     let alive = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
@@ -244,17 +273,23 @@ pub(crate) fn ToolsMenu(
         });
     });
     view! {
-            <section class="menu-page workbench-page">
-    <h3>{move || tr("连接资源")}</h3><div class="menu-group"><MenuRow page target="nodes" icon="nodes" label="节点" value=Signal::derive(move || snapshot.with(|s| s.profiles.len().to_string()))/><MenuRow page target="subscriptions" icon="subscriptions" label="订阅" value=Signal::derive(move || sources.get().map(|n|n.to_string()).unwrap_or_else(||"—".into()))/>
-                <button class="menu-row workbench-import" on:click=move |_| { error.set(String::new()); importing.set(true); }><span class="tool-icon"><Icon name="add"/></span><span class="menu-copy"><strong>{move || tr("添加连接")}</strong></span><Icon name="arrow"/></button></div>
-                <h3>{move || tr("网络工具")}</h3><div class="menu-group">
-                    <MenuRow page target="diagnostics" icon="diagnostics" label="网络诊断" description="出口信息与手动测速"/>
-                </div>
-                <h3>{move || tr("扩展工具")}</h3><div class="menu-group">
-                    <MenuRow page target="virtual" icon="devices" label="虚拟浏览器" description="独立浏览环境与位置设置"/>
+            <section class="connection-resources" aria-label=move ||tr("连接资源")>
+    <div class="menu-group"><MenuRow page target="nodes" icon="nodes" label="节点" value=Signal::derive(move || snapshot.with(|s| s.profiles.len().to_string())) detail=Signal::derive(move||snapshot.with(|s|{let target=s.operation.target_id.as_ref().filter(|_|s.operation.active()).or(s.selected_id.as_ref());s.profiles.iter().find(|p|Some(&p.id)==target).map(|p|p.name.clone()).unwrap_or_else(||tr("选择节点"))})) /><MenuRow page target="subscriptions" icon="subscriptions" label="订阅" value=Signal::derive(move || sources.get().map(|n|n.to_string()).unwrap_or_else(||"—".into()))/>
                 </div>
             </section>
-        }
+    }
+}
+#[component]
+pub(crate) fn ToolsMenu(page: RwSignal<&'static str>) -> impl IntoView {
+    view! {<section class="menu-page workbench-page">
+            <h3>{move || tr("网络工具")}</h3><div class="menu-group">
+                <MenuRow page target="diagnostics" icon="diagnostics" label="网络诊断" description="出口信息与手动测速"/>
+            </div>
+            <h3>{move || tr("扩展工具")}</h3><div class="menu-group">
+                <MenuRow page target="virtual" icon="devices" label="虚拟浏览器" description="独立浏览环境与位置设置"/>
+            </div>
+        </section>
+    }
 }
 
 #[component]
@@ -264,7 +299,9 @@ pub(crate) fn SettingsMenu(
     snapshot: RwSignal<ai_free_vpn_model::Snapshot>,
     theme: RwSignal<String>,
 ) -> impl IntoView {
-    let query = RwSignal::new(String::new());
+    let query = use_context::<SettingsSearch>()
+        .expect("settings search context")
+        .0;
     let opening = RwSignal::new(false);
     let search = NodeRef::<leptos::html::Input>::new();
     let matches = move |labels: &[&str]| {
@@ -274,33 +311,52 @@ pub(crate) fn SettingsMenu(
                 tr(label).to_lowercase().contains(&q) || label.to_lowercase().contains(&q)
             })
     };
-    let network = move || {
-        matches(&[
-            "网络设置",
-            "DNS 设置",
-            "隧道设置",
-            "连接与系统行为",
-            "MTU",
-            "IPv6",
-            "SOCKS5",
-        ])
+    let network = move || matches(&["网络设置"]);
+    let dns = move || {
+        !query.get().trim().is_empty() && matches(&["DNS 设置", "远程 DNS / DoH", "DNS 查询策略"])
+    };
+    let tunnel = move || {
+        !query.get().trim().is_empty()
+            && matches(&[
+                "隧道设置",
+                "连接模式",
+                "MTU",
+                "IPv6",
+                "SOCKS5",
+                "TLS 握手分片",
+                "域名嗅探 / 仅用于路由",
+            ])
+    };
+    let behavior = move || {
+        let c = snapshot.get().capabilities;
+        !query.get().trim().is_empty()
+            && has_behavior(&c)
+            && (matches(&["连接与系统行为"])
+                || c.supports_background_reconnect && matches(&["核心异常退出时自动重连"])
+                || c.supports_start_at_login && matches(&["登录时启动应用"])
+                || c.supports_auto_connect && matches(&["应用启动时自动连接所选节点"])
+                || c.supports_disconnect_on_sleep && matches(&["系统睡眠时断开连接"])
+                || c.supports_kill_switch && matches(&["系统断网保护（macOS TUN）"])
+                || c.supports_always_on && matches(&["打开系统 VPN 设置"]))
     };
     let routing = move || matches(&["分流规则", "默认路由", "代理", "直连"]);
     let appearance = move || matches(&["外观与语言", "主题", "深色", "浅色", "跟随系统"]);
-    let updates = move || matches(&["组件更新", "应用版本", "Xray", "GeoIP", "GeoSite"]);
+    let updates = move || matches(&["应用更新", "应用版本", "GitHub", "从 GitHub 下载更新"]);
     let about = move || matches(&["关于", "隐私"]);
     let repository = move || matches(&["GitHub"]);
-    let language = move || matches(&["语言"]);
     view! {
         <section class="menu-page settings-menu">
             <label class="settings-search"><Icon name="search"/><input node_ref=search type="search" aria-label=move || tr("搜索设置") placeholder=move || tr("搜索设置") prop:value=move || query.get() on:input=move |e|query.set(event_target_value(&e))/><Show when=move || !query.get().is_empty()><button type="button" aria-label=move ||tr("清除搜索") on:click=move |_|{query.set(String::new());if let Some(input)=search.get(){let _=input.focus();}}><Icon name="close"/></button></Show></label>
-            <Show when=move || network() || routing()><h3>{move || tr("连接设置")}</h3><div class="menu-group">
+            <Show when=move || network() || routing() || dns() || tunnel() || behavior()><h3>{move || tr("连接设置")}</h3><div class="menu-group">
                 <Show when=network><MenuRow page target="network" icon="settings" label="网络设置" value=Signal::derive(move || snapshot.with(|s| if s.mode=="socks" {"SOCKS5".into()}else{"TUN".into()}))/></Show>
                 <Show when=routing><MenuRow page target="routing" icon="routing" label="分流规则" value=Signal::derive(move || snapshot.with(|s|if s.profiles.iter().any(|p|p.full_config&&s.selected_id.as_ref()==Some(&p.id)){String::new()}else{tr(match s.network.routing_mode.as_str(){"bypass_cn"=>"绕过中国大陆","custom"=>"自定义规则，未匹配走代理","direct"=>"默认直连",_=>"默认代理"})})) /></Show>
+                <Show when=dns><MenuRow page target="dns" icon="dns" label="DNS 设置" search_result=true/></Show>
+                <Show when=tunnel><MenuRow page target="tunnel" icon="connect" label="隧道设置" search_result=true/></Show>
+                <Show when=behavior><MenuRow page target="behavior" icon="shield" label="连接与系统行为" search_result=true/></Show>
             </div></Show>
             <Show when=move || appearance() || updates() || about() || repository()><h3>{move || tr("通用设置")}</h3><div class="menu-group">
                 <Show when=appearance><MenuRow page target="appearance" icon="appearance" label="外观与语言" value=Signal::derive(move ||tr(match theme.get().as_str(){"light"=>"浅色","system"=>"跟随系统",_=>"深色"}))/></Show>
-                <Show when=updates><MenuRow page target="updates" icon="updates" label="组件更新"/></Show>
+                <Show when=updates><MenuRow page target="updates" icon="updates" label="应用更新"/></Show>
                 <Show when=about><MenuRow page target="about" icon="shield" label="关于" value=Signal::derive(||env!("CARGO_PKG_VERSION").into())/></Show>
                 <Show when=repository><button class="menu-row" disabled=move || opening.get() aria-busy=move || opening.get().to_string() on:click=move |_| {
                     if opening.get_untracked(){return;}
@@ -312,8 +368,7 @@ pub(crate) fn SettingsMenu(
                     });
                 }><span class="tool-icon"><Icon name="code"/></span><span class="menu-copy"><strong>"GitHub"</strong></span><Icon name="arrow"/></button></Show>
             </div></Show>
-            <Show when=language><h3>{move || tr("语言")}</h3><div class="menu-group language-setting"><LanguageSelector/></div></Show>
-            <Show when=move || !(network()||routing()||appearance()||updates()||about()||repository()||language())><p class="settings-empty" role="status">{move ||tr("没有匹配的设置")}</p></Show>
+            <Show when=move || !(network()||routing()||appearance()||updates()||about()||repository()||dns()||tunnel()||behavior())><p class="settings-empty" role="status">{move ||tr("没有匹配的设置")}</p></Show>
         </section>
     }
 }

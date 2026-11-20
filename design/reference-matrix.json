@@ -1,29 +1,162 @@
 {
-  "revision": "2026-11-20-current-navigation",
-  "scope": "Current shared application navigation and layout",
+  "deliveryBoundary": "Current source documentation; physical-device acceptance confirmed by the developer on 2026-11-20",
+  "entryPoints": [
+    "连接",
+    "工作台",
+    "设置"
+  ],
+  "implementation": "Independently authored Rust/Leptos and CSS. Reference images and MIT-noticed source extracts are retained only as audit evidence, not imported into the application.",
+  "interactionRules": [
+    "Viewing a node is separate from selecting it; selecting a node connects or reconnects",
+    "All nested pages retain their top-level tab highlight and deterministic parent back action",
+    "Uncommitted form edits prompt before navigation; cancel preserves content and discard permits leaving",
+    "Network changes validate and save explicitly; clean/active-state save actions are disabled",
+    "Subscription schedule and refresh pause while unsaved request options exist",
+    "Deleting a node, subscription/source or route preset uses a separate confirmation",
+    "Confirmation dialogs focus the safe action, trap Tab and handle Escape",
+    "Import sheet offers clipboard/file/QR, focuses its controls and handles Escape while idle",
+    "Virtual browser launch requires saved profile settings",
+    "Missing diagnostic measurements remain unknown; no automatic external speed tests",
+    "Dark/light/system preference persists locally; storage failures are visible",
+    "Nodes and subscriptions belong to Connection; Workbench contains diagnostics and extensions only",
+    "Language has one settings destination inside Appearance and language",
+    "Component download, cadence, rollback and legacy dynamic selection are removed; core and data ship only with full app installers"
+  ],
+  "legacyStyles": "web/app.css, web/terminal.css, web/mobile.css and web/navigation.css are retained for history but are not linked by web/index.html",
+  "pages": {
+    "about": {
+      "label": "关于",
+      "parent": "settings",
+      "purpose": "Product information and application version"
+    },
+    "appearance": {
+      "label": "外观与语言",
+      "parent": "settings",
+      "purpose": "Dark/light/live system theme and persisted nine-language choice"
+    },
+    "behavior": {
+      "label": "连接与系统行为",
+      "parent": "network",
+      "purpose": "Platform-supported automatic connection, recovery, login, sleep and network protection"
+    },
+    "connect": {
+      "actions": [
+        "import",
+        "connect",
+        "disconnect"
+      ],
+      "children": [
+        "nodes",
+        "subscriptions"
+      ],
+      "label": "连接",
+      "purpose": "Connection status, selected node, explicit connect/disconnect and real core traffic"
+    },
+    "diagnostics": {
+      "label": "网络诊断",
+      "parent": "tools",
+      "purpose": "Manual exit lookup and speed test with connection prerequisites"
+    },
+    "dns": {
+      "label": "DNS 设置",
+      "parent": "network",
+      "purpose": "Resolver and query strategy"
+    },
+    "github": {
+      "label": "GitHub",
+      "parent": "settings",
+      "url": "https://github.com/opengodai/OpenGodAI-FreeVPN"
+    },
+    "network": {
+      "children": [
+        "dns",
+        "tunnel",
+        "behavior"
+      ],
+      "label": "网络设置",
+      "parent": "settings"
+    },
+    "node-detail": {
+      "label": "节点详情",
+      "parent": "nodes",
+      "purpose": "Rename, grouping, batch deletion, JSON editing and export"
+    },
+    "nodes": {
+      "label": "节点",
+      "parent": "connect",
+      "purpose": "Name-first rows, search/group filters, selected-node detail and explicit management mode"
+    },
+    "routing": {
+      "label": "分流规则",
+      "parent": "settings",
+      "purpose": "Default routing, Apple push bypass, ordered rules and route presets"
+    },
+    "settings": {
+      "groups": {
+        "连接设置": [
+          "network",
+          "routing"
+        ],
+        "通用设置": [
+          "appearance",
+          "updates",
+          "about",
+          "github"
+        ]
+      },
+      "label": "设置",
+      "search": "Direct matching network subpages; returning preserves query and search origin"
+    },
+    "subscriptions": {
+      "label": "订阅",
+      "parent": "connect",
+      "purpose": "Source list, measured usage, expandable details, separate creation, request settings and removal"
+    },
+    "tools": {
+      "groups": {
+        "扩展工具": [
+          "virtual"
+        ],
+        "网络工具": [
+          "diagnostics"
+        ]
+      },
+      "label": "工作台"
+    },
+    "tunnel": {
+      "label": "隧道设置",
+      "parent": "network",
+      "purpose": "Connection mode, MTU, local port, IPv6, sniffing and TLS fragmentation"
+    },
+    "updates": {
+      "label": "应用更新",
+      "parent": "settings",
+      "platform": "All released platforms",
+      "purpose": "Open the fixed private GitHub release page to download a complete platform installer"
+    },
+    "virtual": {
+      "label": "虚拟浏览器",
+      "parent": "tools",
+      "purpose": "Expandable identity, display/region and geolocation settings; explicit save then launch"
+    }
+  },
   "references": [
     {
-      "name": "WeChat / official WeUI",
-      "url": "https://github.com/Tencent/weui",
-      "evidence": [
-        "audit/reference-review-2026-11-18/weui-cell-reference.less",
-        "audit/reference-review-2026-11-18/weui-color-reference.less"
-      ],
       "appliedTo": [
         "Three labeled bottom destinations, per latest user request",
         "Centered mobile page titles, back and add actions",
         "Edge-to-edge grouped rows with inset hairline separators",
         "17px mobile row titles; system sans-serif; right-side switch controls",
         "Pressed, disabled, focus and modal states"
-      ]
+      ],
+      "evidence": [
+        "audit/reference-review-2026-11-18/weui-cell-reference.less",
+        "audit/reference-review-2026-11-18/weui-color-reference.less"
+      ],
+      "name": "WeChat / official WeUI",
+      "url": "https://github.com/Tencent/weui"
     },
     {
-      "name": "v2RayTun",
-      "url": "https://docs.v2raytun.com/overview/supported-headers",
-      "evidence": [
-        "audit/reference-review-2026-11-18/v2raytun-subscriptions.png",
-        "audit/reference-review-2026-11-18/v2raytun-settings.png"
-      ],
       "appliedTo": [
         "Connection state and selected configuration are separate controls",
         "Subscription sources expand to usage, expiry, schedule and request settings",
@@ -31,12 +164,15 @@
         "Add/import actions remain separate from starting a VPN connection",
         "Top-right plus for contextual add/import",
         "Node and subscription swipe-to-reveal delete, then confirmation"
-      ]
+      ],
+      "evidence": [
+        "audit/reference-review-2026-11-18/v2raytun-subscriptions.png",
+        "audit/reference-review-2026-11-18/v2raytun-settings.png"
+      ],
+      "name": "v2RayTun",
+      "url": "https://docs.v2raytun.com/overview/supported-headers"
     },
     {
-      "name": "Astryx",
-      "url": "https://astryx.atmeta.com/docs/layout",
-      "tokens": "https://astryx.atmeta.com/docs/tokens",
       "appliedTo": [
         "One stylesheet with semantic color, spacing and type variables",
         "Border-free section grouping; no repeated framed-card page structure",
@@ -51,151 +187,19 @@
       "evidence": [
         "audit/reference-review-2026-11-18/astryx-tokens.html",
         "audit/reference-review-2026-11-18/astryx-typography.html"
-      ]
+      ],
+      "name": "Astryx",
+      "tokens": "https://astryx.atmeta.com/docs/tokens",
+      "url": "https://astryx.atmeta.com/docs/layout"
     }
   ],
-  "implementation": "Independently authored Rust/Leptos and CSS. Reference images and MIT-noticed source extracts are retained only as audit evidence, not imported into the application.",
-  "entryPoints": [
-    "连接",
-    "工作台",
-    "设置"
-  ],
-  "pages": {
-    "connect": {
-      "label": "连接",
-      "purpose": "Connection status, selected node, explicit connect/disconnect and real core traffic"
-    },
-    "nodes": {
-      "label": "节点",
-      "purpose": "Name-first rows, search/group filters, selected-node detail and explicit management mode",
-      "parent": "tools"
-    },
-    "node-detail": {
-      "label": "节点详情",
-      "parent": "nodes",
-      "purpose": "Rename, grouping, batch deletion, JSON editing and export"
-    },
-    "subscriptions": {
-      "label": "订阅",
-      "purpose": "Source list, measured usage, expandable details, separate creation, request settings and removal",
-      "parent": "tools"
-    },
-    "tools": {
-      "label": "工作台",
-      "groups": {
-        "连接资源": [
-          "nodes",
-          "subscriptions"
-        ],
-        "网络工具": [
-          "diagnostics"
-        ],
-        "扩展工具": [
-          "virtual"
-        ]
-      }
-    },
-    "diagnostics": {
-      "label": "网络诊断",
-      "parent": "tools",
-      "purpose": "Manual exit lookup and speed test with connection prerequisites"
-    },
-    "virtual": {
-      "label": "虚拟浏览器",
-      "parent": "tools",
-      "purpose": "Expandable identity, display/region and geolocation settings; explicit save then launch"
-    },
-    "settings": {
-      "label": "设置",
-      "groups": {
-        "连接设置": [
-          "network",
-          "routing"
-        ],
-        "通用设置": [
-          "appearance",
-          "updates",
-          "about",
-          "github"
-        ]
-      }
-    },
-    "network": {
-      "label": "网络设置",
-      "parent": "settings",
-      "children": [
-        "dns",
-        "tunnel",
-        "behavior"
-      ]
-    },
-    "dns": {
-      "label": "DNS 设置",
-      "parent": "network",
-      "purpose": "Resolver and query strategy"
-    },
-    "tunnel": {
-      "label": "隧道设置",
-      "parent": "network",
-      "purpose": "MTU, local port, IPv6 and traffic options"
-    },
-    "behavior": {
-      "label": "连接与系统行为",
-      "parent": "network",
-      "purpose": "Auto-connect, reconnect, fragmentation and available platform network protection"
-    },
-    "routing": {
-      "label": "分流规则",
-      "parent": "settings",
-      "purpose": "Default routing and ordered rules first; secondary creation and preset tools expand below"
-    },
-    "appearance": {
-      "label": "外观与语言",
-      "parent": "settings",
-      "purpose": "Dark/light/live system theme and persisted nine-language choice"
-    },
-    "about": {
-      "label": "关于",
-      "parent": "settings",
-      "purpose": "Product information and application version"
-    },
-    "updates": {
-      "label": "组件更新",
-      "parent": "settings",
-      "platform": "All released platforms",
-      "purpose": "Component and application updates"
-    },
-    "github": {
-      "label": "GitHub",
-      "parent": "settings",
-      "url": "https://github.com/opengodai/OpenGodAI-FreeVPN"
-    }
-  },
-  "interactionRules": [
-    "Viewing a node is separate from selecting it; selecting a node connects or reconnects",
-    "All nested pages retain their top-level tab highlight and deterministic parent back action",
-    "Uncommitted form edits prompt before navigation; cancel preserves content and discard permits leaving",
-    "Network changes validate and save explicitly; clean/active-state save actions are disabled",
-    "Subscription schedule and refresh pause while unsaved request options exist",
-    "Deleting a node, subscription/source or route preset uses a separate confirmation",
-    "Confirmation dialogs focus the safe action, trap Tab and handle Escape",
-    "Import sheet offers clipboard/file/QR, focuses its controls and handles Escape while idle",
-    "Virtual browser launch requires saved profile settings",
-    "Missing diagnostic measurements remain unknown; no automatic external speed tests",
-    "Dark/light/system preference persists locally; storage failures are visible"
-  ],
-  "stylesheet": "web/product.css",
-  "legacyStyles": "web/app.css, web/terminal.css, web/mobile.css and web/navigation.css are retained for history but are not linked by web/index.html",
-  "type": {
-    "mobileTitle": "17px / 500",
-    "mobileRow": "17px / 400",
-    "mobileBody": "16px / 400",
-    "mobileSecondary": "14px / 400",
-    "desktopBody": "14px",
-    "desktopTitle": "20px",
-    "numericAndCode": "System monospace only for technical content"
-  },
+  "revision": "2026-11-20-connection-resources-github-app-updates",
+  "scope": "Current shared application navigation and layout",
   "spacing": {
+    "bottomTabHeightPx": 60,
+    "minimumAndroidGestureInsetPx": 24,
+    "minimumControlPx": 48,
+    "mobilePageInsetPx": 20,
     "scalePx": [
       4,
       8,
@@ -204,11 +208,16 @@
       20,
       24,
       32
-    ],
-    "mobilePageInsetPx": 20,
-    "minimumControlPx": 48,
-    "bottomTabHeightPx": 60,
-    "minimumAndroidGestureInsetPx": 24
+    ]
   },
-  "deliveryBoundary": "Current source documentation; physical-device acceptance confirmed by the developer on 2026-11-20"
+  "stylesheet": "web/product.css",
+  "type": {
+    "desktopBody": "14px",
+    "desktopTitle": "20px",
+    "mobileBody": "16px / 400",
+    "mobileRow": "17px / 400",
+    "mobileSecondary": "14px / 400",
+    "mobileTitle": "17px / 500",
+    "numericAndCode": "System monospace only for technical content"
+  }
 }
