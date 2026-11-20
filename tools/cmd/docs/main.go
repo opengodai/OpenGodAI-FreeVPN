@@ -17,7 +17,8 @@ import (
 type Locale struct{ Code, Name, Author, Intro, Private, Download, Platform, Architecture, Package, Acceptance, Connection, Workbench, Settings, Install, MacInstall, AndroidInstall, WindowsInstall, LinuxInstall, Usage, UsageText, Screenshots, ScreenshotNote, Privacy, PrivacyText, Retention, External, Security, Source, LicenseText, Help, HelpText, Changelog, ReleaseUpdate string }
 type View struct {
 	Locale
-	Root, Langbar, Release, SourceURL, Version string
+	Root, Langbar, Release, SourceURL, Version               string
+	MacRelease, WindowsRelease, LinuxRelease, AndroidRelease string
 }
 
 const guide = `<p align="center"><img src="{{.Root}}docs/images/logo.png" width="96" alt="OpenGodAI FreeVPN"></p>
@@ -38,12 +39,12 @@ const guide = `<p align="center"><img src="{{.Root}}docs/images/logo.png" width=
 
 | {{.Platform}} | {{.Architecture}} | {{.Package}} |
 | --- | --- | --- |
-| macOS | M5 / M5 Pro / M5 Max / M5 Ultra · ARM64 | [DMG]({{.Release}}OpenGodAI-FreeVPN-macOS-M5-Max.dmg) · [ZIP]({{.Release}}OpenGodAI-FreeVPN-macOS-M5-Max.zip) |
-| Android | ARM64 / arm64-v8a | [APK]({{.Release}}OpenGodAI-FreeVPN-Android-arm64.apk) |
-| Windows | x64 / x86_64 | [EXE]({{.Release}}OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
-| Windows | ARM64 / aarch64 | [EXE]({{.Release}}OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
-| Linux | x64 / amd64 / x86_64 | [DEB]({{.Release}}OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM]({{.Release}}OpenGodAI-FreeVPN-Linux-x64.rpm) |
-| Linux | ARM64 / aarch64 | [DEB]({{.Release}}OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM]({{.Release}}OpenGodAI-FreeVPN-Linux-arm64.rpm) |
+| macOS | M5 / M5 Pro / M5 Max / M5 Ultra · ARM64 | [DMG]({{.MacRelease}}OpenGodAI-FreeVPN-macOS-M5-Max.dmg) · [ZIP]({{.MacRelease}}OpenGodAI-FreeVPN-macOS-M5-Max.zip) |
+| Android | ARM64 / arm64-v8a | [APK]({{.AndroidRelease}}OpenGodAI-FreeVPN-Android-arm64.apk) |
+| Windows | x64 / x86_64 | [EXE]({{.WindowsRelease}}OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
+| Windows | ARM64 / aarch64 | [EXE]({{.WindowsRelease}}OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
+| Linux | x64 / amd64 / x86_64 | [DEB]({{.LinuxRelease}}OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM]({{.LinuxRelease}}OpenGodAI-FreeVPN-Linux-x64.rpm) |
+| Linux | ARM64 / aarch64 | [DEB]({{.LinuxRelease}}OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM]({{.LinuxRelease}}OpenGodAI-FreeVPN-Linux-arm64.rpm) |
 
 {{.Acceptance}}
 
@@ -121,7 +122,10 @@ func main() {
 	root := flag.String("root", "..", "repository root")
 	check := flag.Bool("check", false, "validate generated files without writing")
 	flag.Parse()
-	var product struct{ Version, Repository, SourceArchive string }
+	var product struct {
+		Version, Repository, SourceArchive string
+		PlatformVersions                   map[string]string
+	}
 	productData, err := os.ReadFile(filepath.Join(*root, "docs/product.json"))
 	if err != nil {
 		panic(err)
@@ -171,6 +175,17 @@ func main() {
 			}
 			release := "https://github.com/" + product.Repository + "/releases/download/v" + product.Version + "/"
 			v := View{Locale: l, Root: base, Langbar: strings.Join(links, " · "), Release: release, SourceURL: release + product.SourceArchive, Version: product.Version}
+			platformRelease := func(platform string) string {
+				version := product.PlatformVersions[platform]
+				if version == "" {
+					version = product.Version
+				}
+				return "https://github.com/" + product.Repository + "/releases/download/v" + version + "/"
+			}
+			v.MacRelease = platformRelease("macOS")
+			v.WindowsRelease = platformRelease("Windows")
+			v.LinuxRelease = platformRelease("Linux")
+			v.AndroidRelease = platformRelease("Android")
 			body := guide
 			if kind == "PRIVACY" {
 				body = privacy
@@ -254,11 +269,7 @@ const changelog = `# {{.Changelog}}
 
 | {{.Platform}} | {{.Package}} |
 | --- | --- |
-| Windows ARM64 | [EXE]({{.Release}}OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
-| Linux ARM64 | [RPM]({{.Release}}OpenGodAI-FreeVPN-Linux-arm64.rpm) |
-| Linux x64 | [RPM]({{.Release}}OpenGodAI-FreeVPN-Linux-x64.rpm) |
-
-{{.Acceptance}}
+| Android ARM64 | [APK]({{.AndroidRelease}}OpenGodAI-FreeVPN-Android-arm64.apk) |
 
 [{{.Download}}](README.md) · [{{.Privacy}}](PRIVACY.md) · [{{.Security}}](SECURITY.md) · [{{.Source}}]({{.SourceURL}})
 `

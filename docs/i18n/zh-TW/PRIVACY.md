@@ -4,7 +4,7 @@
 
 由 **[OpenGodAI（@opengodai）](https://github.com/opengodai)** 一人獨立開發與維護；第三方元件保留各自的著作權與授權。
 
-**OpenGodAI FreeVPN 0.1.13** · [依裝置下載](README.md)
+**OpenGodAI FreeVPN 0.1.14** · [依裝置下載](README.md)
 
 零廣告，不收集使用遙測，不儲存瀏覽紀錄或 DNS 查詢日誌。
 

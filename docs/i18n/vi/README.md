@@ -8,7 +8,7 @@
 
 Ứng dụng VPN cho nhiều thiết bị, hỗ trợ chín ngôn ngữ giao diện.
 
-**0.1.13** · [Chọn bản tải xuống](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/tag/v0.1.13)
+**0.1.14** · [Chọn bản tải xuống](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/tag/v0.1.14)
 
 Kho mã và bản phát hành GitHub hiện ở chế độ riêng tư. Cần tài khoản GitHub được cấp quyền để tải xuống.
 
@@ -17,13 +17,13 @@ Kho mã và bản phát hành GitHub hiện ở chế độ riêng tư. Cần t�
 | Hệ điều hành | Bộ xử lý | Gói cài đặt |
 | --- | --- | --- |
 | macOS | M5 / M5 Pro / M5 Max / M5 Ultra · ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.zip) |
-| Android | ARM64 / arm64-v8a | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Android-arm64.apk) |
+| Android | ARM64 / arm64-v8a | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.14/OpenGodAI-FreeVPN-Android-arm64.apk) |
 | Windows | x64 / x86_64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
 | Windows | ARM64 / aarch64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
 | Linux | x64 / amd64 / x86_64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-x64.rpm) |
 | Linux | ARM64 / aarch64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
 
-Nhà phát triển đã xác nhận nghiệm thu trên thiết bị thực thành công.
+0.1.13: Nhà phát triển đã xác nhận nghiệm thu trên thiết bị thực thành công.
 
 ## Cài đặt và cập nhật
 
@@ -75,7 +75,7 @@ Việc xử lý dữ liệu của dịch vụ nút, đăng ký, DNS và các d�
 
 Thay đổi gốc từ 0.1.12 dùng AGPL-3.0-only, giữ quyền MIT trước đó và thông báo bên thứ ba. Khi giao tệp nhị phân phải kèm mã nguồn tương ứng, giấy phép và tệp xác minh. Kho riêng tư không hủy quyền mã nguồn mở của người nhận.
 
-[AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [Mã nguồn và giấy phép](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Source-0.1.13-platforms.tar.gz) · [Lịch sử thay đổi](../../../docs/i18n/vi/CHANGELOG.md)
+[AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [Mã nguồn và giấy phép](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.14/OpenGodAI-FreeVPN-Source-0.1.14.tar.gz) · [Lịch sử thay đổi](../../../docs/i18n/vi/CHANGELOG.md)
 
 ## Phản hồi
 

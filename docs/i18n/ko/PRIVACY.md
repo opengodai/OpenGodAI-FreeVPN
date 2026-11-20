@@ -4,7 +4,7 @@
 
 **[OpenGodAI (@opengodai)](https://github.com/opengodai)**가 혼자 독립적으로 개발하고 유지 관리합니다. 타사 구성 요소의 저작권과 라이선스는 그대로 유지됩니다.
 
-**OpenGodAI FreeVPN 0.1.13** · [기기에 맞는 다운로드](README.md)
+**OpenGodAI FreeVPN 0.1.14** · [기기에 맞는 다운로드](README.md)
 
 광고와 사용 원격 측정이 없으며 방문 기록이나 DNS 조회 로그를 저장하지 않습니다.
 

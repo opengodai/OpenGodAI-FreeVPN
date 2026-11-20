@@ -4,16 +4,12 @@
 
 由 **[OpenGodAI（@opengodai）](https://github.com/opengodai)** 一人獨立開發與維護；第三方元件保留各自的著作權與授權。
 
-## 0.1.13 · 2026-11-20
+## 0.1.14 · 2026-11-20
 
-新增 Windows ARM64、Linux ARM64/x64 RPM；文件支援九種語言，介面圖片更新為連線、工作台、設定。
+Android 0.1.14：加強本機設定保護，完善系統設定與更新入口，統一鴿子應用程式圖示。macOS、Windows 與 Linux 繼續提供 0.1.13 安裝套件。
 
 | 作業系統 | 安裝套件 |
 | --- | --- |
-| Windows ARM64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
-| Linux ARM64 | [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
-| Linux x64 | [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-x64.rpm) |
+| Android ARM64 | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.14/OpenGodAI-FreeVPN-Android-arm64.apk) |
 
-實機驗收已通過，由開發者確認。
-
-[依裝置下載](README.md) · [隱私政策](PRIVACY.md) · [安全與驗證](SECURITY.md) · [原始碼與授權](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Source-0.1.13-platforms.tar.gz)
+[依裝置下載](README.md) · [隱私政策](PRIVACY.md) · [安全與驗證](SECURITY.md) · [原始碼與授權](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.14/OpenGodAI-FreeVPN-Source-0.1.14.tar.gz)

@@ -8,7 +8,7 @@
 
 支持多种设备与九种界面语言的 VPN 客户端。
 
-**0.1.13** · [按设备下载](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/tag/v0.1.13)
+**0.1.14** · [按设备下载](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/tag/v0.1.14)
 
 当前仓库与 GitHub 发布均为私有，下载需要获授权的 GitHub 账号。
 
@@ -17,13 +17,13 @@
 | 操作系统 | 处理器 | 安装包 |
 | --- | --- | --- |
 | macOS | M5 / M5 Pro / M5 Max / M5 Ultra · ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.zip) |
-| Android | ARM64 / arm64-v8a | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Android-arm64.apk) |
+| Android | ARM64 / arm64-v8a | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.14/OpenGodAI-FreeVPN-Android-arm64.apk) |
 | Windows | x64 / x86_64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
 | Windows | ARM64 / aarch64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
 | Linux | x64 / amd64 / x86_64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-x64.rpm) |
 | Linux | ARM64 / aarch64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
 
-真机验收已通过，由开发者确认。
+0.1.13: 真机验收已通过，由开发者确认。
 
 ## 安装与更新
 
@@ -75,7 +75,7 @@ sudo dnf install ./OpenGodAI-FreeVPN-Linux-arm64.rpm
 
 项目原创改动自 0.1.12 起使用 AGPL-3.0-only，保留此前 MIT 授权和第三方声明。交付安装包时须同时提供相应源码、许可及校验文件；私有仓库不会取消接收者的开源权利。
 
-[AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [源码与许可](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Source-0.1.13-platforms.tar.gz) · [更新记录](../../../docs/i18n/zh-CN/CHANGELOG.md)
+[AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [源码与许可](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.14/OpenGodAI-FreeVPN-Source-0.1.14.tar.gz) · [更新记录](../../../docs/i18n/zh-CN/CHANGELOG.md)
 
 ## 反馈
 

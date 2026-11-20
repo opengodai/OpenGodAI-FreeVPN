@@ -8,7 +8,7 @@ Desarrollado y mantenido de forma independiente por una sola persona: **[OpenGod
 
 Un cliente VPN para distintos dispositivos, con nueve idiomas de interfaz.
 
-**0.1.13** · [Elegir descarga](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/tag/v0.1.13)
+**0.1.14** · [Elegir descarga](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/tag/v0.1.14)
 
 El repositorio y las versiones de GitHub son privados. Las descargas requieren una cuenta de GitHub autorizada.
 
@@ -17,13 +17,13 @@ El repositorio y las versiones de GitHub son privados. Las descargas requieren u
 | Sistema operativo | Procesador | Paquete |
 | --- | --- | --- |
 | macOS | M5 / M5 Pro / M5 Max / M5 Ultra · ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.zip) |
-| Android | ARM64 / arm64-v8a | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Android-arm64.apk) |
+| Android | ARM64 / arm64-v8a | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.14/OpenGodAI-FreeVPN-Android-arm64.apk) |
 | Windows | x64 / x86_64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
 | Windows | ARM64 / aarch64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
 | Linux | x64 / amd64 / x86_64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-x64.rpm) |
 | Linux | ARM64 / aarch64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
 
-El desarrollador ha confirmado la aceptación en dispositivos físicos.
+0.1.13: El desarrollador ha confirmado la aceptación en dispositivos físicos.
 
 ## Instalación y actualización
 
@@ -75,7 +75,7 @@ El tratamiento de datos por servicios de nodos, suscripciones, DNS y otros prove
 
 Los cambios originales desde 0.1.12 usan AGPL-3.0-only, respetando derechos MIT previos y avisos de terceros. Cada binario debe entregarse con su código correspondiente, licencias y archivos de verificación. Un repositorio privado no elimina los derechos de código abierto de los destinatarios.
 
-[AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [Código fuente y licencia](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Source-0.1.13-platforms.tar.gz) · [Cambios](../../../docs/i18n/es/CHANGELOG.md)
+[AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [Código fuente y licencia](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.14/OpenGodAI-FreeVPN-Source-0.1.14.tar.gz) · [Cambios](../../../docs/i18n/es/CHANGELOG.md)
 
 ## Comentarios
 

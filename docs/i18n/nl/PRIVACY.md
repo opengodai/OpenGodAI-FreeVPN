@@ -4,7 +4,7 @@
 
 Onafhankelijk ontwikkeld en onderhouden door één ontwikkelaar: **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Onderdelen van derden behouden hun eigen auteursrechten en licenties.
 
-**OpenGodAI FreeVPN 0.1.13** · [Kies je download](README.md)
+**OpenGodAI FreeVPN 0.1.14** · [Kies je download](README.md)
 
 Geen advertenties of gebruikstelemetrie. Er worden geen browsegeschiedenis of DNS-querylogs opgeslagen.
 

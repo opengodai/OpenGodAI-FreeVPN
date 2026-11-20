@@ -4,16 +4,12 @@
 
 Được phát triển và duy trì độc lập bởi một tác giả duy nhất: **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Các thành phần bên thứ ba giữ nguyên bản quyền và giấy phép riêng.
 
-## 0.1.13 · 2026-11-20
+## 0.1.14 · 2026-11-20
 
-Bổ sung bản Windows ARM64 và RPM Linux ARM64/x64. Tài liệu hỗ trợ chín ngôn ngữ với ảnh màn hình kết nối, bàn làm việc và cài đặt.
+Android 0.1.14 tăng cường bảo vệ cấu hình cục bộ, cải thiện cài đặt hệ thống và lối truy cập cập nhật, đồng nhất biểu tượng chim bồ câu. Các bản tải macOS, Windows và Linux vẫn ở phiên bản 0.1.13.
 
 | Hệ điều hành | Gói cài đặt |
 | --- | --- |
-| Windows ARM64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
-| Linux ARM64 | [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
-| Linux x64 | [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-x64.rpm) |
+| Android ARM64 | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.14/OpenGodAI-FreeVPN-Android-arm64.apk) |
 
-Nhà phát triển đã xác nhận nghiệm thu trên thiết bị thực thành công.
-
-[Chọn bản tải xuống](README.md) · [Chính sách quyền riêng tư](PRIVACY.md) · [Bảo mật và xác minh](SECURITY.md) · [Mã nguồn và giấy phép](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Source-0.1.13-platforms.tar.gz)
+[Chọn bản tải xuống](README.md) · [Chính sách quyền riêng tư](PRIVACY.md) · [Bảo mật và xác minh](SECURITY.md) · [Mã nguồn và giấy phép](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.14/OpenGodAI-FreeVPN-Source-0.1.14.tar.gz)

@@ -8,7 +8,7 @@ Développé et maintenu de manière indépendante par une seule personne, **[Ope
 
 Un client VPN pour plusieurs appareils, disponible en neuf langues.
 
-**0.1.13** · [Choisir un téléchargement](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/tag/v0.1.13)
+**0.1.14** · [Choisir un téléchargement](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/tag/v0.1.14)
 
 Le dépôt et les publications GitHub sont privés. Le téléchargement nécessite un compte GitHub autorisé.
 
@@ -17,13 +17,13 @@ Le dépôt et les publications GitHub sont privés. Le téléchargement nécessi
 | Système | Processeur | Paquet |
 | --- | --- | --- |
 | macOS | M5 / M5 Pro / M5 Max / M5 Ultra · ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.zip) |
-| Android | ARM64 / arm64-v8a | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Android-arm64.apk) |
+| Android | ARM64 / arm64-v8a | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.14/OpenGodAI-FreeVPN-Android-arm64.apk) |
 | Windows | x64 / x86_64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
 | Windows | ARM64 / aarch64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
 | Linux | x64 / amd64 / x86_64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-x64.rpm) |
 | Linux | ARM64 / aarch64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
 
-La validation sur appareils physiques a été confirmée par le développeur.
+0.1.13: La validation sur appareils physiques a été confirmée par le développeur.
 
 ## Installation et mise à jour
 
@@ -75,7 +75,7 @@ Le traitement des données par les services de nœuds, d’abonnement, DNS et au
 
 Les modifications originales depuis 0.1.12 utilisent AGPL-3.0-only, avec maintien des droits MIT antérieurs et des mentions tierces. Fournissez les sources correspondantes, licences et fichiers de vérification avec chaque binaire. Le caractère privé du dépôt ne supprime pas les droits des destinataires.
 
-[AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [Sources et licence](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Source-0.1.13-platforms.tar.gz) · [Historique](../../../docs/i18n/fr/CHANGELOG.md)
+[AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [Sources et licence](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.14/OpenGodAI-FreeVPN-Source-0.1.14.tar.gz) · [Historique](../../../docs/i18n/fr/CHANGELOG.md)
 
 ## Assistance
 

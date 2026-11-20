@@ -40,7 +40,7 @@ dependencies = [
 
 [[package]]
 name = "ai-free-vpn"
-version = "0.1.13"
+version = "0.1.14"
 dependencies = [
  "ai-free-vpn-model",
  "arboard",
@@ -84,7 +84,7 @@ dependencies = [
 
 [[package]]
 name = "ai-free-vpn-model"
-version = "0.1.13"
+version = "0.1.14"
 dependencies = [
  "serde",
  "serde_json",
@@ -92,7 +92,7 @@ dependencies = [
 
 [[package]]
 name = "ai-free-vpn-ui"
-version = "0.1.13"
+version = "0.1.14"
 dependencies = [
  "ai-free-vpn-model",
  "gloo-timers",

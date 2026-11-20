@@ -4,16 +4,12 @@
 
 Onafhankelijk ontwikkeld en onderhouden door één ontwikkelaar: **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Onderdelen van derden behouden hun eigen auteursrechten en licenties.
 
-## 0.1.13 · 2026-11-20
+## 0.1.14 · 2026-11-20
 
-Downloads toegevoegd voor Windows ARM64 en Linux ARM64/x64 als RPM. Documentatie in negen talen met afbeeldingen van verbinding, werkruimte en instellingen.
+Android 0.1.14 verbetert de bescherming van lokale instellingen, systeeminstellingen en toegang tot updates, met een consistent duifpictogram. Downloads voor macOS, Windows en Linux blijven op 0.1.13.
 
 | Besturingssysteem | Installatiepakket |
 | --- | --- |
-| Windows ARM64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
-| Linux ARM64 | [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
-| Linux x64 | [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Linux-x64.rpm) |
+| Android ARM64 | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.14/OpenGodAI-FreeVPN-Android-arm64.apk) |
 
-De ontwikkelaar heeft bevestigd dat de acceptatie op fysieke apparaten is geslaagd.
-
-[Kies je download](README.md) · [Privacybeleid](PRIVACY.md) · [Beveiliging en verificatie](SECURITY.md) · [Broncode en licentie](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Source-0.1.13-platforms.tar.gz)
+[Kies je download](README.md) · [Privacybeleid](PRIVACY.md) · [Beveiliging en verificatie](SECURITY.md) · [Broncode en licentie](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.14/OpenGodAI-FreeVPN-Source-0.1.14.tar.gz)

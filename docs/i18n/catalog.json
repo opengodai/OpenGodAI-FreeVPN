@@ -1,6 +1,6 @@
 [
   {
-    "Acceptance": "真机验收已通过，由开发者确认。",
+    "Acceptance": "0.1.13: 真机验收已通过，由开发者确认。",
     "AndroidInstall": "安装 ARM64 APK，按系统提示允许安装并确认 VPN 权限。",
     "Architecture": "处理器",
     "Author": "由 **[OpenGodAI（@opengodai）](https://github.com/opengodai)** 一人独立开发并维护；第三方组件保留各自的版权和许可。",
@@ -22,7 +22,7 @@
     "Privacy": "隐私政策",
     "PrivacyText": "零广告，不收集使用遥测，不保存访问记录或 DNS 查询日志。",
     "Private": "当前仓库与 GitHub 发布均为私有，下载需要获授权的 GitHub 账号。",
-    "ReleaseUpdate": "新增 Windows ARM64、Linux ARM64/x64 RPM；文档支持九种语言，界面图片更新为连接、工作台、设置。",
+    "ReleaseUpdate": "Android 0.1.14：加强本地配置保护，完善系统设置与更新入口，统一鸽子应用图标。macOS、Windows 和 Linux 继续提供 0.1.13 安装包。",
     "Retention": "各设备仅保留使用所需的节点、订阅和个人设置。",
     "ScreenshotNote": "连接、工作台、设置。",
     "Screenshots": "界面截图",
@@ -35,7 +35,7 @@
     "Workbench": "工作台"
   },
   {
-    "Acceptance": "實機驗收已通過，由開發者確認。",
+    "Acceptance": "0.1.13: 實機驗收已通過，由開發者確認。",
     "AndroidInstall": "安裝 ARM64 APK，依系統提示允許安裝並確認 VPN 權限。",
     "Architecture": "處理器",
     "Author": "由 **[OpenGodAI（@opengodai）](https://github.com/opengodai)** 一人獨立開發與維護；第三方元件保留各自的著作權與授權。",
@@ -57,7 +57,7 @@
     "Privacy": "隱私政策",
     "PrivacyText": "零廣告，不收集使用遙測，不儲存瀏覽紀錄或 DNS 查詢日誌。",
     "Private": "目前儲存庫與 GitHub 發布均為私人，下載需要獲授權的 GitHub 帳號。",
-    "ReleaseUpdate": "新增 Windows ARM64、Linux ARM64/x64 RPM；文件支援九種語言，介面圖片更新為連線、工作台、設定。",
+    "ReleaseUpdate": "Android 0.1.14：加強本機設定保護，完善系統設定與更新入口，統一鴿子應用程式圖示。macOS、Windows 與 Linux 繼續提供 0.1.13 安裝套件。",
     "Retention": "各裝置僅保留使用所需的節點、訂閱與個人設定。",
     "ScreenshotNote": "連線、工作台、設定。",
     "Screenshots": "介面截圖",
@@ -70,7 +70,7 @@
     "Workbench": "工作台"
   },
   {
-    "Acceptance": "Physical-device acceptance passed, as confirmed by the developer.",
+    "Acceptance": "0.1.13: Physical-device acceptance passed, as confirmed by the developer.",
     "AndroidInstall": "Install the ARM64 APK and follow the system prompts for installation and VPN permission.",
     "Architecture": "Processor",
     "Author": "Independently developed and maintained by **[OpenGodAI (@opengodai)](https://github.com/opengodai)** as a sole developer. Third-party components retain their own copyrights and licenses.",
@@ -92,7 +92,7 @@
     "Privacy": "Privacy policy",
     "PrivacyText": "No advertising, usage telemetry, browsing history or DNS query logs.",
     "Private": "The repository and GitHub releases are private. Downloads require an authorized GitHub account.",
-    "ReleaseUpdate": "Added Windows ARM64 and Linux ARM64/x64 RPM downloads. Documentation is available in nine languages, with connection, workbench and settings screenshots.",
+    "ReleaseUpdate": "Android 0.1.14 improves local configuration protection, system settings and update access, with consistent dove branding. macOS, Windows and Linux downloads remain at 0.1.13.",
     "Retention": "Each device retains the nodes, subscriptions and preferences needed for use.",
     "ScreenshotNote": "Connection, workbench and settings.",
     "Screenshots": "Screenshots",
@@ -105,7 +105,7 @@
     "Workbench": "Workbench"
   },
   {
-    "Acceptance": "La validation sur appareils physiques a été confirmée par le développeur.",
+    "Acceptance": "0.1.13: La validation sur appareils physiques a été confirmée par le développeur.",
     "AndroidInstall": "Installez l’APK ARM64 et suivez les instructions du système pour l’installation et l’autorisation VPN.",
     "Architecture": "Processeur",
     "Author": "Développé et maintenu de manière indépendante par une seule personne, **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Les composants tiers conservent leurs droits et licences.",
@@ -127,7 +127,7 @@
     "Privacy": "Confidentialité",
     "PrivacyText": "Sans publicité ni télémétrie d’utilisation. Aucun historique de navigation ni journal des requêtes DNS n’est conservé.",
     "Private": "Le dépôt et les publications GitHub sont privés. Le téléchargement nécessite un compte GitHub autorisé.",
-    "ReleaseUpdate": "Ajout des téléchargements Windows ARM64 et RPM Linux ARM64/x64. Documentation en neuf langues et captures de connexion, de l’espace de travail et des paramètres.",
+    "ReleaseUpdate": "Android 0.1.14 renforce la protection des paramètres locaux, améliore les réglages système et l’accès aux mises à jour, avec une icône de colombe harmonisée. Les téléchargements macOS, Windows et Linux restent en version 0.1.13.",
     "Retention": "Chaque appareil conserve les nœuds, abonnements et préférences nécessaires à l’utilisation.",
     "ScreenshotNote": "Connexion, espace de travail et paramètres.",
     "Screenshots": "Captures d’écran",
@@ -140,7 +140,7 @@
     "Workbench": "Espace de travail"
   },
   {
-    "Acceptance": "Die Abnahme auf physischen Geräten wurde vom Entwickler bestätigt.",
+    "Acceptance": "0.1.13: Die Abnahme auf physischen Geräten wurde vom Entwickler bestätigt.",
     "AndroidInstall": "Die ARM64-APK installieren und den Systemhinweisen zur Installation und VPN-Berechtigung folgen.",
     "Architecture": "Prozessor",
     "Author": "Von **[OpenGodAI (@opengodai)](https://github.com/opengodai)** als einzelnem Entwickler unabhängig entwickelt und gepflegt. Rechte und Lizenzen fremder Komponenten bleiben erhalten.",
@@ -162,7 +162,7 @@
     "Privacy": "Datenschutz",
     "PrivacyText": "Keine Werbung oder Nutzungstelemetrie. Es werden weder Browserverlauf noch DNS-Abfrageprotokolle gespeichert.",
     "Private": "Repository und GitHub-Veröffentlichungen sind privat. Downloads erfordern ein berechtigtes GitHub-Konto.",
-    "ReleaseUpdate": "Neue Downloads für Windows ARM64 und Linux ARM64/x64 als RPM. Dokumentation in neun Sprachen mit Bildern von Verbindung, Arbeitsbereich und Einstellungen.",
+    "ReleaseUpdate": "Android 0.1.14 verbessert den Schutz lokaler Einstellungen, die Systemeinstellungen und den Zugang zu Updates mit einheitlichem Taubensymbol. Die Downloads für macOS, Windows und Linux bleiben bei 0.1.13.",
     "Retention": "Jedes Gerät speichert die für die Nutzung benötigten Knoten, Abonnements und Einstellungen.",
     "ScreenshotNote": "Verbindung, Arbeitsbereich und Einstellungen.",
     "Screenshots": "Bildschirmaufnahmen",
@@ -175,7 +175,7 @@
     "Workbench": "Arbeitsbereich"
   },
   {
-    "Acceptance": "De ontwikkelaar heeft bevestigd dat de acceptatie op fysieke apparaten is geslaagd.",
+    "Acceptance": "0.1.13: De ontwikkelaar heeft bevestigd dat de acceptatie op fysieke apparaten is geslaagd.",
     "AndroidInstall": "Installeer de ARM64-APK en volg de systeemmeldingen voor installatie en VPN-toestemming.",
     "Architecture": "Processor",
     "Author": "Onafhankelijk ontwikkeld en onderhouden door één ontwikkelaar: **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Onderdelen van derden behouden hun eigen auteursrechten en licenties.",
@@ -197,7 +197,7 @@
     "Privacy": "Privacybeleid",
     "PrivacyText": "Geen advertenties of gebruikstelemetrie. Er worden geen browsegeschiedenis of DNS-querylogs opgeslagen.",
     "Private": "De repository en GitHub-releases zijn privé. Downloaden vereist een gemachtigd GitHub-account.",
-    "ReleaseUpdate": "Downloads toegevoegd voor Windows ARM64 en Linux ARM64/x64 als RPM. Documentatie in negen talen met afbeeldingen van verbinding, werkruimte en instellingen.",
+    "ReleaseUpdate": "Android 0.1.14 verbetert de bescherming van lokale instellingen, systeeminstellingen en toegang tot updates, met een consistent duifpictogram. Downloads voor macOS, Windows en Linux blijven op 0.1.13.",
     "Retention": "Elk apparaat bewaart de nodes, abonnementen en voorkeuren die nodig zijn voor gebruik.",
     "ScreenshotNote": "Verbinding, werkruimte en instellingen.",
     "Screenshots": "Schermafbeeldingen",
@@ -210,7 +210,7 @@
     "Workbench": "Werkruimte"
   },
   {
-    "Acceptance": "El desarrollador ha confirmado la aceptación en dispositivos físicos.",
+    "Acceptance": "0.1.13: El desarrollador ha confirmado la aceptación en dispositivos físicos.",
     "AndroidInstall": "Instala el APK ARM64 y sigue las indicaciones del sistema para instalar y autorizar la VPN.",
     "Architecture": "Procesador",
     "Author": "Desarrollado y mantenido de forma independiente por una sola persona: **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Los componentes de terceros conservan sus derechos y licencias.",
@@ -232,7 +232,7 @@
     "Privacy": "Política de privacidad",
     "PrivacyText": "Sin anuncios ni telemetría de uso. No se guardan historiales de navegación ni registros de consultas DNS.",
     "Private": "El repositorio y las versiones de GitHub son privados. Las descargas requieren una cuenta de GitHub autorizada.",
-    "ReleaseUpdate": "Nuevas descargas de Windows ARM64 y RPM de Linux ARM64/x64. Documentación en nueve idiomas con capturas de conexión, panel de trabajo y ajustes.",
+    "ReleaseUpdate": "Android 0.1.14 mejora la protección de la configuración local, los ajustes del sistema y el acceso a actualizaciones, con un icono de paloma uniforme. Las descargas de macOS, Windows y Linux siguen en 0.1.13.",
     "Retention": "Cada dispositivo conserva los nodos, suscripciones y preferencias necesarios para su uso.",
     "ScreenshotNote": "Conexión, panel de trabajo y ajustes.",
     "Screenshots": "Capturas de pantalla",
@@ -245,7 +245,7 @@
     "Workbench": "Panel de trabajo"
   },
   {
-    "Acceptance": "Nhà phát triển đã xác nhận nghiệm thu trên thiết bị thực thành công.",
+    "Acceptance": "0.1.13: Nhà phát triển đã xác nhận nghiệm thu trên thiết bị thực thành công.",
     "AndroidInstall": "Cài đặt APK ARM64 và làm theo hướng dẫn của hệ thống để cài đặt và cấp quyền VPN.",
     "Architecture": "Bộ xử lý",
     "Author": "Được phát triển và duy trì độc lập bởi một tác giả duy nhất: **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Các thành phần bên thứ ba giữ nguyên bản quyền và giấy phép riêng.",
@@ -267,7 +267,7 @@
     "Privacy": "Chính sách quyền riêng tư",
     "PrivacyText": "Không quảng cáo, không thu thập dữ liệu đo lường sử dụng, không lưu lịch sử truy cập hoặc nhật ký truy vấn DNS.",
     "Private": "Kho mã và bản phát hành GitHub hiện ở chế độ riêng tư. Cần tài khoản GitHub được cấp quyền để tải xuống.",
-    "ReleaseUpdate": "Bổ sung bản Windows ARM64 và RPM Linux ARM64/x64. Tài liệu hỗ trợ chín ngôn ngữ với ảnh màn hình kết nối, bàn làm việc và cài đặt.",
+    "ReleaseUpdate": "Android 0.1.14 tăng cường bảo vệ cấu hình cục bộ, cải thiện cài đặt hệ thống và lối truy cập cập nhật, đồng nhất biểu tượng chim bồ câu. Các bản tải macOS, Windows và Linux vẫn ở phiên bản 0.1.13.",
     "Retention": "Mỗi thiết bị lưu các nút, đăng ký và tùy chọn cần thiết để sử dụng.",
     "ScreenshotNote": "Kết nối, bàn làm việc và cài đặt.",
     "Screenshots": "Ảnh giao diện",
@@ -280,7 +280,7 @@
     "Workbench": "Bàn làm việc"
   },
   {
-    "Acceptance": "개발자가 실제 기기 검수 통과를 확인했습니다.",
+    "Acceptance": "0.1.13: 개발자가 실제 기기 검수 통과를 확인했습니다.",
     "AndroidInstall": "ARM64 APK를 설치하고 시스템 안내에 따라 설치 및 VPN 권한을 허용하세요.",
     "Architecture": "프로세서",
     "Author": "**[OpenGodAI (@opengodai)](https://github.com/opengodai)**가 혼자 독립적으로 개발하고 유지 관리합니다. 타사 구성 요소의 저작권과 라이선스는 그대로 유지됩니다.",
@@ -302,7 +302,7 @@
     "Privacy": "개인정보 처리방침",
     "PrivacyText": "광고와 사용 원격 측정이 없으며 방문 기록이나 DNS 조회 로그를 저장하지 않습니다.",
     "Private": "저장소와 GitHub 릴리스는 비공개입니다. 다운로드하려면 권한이 부여된 GitHub 계정이 필요합니다.",
-    "ReleaseUpdate": "Windows ARM64 및 Linux ARM64/x64 RPM 다운로드를 추가했습니다. 문서는 9개 언어를 지원하며 연결, 작업 공간, 설정 화면을 제공합니다.",
+    "ReleaseUpdate": "Android 0.1.14는 로컬 설정 보호, 시스템 설정 및 업데이트 접근성을 개선하고 비둘기 아이콘을 통일했습니다. macOS, Windows, Linux 다운로드는 0.1.13을 유지합니다.",
     "Retention": "각 기기는 사용에 필요한 노드, 구독 및 개인 설정을 보관합니다.",
     "ScreenshotNote": "연결, 작업 공간, 설정.",
     "Screenshots": "화면 이미지",

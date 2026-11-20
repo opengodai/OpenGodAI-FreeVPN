@@ -4,7 +4,7 @@
 
 Được phát triển và duy trì độc lập bởi một tác giả duy nhất: **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Các thành phần bên thứ ba giữ nguyên bản quyền và giấy phép riêng.
 
-**OpenGodAI FreeVPN 0.1.13** · [Chọn bản tải xuống](README.md)
+**OpenGodAI FreeVPN 0.1.14** · [Chọn bản tải xuống](README.md)
 
 Không quảng cáo, không thu thập dữ liệu đo lường sử dụng, không lưu lịch sử truy cập hoặc nhật ký truy vấn DNS.
 
