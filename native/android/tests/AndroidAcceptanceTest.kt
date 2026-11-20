@@ -210,7 +210,7 @@ class AndroidAcceptanceTest {
         device.takeScreenshot(java.io.File(context.getExternalFilesDir(null),"node-header-safe-area.png"))
         navigate("关于与更新")
         assertEquals("true",eval("!![...document.querySelectorAll('a')].find(b=>b.textContent==='从 GitHub 下载更新'&&!b.disabled)"))
-        assertEquals("true",eval("document.querySelector('.updates-panel').textContent.includes('从 GitHub 下载更新')"))
+        assertEquals("true",eval("document.querySelector('.about-links').textContent.includes('从 GitHub 下载更新')"))
         assertEquals("false",eval("!!document.querySelector('[role=alert]')"))
         device.takeScreenshot(java.io.File(context.getExternalFilesDir(null),"android-component-updates.png"))
     }

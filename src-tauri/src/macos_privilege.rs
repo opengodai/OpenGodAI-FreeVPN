@@ -292,6 +292,10 @@ pub(crate) fn install(uid: u32) -> Result<(), String> {
             return Err("E_HELPER_INSTALL".into());
         }
     }
+    // Staging starts private. The installed, root-owned code must be readable
+    // by the GUI so it can verify the helper identity without reauthorizing.
+    fs::set_permissions(&stage, fs::Permissions::from_mode(0o755))
+        .map_err(|_| "E_HELPER_INSTALL")?;
     activate_bundle(&mut staged_bundle, Path::new(BUNDLE), || {
         fs::rename(&rule_stage, RULE).map_err(|_| "E_HELPER_INSTALL".into())
     })

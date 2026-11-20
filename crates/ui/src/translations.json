@@ -7210,5 +7210,9 @@
     "Giới thiệu và cập nhật",
     "정보 및 업데이트"
   ],
-  ["隐私协议","隱私協議","Privacy policy","Politique de confidentialité","Datenschutzerklärung","Privacybeleid","Política de privacidad","Chính sách quyền riêng tư","개인정보 처리방침"]
+  ["隐私协议","隱私協議","Privacy policy","Politique de confidentialité","Datenschutzerklärung","Privacybeleid","Política de privacidad","Chính sách quyền riêng tư","개인정보 처리방침"],
+  ["检测全部延迟","檢測全部延遲","Test all latencies","Tester toutes les latences","Alle Latenzen prüfen","Alle latenties testen","Medir todas las latencias","Đo độ trễ tất cả","모든 지연 시간 측정"],
+  ["网络不可达","網路無法連線","Network unreachable","Réseau inaccessible","Netzwerk nicht erreichbar","Netwerk onbereikbaar","Red inaccesible","Không thể kết nối mạng","네트워크에 연결할 수 없음"],
+  ["检测超时","檢測逾時","Test timed out","Délai du test dépassé","Zeitüberschreitung beim Test","Test verlopen","Tiempo de prueba agotado","Kiểm tra hết thời gian","측정 시간 초과"],
+  ["检测失败","檢測失敗","Test failed","Échec du test","Test fehlgeschlagen","Test mislukt","Prueba fallida","Kiểm tra thất bại","측정 실패"]
 ]

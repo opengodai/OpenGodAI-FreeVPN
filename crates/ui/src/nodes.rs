@@ -5,6 +5,15 @@ use crate::{
 use ai_free_vpn_model::{ProfileSummary, Snapshot};
 use leptos::prelude::*;
 use serde_json::json;
+pub(crate) fn country_flag(code: &str) -> String {
+    let code = code.to_ascii_uppercase();
+    if code.len() != 2 || !code.bytes().all(|b| b.is_ascii_uppercase()) {
+        return "🌐".into();
+    }
+    code.bytes()
+        .filter_map(|b| char::from_u32(0x1f1e6 + u32::from(b - b'A')))
+        .collect()
+}
 pub fn matches(p: &ProfileSummary, query: &str, group: &str) -> bool {
     (p.name.to_lowercase().contains(&query.to_lowercase())
         || p.city.to_lowercase().contains(&query.to_lowercase()))
@@ -54,12 +63,12 @@ pub(crate) fn ProbeControl(snapshot: RwSignal<Snapshot>, error: RwSignal<String>
         if probes.running.get_untracked(){probes.epoch.update(|v|*v+=1);probes.running.set(false);leptos::task::spawn_local(async{let _=crate::rpc::<()>("cancel_node_probes",json!({})).await;});return;}
         probes.epoch.update(|v|*v+=1);let epoch=probes.epoch.get_untracked();probes.running.set(true);error.set(String::new());
         leptos::task::spawn_local(async move{let result=crate::rpc("probe_profiles",json!({})).await;if probes.epoch.get_untracked()!=epoch{return;}match result{Ok(rows)=>probes.rows.set(rows),Err(e)=>error.set(e)}probes.running.set(false);});
-    }>{move||if probes.running.get(){tr("取消检测")}else{tr("检测延迟")}}</button></Show>}
+    }>{move||if probes.running.get(){tr("取消检测")}else{tr("检测全部延迟")}}</button></Show>}
 }
 #[component]
 pub(crate) fn ProbeValue(id: String) -> impl IntoView {
     let probes = use_context::<Probes>().unwrap();
-    view! {<span class="node-latency" title=move||tr("当前网络路径的 HTTP 延迟")>{move||probes.rows.with(|rows|rows.iter().find(|r|r.id==id).map(|r|r.latency_ms.map(|ms|format!("{ms:.0} ms")).unwrap_or_else(||r.error_code.clone().unwrap_or_default())).unwrap_or_default())}</span>}
+    view! {<span class="node-latency" title=move||tr("当前网络路径的 HTTP 延迟")>{move||probes.rows.with(|rows|rows.iter().find(|r|r.id==id).map(|r|r.latency_ms.map(|ms|format!("{ms:.0} ms")).unwrap_or_else(||match r.error_code.as_deref(){Some("E_CANCELLED")=>tr("已取消"),Some("E_NETWORK_ROUTE")=>tr("网络不可达"),Some("E_TIMEOUT")=>tr("检测超时"),Some(_)=>tr("检测失败"),None=>String::new()})).unwrap_or_default())}</span>}
 }
 #[component]
 pub fn Detail(

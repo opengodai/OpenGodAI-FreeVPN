@@ -192,7 +192,7 @@ pub(crate) fn parent(page: &str) -> &'static str {
         "node-detail" => "nodes",
         "privacy" => "about",
         "nodes" | "subscriptions" => "connect",
-        "diagnostics" | "virtual" | "tor" | "logs" => "tools",
+        "diagnostics" | "traffic" | "virtual" | "tor" | "logs" => "tools",
         "network" | "routing" | "appearance" | "updates" | "about" => "settings",
         _ => "connect",
     }
@@ -207,13 +207,14 @@ pub(crate) fn MenuRow(
     #[prop(optional)] description: &'static str,
     #[prop(default=Signal::derive(String::new))] value: Signal<String>,
     #[prop(default=Signal::derive(String::new))] detail: Signal<String>,
+    #[prop(default=Signal::derive(String::new))] detail_flag: Signal<String>,
     #[prop(default = false)] search_result: bool,
 ) -> impl IntoView {
     let _ = description;
     view! {
         <button class="menu-row" data-destination=target on:click=move |_| if search_result {go_search(page,target)}else{go(page, target)}>
             <span class="tool-icon"><Icon name=icon/></span>
-            <span class="menu-copy"><strong>{move || tr(label)}</strong><Show when=move||!detail.get().is_empty()><small class="menu-detail" title=move||detail.get()>{move||detail.get()}</small></Show></span>
+            <span class="menu-copy"><strong>{move || tr(label)}</strong><Show when=move||!detail.get().is_empty()><small class="menu-detail" title=move||detail.get()><span class="current-node-flag" aria-hidden="true">{move||detail_flag.get()}</span><span class="current-node-name">{move||detail.get()}</span></small></Show></span>
             <Show when=move || !value.get().is_empty()><span class="menu-value" title=move || value.get()>{move || value.get()}</span></Show>
             <Icon name="arrow"/>
         </button>
@@ -251,7 +252,7 @@ pub(crate) fn ConnectionsMenu(
 ) -> impl IntoView {
     view! {
         <section class="connection-resources" aria-label=move ||tr("节点与订阅")>
-            <div class="menu-group"><MenuRow page target="nodes" icon="nodes" label="节点与订阅" value=Signal::derive(move || snapshot.with(|s| s.profiles.len().to_string())) detail=Signal::derive(move||snapshot.with(|s|{let target=s.operation.target_id.as_ref().filter(|_|s.operation.active()).or(s.selected_id.as_ref());s.profiles.iter().find(|p|Some(&p.id)==target).map(|p|p.name.clone()).unwrap_or_else(||tr("选择节点"))})) /></div>
+            <div class="menu-group"><MenuRow page target="nodes" icon="nodes" label="节点与订阅" detail_flag=Signal::derive(move||snapshot.with(|s|{let target=s.operation.target_id.as_ref().filter(|_|s.operation.active()).or(s.selected_id.as_ref());s.profiles.iter().find(|p|Some(&p.id)==target).map(|p|crate::nodes::country_flag(&p.country)).unwrap_or_default()})) value=Signal::derive(move || snapshot.with(|s| s.profiles.len().to_string())) detail=Signal::derive(move||snapshot.with(|s|{let target=s.operation.target_id.as_ref().filter(|_|s.operation.active()).or(s.selected_id.as_ref());s.profiles.iter().find(|p|Some(&p.id)==target).map(|p|p.name.clone()).unwrap_or_else(||tr("选择节点"))})) /></div>
         </section>
     }
 }
@@ -268,6 +269,7 @@ pub(crate) fn ToolsMenu(page: RwSignal<&'static str>) -> impl IntoView {
     view! {<section class="menu-page workbench-page">
             <h3>{move || tr("网络工具")}</h3><div class="menu-group">
                 <MenuRow page target="diagnostics" icon="diagnostics" label="网络诊断" description="出口信息与手动测速"/>
+                <MenuRow page target="traffic" icon="diagnostics" label="实时流量"/>
             </div>
             <h3>{move || tr("扩展工具")}</h3><div class="menu-group">
                 <MenuRow page target="virtual" icon="devices" label="虚拟浏览器" description="独立浏览环境与位置设置"/>
@@ -359,8 +361,7 @@ pub(crate) fn About(
                 <div><dt>{move || tr("官方 Xray 内核")}</dt><dd>{move || snapshot.get().core_version}</dd></div>
                 <div><dt>{move || tr("运行平台")}</dt><dd>{move || snapshot.get().platform}</dd></div>
             </dl></div>
-            <crate::updates_ui::UpdatesPane error/>
-            <div class="menu-group"><MenuRow page target="privacy" icon="shield" label="隐私协议"/></div>
+            <div class="menu-group about-links"><crate::updates_ui::UpdatesPane error/><MenuRow page target="privacy" icon="shield" label="隐私协议"/></div>
         </section>
     }
 }

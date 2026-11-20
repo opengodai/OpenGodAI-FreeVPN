@@ -36,22 +36,77 @@ impl Drop for Core {
     }
 }
 #[cfg(target_os = "macos")]
-fn bind_physical(config: &mut serde_json::Value) -> Result<(), String> {
+fn route_interface(text: &str) -> Option<String> {
+    text.lines()
+        .find_map(|line| line.trim().strip_prefix("interface:").map(str::trim))
+        .filter(|name| {
+            name.len() < 16
+                && name
+                    .strip_prefix("en")
+                    .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+        })
+        .map(str::to_owned)
+}
+#[cfg(target_os = "macos")]
+fn physical_interface() -> Result<String, String> {
     let output = Command::new("/sbin/route")
         .args(["-n", "get", "default"])
         .output()
         .map_err(|_| "E_NETWORK_ROUTE")?;
-    if !output.status.success() {
-        return Err("E_NETWORK_ROUTE".into());
+    if output.status.success() {
+        if let Some(name) = route_interface(&String::from_utf8_lossy(&output.stdout)) {
+            return Ok(name);
+        }
     }
-    let text = String::from_utf8_lossy(&output.stdout);
-    let interface = text
-        .lines()
-        .find_map(|line| line.trim().strip_prefix("interface:").map(str::trim))
-        .filter(|s| {
-            s.starts_with("en") && s.len() < 16 && s.bytes().all(|c| c.is_ascii_alphanumeric())
-        })
-        .ok_or("E_NETWORK_ROUTE")?;
+    // Another VPN may own the unscoped default. Find an active physical
+    // interface's scoped default without changing any routes or VPN state.
+    let mut names = std::collections::BTreeSet::new();
+    let mut list = std::ptr::null_mut();
+    unsafe {
+        if libc::getifaddrs(&mut list) != 0 {
+            return Err("E_NETWORK_ROUTE".into());
+        }
+        let mut cursor = list;
+        while !cursor.is_null() {
+            let entry = &*cursor;
+            if !entry.ifa_name.is_null()
+                && !entry.ifa_addr.is_null()
+                && entry.ifa_flags & libc::IFF_UP as u32 != 0
+                && entry.ifa_flags & libc::IFF_RUNNING as u32 != 0
+                && matches!(
+                    (*entry.ifa_addr).sa_family as i32,
+                    libc::AF_INET | libc::AF_INET6
+                )
+            {
+                let name = std::ffi::CStr::from_ptr(entry.ifa_name).to_string_lossy();
+                if route_interface(&format!("interface: {name}")).is_some() {
+                    names.insert(name.into_owned());
+                }
+            }
+            cursor = entry.ifa_next;
+        }
+        libc::freeifaddrs(list);
+    }
+    for name in names {
+        for family in ["-inet", "-inet6"] {
+            if let Ok(output) = Command::new("/sbin/route")
+                .args(["-n", "get", family, "-ifscope", &name, "default"])
+                .output()
+            {
+                if output.status.success()
+                    && route_interface(&String::from_utf8_lossy(&output.stdout)).as_deref()
+                        == Some(name.as_str())
+                {
+                    return Ok(name);
+                }
+            }
+        }
+    }
+    Err("E_NETWORK_ROUTE".into())
+}
+#[cfg(target_os = "macos")]
+fn bind_physical(config: &mut serde_json::Value) -> Result<(), String> {
+    let interface = physical_interface()?;
     for outbound in config["outbounds"].as_array_mut().ok_or("E_PROBE_CONFIG")? {
         if matches!(
             outbound["protocol"].as_str(),
@@ -302,6 +357,21 @@ pub fn cancel_node_probes() {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn scoped_probe_routes_accept_only_physical_interfaces() {
+        assert_eq!(
+            super::route_interface("gateway: 192.0.2.1\n interface: en0\n"),
+            Some("en0".into())
+        );
+        assert_eq!(
+            super::route_interface(" interface: en12\n"),
+            Some("en12".into())
+        );
+        for name in ["utun8", "lo0", "en", "en0;id", "en0/../utun8"] {
+            assert_eq!(super::route_interface(&format!("interface: {name}")), None);
+        }
+    }
     use super::*;
     #[tokio::test]
     #[ignore = "Explicit AKL/IAD-only real probes; isolated cores, no TUN or user configuration changes"]

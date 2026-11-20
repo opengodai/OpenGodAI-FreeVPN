@@ -622,8 +622,6 @@ details.disclosure>summary::-webkit-details-marker { display:none; }details.disc
 .resource-tabs { display:flex; gap:4px; padding:4px; margin:0 0 var(--s4); border-radius:12px; background:var(--hover); }
 .resource-tabs button { flex:1; min-height:48px; padding:8px 16px; border-radius:8px; color:var(--secondary); }
 .resource-tabs button.chosen { background:var(--selected); color:var(--text); }
-.about-page .updates-panel { padding:var(--s4) 0; }
-.about-page .app-update { display:flex; flex-wrap:wrap; gap:var(--s3); }
 .workspace>.resource-tabs { width:calc(100% - 2 * var(--s6)); max-width:calc(var(--content-width) - 2 * var(--s6)); align-self:center; flex-shrink:0; }
 @media(max-width:759px) { .workspace>.resource-tabs { width:calc(100% - 2 * var(--s5)); } }
 
@@ -631,8 +629,13 @@ details.disclosure>summary::-webkit-details-marker { display:none; }details.disc
 .connection-resources .menu-copy strong { flex:0 1 auto; max-width:50%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .connection-resources .menu-detail { flex:1; min-width:0; text-align:right; }
 .connection-resources .menu-value { flex-shrink:0; }
-.app-update a { color:var(--link); text-decoration:underline; text-underline-offset:3px; padding:var(--s3) 0; min-height:48px; display:inline-flex; align-items:center; overflow-wrap:anywhere; }
-.app-update a:focus-visible { outline:2px solid var(--focus); outline-offset:3px; }
-.app-update a[aria-disabled="true"] { color:var(--disabled); cursor:wait; }
 .privacy-page p { color:var(--secondary); line-height:1.8; overflow-wrap:anywhere; margin:var(--s5) 0; }
 @media(max-width:759px) { .privacy-page { padding-inline:var(--s5); } }
+.about-links { margin-top:var(--s4); }
+.update-link { text-decoration:none; }
+.update-link:focus-visible { outline:2px solid var(--focus); outline-offset:-3px; }
+.update-link[aria-disabled="true"] { color:var(--disabled); cursor:wait; }
+.connection-resources .menu-detail { display:flex; align-items:center; justify-content:flex-end; gap:var(--s2); color:var(--text); font-size:var(--row-size); }
+.current-node-flag { flex-shrink:0; font-size:20px; line-height:1; }
+.current-node-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.update-link,.update-link:visited { color:var(--text); }

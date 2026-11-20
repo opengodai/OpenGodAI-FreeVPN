@@ -176,7 +176,7 @@ pub fn LanguageSelector() -> impl IntoView {
                 match crate::rpc::<()>("set_app_language",serde_json::json!({"language":selected.code()})).await{Err(error)=>sync_error_set(error),Ok(())=>warning.set(String::new())}
                 saving.set(false);
             });
-        }><option value="zh-CN">"简体中文"</option><option value="zh-TW">"繁體中文"</option><option value="en">"English"</option><option value="fr">"Français"</option><option value="de">"Deutsch"</option><option value="nl">"Nederlands"</option><option value="es">"Español"</option><option value="vi">"Tiếng Việt"</option><option value="ko">"한국어"</option></select>
+        }><option value="zh-CN">"🇨🇳 简体中文"</option><option value="zh-TW">"🇹🇼 繁體中文"</option><option value="en">"🇺🇸 English"</option><option value="fr">"🇫🇷 Français"</option><option value="de">"🇩🇪 Deutsch"</option><option value="nl">"🇳🇱 Nederlands"</option><option value="es">"🇪🇸 Español"</option><option value="vi">"🇻🇳 Tiếng Việt"</option><option value="ko">"🇰🇷 한국어"</option></select>
         <Show when=move||!warning.get().is_empty()><small role="status">{move||crate::failures::display(&warning.get())}</small></Show>
         <Show when=move||!sync_error().is_empty()><small role="status">{move||crate::failures::display(&sync_error())}</small></Show>
     </label>}

@@ -775,7 +775,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
     let alignment = eval(
         &mut c,
         session,
-        "(()=>{const a=document.querySelector('.about-page').getBoundingClientRect(),w=document.querySelector('.workspace'),b=w.getBoundingClientRect();return {left:a.left,width:a.width,workspaceLeft:b.left,workspaceWidth:b.width,clientWidth:w.clientWidth,clientLeft:w.clientLeft,align:getComputedStyle(document.querySelector('.updates-panel')).alignSelf}})()",
+        "(()=>{const a=document.querySelector('.about-page').getBoundingClientRect(),w=document.querySelector('.workspace'),b=w.getBoundingClientRect();return {left:a.left,width:a.width,workspaceLeft:b.left,workspaceWidth:b.width,clientWidth:w.clientWidth,clientLeft:w.clientLeft,align:getComputedStyle(document.querySelector('.about-links')).alignSelf}})()",
     );
     assert!(
         (alignment["left"].as_f64().unwrap() + alignment["width"].as_f64().unwrap() / 2.
@@ -806,7 +806,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         eval(
             &mut c,
             session,
-            "document.querySelector('.updates-panel').textContent.includes('仅使用 XTLS')"
+            "document.querySelector('.about-links').textContent.includes('仅使用 XTLS')"
         ),
         false
     );
@@ -818,11 +818,19 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         ),
         true
     );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "(()=>{const a=document.querySelector('.update-link'),b=document.querySelector('[data-destination=privacy]'),r=a.getBoundingClientRect(),s=b.getBoundingClientRect();return document.querySelectorAll('.update-link').length===1&&a.href==='https://github.com/opengodai/OpenGodAI-FreeVPN/releases'&&Math.abs(r.left-s.left)<1&&Math.abs(r.width-s.width)<1&&Math.abs(r.height-s.height)<1})()"
+        ),
+        true
+    );
     shot(&mut c, session, &output, "updates-centered.png");
     eval(
         &mut c,
         session,
-        "fixture.releaseBefore=fixture.calls.filter(c=>c==='open_releases').length;document.querySelector('.app-update a').click();document.querySelector('.app-update a').click()",
+        "fixture.releaseBefore=fixture.calls.filter(c=>c==='open_releases').length;document.querySelector('.update-link').click();document.querySelector('.update-link').click()",
     );
     pause();
     assert_eq!(
@@ -847,7 +855,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
     eval(
         &mut c,
         session,
-        "fixture.externalDelay=350;fixture.failExternal=true;fixture.externalBefore=fixture.calls.filter(c=>c==='open_releases').length;const b=document.querySelector('.app-update a');b.click();b.click()",
+        "fixture.externalDelay=350;fixture.failExternal=true;fixture.externalBefore=fixture.calls.filter(c=>c==='open_releases').length;const b=document.querySelector('.update-link');b.click();b.click()",
     );
     assert_eq!(
         eval(
@@ -939,7 +947,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         session,
         "fixture.probeDelay=900;fixture.probeMs=37;fixture.calls=[];fixture.probeSelected=fixture.snapshot.selectedId",
     );
-    click(&mut c, session, "检测延迟");
+    click(&mut c, session, "检测全部延迟");
     click(&mut c, session, "取消检测");
     std::thread::sleep(Duration::from_millis(1100));
     assert_eq!(
@@ -959,7 +967,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         true
     );
     eval(&mut c, session, "fixture.probeDelay=20");
-    click(&mut c, session, "检测延迟");
+    click(&mut c, session, "检测全部延迟");
     pause();
     assert_eq!(
         eval(
@@ -1215,6 +1223,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         ),
         ("subscriptions", vec!["连接", "节点与订阅", "订阅"]),
         ("diagnostics", vec!["工作台", "网络诊断"]),
+        ("traffic", vec!["工作台", "实时流量"]),
         ("virtual", vec!["工作台", "虚拟浏览器"]),
         ("network", vec!["设置", "网络设置"]),
         ("dns", vec!["设置", "网络设置", "DNS 设置"]),

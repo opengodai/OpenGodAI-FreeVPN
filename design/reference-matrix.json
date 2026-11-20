@@ -125,10 +125,16 @@
           "virtual"
         ],
         "网络工具": [
-          "diagnostics"
+          "diagnostics",
+          "traffic"
         ]
       },
       "label": "工作台"
+    },
+    "traffic": {
+      "label": "实时流量",
+      "parent": "tools",
+      "purpose": "Current-session counters and in-memory traffic samples; no history persistence"
     },
     "tunnel": {
       "label": "隧道设置",
@@ -139,6 +145,7 @@
       "label": "应用更新",
       "parent": "about",
       "platform": "All released platforms",
+      "presentation": "One full-width external link row in About, grouped with the privacy policy row",
       "purpose": "Open the fixed private GitHub release page to download a complete platform installer"
     },
     "virtual": {
@@ -146,6 +153,12 @@
       "parent": "tools",
       "purpose": "Expandable identity, display/region and geolocation settings; explicit save then launch"
     }
+  },
+  "referenceReview": {
+    "boundaries": "Do not import reference assets, identifiers, hardware tracking, logging or unsupported Network Extension switches",
+    "routing": "Keep explicit save, ordered custom rules and presets; LAN and Apple push bypass remain routing policy",
+    "settings": "Separate connection resources, network settings and application preferences; preserve the three primary destinations",
+    "tunnel": "Keep mode, MTU, IPv6, sniffing and fragmentation in Tunnel; lifecycle and protection remain under Behavior"
   },
   "references": [
     {

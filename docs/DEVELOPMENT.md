@@ -36,3 +36,5 @@ go run ./cmd/presentation-check -root .. -remote
 Customer documents use the same nine languages as the application. Showcase images follow the order Connection, Workbench, Settings.
 
 Repository presentation is defined in `docs/product.json`. The presentation check verifies About, homepage, topics, release descriptions, download availability and local document links.
+
+Navigation review (2026-11-20): historical Workbench node/subscription/import actions are preserved under Connection (combined resource entry and the add action), rather than duplicated. Workbench exposes diagnostics, live session traffic and the virtual browser. Historical logging and standalone component update entries remain intentionally removed. Every child retains its owning primary destination and back route. The v2RayTun screenshot review informed grouped rows, trailing actions and separation of routing, tunnel and application behavior; it adds no copied assets or unsupported switches.
