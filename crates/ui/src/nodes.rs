@@ -5,15 +5,6 @@ use crate::{
 use ai_free_vpn_model::{ProfileSummary, Snapshot};
 use leptos::prelude::*;
 use serde_json::json;
-pub(crate) fn country_flag(code: &str) -> String {
-    let code = code.to_ascii_uppercase();
-    if code.len() != 2 || !code.bytes().all(|b| b.is_ascii_uppercase()) {
-        return "🌐".into();
-    }
-    code.bytes()
-        .filter_map(|b| char::from_u32(0x1f1e6 + u32::from(b - b'A')))
-        .collect()
-}
 pub fn matches(p: &ProfileSummary, query: &str, group: &str) -> bool {
     (p.name.to_lowercase().contains(&query.to_lowercase())
         || p.city.to_lowercase().contains(&query.to_lowercase()))
@@ -85,7 +76,7 @@ pub fn Detail(
     };
     view! {
       <section class="node-editor node-details">
-        <header class="node-identity"><span class="flag">{move||match profile.get().map(|p|p.country).as_deref(){Some("NZ")=>"🇳🇿",Some("US")=>"🇺🇸",_=>"🌐"}}</span><div><h3>{move||profile.get().map(|p|p.name).unwrap_or_default()}</h3><p>{move||profile.get().map(|p|p.city).unwrap_or_default()}</p></div></header>
+        <header class="node-identity"><span class="flag"><crate::flags::CountryFlag code=Signal::derive(move||profile.get().map(|p|p.country).unwrap_or_default())/></span><div><h3>{move||profile.get().map(|p|p.name).unwrap_or_default()}</h3><p>{move||profile.get().map(|p|p.city).unwrap_or_default()}</p></div></header>
         <div class="node-property-list">
           <label class="node-name-field"><span>{move||tr("节点别名")}</span><input aria-label=move||tr("节点别名") disabled=locked prop:value=move||name.get() placeholder=move||profile.get().map(|p|p.name).unwrap_or_default() on:input=move|e|name.set(crate::event_target_value(&e))/><Show when=move||!name.get().trim().is_empty()&&profile.get().is_some_and(|p|p.name!=name.get())><button class="node-save" disabled=locked on:click=move |_|if let Some(p)=profile.get(){action("rename_profile",json!({"id":p.id,"name":name.get()}),snapshot,error,busy)}>{move||tr("保存名称")}</button></Show></label>
           <div class="node-meta-row"><span>{move||tr("协议")}</span><strong>{move||profile.get().map(|p|p.protocol).unwrap_or_default()}</strong></div>

@@ -6,6 +6,7 @@ use wasm_bindgen::{JsCast, prelude::*};
 use wasm_bindgen_futures::{JsFuture, spawn_local};
 mod failures;
 mod features;
+mod flags;
 mod globe;
 mod home;
 mod latency;
@@ -495,7 +496,7 @@ fn App() -> impl IntoView {
                 let checkbox_id=StoredValue::new(id.clone());let changed_id=checkbox_id;
                 let country=profile.country.clone(); let delete_id=StoredValue::new(id.clone());
                 view! {<swipe::Surface action=move || view!{<navigation::ConfirmAction label="删除" disabled=Signal::derive(move || busy.get()||active()||connecting()) on_confirm=move |_|action("remove_profile",json!({"id":delete_id.get_value()}),snapshot,error,busy)/>}><div class="node-entry"><Show when=move||page.get()=="nodes" && choosing_nodes.get()><input class="batch-choice" type="checkbox" aria-label=move||tr("批量选择") prop:checked=move||batch_selected.get().contains(&checkbox_id.get_value()) on:change=move|e|{let checked=event_target_checked(&e);let changed_id=changed_id.get_value();batch_selected.update(|ids|{if checked{if !ids.contains(&changed_id){ids.push(changed_id.clone());}}else{ids.retain(|id|id!=&changed_id);}})}/></Show><button class="node-row" class:selected=move || snapshot.get().selected_id.as_deref()==Some(chosen_id.as_str()) disabled=move || (choosing_nodes.get() && busy.get()) || (snapshot.get().platform.starts_with("android") && (busy.get() || connecting())) on:click=move |_| { if choosing_nodes.get(){let key=id.clone();batch_selected.update(|ids|if ids.contains(&key){ids.retain(|v|v!=&key)}else{ids.push(key)});}else{activate_profile(id.clone(),page,snapshot,error,busy);} }>
-                  <div class="flag">{if country=="NZ" {"🇳🇿"} else if country=="US" {"🇺🇸"} else {"🌐"}}</div>
+                  <div class="flag"><flags::CountryFlag code=Signal::derive(move||country.clone())/></div>
                   <div class="node-text"><div class="node-title">{profile.name}</div><div class="node-caption">{format!("{} · {}", profile.protocol, profile.transport)}</div></div><nodes::ProbeValue id=chosen_id.clone()/><div class="selection-dot"/>
                 </button><button class="icon-button node-detail-button" aria-label=move || tr("节点详情") on:click=move |_|{detail_id.set(Some(checkbox_id.get_value()));go(page,"node-detail")}><Icon name="arrow"/></button></div></swipe::Surface> }
             }/>

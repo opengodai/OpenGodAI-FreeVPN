@@ -214,7 +214,7 @@ pub(crate) fn MenuRow(
     view! {
         <button class="menu-row" data-destination=target on:click=move |_| if search_result {go_search(page,target)}else{go(page, target)}>
             <span class="tool-icon"><Icon name=icon/></span>
-            <span class="menu-copy"><strong>{move || tr(label)}</strong><Show when=move||!detail.get().is_empty()><small class="menu-detail" title=move||detail.get()><span class="current-node-flag" aria-hidden="true">{move||detail_flag.get()}</span><span class="current-node-name">{move||detail.get()}</span></small></Show></span>
+            <span class="menu-copy"><strong>{move || tr(label)}</strong><Show when=move||!detail.get().is_empty()><small class="menu-detail" title=move||detail.get()><span class="current-node-flag" aria-hidden="true"><crate::flags::CountryFlag code=detail_flag/></span><span class="current-node-name">{move||detail.get()}</span></small></Show></span>
             <Show when=move || !value.get().is_empty()><span class="menu-value" title=move || value.get()>{move || value.get()}</span></Show>
             <Icon name="arrow"/>
         </button>
@@ -252,7 +252,7 @@ pub(crate) fn ConnectionsMenu(
 ) -> impl IntoView {
     view! {
         <section class="connection-resources" aria-label=move ||tr("节点与订阅")>
-            <div class="menu-group"><MenuRow page target="nodes" icon="nodes" label="节点与订阅" detail_flag=Signal::derive(move||snapshot.with(|s|{let target=s.operation.target_id.as_ref().filter(|_|s.operation.active()).or(s.selected_id.as_ref());s.profiles.iter().find(|p|Some(&p.id)==target).map(|p|crate::nodes::country_flag(&p.country)).unwrap_or_default()})) value=Signal::derive(move || snapshot.with(|s| s.profiles.len().to_string())) detail=Signal::derive(move||snapshot.with(|s|{let target=s.operation.target_id.as_ref().filter(|_|s.operation.active()).or(s.selected_id.as_ref());s.profiles.iter().find(|p|Some(&p.id)==target).map(|p|p.name.clone()).unwrap_or_else(||tr("选择节点"))})) /></div>
+            <div class="menu-group"><MenuRow page target="nodes" icon="nodes" label="节点与订阅" detail_flag=Signal::derive(move||snapshot.with(|s|{let target=s.operation.target_id.as_ref().filter(|_|s.operation.active()).or(s.selected_id.as_ref());s.profiles.iter().find(|p|Some(&p.id)==target).map(|p|p.country.clone()).unwrap_or_default()})) value=Signal::derive(move || snapshot.with(|s| s.profiles.len().to_string())) detail=Signal::derive(move||snapshot.with(|s|{let target=s.operation.target_id.as_ref().filter(|_|s.operation.active()).or(s.selected_id.as_ref());s.profiles.iter().find(|p|Some(&p.id)==target).map(|p|p.name.clone()).unwrap_or_else(||tr("选择节点"))})) /></div>
         </section>
     }
 }

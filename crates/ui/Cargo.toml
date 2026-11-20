@@ -16,5 +16,5 @@ serde-wasm-bindgen = "0.6"
 wasm-bindgen = "=0.2.130"
 wasm-bindgen-futures = "0.4"
 js-sys = "0.3"
-web-sys = { version = "0.3", features = ["Window", "Navigator", "Clipboard", "Storage", "HtmlInputElement", "HtmlTextAreaElement", "Document", "Element", "HtmlElement", "KeyboardEvent", "KeyboardEventInit", "NodeList", "DomRectList", "PointerEvent", "MediaQueryList"] }
+web-sys = { version = "0.3", features = ["Window", "Navigator", "Clipboard", "Storage", "HtmlInputElement", "HtmlTextAreaElement", "Document", "Element", "HtmlElement", "KeyboardEvent", "KeyboardEventInit", "NodeList", "DomRectList", "DomRect", "PointerEvent", "MediaQueryList"] }
 gloo-timers = { version = "0.3", features = ["futures"] }

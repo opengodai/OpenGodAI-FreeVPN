@@ -163,23 +163,65 @@ pub fn status(text: &str) -> String {
     text.to_owned()
 }
 
+const CHOICES: [(Language, &str, &str); 9] = [
+    (Language::Simplified, "CN", "简体中文"),
+    (Language::Traditional, "TW", "繁體中文"),
+    (Language::English, "US", "English"),
+    (Language::French, "FR", "Français"),
+    (Language::German, "DE", "Deutsch"),
+    (Language::Dutch, "NL", "Nederlands"),
+    (Language::Spanish, "ES", "Español"),
+    (Language::Vietnamese, "VN", "Tiếng Việt"),
+    (Language::Korean, "KR", "한국어"),
+];
 #[component]
 pub fn LanguageSelector() -> impl IntoView {
+    use wasm_bindgen::JsCast;
     let warning = RwSignal::new(String::new());
     let saving = RwSignal::new(false);
-    view! {<label class="inline-label language-selector" style="max-width:210px"><span>{move||tr("语言")}</span>
-        <select disabled=move||saving.get() aria-label=move||tr("语言") prop:value=move||current().code() on:change=move|event|{
-            let selected=Language::parse(&event_target_value(&event));
-            match set(selected){Ok(())=>warning.set(String::new()),Err(error)=>warning.set(error)}
-            saving.set(true);sync_error_set(String::new());
-            wasm_bindgen_futures::spawn_local(async move{
-                match crate::rpc::<()>("set_app_language",serde_json::json!({"language":selected.code()})).await{Err(error)=>sync_error_set(error),Ok(())=>warning.set(String::new())}
-                saving.set(false);
-            });
-        }><option value="zh-CN">"🇨🇳 简体中文"</option><option value="zh-TW">"🇹🇼 繁體中文"</option><option value="en">"🇺🇸 English"</option><option value="fr">"🇫🇷 Français"</option><option value="de">"🇩🇪 Deutsch"</option><option value="nl">"🇳🇱 Nederlands"</option><option value="es">"🇪🇸 Español"</option><option value="vi">"🇻🇳 Tiếng Việt"</option><option value="ko">"🇰🇷 한국어"</option></select>
+    let open = RwSignal::new(false);
+    let trigger = NodeRef::<leptos::html::Button>::new();
+    let panel = NodeRef::<leptos::html::Div>::new();
+    let position = RwSignal::new((12.0_f64, 60.0_f64, 420.0_f64));
+    let restore = move || {
+        open.set(false);
+        if let Some(button) = trigger.get() {
+            let _ = button.focus();
+        }
+    };
+    Effect::new(move |_| {
+        if open.get() {
+            if let Some(panel) = panel.get() {
+                if let Ok(Some(option)) = panel.query_selector("[aria-selected=true]") {
+                    if let Ok(option) = option.dyn_into::<web_sys::HtmlElement>() {
+                        let _ = option.focus();
+                    }
+                }
+            }
+        }
+    });
+    view! {<div class="inline-label language-selector"><span>{move||tr("语言")}</span>
+        <button class="language-trigger" aria-disabled=move||saving.get().to_string() aria-busy=move||saving.get().to_string() aria-label=move||tr("语言") aria-haspopup="listbox" aria-expanded=move||open.get().to_string() aria-controls="language-options" on:keydown=move|event|{if matches!(event.key().as_str(),"ArrowDown"|"ArrowUp"){event.prevent_default();if !open.get_untracked(){if let Some(button)=trigger.get(){button.click();}}}} on:click=move |_|{
+            if saving.get_untracked(){return;}
+            if let Some(button)=trigger.get(){let r=button.get_bounding_client_rect();if let Some(window)=web_sys::window(){let width=window.inner_width().ok().and_then(|v|v.as_f64()).unwrap_or(360.0);let height=window.inner_height().ok().and_then(|v|v.as_f64()).unwrap_or(800.0);let top=(r.bottom()+4.0).min((height-180.0).max(12.0));position.set(((r.right()-240.0).max(12.0).min((width-252.0).max(12.0)),top,(height-top-16.0).max(160.0)));}}
+            open.update(|v|*v=!*v);
+        } node_ref=trigger><crate::flags::CountryFlag code=Signal::derive(||CHOICES[current() as usize].1.to_owned())/><span>{move||CHOICES[current() as usize].2}</span><crate::Icon name="arrow"/></button>
+        <Show when=move||open.get()><div class="modal-backdrop language-overlay" on:click=move|event|{if event.target()==event.current_target(){restore();}} on:keydown=move|event|{
+            let key=event.key();if key=="Escape" {event.prevent_default();restore();return;}
+            if matches!(key.as_str(),"ArrowDown"|"ArrowUp"|"Home"|"End") {
+                event.prevent_default();if let Some(panel)=panel.get(){if let Ok(options)=panel.query_selector_all("[role=option]"){let active=web_sys::window().and_then(|w|w.document()).and_then(|d|d.active_element());let index=(0..options.length()).find(|i|options.item(*i).and_then(|n|n.dyn_into::<web_sys::Element>().ok()).as_ref()==active.as_ref()).unwrap_or(0);let count=options.length();if count>0{let next=match key.as_str(){"Home"=>0,"End"=>count-1,"ArrowUp"=>(index+count-1)%count,_=>(index+1)%count};if let Some(item)=options.item(next).and_then(|n|n.dyn_into::<web_sys::HtmlElement>().ok()){let _=item.focus();}}}}return;
+            }crate::navigation::dialog_keys(event);
+        }><div class="language-popup" node_ref=panel id="language-options" role="listbox" aria-label=move||tr("语言") style=move||{let(left,top,height)=position.get();format!("left:{left}px;top:{top}px;max-height:{height}px")}>
+            <For each=||CHOICES key=|item|item.0.code() children=move|(language,region,label)|view!{
+                <button role="option" data-language=language.code() aria-selected=move||(current()==language).to_string() on:click=move |_|{
+                    match set(language){Ok(())=>warning.set(String::new()),Err(error)=>warning.set(error)}restore();saving.set(true);sync_error_set(String::new());
+                    wasm_bindgen_futures::spawn_local(async move{match crate::rpc::<()>("set_app_language",serde_json::json!({"language":language.code()})).await{Err(error)=>sync_error_set(error),Ok(())=>warning.set(String::new())}saving.set(false);});
+                }><crate::flags::CountryFlag code=Signal::derive(move||region.to_owned())/><span>{label}</span><span class="language-check" aria-hidden="true">{move||if current()==language{"✓"}else{""}}</span></button>
+            }/>
+        </div></div></Show>
         <Show when=move||!warning.get().is_empty()><small role="status">{move||crate::failures::display(&warning.get())}</small></Show>
         <Show when=move||!sync_error().is_empty()><small role="status">{move||crate::failures::display(&sync_error())}</small></Show>
-    </label>}
+    </div>}
 }
 
 #[cfg(test)]

@@ -391,7 +391,7 @@ class AndroidAcceptanceTest {
         navigate("连接")
         assertEquals("Three live metrics are required","3",eval("document.querySelectorAll('.ambient-metrics>div').length"))
         assertEquals("Metrics must be download, latency, upload","下载速率|延迟|上传速率",JSONTokener(eval("[...document.querySelectorAll('.ambient-metrics>div>span')].map(e=>e.textContent).join('|')")).nextValue().toString())
-        assertEquals("Language must be visible on the default phone page","true",eval("document.querySelector('.header-language select').getBoundingClientRect().width>0"))
+        assertEquals("Language must be visible on the default phone page","true",eval("document.querySelector('.header-language .language-trigger').getBoundingClientRect().width>0"))
         assertEquals("Removed homepage sections returned","0",eval("document.querySelectorAll('.earth-inventory,.earth-legend,.intent-heading,.aura-status').length"))
         assertEquals("Disconnected control must be an egg","egg",JSONTokener(eval("document.querySelector('.dove-lifecycle').dataset.stage")).nextValue().toString())
         androidx.test.uiautomator.UiDevice.getInstance(instrument).takeScreenshot(java.io.File(context.getExternalFilesDir(null),"home-current.png"))
@@ -716,12 +716,16 @@ class AndroidAcceptanceTest {
             device.pressBack()
             val cancelled=result("scan cancel");assertFalse(cancelled.toString(),cancelled.optBoolean("ok"))
             for(language in listOf("zh-CN","zh-TW","en","fr","de","nl","es","vi","ko")){
-                eval("(()=>{const s=document.querySelector('.language-selector select');s.value=${JSONObject.quote(language)};s.dispatchEvent(new Event('change',{bubbles:true}));return true})()")
+                eval("document.querySelector('.language-trigger').click();true")
+                Thread.sleep(150)
+                eval("document.querySelector('[data-language='+${JSONObject.quote(language)}+']').click();true")
                 Thread.sleep(400)
 
                 assertEquals(language,rpc("get_app_language").getString("value"))
             }
-            eval("(()=>{const s=document.querySelector('.language-selector select');s.value='zh-CN';s.dispatchEvent(new Event('change',{bubbles:true}));return true})()")
+            eval("document.querySelector('.language-trigger').click();true")
+            Thread.sleep(150)
+            eval("document.querySelector('[data-language=zh-CN]').click();true")
             Thread.sleep(400)
 
         }finally{content.delete(file,null,null);content.delete(image,null,null)}

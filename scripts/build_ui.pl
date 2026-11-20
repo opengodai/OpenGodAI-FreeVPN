@@ -18,3 +18,4 @@ run($bindgen,'target/wasm32-unknown-unknown/release/ai_free_vpn_ui.wasm','--targ
 for my $file(qw(index.html app.css terminal.css mobile.css navigation.css product.css brand-falcon.png brand-dove.png brand-dove-balanced.png brand-dove-transparent.png bootstrap.js)){copy("web/$file","dist/$file") or die "Copy $file: $!";}
 make_path("dist/fonts"); for my $file(qw(Figtree.ttf OFL-Figtree.txt)){copy("web/fonts/$file","dist/fonts/$file") or die "Copy font $file: $!";}
 print "Rust WebAssembly UI built.\n";
+make_path('dist/flags');for my $file(glob('web/flags/*.svg'),'web/flags/LICENSE','web/flags/SOURCE'){my($name)=$file=~m{([^/]+)$};copy($file,"dist/flags/$name") or die "Copy flag: $!";}

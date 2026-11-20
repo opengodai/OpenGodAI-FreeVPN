@@ -17,3 +17,6 @@ Corresponding source, build scripts and license notices accompany each release
 as OpenGodAI-FreeVPN-Source-<version>.tar.gz. The repository is private; every
 binary recipient must also receive its corresponding source archive. Restricting
 repository visibility does not remove recipients' AGPL redistribution rights.
+
+Flag SVG assets: flag-icons, MIT, copyright (c) 2013 Panayiotis Lipiridis.
+Pinned source and full license: web/flags/SOURCE and web/flags/LICENSE.

@@ -108,7 +108,11 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
                 } else {
                     file
                 };
-                if (file.contains('/') && !file.starts_with("fonts/")) || file.contains("..") {
+                if (file.contains('/')
+                    && !file.starts_with("fonts/")
+                    && !file.starts_with("flags/"))
+                    || file.contains("..")
+                {
                     continue;
                 }
                 let Ok(mut body) = fs::read(dist.join(file)) else {
@@ -122,6 +126,8 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
                     "text/css"
                 } else if file.ends_with(".ttf") {
                     "font/ttf"
+                } else if file.ends_with(".svg") {
+                    "image/svg+xml"
                 } else if file.ends_with(".png") {
                     "image/png"
                 } else {
@@ -260,6 +266,31 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         );
         pause();
     }
+    fn language(c: &mut Cdp, session: &str, code: &str) {
+        eval(
+            c,
+            session,
+            "document.querySelector('.header-language .language-trigger').click()",
+        );
+        pause();
+        assert_eq!(
+            eval(
+                c,
+                session,
+                "document.querySelectorAll('.language-popup [role=option] img').length"
+            ),
+            9
+        );
+        eval(
+            c,
+            session,
+            &format!(
+                "document.querySelector('.language-popup [data-language={} ]').click()",
+                code
+            ),
+        );
+        pause();
+    }
     fn shot(c: &mut Cdp, session: &str, output: &Path, name: &str) {
         let value = c
             .call(
@@ -340,17 +371,69 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         }
         shot(&mut c, session, &output, &format!("lifecycle-{visual}.png"));
     }
-    // Real three-destination navigation, with no AI menu or input surface.
-    for (index, locale) in locales.iter().enumerate() {
+    // Vector flags load as images; both keyboard Escape and native Back close
+    // the list without navigating away, and return focus to its trigger.
+    eval(
+        &mut c,
+        session,
+        "document.querySelector('.header-language .language-trigger').click()",
+    );
+    pause();
+    assert_eq!(
         eval(
             &mut c,
             session,
-            &format!(
-                "(()=>{{const s=document.querySelector('.header-language select');s.value={};s.dispatchEvent(new Event('change',{{bubbles:true}}));return true}})()",
-                json!(locale)
-            ),
-        );
-        pause();
+            "[...document.querySelectorAll('.language-popup img')].every(i=>i.complete&&i.naturalWidth>0)&&document.querySelectorAll('.language-popup img').length===9"
+        ),
+        true
+    );
+    shot(&mut c, session, &output, "language-vector-flags.png");
+    eval(
+        &mut c,
+        session,
+        "document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}))",
+    );
+    assert_eq!(
+        eval(&mut c, session, "document.activeElement.dataset.language"),
+        "zh-TW"
+    );
+    eval(
+        &mut c,
+        session,
+        "document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))",
+    );
+    pause();
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "!document.querySelector('.language-popup')&&document.activeElement.matches('.language-trigger')"
+        ),
+        true
+    );
+    eval(
+        &mut c,
+        session,
+        "document.querySelector('.header-language .language-trigger').click()",
+    );
+    pause();
+    eval(
+        &mut c,
+        session,
+        "window.dispatchEvent(new Event('opengodai-back',{cancelable:true}))",
+    );
+    pause();
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "!document.querySelector('.language-popup')&&document.querySelector('.app-shell').dataset.page==='connect'"
+        ),
+        true
+    );
+    // Real three-destination navigation, with no AI menu or input surface.
+    for (index, locale) in locales.iter().enumerate() {
+        language(&mut c, session, locale);
         for root in ["连接", "工作台", "设置"] {
             click(&mut c, session, &label(root, index));
             if root == "连接" {
@@ -544,12 +627,8 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
             }
         }
     }
-    eval(
-        &mut c,
-        session,
-        "(()=>{const s=document.querySelector('.header-language select');s.value='zh-CN';s.dispatchEvent(new Event('change',{bubbles:true}));return true})()",
-    );
-    pause();
+    language(&mut c, session, "zh-CN");
+
     click(&mut c, session, "连接");
     click(&mut c, session, "节点与订阅");
     click(&mut c, session, "订阅");
@@ -1896,7 +1975,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         eval(
             &mut c,
             session,
-            "document.querySelector('.header-language select').getBoundingClientRect().height>=44"
+            "document.querySelector('.header-language .language-trigger').getBoundingClientRect().height>=44"
         ),
         true
     );
@@ -1955,7 +2034,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         eval(
             &mut c,
             session,
-            "document.querySelector('.language-setting select').getBoundingClientRect().height>=44"
+            "document.querySelector('.language-setting .language-trigger').getBoundingClientRect().height>=44"
         ),
         true
     );
