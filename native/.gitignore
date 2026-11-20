@@ -1,0 +1,4 @@
+/vendor/
+/build/
+/ios/PacketTunnel.xcodeproj/xcuserdata/
+*.log

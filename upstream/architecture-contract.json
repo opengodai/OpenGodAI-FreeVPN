@@ -1,0 +1,70 @@
+{
+  "application": {
+    "guiFrameworkStatus": "Independent application implementation; not an XTLS-prescribed GUI framework",
+    "language": "Rust",
+    "role": "GUI, configuration management, lifecycle and operating-system integration; no protocol reimplementation"
+  },
+  "author": {
+    "development": "sole independent developer",
+    "github": "opengodai",
+    "name": "OpenGodAI"
+  },
+  "auxiliaryLanguages": [
+    "Go",
+    "Perl",
+    "Shell",
+    "platform-native language only when required by OS interfaces"
+  ],
+  "currentPlatformPriority": "macOS M5-family ARM64, Windows x64/ARM64, Linux x64/ARM64 DEB/RPM and Android ARM64",
+  "distributionScope": {
+    "ios": "No installable release",
+    "linuxArchitectures": [
+      "x64",
+      "arm64"
+    ],
+    "linuxFormats": [
+      "deb",
+      "rpm"
+    ],
+    "macos": "Existing M5-family ARM64 package; no rebuild or Intel package requested",
+    "windows": [
+      "x64",
+      "arm64"
+    ]
+  },
+  "documentationLocales": [
+    "zh-CN",
+    "zh-TW",
+    "en",
+    "fr",
+    "de",
+    "nl",
+    "es",
+    "vi",
+    "ko"
+  ],
+  "engine": {
+    "language": "Go",
+    "organization": "XTLS",
+    "policy": "Use verified official stable artifacts and upstream configuration/API semantics; retain checksum manifests and upstream licenses.",
+    "release": "v26.11.9"
+  },
+  "excluded": [
+    "sing-box",
+    "Python runtime or project build dependency",
+    "advertising",
+    "promotion entries"
+  ],
+  "featurePolicy": "Audit v2RayTun features first. Map each to official Xray capabilities. Record platform and verification limits; do not claim support from UI controls alone.",
+  "functionalReference": "v2RayTun",
+  "product": "OpenGodAI FreeVPN",
+  "technicalAuthority": [
+    "https://github.com/XTLS/Xray-core",
+    "https://github.com/XTLS/libXray"
+  ],
+  "theme": {
+    "policy": "Shared typography, spacing, centered desktop columns, light/dark/system themes and the approved white dove with nine colored tail branches; actual tokens in web/product.css"
+  },
+  "updated": "2026-11-20",
+  "verificationPolicy": "No unsolicited per-node connectivity or speed tests. Compilation, local parsing, UI review and feature audit remain permitted."
+}

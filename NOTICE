@@ -1,0 +1,28 @@
+OpenGodAI FreeVPN
+Copyright (c) 2026 OpenGodAI (@opengodai).
+Independently developed and maintained by OpenGodAI as a sole developer.
+Contact: OpenGodAI@gmail.com
+
+Original project changes from version 0.1.12 are distributed under AGPL-3.0-only.
+See LICENSE for the full license. Prior MIT grants remain valid for code already
+received under MIT; the historical notice is retained in legal/PRIOR-MIT.txt.
+Third-party code and assets retain their original licenses and notices:
+- Xray-core: MPL-2.0 (native/licenses/Xray-core-MPL-2.0.txt).
+- libXray: MIT (native/licenses/libXray-MIT.txt).
+- Tauri NSIS template: MIT (src-tauri/licenses/TAURI-TEMPLATE-MIT.txt).
+- Wintun redistributable: native/licenses/Wintun-prebuilt-license.txt.
+- Geographic source data: design/geography/NOTICE.txt.
+- Figtree font: SIL Open Font License 1.1 (web/fonts/OFL-Figtree.txt).
+- AndroidX: Apache-2.0 (native/licenses/AndroidX-APACHE-2.0.txt).
+- Material Components for Android: Apache-2.0 (native/licenses/material-components-APACHE-2.0.txt).
+- ZXing Android Embedded: Apache-2.0 (native/licenses/zxing-android-embedded-APACHE-2.0.txt).
+- Other Rust dependencies: Cargo.lock and their preserved license texts.
+
+Corresponding source, build scripts and license notices accompany each release
+as OpenGodAI-FreeVPN-Source-<version>.tar.gz. The repository is private; every
+binary recipient must also receive its corresponding source archive. Restricting
+repository visibility does not remove recipients' AGPL redistribution rights.
+
+National and regional flag artwork: original-proportion country-flags SVGs
+(public-domain artwork per the upstream project). Pinned provenance: web/flags/SOURCE.
+Native menu PNGs retain the same complete artwork; renderer provenance: native/flags/SOURCE.

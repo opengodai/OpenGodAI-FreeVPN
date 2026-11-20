@@ -1,0 +1,54 @@
+# Privacy policy
+
+[简体中文](../../../docs/i18n/zh-CN/PRIVACY.md) · [繁體中文](../../../docs/i18n/zh-TW/PRIVACY.md) · [English](../../../docs/i18n/en/PRIVACY.md) · [Français](../../../docs/i18n/fr/PRIVACY.md) · [Deutsch](../../../docs/i18n/de/PRIVACY.md) · [Nederlands](../../../docs/i18n/nl/PRIVACY.md) · [Español](../../../docs/i18n/es/PRIVACY.md) · [Tiếng Việt](../../../docs/i18n/vi/PRIVACY.md) · [한국어](../../../docs/i18n/ko/PRIVACY.md)
+
+Independently developed and maintained by **[OpenGodAI (@opengodai)](https://github.com/opengodai)** as a sole developer. Third-party components retain their own copyrights and licenses.
+
+**OpenGodAI FreeVPN 0.1.15** · [Choose your download](README.md)
+
+Effective date: 2026-11-21
+
+## 1. Scope and responsible developer
+
+This policy covers the OpenGodAI FreeVPN client. OpenGodAI (@opengodai) independently maintains the software and handles feedback sent to OpenGodAI@gmail.com. The client is not a node operator and has no account, payment or cloud-sync service.
+
+## 2. Local data and purposes
+
+Node addresses, credentials, subscription URLs, DNS and routing settings establish your selected connections. Language, theme and browser preferences personalize the app. Connection state, address caches and restoration records support operation and safe shutdown. Live counters and test results serve the current session; the VPN layer does not persist browsing, DNS-query or historical traffic logs.
+
+## 3. Network requests
+
+The connection page also periodically refreshes latency while running.
+
+Connecting triggers connectivity verification. Latency, speed and IP diagnostics contact test services when used. Nodes, DNS resolvers, subscription providers, Cloudflare tests, proxycheck.io IP lookups and GitHub downloads may receive source or exit IPs, request times and requested content. Enabled auto-connect, reconnection and subscription schedules trigger their corresponding requests. Node names may be resolved before the tunnel starts.
+
+## 4. Permissions and browser data
+
+VPN, notification and background permissions support tunnels and status. Files, clipboard, camera and gallery support imports or scans you initiate; this does not upload their contents to the developer. Websites in the virtual browser may create cookies, caches and site storage. Desktop browser data may persist locally; Android cleans its session on closure. Browser data is outside the VPN no-access-log scope and should be cleared using browser and website controls.
+
+## 5. Information received by the developer
+
+There are no ads or usage telemetry. Credentials, subscriptions, browsing activity and diagnostic results are not automatically sent to the developer. Email or GitHub feedback supplies your contact details and whatever you submit, used to handle that request. Remove passwords, subscription tokens and private keys first.
+
+## 6. Retention and deletion
+
+Settings remain until changed or deleted. Runtime data is cleared after its operation; necessary restoration state remains until network restoration finishes. Removing a node does not erase browser data, exports, backups or emails. Uninstalling may leave app data and system secure storage: disconnect and restore networking before using system/browser controls to remove it. Support correspondence is deleted when no longer needed after resolution, except where retention is legally required.
+
+## 7. Choices and rights
+
+Choose providers, edit/delete nodes and subscriptions, disable schedules, revoke optional permissions or stop using the app. Under applicable law, email requests to access, correct or delete feedback actually held by the developer. The developer cannot access unsent device data. You may complain to the applicable data protection authority.
+
+## 8. Third parties and international processing
+
+Node, DNS, subscription and website providers process data independently and may operate abroad; the client cannot promise their logging or sharing practices. Policies: [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement), [Cloudflare](https://www.cloudflare.com/privacypolicy/), [proxycheck.io](https://proxycheck.io/privacy/), [Google email services](https://policies.google.com/privacy). Other services follow your chosen provider's policy.
+
+## 9. Changes
+
+Updates carry an effective date and accompany the repository and installers. New purposes or legally required notices/authorizations must be addressed before processing changes; a generic continued-use statement does not replace legally required consent.
+
+
+Contact email: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
+
+© 2026 OpenGodAI
+
+[Security and verification](SECURITY.md) · [Terms of use](TERMS.md) · [Developer statement](AUTHORS.md)

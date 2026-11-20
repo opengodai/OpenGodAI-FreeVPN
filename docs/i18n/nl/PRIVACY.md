@@ -1,0 +1,54 @@
+# Privacybeleid
+
+[简体中文](../../../docs/i18n/zh-CN/PRIVACY.md) · [繁體中文](../../../docs/i18n/zh-TW/PRIVACY.md) · [English](../../../docs/i18n/en/PRIVACY.md) · [Français](../../../docs/i18n/fr/PRIVACY.md) · [Deutsch](../../../docs/i18n/de/PRIVACY.md) · [Nederlands](../../../docs/i18n/nl/PRIVACY.md) · [Español](../../../docs/i18n/es/PRIVACY.md) · [Tiếng Việt](../../../docs/i18n/vi/PRIVACY.md) · [한국어](../../../docs/i18n/ko/PRIVACY.md)
+
+Onafhankelijk ontwikkeld en onderhouden door één ontwikkelaar: **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Onderdelen van derden behouden hun eigen auteursrechten en licenties.
+
+**OpenGodAI FreeVPN 0.1.15** · [Kies je download](README.md)
+
+Ingangsdatum: 2026-11-21
+
+## 1. Reikwijdte en verantwoordelijke
+
+Dit beleid geldt voor OpenGodAI FreeVPN. OpenGodAI (@opengodai) onderhoudt de client zelfstandig en behandelt feedback via OpenGodAI@gmail.com. De client beheert geen nodes en biedt geen accounts, betalingen of cloudsynchronisatie.
+
+## 2. Lokale gegevens en doelen
+
+Nodeadressen, inloggegevens, abonnementslinks, DNS en routering dienen de gekozen verbindingen. Taal, thema en browservoorkeuren personaliseren de app. Verbindingsstatus, adrescache en herstelgegevens ondersteunen werking en veilig afsluiten. Tellers en testresultaten gelden voor de sessie; de VPN-laag bewaart geen surf-, DNS-query- of historische verkeerslogboeken.
+
+## 3. Netwerkverzoeken
+
+De actieve verbindingspagina ververst ook regelmatig de latentie.
+
+Verbinden start een bereikbaarheidscontrole. Latentie-, snelheids- en IP-diagnoses benaderen testdiensten. Nodes, DNS, abonnementen, Cloudflare-tests, proxycheck.io-opvragingen en GitHub-downloads kunnen bron-/uitgangs-IP, tijd en opgevraagde inhoud ontvangen. Ingeschakelde automatische verbinding, herverbinding en abonnementsschema’s starten de bijbehorende verzoeken; nodenamen kunnen vóór de tunnel worden opgezocht.
+
+## 4. Machtigingen en browsergegevens
+
+VPN-, meldings- en achtergrondrechten dienen tunnel en status. Bestanden, klembord, camera en galerij dienen zelf gestarte import/scans zonder inhoud naar de ontwikkelaar te uploaden. Websites in de virtuele browser kunnen cookies, cache en siteopslag aanmaken. Desktopbrowsergegevens kunnen lokaal blijven; Android ruimt op bij sluiten. Dit valt buiten het VPN-beleid zonder toegangslogboeken en wordt via browser-/sitefuncties verwijderd.
+
+## 5. Gegevens bij de ontwikkelaar
+
+Geen advertenties of gebruikstelemetrie; inloggegevens, abonnementen, surfgedrag en diagnose worden niet automatisch verstuurd. E-mail-/GitHub-feedback bevat contactgegevens en vrijwillig verstrekte inhoud voor afhandeling van het verzoek. Verwijder wachtwoorden, tokens en privésleutels vooraf.
+
+## 6. Bewaren en verwijderen
+
+Instellingen blijven tot wijziging/verwijdering. Uitvoergegevens worden na de bewerking opgeruimd; noodzakelijke herstelstatus blijft tot netwerkherstel klaar is. Een node verwijderen wist geen browsergegevens, exports, back-ups of e-mails. De-installeren kan appgegevens en veilige systeemopslag achterlaten: verbreek eerst de verbinding, herstel het netwerk en gebruik systeem-/browserhulpmiddelen. Supportberichten worden na afhandeling verwijderd zodra niet meer nodig, tenzij wettelijk te bewaren.
+
+## 7. Keuzes en rechten
+
+Kies aanbieders, wijzig/verwijder nodes en abonnementen, schakel schema’s uit, trek optionele rechten in of stop het gebruik. Vraag volgens toepasselijk recht per e-mail inzage, correctie of verwijdering van feedback die de ontwikkelaar werkelijk bezit. Niet-verstuurde apparaatgegevens zijn ontoegankelijk voor de ontwikkelaar. Een klacht bij de bevoegde privacytoezichthouder blijft mogelijk.
+
+## 8. Derden en internationale verwerking
+
+Node-, DNS-, abonnements- en websiteaanbieders verwerken zelfstandig, mogelijk in andere landen; hun beleid wordt niet door de client gegarandeerd. Zie [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement), [Cloudflare](https://www.cloudflare.com/privacypolicy/), [proxycheck.io](https://proxycheck.io/privacy/) en [Google voor e-mail](https://policies.google.com/privacy). Andere diensten volgen het beleid van uw aanbieder.
+
+## 9. Wijzigingen
+
+Updates vermelden een ingangsdatum en staan bij repository en installaties. Nieuwe doelen en wettelijk vereiste informatie/toestemming worden vóór gewijzigde verwerking geregeld; algemeen doorgebruik vervangt geen vereiste toestemming.
+
+
+Contactadres: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
+
+© 2026 OpenGodAI
+
+[Beveiliging en verificatie](SECURITY.md) · [Gebruiksvoorwaarden](TERMS.md) · [Verklaring van de ontwikkelaar](AUTHORS.md)

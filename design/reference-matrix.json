@@ -1,0 +1,245 @@
+{
+  "deliveryBoundary": "Current source documentation; physical-device acceptance confirmed by the developer on 2026-11-20",
+  "entryPoints": [
+    "连接",
+    "工作台",
+    "设置"
+  ],
+  "implementation": "Independently authored Rust/Leptos and CSS. Reference images and MIT-noticed source extracts are retained only as audit evidence, not imported into the application.",
+  "interactionRules": [
+    "Viewing a node is separate from selecting it; selecting a node connects or reconnects",
+    "All nested pages retain their top-level tab highlight and deterministic parent back action",
+    "Uncommitted form edits prompt before navigation; cancel preserves content and discard permits leaving",
+    "Network changes validate and save explicitly; clean/active-state save actions are disabled",
+    "Subscription schedule and refresh pause while unsaved request options exist",
+    "Deleting a node, subscription/source or route preset uses a separate confirmation",
+    "Confirmation dialogs focus the safe action, trap Tab and handle Escape",
+    "Import sheet offers clipboard/file/QR, focuses its controls and handles Escape while idle",
+    "Virtual browser launch requires saved profile settings",
+    "Missing diagnostic measurements remain unknown; no automatic external speed tests",
+    "Dark/light/system preference persists locally; storage failures are visible",
+    "Nodes and subscriptions belong to Connection; Workbench contains diagnostics and extensions only",
+    "Language has one settings destination inside Appearance and language",
+    "Component download, cadence, rollback and legacy dynamic selection are removed; core and data ship only with full app installers",
+    "Egg and dove can be dragged across the usable workspace without dispatching a connection action; position is preserved during lifecycle changes",
+    "Tray nodes retain profile identity, display complete original-proportion flag artwork and route selection through the connection controller"
+  ],
+  "legacyStyles": "web/app.css, web/terminal.css, web/mobile.css and web/navigation.css are retained for history but are not linked by web/index.html",
+  "pages": {
+    "about": {
+      "label": "关于与更新",
+      "parent": "settings",
+      "purpose": "Product and core versions, platform, sole developer, contact email, copyright, installer updates and privacy policy"
+    },
+    "appearance": {
+      "label": "外观与语言",
+      "parent": "settings",
+      "purpose": "Dark/light/live system theme and persisted nine-language choice"
+    },
+    "behavior": {
+      "label": "连接行为",
+      "parent": "network",
+      "purpose": "Platform-supported automatic connection, recovery, login, sleep and network protection"
+    },
+    "connect": {
+      "actions": [
+        "import",
+        "connect",
+        "disconnect"
+      ],
+      "children": [
+        "nodes",
+        "subscriptions"
+      ],
+      "label": "连接",
+      "purpose": "Connection status, selected node, explicit connect/disconnect and real core traffic"
+    },
+    "diagnostics": {
+      "label": "网络诊断",
+      "parent": "tools",
+      "purpose": "Manual exit lookup and speed test with connection prerequisites"
+    },
+    "dns": {
+      "label": "DNS 设置",
+      "parent": "network",
+      "purpose": "Resolver and query strategy"
+    },
+    "github": {
+      "label": "GitHub",
+      "parent": "about",
+      "url": "https://github.com/opengodai/OpenGodAI-FreeVPN"
+    },
+    "network": {
+      "children": [
+        "dns",
+        "tunnel",
+        "behavior"
+      ],
+      "label": "网络设置",
+      "parent": "settings"
+    },
+    "node-detail": {
+      "label": "节点详情",
+      "parent": "nodes",
+      "purpose": "Rename, grouping, batch deletion, JSON editing and export"
+    },
+    "nodes": {
+      "label": "节点与订阅",
+      "parent": "connect",
+      "purpose": "Name-first rows, search/group filters, selected-node detail and explicit management mode",
+      "tabs": [
+        "nodes",
+        "subscriptions"
+      ]
+    },
+    "privacy": {
+      "label": "隐私协议",
+      "parent": "about",
+      "purpose": "Local privacy policy using the same nine-language customer documents"
+    },
+    "routing": {
+      "label": "分流规则",
+      "parent": "settings",
+      "purpose": "Default routing, Apple push bypass, ordered rules and route presets"
+    },
+    "settings": {
+      "groups": {
+        "连接设置": [
+          "network",
+          "routing"
+        ],
+        "通用设置": [
+          "appearance",
+          "about"
+        ]
+      },
+      "label": "设置",
+      "search": "Direct matching network subpages; returning preserves query and search origin"
+    },
+    "subscriptions": {
+      "label": "节点与订阅",
+      "parent": "connect",
+      "purpose": "Source list, measured usage, expandable details, separate creation, request settings and removal"
+    },
+    "tools": {
+      "groups": {
+        "扩展工具": [
+          "virtual"
+        ],
+        "网络工具": [
+          "diagnostics",
+          "traffic"
+        ]
+      },
+      "label": "工作台"
+    },
+    "traffic": {
+      "label": "实时流量",
+      "parent": "tools",
+      "purpose": "Current-session counters and in-memory traffic samples; no history persistence"
+    },
+    "tunnel": {
+      "label": "隧道设置",
+      "parent": "network",
+      "purpose": "Connection mode, MTU, local port, IPv6, sniffing and TLS fragmentation"
+    },
+    "updates": {
+      "label": "获取更新",
+      "parent": "about",
+      "platform": "All released platforms",
+      "presentation": "One full-width external link row in About, grouped with the privacy policy row",
+      "purpose": "Open the fixed private GitHub release page to download a complete platform installer"
+    },
+    "virtual": {
+      "label": "虚拟浏览器",
+      "parent": "tools",
+      "purpose": "Expandable identity, display/region and geolocation settings; explicit save then launch"
+    }
+  },
+  "referenceReview": {
+    "boundaries": "Do not import reference assets, identifiers, hardware tracking, logging or unsupported Network Extension switches",
+    "routing": "Keep explicit save, ordered custom rules and presets; LAN and Apple push bypass remain routing policy",
+    "settings": "Separate connection resources, network settings and application preferences; preserve the three primary destinations",
+    "tunnel": "Keep mode, MTU, IPv6, sniffing and fragmentation in Tunnel; lifecycle and protection remain under Behavior"
+  },
+  "references": [
+    {
+      "appliedTo": [
+        "Three labeled bottom destinations, per latest user request",
+        "Centered mobile page titles, back and add actions",
+        "Edge-to-edge grouped rows with inset hairline separators",
+        "17px mobile row titles; system sans-serif; right-side switch controls",
+        "Pressed, disabled, focus and modal states"
+      ],
+      "evidence": [
+        "audit/reference-review-2026-11-18/weui-cell-reference.less",
+        "audit/reference-review-2026-11-18/weui-color-reference.less"
+      ],
+      "name": "WeChat / official WeUI",
+      "url": "https://github.com/Tencent/weui"
+    },
+    {
+      "appliedTo": [
+        "Connection state and selected configuration are separate controls",
+        "Subscription sources expand to usage, expiry, schedule and request settings",
+        "Routing mode, rule order, rule creation and presets retain distinct roles",
+        "Add/import actions remain separate from starting a VPN connection",
+        "Top-right plus for contextual add/import",
+        "Node and subscription swipe-to-reveal delete, then confirmation"
+      ],
+      "evidence": [
+        "audit/reference-review-2026-11-18/v2raytun-subscriptions.png",
+        "audit/reference-review-2026-11-18/v2raytun-settings.png"
+      ],
+      "name": "v2RayTun",
+      "url": "https://docs.v2raytun.com/overview/supported-headers"
+    },
+    {
+      "appliedTo": [
+        "One stylesheet with semantic color, spacing and type variables",
+        "Border-free section grouping; no repeated framed-card page structure",
+        "Capped desktop form widths, one inset owner per region",
+        "Neutral theme surfaces; separate primary, secondary, disabled and state colors",
+        "Consistent control sizes and keyboard focus states",
+        "Official neutral body/surface/text/accent color values for dark and light themes",
+        "Figtree bundled locally, system CJK fallback, 14px geometric type ramp and semantic weights",
+        "Official information/success/warning/error roles drive globe state",
+        "Selective translucent navigation/composer surfaces; globe carries spatial effects"
+      ],
+      "evidence": [
+        "audit/reference-review-2026-11-18/astryx-tokens.html",
+        "audit/reference-review-2026-11-18/astryx-typography.html"
+      ],
+      "name": "Astryx",
+      "tokens": "https://astryx.atmeta.com/docs/tokens",
+      "url": "https://astryx.atmeta.com/docs/layout"
+    }
+  ],
+  "revision": "2026-11-21-global-controls-tray-drag-and-original-flags",
+  "scope": "Current shared application navigation and layout",
+  "spacing": {
+    "bottomTabHeightPx": 60,
+    "minimumAndroidGestureInsetPx": 24,
+    "minimumControlPx": 48,
+    "mobilePageInsetPx": 20,
+    "scalePx": [
+      4,
+      8,
+      12,
+      16,
+      20,
+      24,
+      32
+    ]
+  },
+  "stylesheet": "web/product.css",
+  "type": {
+    "desktopBody": "14px",
+    "desktopTitle": "20px",
+    "mobileBody": "16px / 400",
+    "mobileRow": "17px / 400",
+    "mobileSecondary": "14px / 400",
+    "mobileTitle": "17px / 500",
+    "numericAndCode": "System monospace only for technical content"
+  }
+}

@@ -1,0 +1,23 @@
+Earth coastlines and offline city gazetteer
+
+Made with Natural Earth. Public-domain map data.
+https://www.naturalearthdata.com/about/terms-of-use/
+Source: https://github.com/nvkelso/natural-earth-vector
+- geojson/ne_110m_land.geojson
+- geojson/ne_10m_populated_places_simple.geojson
+Retrieved 2026-11-18. Coastlines simplified to alternate vertices and rounded
+for the small globe. City coordinates rounded to city-level anchors. These
+anchors represent configured city names, not measured VPN exit geolocation.
+No remote map tiles, geocoding API, user endpoint upload or device location.
+Familiar Chinese city / airport aliases and Ashburn anchor independently added.
+
+Local font: web/fonts/Figtree.ttf, SIL Open Font License 1.1.
+Copyright and full license: web/fonts/OFL-Figtree.txt (also copied to dist/fonts).
+Source: https://github.com/google/fonts/tree/main/ofl/figtree
+
+Astryx design references (no React/runtime dependency or vendor component copy):
+https://astryx.atmeta.com/docs/tokens
+https://astryx.atmeta.com/docs/typography
+Official neutral surface/text/accent roles, information/success/warning/error
+roles, Figtree body/heading family, 14px geometric scale and semantic weights.
+Atmosphere and city pulse are independently authored SVG/CSS enhancements.

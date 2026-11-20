@@ -1,0 +1,68 @@
+[package]
+name = "ai-free-vpn"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[lib]
+name = "ai_free_vpn_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "=2.12.5", features = [] }
+serde.workspace = true
+serde_json.workspace = true
+ai-free-vpn-model = { path = "../crates/model" }
+directories = "6"
+libc = "0.2"
+tonic = { version = "=0.14.9", default-features = false, features = ["channel", "codegen"] }
+tonic-prost = "=0.14.9"
+prost = "=0.14.6"
+rqrr = "=0.11.0"
+image = { version = "=0.25.10", default-features = false, features = ["png", "jpeg", "webp", "bmp"] }
+reqwest = { version = "=0.13.5", default-features = false, features = ["blocking", "rustls", "gzip", "brotli", "socks", "stream"] }
+tokio = { version = "=1.54.1", features = ["macros", "time", "sync"] }
+futures-util = "=0.3.34"
+url = "=2.5.8"
+base64 = "=0.23.1"
+percent-encoding = "=2.3.2"
+chrono = { version = "=0.4.45", default-features = false, features = ["clock", "std"] }
+
+sha2 = "0.10"
+chacha20poly1305 = { version = "=0.11.0", default-features = false, features = ["alloc", "zeroize"] }
+getrandom = "=0.4.3"
+zeroize = "=1.9.1"
+tauri-plugin-vpn = { path = "../plugins/vpn" }
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[target.'cfg(target_os = "macos")'.dependencies]
+security-framework = "=3.7.0"
+objc2-app-kit = { version = "=0.3.2", features = ["NSWorkspace"] }
+objc2-foundation = { version = "=0.3.2", features = ["NSNotification", "NSOperation", "block2"] }
+block2 = "=0.6.2"
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "=0.22.4"
+ndk-context = "=0.1.1"
+rustls-platform-verifier = "=0.7.1"
+
+[target.'cfg(any(target_os = "macos", target_os = "linux", windows))'.dependencies]
+keyring = "=4.2.0"
+tauri = { version = "=2.12.5", features = ["tray-icon"] }
+tauri-plugin-single-instance = "=2.5.5"
+arboard = "=3.7.0"
+rfd = "=0.18.0"
+tungstenite = "=0.30.0"
+zip = { version = "=9.0.5", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_Memory", "Win32_System_SystemInformation", "Win32_System_Com", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock"] }
+

@@ -1,0 +1,72 @@
+use crate::{failures, i18n::tr, rpc};
+use ai_free_vpn_model::{Snapshot, diagnostics::LatencyReading};
+use leptos::prelude::*;
+use serde_json::json;
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
+use wasm_bindgen_futures::spawn_local;
+
+#[component]
+pub(crate) fn Metric(snapshot: RwSignal<Snapshot>) -> impl IntoView {
+    let reading = RwSignal::new(None::<LatencyReading>);
+    let generation = RwSignal::new(0_u64);
+    let alive = Arc::new(AtomicBool::new(true));
+    let cleanup = alive.clone();
+    on_cleanup(move || cleanup.store(false, Ordering::Release));
+    let scope = Memo::new(move |_| {
+        snapshot.with(|s| (s.state.clone(), s.selected_id.clone(), s.mode.clone()))
+    });
+    Effect::new(move |_| {
+        let (state, id, mode) = scope.get();
+        generation.update(|n| *n += 1);
+        reading.set(None);
+        if state != "connected" || id.is_none() {
+            return;
+        }
+        let id = id.unwrap();
+        let token = generation.get_untracked();
+        let living = alive.clone();
+        spawn_local(async move {
+            while living.load(Ordering::Acquire) && generation.get_untracked() == token {
+                let started = js_sys::Date::now();
+                let result = rpc::<LatencyReading>("get_latency", json!({})).await;
+                if !living.load(Ordering::Acquire) || generation.get_untracked() != token {
+                    break;
+                }
+                match result {
+                    Ok(value) if value.profile_id == id && value.connection_mode == mode => {
+                        if let Some(code) = value.error_code.as_deref() {
+                            failures::record("get_latency", code, &[]);
+                        }
+                        reading.set(Some(value));
+                    }
+                    Ok(_) => reading.set(None),
+                    Err(code) => reading.set(Some(LatencyReading {
+                        profile_id: id.clone(),
+                        connection_mode: mode.clone(),
+                        latency_ms: None,
+                        error_code: Some(code),
+                    })),
+                }
+                // Refresh every six seconds; slow probes never overlap.
+                let remaining = (6000. - (js_sys::Date::now() - started)).clamp(0., 6000.) as u32;
+                gloo_timers::future::TimeoutFuture::new(remaining).await;
+            }
+        });
+    });
+    let current = move || {
+        reading.get().filter(|r| {
+            snapshot.with(|s| {
+                s.state == "connected"
+                    && s.selected_id.as_deref() == Some(&r.profile_id)
+                    && s.mode == r.connection_mode
+            })
+        })
+    };
+    view! {<div class="latency-metric" data-state=move||if current().is_some_and(|r|r.error_code.is_some()){"failed"}else if current().is_some_and(|r|r.latency_ms.is_some()){ "ready" }else{"idle"} title=move||tr("HTTP 延迟")>
+    <span>{move||tr("延迟")}</span><strong>{move||match current(){Some(r)if r.error_code.is_some()=>"—".into(),Some(r)if r.latency_ms.is_some_and(|ms|ms.is_finite()&&ms>=0.)=>format!("{:.0}",r.latency_ms.unwrap()),_=>"—".into()}}<small>{move||if current().is_some_and(|r|r.latency_ms.is_some()&&r.error_code.is_none()){" ms"}else{""}}</small></strong>
+    <Show when=move||current().is_some_and(|r|r.error_code.is_some())><small class="latency-code">{move||current().and_then(|r|r.error_code).unwrap_or_default()}</small></Show>
+    </div>}
+}

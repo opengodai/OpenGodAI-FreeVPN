@@ -1,0 +1,112 @@
+//! Operation error codes only; no event history is collected.
+use serde_json::Value;
+pub(crate) fn initialize() {}
+fn is_code(s: &str) -> bool {
+    s.starts_with("E_")
+        && s.len() <= 32
+        && s.bytes()
+            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == b'_')
+        || s.len() == 9 && s.starts_with('E') && s[1..].bytes().all(|c| c.is_ascii_hexdigit())
+}
+fn code(operation: &str, cause: &str) -> String {
+    if is_code(cause) {
+        return cause.into();
+    }
+    let mut hash = 0x811c9dc5_u32;
+    for b in operation.bytes().chain([0]).chain(cause.bytes()) {
+        hash = (hash ^ u32::from(b)).wrapping_mul(0x01000193);
+    }
+    format!("E{hash:08X}")
+}
+pub(crate) fn secrets(args: &Value) -> Vec<String> {
+    fn collect(v: &Value, key: &str, out: &mut Vec<String>) {
+        match v {
+            Value::Object(m) => {
+                for (k, v) in m {
+                    collect(v, k, out)
+                }
+            }
+            Value::Array(a) => {
+                for v in a {
+                    collect(v, key, out)
+                }
+            }
+            Value::String(s) => {
+                let key = key.to_ascii_lowercase();
+                if !s.is_empty()
+                    && [
+                        "key",
+                        "password",
+                        "passwd",
+                        "pass",
+                        "privatekey",
+                        "private_key",
+                        "secretkey",
+                        "secret_key",
+                        "apikey",
+                        "api_key",
+                        "authorization",
+                        "access_token",
+                        "psk",
+                        "presharedkey",
+                        "preshared_key",
+                        "token",
+                        "uuid",
+                        "id",
+                        "url",
+                        "configjson",
+                    ]
+                    .contains(&key.as_str())
+                {
+                    out.push(s.clone());
+                }
+                if key == "configjson" {
+                    if let Ok(v) = serde_json::from_str::<Value>(s) {
+                        collect(&v, "", out)
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut out = vec![];
+    collect(args, "", &mut out);
+    out.sort_by_key(|s| std::cmp::Reverse(s.len()));
+    out
+}
+pub(crate) fn record(operation: &str, cause: &str, _secrets: &[String]) -> String {
+    code(operation, cause)
+}
+pub(crate) fn display(cause: &str) -> String {
+    display_for("operation", cause)
+}
+pub(crate) fn display_for(operation: &str, cause: &str) -> String {
+    if cause.is_empty() {
+        return String::new();
+    }
+    let message = match cause {
+        "E_VPN_ACTIVE" => Some("其他 VPN 正在运行，请先断开后再连接。"),
+        "E_HELPER_INSTALL" | "E_HELPER_IDENTITY" => Some("系统授权未完成，请重试连接并允许授权。"),
+        _ => None,
+    };
+    if let Some(message) = message {
+        return crate::i18n::tr(message);
+    }
+    let code = if is_code(cause) {
+        cause.into()
+    } else {
+        record(operation, cause, &[])
+    };
+    code
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn codes_are_stable_and_preserve_explicit_codes() {
+        assert_eq!(code("connect", "timeout"), code("connect", "timeout"));
+        assert_ne!(code("connect", "timeout"), code("import_file", "timeout"));
+        assert_eq!(code("get_latency", "E_TIMEOUT"), "E_TIMEOUT");
+        assert!(!display("provider returned a long message").contains("provider"));
+    }
+}

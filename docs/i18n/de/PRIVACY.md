@@ -1,0 +1,54 @@
+# Datenschutz
+
+[简体中文](../../../docs/i18n/zh-CN/PRIVACY.md) · [繁體中文](../../../docs/i18n/zh-TW/PRIVACY.md) · [English](../../../docs/i18n/en/PRIVACY.md) · [Français](../../../docs/i18n/fr/PRIVACY.md) · [Deutsch](../../../docs/i18n/de/PRIVACY.md) · [Nederlands](../../../docs/i18n/nl/PRIVACY.md) · [Español](../../../docs/i18n/es/PRIVACY.md) · [Tiếng Việt](../../../docs/i18n/vi/PRIVACY.md) · [한국어](../../../docs/i18n/ko/PRIVACY.md)
+
+Von **[OpenGodAI (@opengodai)](https://github.com/opengodai)** als einzelnem Entwickler unabhängig entwickelt und gepflegt. Rechte und Lizenzen fremder Komponenten bleiben erhalten.
+
+**OpenGodAI FreeVPN 0.1.15** · [Passenden Download wählen](README.md)
+
+Gültig ab: 2026-11-21
+
+## 1. Geltung und Verantwortlicher
+
+Diese Richtlinie gilt für den OpenGodAI-FreeVPN-Client. OpenGodAI (@opengodai) pflegt die Software unabhängig und bearbeitet Nachrichten an OpenGodAI@gmail.com. Der Client betreibt keine Knoten und bietet weder Konten, Zahlungen noch Cloud-Synchronisierung.
+
+## 2. Lokale Daten und Zwecke
+
+Knotenadressen, Zugangsdaten, Abonnement-URLs, DNS und Routing dienen gewählten Verbindungen. Sprache, Design und Browserpräferenzen personalisieren die Anwendung. Verbindungszustand, Adresscache und Wiederherstellungsdaten ermöglichen Betrieb und sicheres Beenden. Zähler und Testergebnisse dienen der Sitzung; die VPN-Ebene speichert keine Surf-, DNS-Abfrage- oder historischen Verkehrsprotokolle.
+
+## 3. Netzwerkanfragen
+
+Die laufende Verbindungsseite aktualisiert regelmäßig die Latenz.
+
+Beim Verbinden wird die Erreichbarkeit geprüft. Latenz-, Geschwindigkeits- und IP-Diagnosen kontaktieren Testdienste. Knoten, DNS, Abonnements, Cloudflare-Tests, proxycheck.io-Abfragen und GitHub-Downloads können Quell-/Ausgangs-IP, Zeitpunkt und angeforderte Inhalte erhalten. Aktivierte automatische Verbindungen, Wiederverbindungen und Abonnementpläne lösen entsprechende Anfragen aus. Knotennamen können vor dem Tunnelaufbau aufgelöst werden.
+
+## 4. Berechtigungen und Browserdaten
+
+VPN-, Benachrichtigungs- und Hintergrundberechtigungen dienen Tunnel und Status. Dateien, Zwischenablage, Kamera und Galerie dienen selbst ausgelösten Importen/Scans ohne Inhaltsübermittlung an den Entwickler. Webseiten im virtuellen Browser können Cookies, Cache und Seitenspeicher anlegen. Desktop-Browserdaten können lokal bleiben; Android bereinigt beim Sitzungsende. Diese Daten fallen nicht unter die VPN-Protokollfreiheit und lassen sich über Browser-/Webseitenfunktionen entfernen.
+
+## 5. Daten beim Entwickler
+
+Keine Werbung oder Nutzungstelemetrie; Zugangsdaten, Abonnements, Surfverhalten und Diagnosen werden nicht automatisch übermittelt. E-Mail-/GitHub-Rückmeldungen enthalten Kontaktdaten und freiwillig bereitgestellte Inhalte zur Bearbeitung der Anfrage. Entfernen Sie Passwörter, Tokens und private Schlüssel.
+
+## 6. Speicherung und Löschung
+
+Einstellungen bleiben bis zur Änderung/Löschung. Laufzeitdaten werden nach dem Vorgang bereinigt; notwendiger Wiederherstellungszustand bleibt bis zum Abschluss. Knotenlöschung entfernt keine Browserdaten, Exporte, Sicherungen oder E-Mails. Deinstallation kann Anwendungsdaten und sicheren Systemspeicher zurücklassen: zunächst trennen und Netzwerk wiederherstellen, danach System-/Browserwerkzeuge nutzen. Supportnachrichten werden nach Erledigung gelöscht, soweit nicht mehr erforderlich oder gesetzlich aufzubewahren.
+
+## 7. Auswahl und Rechte
+
+Anbieter wählen, Konfigurationen/Abonnements ändern oder löschen, Zeitpläne deaktivieren, optionale Berechtigungen widerrufen oder Nutzung beenden. Gesetzlich vorgesehene Auskunft, Berichtigung und Löschung tatsächlich vorliegender Rückmeldungen können per E-Mail beantragt werden. Nicht übermittelte Gerätedaten sind dem Entwickler unzugänglich. Eine Beschwerde bei der zuständigen Datenschutzbehörde bleibt möglich.
+
+## 8. Dritte und Auslandsverarbeitung
+
+Knoten-, DNS-, Abonnement- und Webseitenanbieter verarbeiten Daten eigenständig, gegebenenfalls im Ausland; der Client garantiert deren Praktiken nicht. Richtlinien: [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement), [Cloudflare](https://www.cloudflare.com/privacypolicy/), [proxycheck.io](https://proxycheck.io/privacy/), [Google-E-Mail](https://policies.google.com/privacy). Sonstige Dienste unterliegen den Richtlinien Ihrer Anbieter.
+
+## 9. Änderungen
+
+Aktualisierungen tragen ein Gültigkeitsdatum und begleiten Repository und Installationspakete. Neue Zwecke und gesetzlich notwendige Informationen/Autorisierungen sind vor einer Verarbeitungsänderung zu behandeln; bloße Weiternutzung ersetzt keine erforderliche Einwilligung.
+
+
+Kontaktadresse: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
+
+© 2026 OpenGodAI
+
+[Sicherheit und Prüfung](SECURITY.md) · [Nutzungsbedingungen](TERMS.md) · [Entwicklererklärung](AUTHORS.md)

@@ -1,0 +1,96 @@
+name: Desktop artifacts
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-26, platform: darwin, arch: arm64, bundles: app }
+          - { runner: ubuntu-24.04, platform: linux, arch: amd64, bundles: 'deb,rpm' }
+          - { runner: ubuntu-24.04-arm, platform: linux, arch: arm64, bundles: 'deb,rpm' }
+          - { runner: windows-2025, platform: windows, arch: amd64, bundles: nsis, target: x86_64-pc-windows-msvc, config: src-tauri/tauri.windows-x64.conf.json }
+          - { runner: windows-2025, platform: windows, arch: arm64, bundles: nsis, target: aarch64-pc-windows-msvc, config: src-tauri/tauri.windows-arm64.conf.json }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Linux desktop dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev rpm xvfb dbus-x11 imagemagick fonts-noto-cjk gnome-keyring
+      - name: Rust toolchain and build tools
+        run: |
+          channel=$(perl scripts/toolchain.pl)
+          export RUSTUP_TOOLCHAIN="$channel"
+          echo "RUSTUP_TOOLCHAIN=$channel" >> "$GITHUB_ENV"
+          rustup toolchain install "$channel" --profile minimal
+          rustup target add --toolchain "$RUSTUP_TOOLCHAIN" wasm32-unknown-unknown
+          cargo install wasm-bindgen-cli --version 0.2.130 --locked
+          cargo install tauri-cli --version 2.12.4 --locked
+      - name: Unmodified official Xray and rules
+        working-directory: tools
+        run: go run ./cmd/upstream -os '${{ matrix.platform }}' -arch '${{ matrix.arch }}' -version v26.11.9 -out ../artifacts/core
+      - name: Validate and build UI
+        run: |
+          perl scripts/i18n/audit.pl
+          cargo test -p ai-free-vpn-model -p ai-free-vpn --lib --locked
+          perl scripts/build_ui.pl
+      - name: Approved dove and platform core
+        run: |
+          if [ '${{ matrix.platform }}' != darwin ]; then perl scripts/build_brand.pl; fi
+          perl scripts/check_brand.pl
+          if [ '${{ matrix.platform }}' = windows ]; then
+            label='${{ matrix.arch }}'
+            if [ "$label" = amd64 ]; then label=x64; fi
+            mkdir -p "artifacts/windows-$label/core"
+            cp -R artifacts/core/. "artifacts/windows-$label/core/"
+            rustup target add --toolchain "$RUSTUP_TOOLCHAIN" '${{ matrix.target }}'
+          fi
+      - name: Package native application
+        run: |
+          if [ '${{ matrix.platform }}' = windows ]; then
+            cargo tauri build --target '${{ matrix.target }}' --config '${{ matrix.config }}' --bundles nsis -- --locked
+          elif [ '${{ matrix.platform }}' = linux ]; then
+            cargo tauri build --bundles deb,rpm --config src-tauri/tauri.linux.conf.json -- --locked
+          else
+            perl scripts/build_macos.pl
+          fi
+      - name: Archive native artifacts
+        run: |
+          bundle_dir=target/release/bundle
+          if [ '${{ matrix.platform }}' = windows ]; then bundle_dir='target/${{ matrix.target }}/release/bundle'; fi
+          if [ '${{ matrix.platform }}' = darwin ]; then bundle_dir=target/aarch64-apple-darwin/release/bundle; fi
+          tar -czf 'AI-Free-VPN-${{ matrix.platform }}-${{ matrix.arch }}.tar.gz' -C "$bundle_dir" .
+      - name: Check Linux installer contents
+        if: matrix.platform == 'linux'
+        run: |
+          for package in target/release/bundle/deb/*.deb; do
+            dpkg-deb --contents "$package" > deb-contents.txt
+            grep -E '/icons/.+\.png$' deb-contents.txt
+            grep -F '/xray/xray' deb-contents.txt
+          done
+          for package in target/release/bundle/rpm/*.rpm; do
+            rpm -qpl "$package" > rpm-contents.txt
+            grep -E '/icons/.+\.png$' rpm-contents.txt
+            grep -F '/xray/xray' rpm-contents.txt
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: AI-Free-VPN-${{ matrix.platform }}-${{ matrix.arch }}
+          path: AI-Free-VPN-${{ matrix.platform }}-${{ matrix.arch }}.tar.gz
+          retention-days: 14
+          if-no-files-found: error

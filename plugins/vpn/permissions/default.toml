@@ -1,0 +1,3 @@
+[default]
+description = "Control the user-approved local VPN tunnel and read its lifecycle state."
+permissions = ["allow-start", "allow-stop", "allow-status", "allow-version"]
