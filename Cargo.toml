@@ -6,6 +6,8 @@ resolver = "2"
 version = "0.1.14"
 edition = "2024"
 license = "AGPL-3.0-only"
+authors = ["OpenGodAI <OpenGodAI@gmail.com>"]
+repository = "https://github.com/opengodai/OpenGodAI-FreeVPN"
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }

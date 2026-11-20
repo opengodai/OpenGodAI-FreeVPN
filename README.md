@@ -12,11 +12,21 @@
 
 当前仓库与 GitHub 发布均为私有，下载需要获授权的 GitHub 账号。
 
+## 当前功能
+
+下列功能与截图对应当前源码；已发布安装包的版本以下载列表和发布页为准。
+
+- 连接：统一管理节点与订阅，支持导入、搜索、分组和一键检测全部节点延迟。
+- 工作台：网络诊断、实时流量与虚拟浏览器。
+- 设置：网络、DNS、分流、主题及九语言；关于、更新与隐私协议集中展示。
+- 国家与地区旗帜保留原始比例；蛋与白鸽可拖动，拖动不会触发连接。
+- 桌面托盘可切换节点，当前节点联网验证通过后显示绿色状态。
+
 ## 按设备下载
 
 | 操作系统 | 处理器 | 安装包 |
 | --- | --- | --- |
-| macOS | M5 / M5 Pro / M5 Max / M5 Ultra · ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.zip) |
+| macOS | M5 Max · ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.zip) |
 | Android | ARM64 / arm64-v8a | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.14/OpenGodAI-FreeVPN-Android-arm64.apk) |
 | Windows | x64 / x86_64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
 | Windows | ARM64 / aarch64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
@@ -57,7 +67,7 @@ sudo dnf install ./OpenGodAI-FreeVPN-Linux-arm64.rpm
 
 ## 界面截图
 
-连接、工作台、设置。
+当前开发版界面：连接、工作台、设置。
 
 <table><tr><th>连接</th><th>工作台</th><th>设置</th></tr><tr><td><img src="docs/images/connection.png" width="260" alt="连接"></td><td><img src="docs/images/workbench.png" width="260" alt="工作台"></td><td><img src="docs/images/settings.png" width="260" alt="设置"></td></tr></table>
 
@@ -80,3 +90,7 @@ sudo dnf install ./OpenGodAI-FreeVPN-Linux-arm64.rpm
 ## 反馈
 
 通过获授权的私有仓库渠道反馈操作系统、设备架构、应用版本和错误码，勿发送密码、完整订阅链接、节点凭据或私钥。
+
+联系邮箱: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
+
+© 2026 OpenGodAI · [开发者声明](docs/i18n/zh-CN/AUTHORS.md)

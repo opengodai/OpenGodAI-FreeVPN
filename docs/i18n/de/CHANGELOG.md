@@ -4,6 +4,18 @@
 
 Von **[OpenGodAI (@opengodai)](https://github.com/opengodai)** als einzelnem Entwickler unabhängig entwickelt und gepflegt. Rechte und Lizenzen fremder Komponenten bleiben erhalten.
 
+© 2026 OpenGodAI · Kontaktadresse: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
+
+## Aktuelle Funktionen
+
+Die folgenden Funktionen und Bilder beschreiben den aktuellen Quellcode. Veröffentlichte Installationsversionen stehen in der Downloadtabelle und auf den Veröffentlichungsseiten.
+
+- Verbindung: Knoten und Abonnements gemeinsam verwalten, mit Import, Suche, Gruppen und Latenzprüfung aller Knoten per Klick.
+- Arbeitsbereich: Netzwerkdiagnose, aktueller Datenverkehr und virtueller Browser.
+- Einstellungen: Netzwerk, DNS, Routing, Designs und neun Sprachen; Produktinformationen, Updates und Datenschutz sind zusammengefasst.
+- Länder- und Regionsflaggen behalten ihre Originalproportionen. Ei und Taube lassen sich ohne Verbindungsaktion verschieben.
+- Knoten über das Desktopsymbol wechseln; Grün zeigt eine erfolgreich geprüfte Verbindung des aktuellen Knotens an.
+
 ## 0.1.14 · 2026-11-20
 
 Android 0.1.14 verbessert den Schutz lokaler Einstellungen, die Systemeinstellungen und den Zugang zu Updates mit einheitlichem Taubensymbol. Die Downloads für macOS, Windows und Linux bleiben bei 0.1.13.

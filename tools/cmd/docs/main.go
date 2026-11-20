@@ -14,11 +14,12 @@ import (
 	"text/template"
 )
 
-type Locale struct{ Code, Name, Author, Intro, Private, Download, Platform, Architecture, Package, Acceptance, Connection, Workbench, Settings, Install, MacInstall, AndroidInstall, WindowsInstall, LinuxInstall, Usage, UsageText, Screenshots, ScreenshotNote, Privacy, PrivacyText, Retention, External, Security, Source, LicenseText, Help, HelpText, Changelog, ReleaseUpdate string }
+type Locale struct{ Code, Name, Author, Intro, Private, Download, Platform, Architecture, Package, Acceptance, Connection, Workbench, Settings, Install, MacInstall, AndroidInstall, WindowsInstall, LinuxInstall, Usage, UsageText, Screenshots, ScreenshotNote, Privacy, PrivacyText, Retention, External, Security, Source, LicenseText, Help, HelpText, Changelog, ReleaseUpdate, Contact, DeveloperStatement, Features, FeaturesText, DevelopmentNote, MacArchitecture string }
 type View struct {
 	Locale
 	Root, Langbar, Release, SourceURL, Version               string
 	MacRelease, WindowsRelease, LinuxRelease, AndroidRelease string
+	ContactEmail, CopyrightLine                              string
 }
 
 const guide = `<p align="center"><img src="{{.Root}}docs/images/logo.png" width="96" alt="OpenGodAI FreeVPN"></p>
@@ -35,11 +36,17 @@ const guide = `<p align="center"><img src="{{.Root}}docs/images/logo.png" width=
 
 {{.Private}}
 
+## {{.Features}}
+
+{{.DevelopmentNote}}
+
+{{.FeaturesText}}
+
 ## {{.Download}}
 
 | {{.Platform}} | {{.Architecture}} | {{.Package}} |
 | --- | --- | --- |
-| macOS | M5 / M5 Pro / M5 Max / M5 Ultra · ARM64 | [DMG]({{.MacRelease}}OpenGodAI-FreeVPN-macOS-M5-Max.dmg) · [ZIP]({{.MacRelease}}OpenGodAI-FreeVPN-macOS-M5-Max.zip) |
+| macOS | {{.MacArchitecture}} | [DMG]({{.MacRelease}}OpenGodAI-FreeVPN-macOS-M5-Max.dmg) · [ZIP]({{.MacRelease}}OpenGodAI-FreeVPN-macOS-M5-Max.zip) |
 | Android | ARM64 / arm64-v8a | [APK]({{.AndroidRelease}}OpenGodAI-FreeVPN-Android-arm64.apk) |
 | Windows | x64 / x86_64 | [EXE]({{.WindowsRelease}}OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
 | Windows | ARM64 / aarch64 | [EXE]({{.WindowsRelease}}OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
@@ -88,6 +95,10 @@ const guide = `<p align="center"><img src="{{.Root}}docs/images/logo.png" width=
 ## {{.Help}}
 
 {{.HelpText}}
+
+{{.Contact}}: [{{.ContactEmail}}](mailto:{{.ContactEmail}})
+
+{{.CopyrightLine}} · [{{.DeveloperStatement}}]({{.Root}}docs/i18n/{{.Code}}/AUTHORS.md)
 `
 const privacy = `# {{.Privacy}}
 
@@ -105,6 +116,10 @@ const privacy = `# {{.Privacy}}
 
 {{.HelpText}}
 
+{{.Contact}}: [{{.ContactEmail}}](mailto:{{.ContactEmail}})
+
+{{.CopyrightLine}}
+
 [{{.Security}}](SECURITY.md) · [{{.Source}}]({{.Root}}LICENSE)
 `
 const security = `# {{.Security}}
@@ -115,7 +130,26 @@ const security = `# {{.Security}}
 
 {{.HelpText}}
 
+{{.Contact}}: [{{.ContactEmail}}](mailto:{{.ContactEmail}})
+
+{{.CopyrightLine}}
+
 [{{.Privacy}}](PRIVACY.md) · [{{.Download}}](README.md)
+`
+
+const authors = `# {{.DeveloperStatement}}
+
+{{.Langbar}}
+
+{{.Author}}
+
+{{.CopyrightLine}}
+
+{{.Contact}}: [{{.ContactEmail}}](mailto:{{.ContactEmail}})
+
+{{.LicenseText}}
+
+[AGPL-3.0-only]({{.Root}}LICENSE) · [NOTICE]({{.Root}}NOTICE) · [COPYRIGHT]({{.Root}}COPYRIGHT) · [{{.Download}}](README.md)
 `
 
 func main() {
@@ -123,8 +157,8 @@ func main() {
 	check := flag.Bool("check", false, "validate generated files without writing")
 	flag.Parse()
 	var product struct {
-		Version, Repository, SourceArchive string
-		PlatformVersions                   map[string]string
+		Version, Repository, SourceArchive, Developer, ContactEmail, Copyright string
+		PlatformVersions                                                       map[string]string
 	}
 	productData, err := os.ReadFile(filepath.Join(*root, "docs/product.json"))
 	if err != nil {
@@ -133,7 +167,7 @@ func main() {
 	if err = json.Unmarshal(productData, &product); err != nil {
 		panic(err)
 	}
-	if product.Version == "" || product.Repository == "" || product.SourceArchive == "" {
+	if product.Version == "" || product.Repository == "" || product.SourceArchive == "" || product.Developer == "" || product.ContactEmail == "" || product.Copyright == "" {
 		panic("incomplete product metadata")
 	}
 	b, e := os.ReadFile(filepath.Join(*root, "docs/i18n/catalog.json"))
@@ -167,14 +201,14 @@ func main() {
 				panic("missing translation: " + l.Code + "/" + k)
 			}
 		}
-		for _, kind := range []string{"README", "PRIVACY", "SECURITY", "CHANGELOG"} {
+		for _, kind := range []string{"README", "PRIVACY", "SECURITY", "CHANGELOG", "AUTHORS"} {
 			base := "../../../"
 			var links []string
 			for _, other := range locales {
 				links = append(links, fmt.Sprintf("[%s](%sdocs/i18n/%s/%s.md)", other.Name, base, other.Code, kind))
 			}
 			release := "https://github.com/" + product.Repository + "/releases/download/v" + product.Version + "/"
-			v := View{Locale: l, Root: base, Langbar: strings.Join(links, " · "), Release: release, SourceURL: release + product.SourceArchive, Version: product.Version}
+			v := View{Locale: l, Root: base, Langbar: strings.Join(links, " · "), Release: release, SourceURL: release + product.SourceArchive, Version: product.Version, ContactEmail: product.ContactEmail, CopyrightLine: product.Copyright}
 			platformRelease := func(platform string) string {
 				version := product.PlatformVersions[platform]
 				if version == "" {
@@ -195,6 +229,9 @@ func main() {
 			}
 			if kind == "CHANGELOG" {
 				body = changelog
+			}
+			if kind == "AUTHORS" {
+				body = authors
 			}
 			render := func(path string, data View) {
 				var out bytes.Buffer
@@ -238,7 +275,7 @@ func main() {
 			}
 		}
 	}
-	fmt.Println("Nine UI-aligned languages validated; README, privacy, security and changelog guides synchronized.")
+	fmt.Println("Nine UI-aligned languages validated; README, privacy, security, changelog and developer statements synchronized.")
 }
 
 func validateLinks(path string, body []byte) {
@@ -246,7 +283,7 @@ func validateLinks(path string, body []byte) {
 	for _, pattern := range patterns {
 		for _, match := range regexp.MustCompile(pattern).FindAllSubmatch(body, -1) {
 			target := string(match[1])
-			if strings.Contains(target, "://") || strings.HasPrefix(target, "#") {
+			if strings.Contains(target, "://") || strings.HasPrefix(target, "#") || strings.HasPrefix(target, "mailto:") {
 				continue
 			}
 			target = strings.Split(target, "#")[0]
@@ -262,6 +299,14 @@ const changelog = `# {{.Changelog}}
 {{.Langbar}}
 
 {{.Author}}
+
+{{.CopyrightLine}} · {{.Contact}}: [{{.ContactEmail}}](mailto:{{.ContactEmail}})
+
+## {{.Features}}
+
+{{.DevelopmentNote}}
+
+{{.FeaturesText}}
 
 ## {{.Version}} · 2026-11-20
 

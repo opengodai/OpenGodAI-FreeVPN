@@ -38,7 +38,13 @@ case "${1:-fixtures}" in
     methods="$class#releaseSubscriptionBackToConnection"
     ;;
   alignment)
-    methods="$class#releaseNodeHeaderAndAppUpdates,$class#releasePhoneHierarchyAndNavigation,$class#releaseSubscriptionBackToConnection,$class#releaseSystemBackFollowsPageDraftAndModalNavigation,$class#releaseSemanticPhoneDesign"
+    methods="$class#releaseMacParityControlsFlagsAndAbout,$class#releaseNodeHeaderAndAppUpdates,$class#releasePhoneHierarchyAndNavigation,$class#releaseSubscriptionBackToConnection,$class#releaseSystemBackFollowsPageDraftAndModalNavigation,$class#releaseSemanticPhoneDesign"
+    ;;
+  parity)
+    methods="$class#releaseMacParityControlsFlagsAndAbout"
+    ;;
+  showcase)
+    methods="$class#releaseRepositoryShowcase"
     ;;
   icon)
     methods="$class#releaseDoveIconResources"
@@ -48,7 +54,7 @@ case "${1:-fixtures}" in
     "$adb_bin" -s "$serial" shell test -s /data/local/tmp/ai-free-vpn-nodecheck.json
     methods="$class#releaseOnlyAklAndIadLiveNodeAcceptance"
     ;;
-  *) echo 'Usage: android_acceptance.sh [fixtures|visual-state|navigation|alignment|isolation|icon|camera-fixture|akl-iad]' >&2; exit 1 ;;
+  *) echo 'Usage: android_acceptance.sh [fixtures|visual-state|navigation|alignment|parity|showcase|isolation|icon|camera-fixture|akl-iad]' >&2; exit 1 ;;
 esac
 result_file=$(mktemp)
 trap 'unlink "$result_file"' EXIT HUP INT TERM

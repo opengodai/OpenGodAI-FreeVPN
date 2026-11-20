@@ -2,6 +2,8 @@
 
 OpenGodAI FreeVPN is independently developed and maintained by [OpenGodAI (@opengodai)](https://github.com/opengodai).
 
+© 2026 OpenGodAI · [Developer statement](../AUTHORS.md) · [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
+
 [Downloads and nine-language guides](../README.md) · [Release notes](../CHANGELOG.md)
 
 ## Build entry points
@@ -42,3 +44,7 @@ Navigation review (2026-11-20): historical Workbench node/subscription/import ac
 Flags use pinned local SVG assets (web/flags/SOURCE, artwork provenance in NOTICE), shared by node rows, details, the current route and the nine-language selector. The language list supports keyboard navigation, Escape, outside click and native Back; flag images do not depend on emoji fonts or theme colors.
 
 Shared UI contract: navigation labels use concise nouns, actions use verbs, and all nine catalogs are synchronized. Search containers own focus styling; nested inputs have no independent outline. The lifecycle control uses pointer capture with a movement threshold, never dispatches connect/disconnect on a drag, stays inside the usable workspace and survives egg/dove state changes. Native tray node items use original-proportion flags, retain profile identity and use the same connection controller as the main UI.
+
+Windows x64/ARM64, Linux x64/ARM64 and Android ARM64 package this same UI and flag set. Desktop tray selection is distinct from connection health: a green indicator requires the current selected node, a connected tunnel and successful connection verification, without an outstanding error. Android retains system VPN consent, foreground service and native Back behavior; it does not expose a desktop tray. Run `scripts/mobile/android_acceptance.sh alignment` on an isolated emulator to check the shared controls, original flag loading, developer details, touch drag, safe areas and navigation. Linux installers are limited to DEB and RPM. Desktop artifact CI validates bundled icons and core files in both Linux formats.
+
+Connection preflight checks run before cleanup and profile selection, so a conflicting system VPN cannot trigger restoration of an old session's DNS/routes. Live Mac checks must be explicitly authorized before temporarily switching another active VPN, and must restore the original connection afterwards.

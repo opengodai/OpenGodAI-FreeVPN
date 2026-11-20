@@ -12,11 +12,21 @@
 
 저장소와 GitHub 릴리스는 비공개입니다. 다운로드하려면 권한이 부여된 GitHub 계정이 필요합니다.
 
+## 현재 기능
+
+아래 기능과 화면은 현재 소스 코드를 기준으로 합니다. 배포된 설치 파일 버전은 다운로드 표와 릴리스 페이지를 확인하세요.
+
+- 연결: 노드와 구독을 통합 관리하고 가져오기, 검색, 그룹, 전체 노드 지연 시간 일괄 측정을 지원합니다.
+- 작업 공간: 네트워크 진단, 실시간 트래픽, 가상 브라우저를 제공합니다.
+- 설정: 네트워크, DNS, 라우팅, 테마, 9개 언어를 지원하며 앱 정보, 업데이트, 개인정보를 함께 제공합니다.
+- 국가 및 지역 깃발은 원래 비율을 유지합니다. 연결을 실행하지 않고 알과 비둘기를 드래그할 수 있습니다.
+- 데스크톱 트레이에서 노드를 전환하며 현재 노드의 연결 확인이 완료되면 녹색으로 표시합니다.
+
 ## 기기에 맞는 다운로드
 
 | 운영체제 | 프로세서 | 설치 파일 |
 | --- | --- | --- |
-| macOS | M5 / M5 Pro / M5 Max / M5 Ultra · ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.zip) |
+| macOS | M5 Max · ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.zip) |
 | Android | ARM64 / arm64-v8a | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.14/OpenGodAI-FreeVPN-Android-arm64.apk) |
 | Windows | x64 / x86_64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
 | Windows | ARM64 / aarch64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
@@ -57,7 +67,7 @@ sudo dnf install ./OpenGodAI-FreeVPN-Linux-arm64.rpm
 
 ## 화면 이미지
 
-연결, 작업 공간, 설정.
+현재 개발 버전 화면: 연결, 작업 공간, 설정.
 
 <table><tr><th>연결</th><th>작업 공간</th><th>설정</th></tr><tr><td><img src="../../../docs/images/connection.png" width="260" alt="연결"></td><td><img src="../../../docs/images/workbench.png" width="260" alt="작업 공간"></td><td><img src="../../../docs/images/settings.png" width="260" alt="설정"></td></tr></table>
 
@@ -80,3 +90,7 @@ sudo dnf install ./OpenGodAI-FreeVPN-Linux-arm64.rpm
 ## 피드백
 
 권한이 있는 비공개 경로로 OS, 아키텍처, 앱 버전과 오류 코드를 보내세요. 암호, 전체 구독 링크, 노드 자격 증명이나 개인 키는 보내지 마세요.
+
+연락 이메일: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
+
+© 2026 OpenGodAI · [개발자 성명](../../../docs/i18n/ko/AUTHORS.md)

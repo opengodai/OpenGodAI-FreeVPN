@@ -4,6 +4,18 @@
 
 Independently developed and maintained by **[OpenGodAI (@opengodai)](https://github.com/opengodai)** as a sole developer. Third-party components retain their own copyrights and licenses.
 
+© 2026 OpenGodAI · Contact email: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
+
+## Current features
+
+The features and screenshots below describe the current source. Published installer versions are listed in the download table and release pages.
+
+- Connection: manage nodes and subscriptions together, with import, search, groups and one-click latency checks for all nodes.
+- Workbench: network diagnostics, live traffic and a virtual browser.
+- Settings: network, DNS, routing, themes and nine languages; product information, updates and privacy are grouped together.
+- Country and region flags retain their original proportions. Drag the egg or dove without triggering a connection.
+- Switch nodes from the desktop tray; green indicates that the current node has passed connection verification.
+
 ## 0.1.14 · 2026-11-20
 
 Android 0.1.14 improves local configuration protection, system settings and update access, with consistent dove branding. macOS, Windows and Linux downloads remain at 0.1.13.

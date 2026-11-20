@@ -3,6 +3,8 @@ name = "ai-free-vpn"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+authors.workspace = true
+repository.workspace = true
 
 [lib]
 name = "ai_free_vpn_lib"

@@ -12,11 +12,21 @@
 
 Kho mã và bản phát hành GitHub hiện ở chế độ riêng tư. Cần tài khoản GitHub được cấp quyền để tải xuống.
 
+## Tính năng hiện tại
+
+Các tính năng và ảnh dưới đây mô tả mã nguồn hiện tại. Phiên bản bộ cài đã phát hành được ghi trong bảng tải xuống và trang phát hành.
+
+- Kết nối: quản lý nút và đăng ký cùng nơi, hỗ trợ nhập, tìm kiếm, nhóm và kiểm tra độ trễ toàn bộ nút bằng một lần nhấn.
+- Bàn làm việc: chẩn đoán mạng, lưu lượng trực tiếp và trình duyệt ảo.
+- Cài đặt: mạng, DNS, định tuyến, giao diện và chín ngôn ngữ; thông tin ứng dụng, cập nhật và quyền riêng tư được nhóm chung.
+- Cờ quốc gia và khu vực giữ nguyên tỷ lệ gốc. Kéo trứng hoặc chim bồ câu mà không kích hoạt kết nối.
+- Chuyển nút từ khay hệ thống; màu xanh lá biểu thị kết nối của nút hiện tại đã được xác minh.
+
 ## Chọn bản tải xuống
 
 | Hệ điều hành | Bộ xử lý | Gói cài đặt |
 | --- | --- | --- |
-| macOS | M5 / M5 Pro / M5 Max / M5 Ultra · ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.zip) |
+| macOS | M5 Max · ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.zip) |
 | Android | ARM64 / arm64-v8a | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.14/OpenGodAI-FreeVPN-Android-arm64.apk) |
 | Windows | x64 / x86_64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
 | Windows | ARM64 / aarch64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
@@ -57,7 +67,7 @@ Không có nút cài sẵn hay hệ thống mua thành viên/thanh toán tích h
 
 ## Ảnh giao diện
 
-Kết nối, bàn làm việc và cài đặt.
+Giao diện bản phát triển hiện tại: Kết nối, Bàn làm việc, Cài đặt.
 
 <table><tr><th>Kết nối</th><th>Bàn làm việc</th><th>Cài đặt</th></tr><tr><td><img src="../../../docs/images/connection.png" width="260" alt="Kết nối"></td><td><img src="../../../docs/images/workbench.png" width="260" alt="Bàn làm việc"></td><td><img src="../../../docs/images/settings.png" width="260" alt="Cài đặt"></td></tr></table>
 
@@ -80,3 +90,7 @@ Thay đổi gốc từ 0.1.12 dùng AGPL-3.0-only, giữ quyền MIT trước đ
 ## Phản hồi
 
 Dùng kênh riêng được cấp quyền, cung cấp hệ điều hành, kiến trúc, phiên bản ứng dụng và mã lỗi. Không gửi mật khẩu, liên kết đăng ký đầy đủ, thông tin nút nhạy cảm hoặc khóa riêng.
+
+Email liên hệ: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
+
+© 2026 OpenGodAI · [Tuyên bố của nhà phát triển](../../../docs/i18n/vi/AUTHORS.md)

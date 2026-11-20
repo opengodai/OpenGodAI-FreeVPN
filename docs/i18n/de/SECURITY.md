@@ -6,4 +6,8 @@ Von **[OpenGodAI (@opengodai)](https://github.com/opengodai)** als einzelnem Ent
 
 Über einen berechtigten privaten Kanal Betriebssystem, Architektur, App-Version und Fehlercode melden. Keine Passwörter, vollständigen Abonnement-Links, Knotenzugangsdaten oder privaten Schlüssel senden.
 
+Kontaktadresse: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
+
+© 2026 OpenGodAI
+
 [Datenschutz](PRIVACY.md) · [Passenden Download wählen](README.md)

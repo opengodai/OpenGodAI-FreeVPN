@@ -6,4 +6,8 @@
 
 通过获授权的私有仓库渠道反馈操作系统、设备架构、应用版本和错误码，勿发送密码、完整订阅链接、节点凭据或私钥。
 
+联系邮箱: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
+
+© 2026 OpenGodAI
+
 [隐私政策](PRIVACY.md) · [按设备下载](README.md)

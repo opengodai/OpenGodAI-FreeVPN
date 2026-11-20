@@ -12,11 +12,21 @@ A VPN client for multiple devices, with nine interface languages.
 
 The repository and GitHub releases are private. Downloads require an authorized GitHub account.
 
+## Current features
+
+The features and screenshots below describe the current source. Published installer versions are listed in the download table and release pages.
+
+- Connection: manage nodes and subscriptions together, with import, search, groups and one-click latency checks for all nodes.
+- Workbench: network diagnostics, live traffic and a virtual browser.
+- Settings: network, DNS, routing, themes and nine languages; product information, updates and privacy are grouped together.
+- Country and region flags retain their original proportions. Drag the egg or dove without triggering a connection.
+- Switch nodes from the desktop tray; green indicates that the current node has passed connection verification.
+
 ## Choose your download
 
 | Operating system | Processor | Package |
 | --- | --- | --- |
-| macOS | M5 / M5 Pro / M5 Max / M5 Ultra · ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.zip) |
+| macOS | M5 Max · ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.zip) |
 | Android | ARM64 / arm64-v8a | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.14/OpenGodAI-FreeVPN-Android-arm64.apk) |
 | Windows | x64 / x86_64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
 | Windows | ARM64 / aarch64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
@@ -57,7 +67,7 @@ No nodes are preinstalled and there is no built-in membership purchase or paymen
 
 ## Screenshots
 
-Connection, workbench and settings.
+Current development interface: Connection, Workbench, Settings.
 
 <table><tr><th>Connection</th><th>Workbench</th><th>Settings</th></tr><tr><td><img src="../../../docs/images/connection.png" width="260" alt="Connection"></td><td><img src="../../../docs/images/workbench.png" width="260" alt="Workbench"></td><td><img src="../../../docs/images/settings.png" width="260" alt="Settings"></td></tr></table>
 
@@ -80,3 +90,7 @@ Original project changes from 0.1.12 use AGPL-3.0-only, preserving prior MIT gra
 ## Feedback
 
 Use an authorized private channel and include OS version, device architecture, app version and error code. Do not send passwords, complete subscription links, node credentials or private keys.
+
+Contact email: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
+
+© 2026 OpenGodAI · [Developer statement](../../../docs/i18n/en/AUTHORS.md)

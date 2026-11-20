@@ -15,6 +15,9 @@ pub enum Desired {
 }
 
 pub(crate) trait Driver: Send + Sync {
+    fn preflight(&self) -> Result<(), String> {
+        Ok(())
+    }
     fn snapshot(&self) -> Result<Snapshot, String>;
     fn stop(&self) -> Result<(), String>;
     fn select(&self, id: &str) -> Result<(), String>;
@@ -220,6 +223,10 @@ impl Controller {
             return Ok(());
         }
         let initial = self.fresh()?;
+        // Check conflicts before restoring DNS/routes or changing the selected node.
+        if !matches!(desired, Desired::Disconnect) {
+            self.driver.preflight()?;
+        }
         let same = matches!(&desired,Desired::Connect(Some(target)) if initial.selected_id.as_ref()==Some(target)&&initial.state=="connected");
         let retry = matches!(&desired,Desired::Connect(Some(target))|Desired::Reconnect(Some(target)) if initial.selected_id.as_ref()==Some(target)&&initial.state=="blocked");
         if !same
@@ -297,6 +304,12 @@ pub(crate) fn code(error: &str) -> String {
 }
 struct EngineDriver(Arc<Mutex<Engine>>);
 impl Driver for EngineDriver {
+    fn preflight(&self) -> Result<(), String> {
+        self.0
+            .lock()
+            .map_err(|_| "E_STATE_BUSY")?
+            .check_system_vpn()
+    }
     fn record_failure(&self, error: &str) {
         if let Ok(mut e) = self.0.try_lock() {
             e.record_connection_failure(error);
@@ -341,6 +354,7 @@ mod tests {
         hold_stop: AtomicBool,
         hold_connect: AtomicBool,
         fail_verify: AtomicBool,
+        deny_start: AtomicBool,
     }
     impl Fake {
         fn new() -> Arc<Self> {
@@ -366,10 +380,18 @@ mod tests {
                 hold_stop: AtomicBool::new(false),
                 hold_connect: AtomicBool::new(false),
                 fail_verify: AtomicBool::new(false),
+                deny_start: AtomicBool::new(false),
             })
         }
     }
     impl Driver for Fake {
+        fn preflight(&self) -> Result<(), String> {
+            if self.deny_start.load(Ordering::Acquire) {
+                Err("E_VPN_ACTIVE".into())
+            } else {
+                Ok(())
+            }
+        }
         fn snapshot(&self) -> Result<Snapshot, String> {
             self.value
                 .try_lock()
@@ -419,6 +441,25 @@ mod tests {
             assert!(Instant::now() < deadline, "controller timed out");
             std::thread::sleep(Duration::from_millis(5));
         }
+    }
+
+    #[test]
+    fn external_vpn_conflict_precedes_cleanup_and_selection() {
+        let driver = Fake::new();
+        driver.value.lock().unwrap().recovery_pending = true;
+        driver.deny_start.store(true, Ordering::Release);
+        let controller = Controller::with_driver(driver.clone());
+        controller
+            .submit(Desired::Connect(Some("b".into())))
+            .unwrap();
+        until(|| controller.snapshot().operation.phase == "failed");
+        assert_eq!(controller.snapshot().error.as_deref(), Some("E_VPN_ACTIVE"));
+        assert_eq!(
+            driver.value.lock().unwrap().selected_id.as_deref(),
+            Some("a")
+        );
+        assert!(driver.trace.lock().unwrap().is_empty());
+        assert!(!driver.stop_entered.load(Ordering::Acquire));
     }
     #[test]
     fn latest_node_wins_even_while_native_cleanup_holds_engine_lock() {

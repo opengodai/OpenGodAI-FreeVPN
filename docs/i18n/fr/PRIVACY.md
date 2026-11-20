@@ -14,4 +14,8 @@ Le traitement des données par les services de nœuds, d’abonnement, DNS et au
 
 Utilisez un canal privé autorisé et indiquez système, architecture, version et code d’erreur. N’envoyez ni mot de passe, lien d’abonnement complet, identifiant de nœud sensible ou clé privée.
 
+Adresse de contact: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
+
+© 2026 OpenGodAI
+
 [Sécurité et vérification](SECURITY.md) · [Sources et licence](../../../LICENSE)

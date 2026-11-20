@@ -7222,5 +7222,38 @@
   ["内核版本","核心版本","Core version","Version du moteur","Core-Version","Coreversie","Versión del núcleo","Phiên bản lõi","코어 버전"],
   ["开发者","開發者","Developer","Développeur","Entwickler","Ontwikkelaar","Desarrollador","Nhà phát triển","개발자"],
   ["联系邮箱","聯絡信箱","Contact email","E-mail de contact","Kontakt-E-Mail","Contact-e-mail","Correo de contacto","Email liên hệ","연락처 이메일"],
-  ["版权信息","版權資訊","Copyright","Droits d’auteur","Urheberrecht","Auteursrecht","Derechos de autor","Bản quyền","저작권"]
+  ["版权信息","版權資訊","Copyright","Droits d’auteur","Urheberrecht","Auteursrecht","Derechos de autor","Bản quyền","저작권"],
+  [
+    "连接尚未验证",
+    "連接尚未驗證",
+    "Connection not verified",
+    "Connexion non vérifiée",
+    "Verbindung nicht bestätigt",
+    "Verbinding niet geverifieerd",
+    "Conexión sin verificar",
+    "Kết nối chưa được xác minh",
+    "연결 확인 안 됨"
+  ],
+  [
+    "其他 VPN 正在运行，请先断开后再连接。",
+    "其他 VPN 正在執行，請先中斷後再連接。",
+    "Another VPN is active. Disconnect it before connecting.",
+    "Un autre VPN est actif. Déconnectez-le avant de vous connecter.",
+    "Ein anderes VPN ist aktiv. Trennen Sie es zuerst.",
+    "Er is een andere VPN actief. Verbreek die verbinding eerst.",
+    "Hay otra VPN activa. Desconéctala antes de conectarte.",
+    "Một VPN khác đang hoạt động. Hãy ngắt VPN đó trước khi kết nối.",
+    "다른 VPN이 실행 중입니다. 먼저 해당 VPN의 연결을 끊으세요."
+  ],
+  [
+    "系统授权未完成，请重试连接并允许授权。",
+    "系統授權未完成，請重試連接並允許授權。",
+    "System authorization is incomplete. Retry and allow authorization.",
+    "Autorisation système incomplète. Réessayez et autorisez la demande.",
+    "Die Systemautorisierung ist unvollständig. Versuchen Sie es erneut und erlauben Sie den Zugriff.",
+    "Systeemautorisatie is niet voltooid. Probeer opnieuw en geef toestemming.",
+    "La autorización del sistema no se completó. Reintenta y permite la autorización.",
+    "Chưa hoàn tất cấp quyền hệ thống. Hãy thử lại và cho phép cấp quyền.",
+    "시스템 권한 승인이 완료되지 않았습니다. 다시 시도하고 권한을 허용하세요."
+  ]
 ]

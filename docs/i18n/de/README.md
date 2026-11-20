@@ -12,11 +12,21 @@ Ein VPN-Client für verschiedene Geräte mit neun Oberflächensprachen.
 
 Repository und GitHub-Veröffentlichungen sind privat. Downloads erfordern ein berechtigtes GitHub-Konto.
 
+## Aktuelle Funktionen
+
+Die folgenden Funktionen und Bilder beschreiben den aktuellen Quellcode. Veröffentlichte Installationsversionen stehen in der Downloadtabelle und auf den Veröffentlichungsseiten.
+
+- Verbindung: Knoten und Abonnements gemeinsam verwalten, mit Import, Suche, Gruppen und Latenzprüfung aller Knoten per Klick.
+- Arbeitsbereich: Netzwerkdiagnose, aktueller Datenverkehr und virtueller Browser.
+- Einstellungen: Netzwerk, DNS, Routing, Designs und neun Sprachen; Produktinformationen, Updates und Datenschutz sind zusammengefasst.
+- Länder- und Regionsflaggen behalten ihre Originalproportionen. Ei und Taube lassen sich ohne Verbindungsaktion verschieben.
+- Knoten über das Desktopsymbol wechseln; Grün zeigt eine erfolgreich geprüfte Verbindung des aktuellen Knotens an.
+
 ## Passenden Download wählen
 
 | Betriebssystem | Prozessor | Installationspaket |
 | --- | --- | --- |
-| macOS | M5 / M5 Pro / M5 Max / M5 Ultra · ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.zip) |
+| macOS | M5 Max · ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.zip) |
 | Android | ARM64 / arm64-v8a | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.14/OpenGodAI-FreeVPN-Android-arm64.apk) |
 | Windows | x64 / x86_64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
 | Windows | ARM64 / aarch64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
@@ -57,7 +67,7 @@ Keine vorinstallierten Knoten und kein integrierter Mitgliedschaftskauf oder Zah
 
 ## Bildschirmaufnahmen
 
-Verbindung, Arbeitsbereich und Einstellungen.
+Aktuelle Entwicklungsoberfläche: Verbindung, Arbeitsbereich, Einstellungen.
 
 <table><tr><th>Verbindung</th><th>Arbeitsbereich</th><th>Einstellungen</th></tr><tr><td><img src="../../../docs/images/connection.png" width="260" alt="Verbindung"></td><td><img src="../../../docs/images/workbench.png" width="260" alt="Arbeitsbereich"></td><td><img src="../../../docs/images/settings.png" width="260" alt="Einstellungen"></td></tr></table>
 
@@ -80,3 +90,7 @@ Eigene Änderungen seit 0.1.12 stehen unter AGPL-3.0-only; frühere MIT-Rechte u
 ## Rückmeldung
 
 Über einen berechtigten privaten Kanal Betriebssystem, Architektur, App-Version und Fehlercode melden. Keine Passwörter, vollständigen Abonnement-Links, Knotenzugangsdaten oder privaten Schlüssel senden.
+
+Kontaktadresse: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
+
+© 2026 OpenGodAI · [Entwicklererklärung](../../../docs/i18n/de/AUTHORS.md)

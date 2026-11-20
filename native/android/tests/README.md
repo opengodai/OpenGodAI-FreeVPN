@@ -6,7 +6,8 @@ The current ARM64 APK is linked from the download guide. The developer confirmed
 
 | Command | Coverage |
 | --- | --- |
-| `scripts/mobile/android_acceptance.sh alignment` | Headers, search, page alignment and back navigation |
+| `scripts/mobile/android_acceptance.sh alignment` | Headers, search focus, flags, developer details, touch dragging, safe areas, page hierarchy and native Back |
+| `scripts/mobile/android_acceptance.sh showcase` | Three current screenshots using an isolated emulator and a documentation-only node, without connecting |
 | `scripts/mobile/android_acceptance.sh navigation` | Subscription navigation |
 | `scripts/mobile/android_acceptance.sh icon` | App icons |
 | `scripts/mobile/android_acceptance.sh fixtures` | Isolated application regression checks |
@@ -14,3 +15,5 @@ The current ARM64 APK is linked from the download guide. The developer confirmed
 | `OPENGODAI_ANDROID_LIFECYCLE_FIXTURE=isolated scripts/mobile/android_lifecycle_acceptance.sh` | UI process exit and restoration in the dedicated emulator |
 
 [Downloads and nine-language guides](../../../README.md) · [Release notes](../../../CHANGELOG.md) · [Privacy policy](../../../PRIVACY.md)
+
+© 2026 OpenGodAI · [Developer statement](../../../AUTHORS.md) · [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)

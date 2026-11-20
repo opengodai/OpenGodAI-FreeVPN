@@ -6,4 +6,8 @@
 
 Dùng kênh riêng được cấp quyền, cung cấp hệ điều hành, kiến trúc, phiên bản ứng dụng và mã lỗi. Không gửi mật khẩu, liên kết đăng ký đầy đủ, thông tin nút nhạy cảm hoặc khóa riêng.
 
+Email liên hệ: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
+
+© 2026 OpenGodAI
+
 [Chính sách quyền riêng tư](PRIVACY.md) · [Chọn bản tải xuống](README.md)

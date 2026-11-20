@@ -1006,6 +1006,13 @@ impl Engine {
         }
     }
 
+    pub(crate) fn check_system_vpn(&self) -> Result<(), String> {
+        if self.store.mode == "tun" && connected_system_vpn()?.is_some() {
+            return Err("E_VPN_ACTIVE".into());
+        }
+        Ok(())
+    }
+
     pub(crate) fn start_shared(
         shared: &std::sync::Arc<std::sync::Mutex<Self>>,
     ) -> Result<Snapshot, String> {

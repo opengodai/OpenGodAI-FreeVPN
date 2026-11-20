@@ -6,4 +6,8 @@ Independently developed and maintained by **[OpenGodAI (@opengodai)](https://git
 
 Use an authorized private channel and include OS version, device architecture, app version and error code. Do not send passwords, complete subscription links, node credentials or private keys.
 
+Contact email: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
+
+© 2026 OpenGodAI
+
 [Privacy policy](PRIVACY.md) · [Choose your download](README.md)

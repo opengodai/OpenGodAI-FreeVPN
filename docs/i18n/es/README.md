@@ -12,11 +12,21 @@ Un cliente VPN para distintos dispositivos, con nueve idiomas de interfaz.
 
 El repositorio y las versiones de GitHub son privados. Las descargas requieren una cuenta de GitHub autorizada.
 
+## Funciones actuales
+
+Las funciones y capturas siguientes corresponden al código actual. Las versiones publicadas aparecen en la tabla de descargas y las páginas de versiones.
+
+- Conexión: gestiona nodos y suscripciones juntos, con importación, búsqueda, grupos y medición de latencia de todos los nodos con un clic.
+- Panel de trabajo: diagnóstico de red, tráfico en directo y navegador virtual.
+- Ajustes: red, DNS, enrutamiento, temas y nueve idiomas; información, actualizaciones y privacidad agrupadas.
+- Las banderas de países y regiones conservan sus proporciones originales. Arrastra el huevo o la paloma sin activar una conexión.
+- Cambia de nodo desde la bandeja del escritorio; el verde indica que la conexión del nodo actual ha sido verificada.
+
 ## Elegir descarga
 
 | Sistema operativo | Procesador | Paquete |
 | --- | --- | --- |
-| macOS | M5 / M5 Pro / M5 Max / M5 Ultra · ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.zip) |
+| macOS | M5 Max · ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.zip) |
 | Android | ARM64 / arm64-v8a | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.14/OpenGodAI-FreeVPN-Android-arm64.apk) |
 | Windows | x64 / x86_64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
 | Windows | ARM64 / aarch64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
@@ -57,7 +67,7 @@ No hay nodos preinstalados ni compras de membresía o pagos integrados. Las tari
 
 ## Capturas de pantalla
 
-Conexión, panel de trabajo y ajustes.
+Interfaz de desarrollo actual: Conexión, Panel de trabajo, Ajustes.
 
 <table><tr><th>Conexión</th><th>Panel de trabajo</th><th>Ajustes</th></tr><tr><td><img src="../../../docs/images/connection.png" width="260" alt="Conexión"></td><td><img src="../../../docs/images/workbench.png" width="260" alt="Panel de trabajo"></td><td><img src="../../../docs/images/settings.png" width="260" alt="Ajustes"></td></tr></table>
 
@@ -80,3 +90,7 @@ Los cambios originales desde 0.1.12 usan AGPL-3.0-only, respetando derechos MIT 
 ## Comentarios
 
 Use un canal privado autorizado e indique sistema, arquitectura, versión y código de error. No envíe contraseñas, enlaces de suscripción completos, credenciales de nodos ni claves privadas.
+
+Correo de contacto: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
+
+© 2026 OpenGodAI · [Declaración del desarrollador](../../../docs/i18n/es/AUTHORS.md)

@@ -16,6 +16,7 @@ import (
 
 type Product struct {
 	Name, Version, Repository, Description, Homepage string
+	Developer, ContactEmail, Copyright               string
 	Platforms, Screenshots, Topics                   []string
 }
 type Repo struct {
@@ -51,7 +52,7 @@ func links(path string, b []byte) {
 	for _, pattern := range []string{`\]\(([^)]+)\)`, `src="([^"]+)"`} {
 		for _, m := range regexp.MustCompile(pattern).FindAllSubmatch(b, -1) {
 			target := string(m[1])
-			if strings.Contains(target, "://") || strings.HasPrefix(target, "#") {
+			if strings.Contains(target, "://") || strings.HasPrefix(target, "#") || strings.HasPrefix(target, "mailto:") {
 				continue
 			}
 			target = strings.Split(target, "#")[0]
@@ -76,7 +77,10 @@ func main() {
 	decode(read("src-tauri/tauri.conf.json"), &app)
 	require(app.ProductName == p.Name && app.Version == p.Version, "Application/product identity mismatch")
 	require(!internal.MatchString(app.Bundle.ShortDescription), "Bundle summary exposes internal terminology")
-	customer := []string{"README.md", "PRIVACY.md", "SECURITY.md", "CHANGELOG.md"}
+	require(p.Developer == "OpenGodAI" && p.ContactEmail == "OpenGodAI@gmail.com", "Developer/contact identity mismatch")
+	require(strings.Contains(string(read("NOTICE")), p.ContactEmail), "NOTICE contact missing")
+	require(strings.Contains(string(read("COPYRIGHT")), p.ContactEmail), "COPYRIGHT contact missing")
+	customer := []string{"README.md", "PRIVACY.md", "SECURITY.md", "CHANGELOG.md", "AUTHORS.md"}
 	pages := append([]string{}, customer...)
 	var catalog []struct{ Code string }
 	decode(read("docs/i18n/catalog.json"), &catalog)
@@ -90,6 +94,8 @@ func main() {
 	for _, path := range pages {
 		b := read(path)
 		links(path, b)
+		require(strings.Contains(string(b), p.ContactEmail), "Missing developer contact in "+path)
+		require(strings.Contains(string(b), p.Copyright), "Missing project copyright in "+path)
 		require(!internal.Match(b), "Outdated/internal customer description in "+path)
 		if filepath.Base(path) == "README.md" {
 			text := string(b)

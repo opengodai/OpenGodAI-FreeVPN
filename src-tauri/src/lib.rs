@@ -860,7 +860,7 @@ mod desktop {
     pub struct Control {
         menu: Menu<tauri::Wry>,
         nodes: Mutex<Vec<IconMenuItem<tauri::Wry>>>,
-        nodes_key: Mutex<Option<Vec<(String, String, String, bool, bool)>>>,
+        nodes_key: Mutex<Option<Vec<(String, String, String, bool, bool, bool)>>>,
         status: MenuItem<tauri::Wry>,
         show: MenuItem<tauri::Wry>,
         status_key: Mutex<String>,
@@ -949,6 +949,7 @@ mod desktop {
                     p.country.clone(),
                     snapshot.selected_id.as_ref() == Some(&p.id),
                     enabled,
+                    verified_connection(snapshot),
                 )
             })
             .collect::<Vec<_>>();
@@ -963,10 +964,16 @@ mod desktop {
         };
         // Build before mutating the native menu so a failed item keeps the old list.
         let mut next = Vec::new();
-        for (id, name, country, selected, enabled) in &key {
+        for (id, name, country, selected, enabled, verified) in &key {
             let label = format!(
                 "{}{}",
-                if *selected { "✓ " } else { "" },
+                if *selected && *verified {
+                    "🟢 "
+                } else if *selected {
+                    "✓ "
+                } else {
+                    ""
+                },
                 name.replace('&', "&&")
             );
             let Ok(item) = IconMenuItem::with_id(
@@ -994,6 +1001,39 @@ mod desktop {
         }
         *rows = next;
         *previous = Some(key);
+    }
+    fn verified_connection(snapshot: &Snapshot) -> bool {
+        snapshot.state == "connected"
+            && snapshot.operation.verified
+            && snapshot.operation.phase == "ready"
+            && snapshot.operation.error_code.is_none()
+            && snapshot.error.is_none()
+            && snapshot.selected_id.is_some()
+            && snapshot.selected_id == snapshot.operation.target_id
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        #[test]
+        fn green_tray_requires_verified_current_connection() {
+            let mut snapshot = Snapshot::default();
+            snapshot.state = "connected".into();
+            snapshot.selected_id = Some("a".into());
+            snapshot.operation.target_id = Some("a".into());
+            snapshot.operation.phase = "ready".into();
+            assert!(!verified_connection(&snapshot));
+            snapshot.operation.verified = true;
+            assert!(verified_connection(&snapshot));
+            snapshot.operation.target_id = Some("b".into());
+            assert!(!verified_connection(&snapshot));
+            snapshot.operation.target_id = Some("a".into());
+            snapshot.error = Some("E_TIMEOUT".into());
+            assert!(!verified_connection(&snapshot));
+            snapshot.error = None;
+            snapshot.state = "disconnected".into();
+            assert!(!verified_connection(&snapshot));
+        }
     }
     fn operate(app: &tauri::AppHandle, connect: bool, profile: Option<String>) {
         let control = app.state::<Control>();
@@ -1179,7 +1219,8 @@ mod desktop {
                             "connecting" => "正在连接",
                             "reconnecting" => "正在重连",
                             "blocked" => "断网保护已保留",
-                            "connected" => "已连接",
+                            "connected" if verified_connection(&snapshot) => "已连接",
+                            "connected" => "连接尚未验证",
                             "disconnecting" => "正在断开",
                             "error" => "连接异常",
                             _ => "未连接",

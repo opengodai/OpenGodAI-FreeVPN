@@ -14,4 +14,8 @@ Für die Datenverarbeitung durch Knoten-, Abonnement-, DNS- und andere externe D
 
 Über einen berechtigten privaten Kanal Betriebssystem, Architektur, App-Version und Fehlercode melden. Keine Passwörter, vollständigen Abonnement-Links, Knotenzugangsdaten oder privaten Schlüssel senden.
 
+Kontaktadresse: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
+
+© 2026 OpenGodAI
+
 [Sicherheit und Prüfung](SECURITY.md) · [Quellcode und Lizenz](../../../LICENSE)

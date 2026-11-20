@@ -6,4 +6,8 @@ Desarrollado y mantenido de forma independiente por una sola persona: **[OpenGod
 
 Use un canal privado autorizado e indique sistema, arquitectura, versión y código de error. No envíe contraseñas, enlaces de suscripción completos, credenciales de nodos ni claves privadas.
 
+Correo de contacto: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
+
+© 2026 OpenGodAI
+
 [Política de privacidad](PRIVACY.md) · [Elegir descarga](README.md)

@@ -14,4 +14,8 @@ El tratamiento de datos por servicios de nodos, suscripciones, DNS y otros prove
 
 Use un canal privado autorizado e indique sistema, arquitectura, versión y código de error. No envíe contraseñas, enlaces de suscripción completos, credenciales de nodos ni claves privadas.
 
+Correo de contacto: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
+
+© 2026 OpenGodAI
+
 [Seguridad y verificación](SECURITY.md) · [Código fuente y licencia](../../../LICENSE)

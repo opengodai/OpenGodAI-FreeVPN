@@ -12,11 +12,21 @@ Een VPN-client voor verschillende apparaten, met negen interfacetalen.
 
 De repository en GitHub-releases zijn privé. Downloaden vereist een gemachtigd GitHub-account.
 
+## Huidige functies
+
+De functies en afbeeldingen hieronder beschrijven de huidige broncode. Gepubliceerde installatieversies staan in de downloadtabel en op de releasepagina’s.
+
+- Verbinding: nodes en abonnementen samen beheren, met importeren, zoeken, groepen en latentiecontrole van alle nodes met één klik.
+- Werkruimte: netwerkdiagnose, live verkeer en een virtuele browser.
+- Instellingen: netwerk, DNS, routering, thema’s en negen talen; productinformatie, updates en privacy staan bij elkaar.
+- Land- en regiovlaggen behouden hun oorspronkelijke verhoudingen. Sleep het ei of de duif zonder een verbinding te starten.
+- Wissel van node via het systeemvak; groen betekent dat de verbinding van de huidige node is geverifieerd.
+
 ## Kies je download
 
 | Besturingssysteem | Processor | Installatiepakket |
 | --- | --- | --- |
-| macOS | M5 / M5 Pro / M5 Max / M5 Ultra · ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.zip) |
+| macOS | M5 Max · ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-macOS-M5-Max.zip) |
 | Android | ARM64 / arm64-v8a | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.14/OpenGodAI-FreeVPN-Android-arm64.apk) |
 | Windows | x64 / x86_64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
 | Windows | ARM64 / aarch64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.13/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
@@ -57,7 +67,7 @@ Er zijn geen vooraf ingestelde nodes en geen ingebouwde aankoop- of betaalfuncti
 
 ## Schermafbeeldingen
 
-Verbinding, werkruimte en instellingen.
+Huidige ontwikkelinterface: Verbinding, Werkruimte, Instellingen.
 
 <table><tr><th>Verbinding</th><th>Werkruimte</th><th>Instellingen</th></tr><tr><td><img src="../../../docs/images/connection.png" width="260" alt="Verbinding"></td><td><img src="../../../docs/images/workbench.png" width="260" alt="Werkruimte"></td><td><img src="../../../docs/images/settings.png" width="260" alt="Instellingen"></td></tr></table>
 
@@ -80,3 +90,7 @@ Eigen projectwijzigingen vanaf 0.1.12 gebruiken AGPL-3.0-only; eerdere MIT-recht
 ## Feedback
 
 Meld via een gemachtigd privékanaal je besturingssysteem, architectuur, app-versie en foutcode. Stuur geen wachtwoorden, volledige abonnementslinks, node-inloggegevens of privésleutels.
+
+Contactadres: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
+
+© 2026 OpenGodAI · [Verklaring van de ontwikkelaar](../../../docs/i18n/nl/AUTHORS.md)

@@ -14,4 +14,8 @@ Voor gegevensverwerking door node-, abonnements-, DNS- en andere externe dienste
 
 Meld via een gemachtigd privékanaal je besturingssysteem, architectuur, app-versie en foutcode. Stuur geen wachtwoorden, volledige abonnementslinks, node-inloggegevens of privésleutels.
 
+Contactadres: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
+
+© 2026 OpenGodAI
+
 [Beveiliging en verificatie](SECURITY.md) · [Broncode en licentie](../../../LICENSE)

@@ -6,4 +6,8 @@
 
 請透過獲授權的私人管道提供作業系統、裝置架構、版本與錯誤碼，勿傳送密碼、完整訂閱連結、節點憑證或私鑰。
 
+聯絡信箱: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
+
+© 2026 OpenGodAI
+
 [隱私政策](PRIVACY.md) · [依裝置下載](README.md)

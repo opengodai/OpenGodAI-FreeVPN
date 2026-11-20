@@ -192,6 +192,67 @@ class AndroidAcceptanceTest {
         assertEquals("true",eval("[...document.querySelectorAll('a')].some(e=>e.textContent==='获取更新')"))
         assertEquals("disconnected",rpc("get_snapshot").getJSONObject("value").getString("state"))
     }
+    @Test fun releaseRepositoryShowcase() {
+        val device=androidx.test.uiautomator.UiDevice.getInstance(instrument)
+        assertEquals("1",device.executeShellCommand("getprop ro.kernel.qemu").trim())
+        val context=instrument.targetContext
+        context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!)
+        Thread.sleep(2500)
+        val before=rpc("get_snapshot").getJSONObject("value")
+        assertEquals("disconnected",before.getString("state"))
+        val old=before.optString("selectedId","")
+        val config="""{"protocol":"vless","settings":{"vnext":[{"address":"192.0.2.10","port":443,"users":[{"id":"00000000-0000-4000-8000-000000000099","encryption":"none"}]}]},"streamSettings":{"security":"tls","tlsSettings":{"serverName":"example.invalid"}}}"""
+        val imported=rpc("import_config",JSONObject().put("configJson",config).put("name","NZL-AKL · 示例线路"))
+        assertTrue(imported.toString(),imported.optBoolean("ok"))
+        val profiles=imported.getJSONObject("value").getJSONArray("profiles")
+        val id=profiles.getJSONObject(profiles.length()-1).getString("id")
+        try {
+            assertTrue(rpc("select_profile",JSONObject().put("id",id)).optBoolean("ok"))
+            assertTrue(rpc("set_app_language",JSONObject().put("language","zh-CN")).optBoolean("ok"))
+            eval("localStorage.setItem('ai-free-vpn.theme','dark');location.reload();true")
+            Thread.sleep(4000)
+            for((label,file) in listOf("连接" to "showcase-connection.png","工作台" to "showcase-workbench.png","设置" to "showcase-settings.png")) {
+                navigate(label)
+                Thread.sleep(800)
+                assertEquals("false",eval("!!document.querySelector('[role=alert]')"))
+                assertTrue(device.takeScreenshot(java.io.File(context.getExternalFilesDir(null),file)))
+            }
+            assertEquals("disconnected",rpc("get_snapshot").getJSONObject("value").getString("state"))
+        } finally {
+            rpc("remove_profile",JSONObject().put("id",id))
+            if(old.isNotEmpty()&&old!="null")rpc("select_profile",JSONObject().put("id",old))
+        }
+    }
+
+    @Test fun releaseMacParityControlsFlagsAndAbout() {
+        val context=instrument.targetContext
+        context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!)
+        Thread.sleep(3000)
+        navigate("关于与更新")
+        assertEquals("true",eval("document.querySelector('.contact-email').textContent==='OpenGodAI@gmail.com'"))
+        assertEquals("true",eval("document.querySelector('.about-facts').textContent.includes('© 2026 OpenGodAI')"))
+        assertEquals("1",eval("document.querySelectorAll('a.update-link').length"))
+        navigate("设置")
+        assertEquals("true",eval("(()=>{const input=document.querySelector('.settings-search input');input.focus();const s=getComputedStyle(input);return s.outlineStyle==='none'&&s.boxShadow==='none'&&parseFloat(s.borderTopWidth)===0})()"))
+        navigate("连接")
+        assertEquals("true",eval("!!document.querySelector('#egg-off-cutout text')&&document.querySelector('#egg-off-cutout text').textContent==='OFF'"))
+        assertEquals("true",eval("[...document.querySelectorAll('.header-language img')].every(i=>i.complete&&i.naturalWidth>0&&getComputedStyle(i).objectFit==='contain')"))
+        val before=rpc("get_snapshot").getJSONObject("value")
+        assertEquals("disconnected",before.getString("state"))
+        val geometry=JSONObject(JSONTokener(eval("JSON.stringify((()=>{const b=document.querySelector('.dove-control').getBoundingClientRect(),w=document.querySelector('.workspace').getBoundingClientRect();return {x:b.x+b.width/2,y:b.y+b.height/2,tx:w.right-b.width/2-12,ty:w.bottom-b.height/2-16,ratio:devicePixelRatio}})())")).nextValue().toString())
+        val offset=IntArray(2)
+        val view=web();instrument.runOnMainSync { view.getLocationOnScreen(offset) }
+        fun px(key:String,axis:Int)=(geometry.getDouble(key)*geometry.getDouble("ratio")+offset[axis]).toInt()
+        val device=androidx.test.uiautomator.UiDevice.getInstance(instrument)
+        device.swipe(px("x",0),px("y",1),px("tx",0),px("ty",1),35)
+        Thread.sleep(500)
+        assertEquals("true",eval("(()=>{const b=document.querySelector('.dove-control'),r=b.getBoundingClientRect(),w=document.querySelector('.workspace').getBoundingClientRect();return b.style.position==='fixed'&&r.left>=w.left&&r.right<=w.right&&r.top>=w.top&&r.bottom<=w.bottom})()"))
+        val after=rpc("get_snapshot").getJSONObject("value")
+        assertEquals(before.getString("state"),after.getString("state"))
+        assertEquals(before.optString("selectedId"),after.optString("selectedId"))
+        device.takeScreenshot(java.io.File(context.getExternalFilesDir(null),"android-mac-parity-drag.png"))
+    }
+
     @Test fun releaseNodeHeaderAndAppUpdates() {
         val context=instrument.targetContext
         context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!)
@@ -505,7 +566,7 @@ class AndroidAcceptanceTest {
         val checks=JSONObject(JSONTokener(eval("""JSON.stringify((()=>{
             const style=e=>getComputedStyle(e), rgb=c=>c.match(/[\d.]+/g).slice(0,3).map(Number);
             const luminance=c=>rgb(c).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0);
-            const workspace=document.querySelector('.workspace'), help=document.querySelector('.connection-resources .menu-detail'), title=document.querySelector('.workspace-heading h2');
+            const workspace=document.querySelector('.workspace'), help=document.querySelector('.connection-resources .menu-value'), title=document.querySelector('.workspace-heading h2');
             const a=luminance(style(help).color),b=luminance(style(workspace).backgroundColor);
             const nav=[...document.querySelectorAll('.rail button')].filter(e=>e.getClientRects().length&&style(e).display!=='none');
             return {contrast:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),distinct:style(help).color!==style(title).color,bodyFamily:style(document.body).fontFamily,numberFamily:style(document.querySelector('.ambient-metrics strong')).fontFamily,navCount:nav.length,targets:nav.every(e=>{const r=e.getBoundingClientRect();return r.width>=48&&r.height>=48}),gestureClearance:Math.min(...nav.map(e=>innerHeight-e.getBoundingClientRect().bottom)),logo:document.querySelector('.brand-image').getAttribute('src')};

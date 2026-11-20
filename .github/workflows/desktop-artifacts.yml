@@ -31,7 +31,7 @@ jobs:
         if: matrix.platform == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev
+          sudo apt-get install -y build-essential libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev rpm xvfb dbus-x11 imagemagick fonts-noto-cjk gnome-keyring
       - name: Rust toolchain and build tools
         run: |
           channel=$(perl scripts/toolchain.pl)
@@ -75,6 +75,19 @@ jobs:
           if [ '${{ matrix.platform }}' = windows ]; then bundle_dir='target/${{ matrix.target }}/release/bundle'; fi
           if [ '${{ matrix.platform }}' = darwin ]; then bundle_dir=target/aarch64-apple-darwin/release/bundle; fi
           tar -czf 'AI-Free-VPN-${{ matrix.platform }}-${{ matrix.arch }}.tar.gz' -C "$bundle_dir" .
+      - name: Check Linux installer contents
+        if: matrix.platform == 'linux'
+        run: |
+          for package in target/release/bundle/deb/*.deb; do
+            dpkg-deb --contents "$package" > deb-contents.txt
+            grep -E '/icons/.+\.png$' deb-contents.txt
+            grep -F '/xray/xray' deb-contents.txt
+          done
+          for package in target/release/bundle/rpm/*.rpm; do
+            rpm -qpl "$package" > rpm-contents.txt
+            grep -E '/icons/.+\.png$' rpm-contents.txt
+            grep -F '/xray/xray' rpm-contents.txt
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: AI-Free-VPN-${{ matrix.platform }}-${{ matrix.arch }}

@@ -6,4 +6,8 @@
 
 권한이 있는 비공개 경로로 OS, 아키텍처, 앱 버전과 오류 코드를 보내세요. 암호, 전체 구독 링크, 노드 자격 증명이나 개인 키는 보내지 마세요.
 
+연락 이메일: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
+
+© 2026 OpenGodAI
+
 [개인정보 처리방침](PRIVACY.md) · [기기에 맞는 다운로드](README.md)

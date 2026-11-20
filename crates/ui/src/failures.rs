@@ -84,6 +84,14 @@ pub(crate) fn display_for(operation: &str, cause: &str) -> String {
     if cause.is_empty() {
         return String::new();
     }
+    let message = match cause {
+        "E_VPN_ACTIVE" => Some("其他 VPN 正在运行，请先断开后再连接。"),
+        "E_HELPER_INSTALL" | "E_HELPER_IDENTITY" => Some("系统授权未完成，请重试连接并允许授权。"),
+        _ => None,
+    };
+    if let Some(message) = message {
+        return crate::i18n::tr(message);
+    }
     let code = if is_code(cause) {
         cause.into()
     } else {
