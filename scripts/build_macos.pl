@@ -8,7 +8,7 @@ use Cwd qw(abs_path);
 my $root=abs_path("$FindBin::Bin/..");chdir $root or die "$!";
 BuildToolchain::pin($root);
 sub run {system(@_)==0 or die "Build command failed: @_\n";}
-run($^X,'scripts/build_brand.pl');
+run($^X,'scripts/check_brand.pl');
 run($^X,'scripts/build_ui.pl');
 
 $ENV{DEVELOPER_DIR}//='/Applications/Xcode.app/Contents/Developer';

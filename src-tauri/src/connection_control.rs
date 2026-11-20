@@ -109,6 +109,22 @@ impl Controller {
         }
     }
     pub fn submit(self: &Arc<Self>, desired: Desired) -> Result<Snapshot, String> {
+        self.submit_inner(desired, None)
+    }
+    // Native background decisions must not supersede a newer explicit user action.
+    #[cfg(any(target_os = "macos", test))]
+    pub(crate) fn submit_if_current(
+        self: &Arc<Self>,
+        request_id: u64,
+        desired: Desired,
+    ) -> Result<Snapshot, String> {
+        self.submit_inner(desired, Some(request_id))
+    }
+    fn submit_inner(
+        self: &Arc<Self>,
+        desired: Desired,
+        expected: Option<u64>,
+    ) -> Result<Snapshot, String> {
         let current = self.snapshot();
         let target = match &desired {
             Desired::Connect(id) | Desired::Reconnect(id) => {
@@ -125,8 +141,11 @@ impl Controller {
             return Err("E_NODE_NOT_FOUND".into());
         }
         // This lock defines ordering: an older caller can never overwrite a newer request.
-        {
+        let admitted = {
             let mut pending = self.pending.lock().unwrap();
+            if expected.is_some_and(|id| self.generation.load(Ordering::Acquire) != id) {
+                return Err("E_SUPERSEDED".into());
+            }
             let request_id = self.generation.fetch_add(1, Ordering::AcqRel) + 1;
             *self.operation.lock().unwrap() = Operation {
                 request_id,
@@ -142,9 +161,16 @@ impl Controller {
                     v => v,
                 },
             ));
-        }
+            request_id
+        };
         self.kick();
-        Ok(self.snapshot())
+        let result = self.snapshot();
+        // Never hand a background caller another caller's request ID as its own
+        // resume ticket if a concurrent submit won after admission.
+        if result.operation.request_id != admitted {
+            return Err("E_SUPERSEDED".into());
+        }
+        Ok(result)
     }
     fn kick(self: &Arc<Self>) {
         if self
@@ -431,6 +457,25 @@ mod tests {
         assert!(c.submit(Desired::Connect(Some("missing".into()))).is_err());
         assert!(fake.trace.lock().unwrap().is_empty());
         assert_eq!(c.snapshot().state, "connected");
+    }
+    #[test]
+    fn stale_background_reconnect_cannot_override_user_disconnect() {
+        let fake = Fake::new();
+        let c = Controller::with_driver(fake.clone());
+        let observed = c.snapshot().operation.request_id;
+        c.stop_and_wait(Duration::from_secs(2)).unwrap();
+        let disconnected = c.snapshot().operation.request_id;
+        assert_eq!(
+            c.submit_if_current(observed, Desired::Reconnect(None))
+                .unwrap_err(),
+            "E_SUPERSEDED"
+        );
+        assert_eq!(c.snapshot().operation.request_id, disconnected);
+        assert_eq!(c.snapshot().state, "disconnected");
+        assert_eq!(*fake.trace.lock().unwrap(), vec!["stop"]);
+        c.submit_if_current(disconnected, Desired::Connect(None))
+            .unwrap();
+        until(|| c.snapshot().operation.verified);
     }
     #[test]
     fn tunnel_readiness_is_not_reported_as_verified_internet() {

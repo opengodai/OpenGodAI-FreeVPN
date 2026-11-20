@@ -1,13 +1,96 @@
 //! A fixed, root-owned helper with tightly scoped sudo authorization, installed once.
 //! No stored administrator password, shell command API or unrestricted sudo rule.
 use std::{
-    fs,
-    os::unix::fs::{MetadataExt, PermissionsExt},
+    fs::{self, File, OpenOptions},
+    os::{
+        fd::AsRawFd,
+        unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt},
+    },
     path::{Path, PathBuf},
     process::{Command, Stdio},
 };
 const BUNDLE: &str = "/Library/PrivilegedHelperTools/OpenGodAI-FreeVPN-Helper.app";
 const RULE: &str = "/private/etc/sudoers.d/opengodai-freevpn";
+// Only paths created by this installation are owned by this guard. A failed
+// rollback keeps the previous bundle available for recovery rather than deleting it.
+struct StagedArtifact {
+    path: PathBuf,
+    directory: bool,
+    retain: bool,
+}
+impl StagedArtifact {
+    fn new(path: PathBuf, directory: bool) -> Self {
+        Self {
+            path,
+            directory,
+            retain: false,
+        }
+    }
+}
+impl Drop for StagedArtifact {
+    fn drop(&mut self) {
+        if !self.retain {
+            if self.directory {
+                let _ = fs::remove_dir_all(&self.path);
+            } else {
+                let _ = fs::remove_file(&self.path);
+            }
+        }
+    }
+}
+fn swap_bundles(a: &Path, b: &Path) -> Result<(), String> {
+    use std::os::unix::ffi::OsStrExt;
+    let a = std::ffi::CString::new(a.as_os_str().as_bytes()).map_err(|_| "E_HELPER_INSTALL")?;
+    let b = std::ffi::CString::new(b.as_os_str().as_bytes()).map_err(|_| "E_HELPER_INSTALL")?;
+    if unsafe { libc::renamex_np(a.as_ptr(), b.as_ptr(), libc::RENAME_SWAP) } != 0 {
+        return Err("E_HELPER_INSTALL".into());
+    }
+    Ok(())
+}
+fn activate_bundle(
+    stage: &mut StagedArtifact,
+    target: &Path,
+    commit_rule: impl FnOnce() -> Result<(), String>,
+) -> Result<(), String> {
+    let previous = target.symlink_metadata().is_ok();
+    if previous {
+        swap_bundles(&stage.path, target)?;
+    } else {
+        fs::rename(&stage.path, target).map_err(|_| "E_HELPER_INSTALL")?;
+    }
+    if let Err(error) = commit_rule() {
+        let rollback = if previous {
+            swap_bundles(&stage.path, target)
+        } else {
+            fs::rename(target, &stage.path).map_err(|_| "E_HELPER_INSTALL".to_owned())
+        };
+        if rollback.is_err() {
+            stage.retain = true;
+            return Err("E_HELPER_ROLLBACK".into());
+        }
+        return Err(error);
+    }
+    Ok(())
+}
+fn installation_lock(path: &Path, owner: u32) -> Result<File, String> {
+    let file = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .mode(0o600)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC | libc::O_NONBLOCK)
+        .open(path)
+        .map_err(|_| "E_HELPER_INSTALL")?;
+    let meta = file.metadata().map_err(|_| "E_HELPER_INSTALL")?;
+    if !meta.is_file() || meta.uid() != owner || meta.mode() & 0o077 != 0 || meta.nlink() != 1 {
+        return Err("E_HELPER_INSTALL".into());
+    }
+    if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
+        return Err("E_HELPER_INSTALL_BUSY".into());
+    }
+    Ok(file)
+}
 fn executable() -> PathBuf {
     Path::new(BUNDLE).join("Contents/MacOS/ai-free-vpn")
 }
@@ -149,8 +232,13 @@ pub(crate) fn install(uid: u32) -> Result<(), String> {
     if !protected(base) {
         return Err("E_HELPER_INSTALL".into());
     }
+    let _lock = installation_lock(&base.join(".opengodai-install.lock"), 0)?;
     let stage = base.join(format!(".opengodai-{}", std::process::id()));
-    fs::create_dir(&stage).map_err(|_| "E_HELPER_INSTALL")?;
+    fs::DirBuilder::new()
+        .mode(0o700)
+        .create(&stage)
+        .map_err(|_| "E_HELPER_INSTALL")?;
+    let mut staged_bundle = StagedArtifact::new(stage.clone(), true);
     checked_run(Command::new("/usr/bin/ditto").arg(source).arg(&stage))?;
     checked_run(
         Command::new("/usr/sbin/chown")
@@ -168,7 +256,6 @@ pub(crate) fn install(uid: u32) -> Result<(), String> {
         .map(|b| format!("{b:02x}"))
         .collect::<String>();
     if display_hash(&stage.join("Contents/MacOS/ai-free-vpn"))? != hash {
-        let _ = fs::remove_dir_all(stage);
         return Err("E_HELPER_IDENTITY".into());
     }
     let rule = format!(
@@ -185,8 +272,11 @@ pub(crate) fn install(uid: u32) -> Result<(), String> {
     let mut file = fs::OpenOptions::new()
         .create_new(true)
         .write(true)
+        .mode(0o440)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC)
         .open(&rule_stage)
         .map_err(|_| "E_HELPER_INSTALL")?;
+    let _staged_rule = StagedArtifact::new(rule_stage.clone(), false);
     file.write_all(rule.as_bytes())
         .and_then(|_| file.sync_all())
         .map_err(|_| "E_HELPER_INSTALL")?;
@@ -197,15 +287,14 @@ pub(crate) fn install(uid: u32) -> Result<(), String> {
             .args(["-c", "-f"])
             .arg(&rule_stage),
     )?;
-    if Path::new(BUNDLE).exists() {
+    if Path::new(BUNDLE).symlink_metadata().is_ok() {
         if !protected(Path::new(BUNDLE)) {
             return Err("E_HELPER_INSTALL".into());
         }
-        fs::remove_dir_all(BUNDLE).map_err(|_| "E_HELPER_INSTALL")?;
     }
-    fs::rename(stage, BUNDLE).map_err(|_| "E_HELPER_INSTALL")?;
-    fs::rename(rule_stage, RULE).map_err(|_| "E_HELPER_INSTALL")?;
-    Ok(())
+    activate_bundle(&mut staged_bundle, Path::new(BUNDLE), || {
+        fs::rename(&rule_stage, RULE).map_err(|_| "E_HELPER_INSTALL".into())
+    })
 }
 pub(crate) fn entry() -> bool {
     let args = std::env::args().collect::<Vec<_>>();
@@ -226,6 +315,108 @@ pub(crate) fn entry() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn fixture() -> StagedArtifact {
+        let path = std::env::temp_dir().join(format!(
+            "opengodai-mac-helper-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir(&path).unwrap();
+        StagedArtifact::new(path, true)
+    }
+    #[test]
+    fn bundle_exchange_keeps_previous_helper_until_authorization_commit() {
+        let root = fixture();
+        let target = root.path.join("helper.app");
+        let stage_path = root.path.join("new.app");
+        fs::create_dir(&target).unwrap();
+        fs::create_dir(&stage_path).unwrap();
+        fs::write(target.join("binary"), b"old").unwrap();
+        fs::write(stage_path.join("binary"), b"new").unwrap();
+        let mut stage = StagedArtifact::new(stage_path.clone(), true);
+        activate_bundle(&mut stage, &target, || {
+            assert_eq!(fs::read(target.join("binary")).unwrap(), b"new");
+            assert_eq!(fs::read(stage_path.join("binary")).unwrap(), b"old");
+            Ok(())
+        })
+        .unwrap();
+        drop(stage);
+        assert!(!stage_path.exists());
+        assert_eq!(fs::read(target.join("binary")).unwrap(), b"new");
+    }
+    #[test]
+    fn authorization_failure_restores_existing_helper_and_cleans_stage() {
+        for previous in [false, true] {
+            let root = fixture();
+            let target = root.path.join("helper.app");
+            let stage_path = root.path.join("new.app");
+            if previous {
+                fs::create_dir(&target).unwrap();
+                fs::write(target.join("binary"), b"old").unwrap();
+            }
+            fs::create_dir(&stage_path).unwrap();
+            fs::write(stage_path.join("binary"), b"new").unwrap();
+            let mut stage = StagedArtifact::new(stage_path.clone(), true);
+            assert_eq!(
+                activate_bundle(&mut stage, &target, || {
+                    fs::rename(root.path.join("missing-rule"), root.path.join("rule"))
+                        .map_err(|_| "E_HELPER_INSTALL".to_owned())
+                })
+                .unwrap_err(),
+                "E_HELPER_INSTALL"
+            );
+            assert_eq!(target.exists(), previous);
+            if previous {
+                assert_eq!(fs::read(target.join("binary")).unwrap(), b"old");
+            }
+            drop(stage);
+            assert!(!stage_path.exists());
+        }
+    }
+    #[test]
+    fn failed_rollback_preserves_previous_bundle_for_recovery() {
+        let root = fixture();
+        let target = root.path.join("helper.app");
+        let stage_path = root.path.join("new.app");
+        fs::create_dir(&target).unwrap();
+        fs::create_dir(&stage_path).unwrap();
+        fs::write(target.join("binary"), b"old").unwrap();
+        let mut stage = StagedArtifact::new(stage_path.clone(), true);
+        assert_eq!(
+            activate_bundle(&mut stage, &target, || {
+                // A filesystem failure also makes the reverse exchange impossible.
+                fs::remove_dir(&target).unwrap();
+                Err("E_HELPER_INSTALL".into())
+            })
+            .unwrap_err(),
+            "E_HELPER_ROLLBACK"
+        );
+        drop(stage);
+        assert_eq!(fs::read(stage_path.join("binary")).unwrap(), b"old");
+    }
+    #[test]
+    fn install_lock_serializes_and_rejects_unsafe_files() {
+        use std::os::unix::fs::symlink;
+        let root = fixture();
+        let path = root.path.join("install.lock");
+        let uid = unsafe { libc::geteuid() };
+        let held = installation_lock(&path, uid).unwrap();
+        assert!(installation_lock(&path, uid).is_err());
+        drop(held);
+        drop(installation_lock(&path, uid).unwrap());
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o666)).unwrap();
+        assert!(installation_lock(&path, uid).is_err());
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+        let alias = root.path.join("alias");
+        symlink(&path, &alias).unwrap();
+        assert!(installation_lock(&alias, uid).is_err());
+        fs::remove_file(&alias).unwrap();
+        fs::hard_link(&path, &alias).unwrap();
+        assert!(installation_lock(&path, uid).is_err());
+    }
     #[test]
     fn helper_rejects_unknown_actions_and_invalid_process_identity() {
         assert!(command("--arbitrary-shell", &[]).is_err());

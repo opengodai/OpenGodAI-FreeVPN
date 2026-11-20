@@ -1,9 +1,7 @@
 //! macOS login and sleep controls; startup and auto-connect remain independent.
 use crate::connection_control::{Controller, Desired};
-use std::sync::{
-    Arc,
-    atomic::{AtomicU64, Ordering},
-};
+use std::sync::{Arc, mpsc};
+use std::time::{Duration, Instant};
 use tauri::Manager;
 pub fn set_login_option(enabled: bool) -> Result<(), String> {
     let base = directories::BaseDirs::new().ok_or("无法定位用户目录")?;
@@ -20,6 +18,11 @@ pub fn set_login_option(enabled: bool) -> Result<(), String> {
     crate::engine::private_write(&path, bytes).map_err(|_| "无法保存登录启动配置".into())
 }
 pub fn install(app: tauri::AppHandle) {
+    let startup_request = app
+        .state::<Arc<Controller>>()
+        .snapshot()
+        .operation
+        .request_id;
     if app
         .state::<crate::AppState>()
         .0
@@ -30,31 +33,13 @@ pub fn install(app: tauri::AppHandle) {
             report(&app, error);
         }
     }
-    let resume = Arc::new(AtomicU64::new(0));
-    let sleep_resume = resume.clone();
-    let callback_app = app.clone();
+    // Enqueue notification events synchronously, then process them in order off
+    // the AppKit thread. Independent tasks can otherwise handle wake before sleep.
+    let (events, receiver) = mpsc::channel();
+    let sleep_events = events.clone();
     let callback = block2::RcBlock::new(
         move |_: std::ptr::NonNull<objc2_foundation::NSNotification>| {
-            let app = callback_app.clone();
-            let resume = sleep_resume.clone();
-            tauri::async_runtime::spawn_blocking(move || {
-                let controller = app.state::<Arc<Controller>>();
-                let s = controller.snapshot();
-                if s.network.disconnect_on_sleep
-                    && matches!(
-                        s.state.as_str(),
-                        "connected" | "connecting" | "reconnecting"
-                    )
-                {
-                    match controller.inner().submit(Desired::Disconnect) {
-                        Ok(next) if s.network.auto_reconnect => {
-                            resume.store(next.operation.request_id, Ordering::Release)
-                        }
-                        Ok(_) => resume.store(0, Ordering::Release),
-                        Err(e) => report(&app, e),
-                    }
-                }
-            });
+            let _ = sleep_events.send(PowerEvent::Sleep);
         },
     );
     let observer = unsafe {
@@ -68,26 +53,9 @@ pub fn install(app: tauri::AppHandle) {
             )
     };
     let _ = Box::leak(Box::new(observer));
-    let wake_app = app.clone();
     let wake = block2::RcBlock::new(
         move |_: std::ptr::NonNull<objc2_foundation::NSNotification>| {
-            let app = wake_app.clone();
-            let ticket = resume.swap(0, Ordering::AcqRel);
-            if ticket == 0 {
-                return;
-            }
-            tauri::async_runtime::spawn_blocking(move || {
-                let c = app.state::<Arc<Controller>>();
-                let s = c.snapshot();
-                if s.operation.request_id == ticket
-                    && s.network.auto_reconnect
-                    && crate::desktop::allow_connect(&app).is_ok()
-                {
-                    if let Err(e) = c.inner().submit(Desired::Reconnect(None)) {
-                        report(&app, e);
-                    }
-                }
-            });
+            let _ = events.send(PowerEvent::Wake);
         },
     );
     let observer = unsafe {
@@ -103,21 +71,51 @@ pub fn install(app: tauri::AppHandle) {
     let _ = Box::leak(Box::new(observer));
     let watch_app = app.clone();
     std::thread::spawn(move || {
-        let mut previous = physical_signature();
+        let mut power = PowerState::default();
+        let mut network = NetworkChanges::new(physical_signature());
         loop {
-            std::thread::sleep(std::time::Duration::from_secs(2));
-            let next = physical_signature();
-            if next == previous {
-                continue;
-            }
             let c = watch_app.state::<Arc<Controller>>();
-            let s = c.snapshot();
-            let reconnect = should_reconnect(&previous, &next, &s);
-            previous = next;
-            if reconnect && crate::desktop::allow_connect(&watch_app).is_ok() {
-                if let Err(e) = c.inner().submit(Desired::Reconnect(None)) {
-                    report(&watch_app, e);
+            match receiver.recv_timeout(Duration::from_secs(2)) {
+                Ok(event) => {
+                    let s = c.snapshot();
+                    let desired = power.event(event, &s);
+                    if let Some((ticket, desired)) = desired {
+                        let allowed = matches!(desired, Desired::Disconnect)
+                            || crate::desktop::allow_connect(&watch_app).is_ok();
+                        if allowed {
+                            match c.inner().submit_if_current(ticket, desired) {
+                                Ok(next) => {
+                                    power.accepted(event, &s, &next);
+                                    if matches!(event, PowerEvent::Wake) {
+                                        // This reconnect already handles the new network.
+                                        // Without it, retain the pre-sleep signature so
+                                        // keep-connected-on-sleep can detect a change.
+                                        network = NetworkChanges::new(physical_signature());
+                                    }
+                                }
+                                Err(e) if e == "E_SUPERSEDED" => (),
+                                Err(e) => report(&watch_app, e),
+                            }
+                        }
+                    }
                 }
+                Err(mpsc::RecvTimeoutError::Disconnected) => break,
+                Err(mpsc::RecvTimeoutError::Timeout) if !power.asleep => {
+                    let s = c.snapshot();
+                    if network.observe(physical_signature(), &s, Instant::now())
+                        && crate::desktop::allow_connect(&watch_app).is_ok()
+                    {
+                        match c
+                            .inner()
+                            .submit_if_current(s.operation.request_id, Desired::Reconnect(None))
+                        {
+                            Ok(_) => network.pending = false,
+                            Err(e) if e == "E_SUPERSEDED" => network.pending = false,
+                            Err(e) => report(&watch_app, e),
+                        }
+                    }
+                }
+                Err(mpsc::RecvTimeoutError::Timeout) => (),
             }
         }
     });
@@ -130,10 +128,13 @@ pub fn install(app: tauri::AppHandle) {
             let result = crate::desktop::allow_connect(&app).and_then(|_| {
                 app.state::<std::sync::Arc<crate::connection_control::Controller>>()
                     .inner()
-                    .submit(crate::connection_control::Desired::Connect(None))
+                    .submit_if_current(startup_request, Desired::Connect(None))
                     .map(|_| ())
             });
             if let Err(error) = result {
+                if error == "E_SUPERSEDED" {
+                    return;
+                }
                 if let Some(control) = app.try_state::<crate::desktop::Control>() {
                     if let Ok(mut saved) = control.error.lock() {
                         *saved = Some(error);
@@ -150,19 +151,94 @@ fn report(app: &tauri::AppHandle, error: String) {
         }
     }
 }
-fn should_reconnect(
-    previous: &[String],
-    next: &[String],
-    snapshot: &ai_free_vpn_model::Snapshot,
-) -> bool {
-    previous != next
-        && !next.is_empty()
-        && snapshot.network.auto_reconnect
-        && !snapshot.operation.active()
-        && matches!(
-            snapshot.state.as_str(),
-            "connected" | "blocked" | "reconnecting"
-        )
+#[derive(Clone, Copy)]
+enum PowerEvent {
+    Sleep,
+    Wake,
+}
+#[derive(Default)]
+struct PowerState {
+    asleep: bool,
+    resume: Option<u64>,
+}
+impl PowerState {
+    fn event(
+        &mut self,
+        event: PowerEvent,
+        s: &ai_free_vpn_model::Snapshot,
+    ) -> Option<(u64, Desired)> {
+        match event {
+            PowerEvent::Sleep if !self.asleep => {
+                self.asleep = true;
+                self.resume = None;
+                (s.network.disconnect_on_sleep
+                    && matches!(
+                        s.state.as_str(),
+                        "connected" | "connecting" | "reconnecting"
+                    ))
+                .then_some((s.operation.request_id, Desired::Disconnect))
+            }
+            PowerEvent::Wake if self.asleep => {
+                self.asleep = false;
+                let ticket = self.resume.take()?;
+                (ticket == s.operation.request_id && s.network.auto_reconnect)
+                    .then_some((ticket, Desired::Reconnect(None)))
+            }
+            _ => None,
+        }
+    }
+    fn accepted(
+        &mut self,
+        event: PowerEvent,
+        before: &ai_free_vpn_model::Snapshot,
+        after: &ai_free_vpn_model::Snapshot,
+    ) {
+        if matches!(event, PowerEvent::Sleep) && before.network.auto_reconnect {
+            self.resume = Some(after.operation.request_id);
+        }
+    }
+}
+struct NetworkChanges {
+    observed: Vec<String>,
+    changed_at: Instant,
+    pending: bool,
+    request_id: u64,
+}
+impl NetworkChanges {
+    fn new(observed: Vec<String>) -> Self {
+        Self {
+            observed,
+            changed_at: Instant::now(),
+            pending: false,
+            request_id: 0,
+        }
+    }
+    fn observe(
+        &mut self,
+        next: Vec<String>,
+        s: &ai_free_vpn_model::Snapshot,
+        now: Instant,
+    ) -> bool {
+        if next != self.observed {
+            self.observed = next;
+            self.changed_at = now;
+            self.pending = true;
+            self.request_id = s.operation.request_id;
+        }
+        if !s.network.auto_reconnect
+            || self.request_id != s.operation.request_id
+            || matches!(s.state.as_str(), "disconnected" | "error")
+        {
+            self.pending = false;
+        }
+        // Keep changes observed during connection preparation until it finishes;
+        // require a stable nonempty network to avoid restarting for each address.
+        self.pending
+            && !self.observed.is_empty()
+            && now.duration_since(self.changed_at) >= Duration::from_secs(2)
+            && !s.operation.active()
+            && matches!(s.state.as_str(), "connected" | "blocked" | "reconnecting")
+    }
 }
 fn physical_signature() -> Vec<String> {
     let mut result = vec![];
@@ -214,13 +290,50 @@ mod tests {
     fn reconnect_respects_user_disconnect_and_inflight_actions() {
         let a = vec!["en0:old".into()];
         let b = vec!["en0:new".into()];
+        let now = Instant::now();
+        let later = now + Duration::from_secs(3);
         let mut s = ai_free_vpn_model::Snapshot::default();
         s.network.auto_reconnect = true;
-        assert!(!should_reconnect(&a, &b, &s));
+        let mut network = NetworkChanges::new(a);
+        assert!(!network.observe(b.clone(), &s, now));
+        assert!(!network.observe(b.clone(), &s, later));
         s.state = "connected".into();
-        assert!(should_reconnect(&a, &b, &s));
-        assert!(!should_reconnect(&a, &[], &s));
+        assert!(!network.observe(vec![], &s, later));
         s.operation.phase = "connecting".into();
-        assert!(!should_reconnect(&a, &b, &s));
+        assert!(!network.observe(b.clone(), &s, later));
+        assert!(!network.observe(b.clone(), &s, later + Duration::from_secs(3)));
+        s.operation.phase = "ready".into();
+        assert!(network.observe(b.clone(), &s, later + Duration::from_secs(4)));
+        s.operation.request_id += 1; // User intent invalidates the deferred reconnect.
+        assert!(!network.observe(b, &s, later + Duration::from_secs(5)));
+    }
+    #[test]
+    fn ordered_sleep_wake_resumes_once_without_overriding_user_intent() {
+        let mut s = ai_free_vpn_model::Snapshot::default();
+        s.state = "connected".into();
+        s.network.disconnect_on_sleep = true;
+        s.network.auto_reconnect = true;
+        let mut power = PowerState::default();
+        assert!(matches!(
+            power.event(PowerEvent::Sleep, &s),
+            Some((0, Desired::Disconnect))
+        ));
+        let mut stopped = s.clone();
+        stopped.operation.request_id = 1;
+        power.accepted(PowerEvent::Sleep, &s, &stopped);
+        assert!(power.event(PowerEvent::Sleep, &stopped).is_none());
+        assert!(matches!(
+            power.event(PowerEvent::Wake, &stopped),
+            Some((1, Desired::Reconnect(None)))
+        ));
+        assert!(power.event(PowerEvent::Wake, &stopped).is_none());
+        power.event(PowerEvent::Sleep, &stopped);
+        power.accepted(PowerEvent::Sleep, &stopped, &stopped);
+        stopped.operation.request_id += 1;
+        assert!(power.event(PowerEvent::Wake, &stopped).is_none());
+        power.event(PowerEvent::Sleep, &s);
+        power.accepted(PowerEvent::Sleep, &s, &s);
+        s.network.auto_reconnect = false;
+        assert!(power.event(PowerEvent::Wake, &s).is_none());
     }
 }
