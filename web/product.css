@@ -653,3 +653,18 @@ details.disclosure>summary::-webkit-details-marker { display:none; }details.disc
 .language-check { margin-left:auto; }
 .language-setting .language-trigger { flex:1; justify-content:flex-end; }
 @media(max-width:759px) { .header-language .language-trigger { width:100px; font-size:12px; gap:4px; } .header-language .language-trigger>.country-flag { width:20px; height:15px; } .language-setting .language-trigger { justify-content:flex-start; } }
+
+/* Shared form controls: one border, aligned heights and a restrained focus ring. */
+.app-shell :is(.feature-pane,.node-editor) :is(input:not([type="checkbox"]):not([type="range"]):not([type="file"]),select,textarea) { appearance:none; border:1px solid var(--line); border-radius:8px; padding:11px 14px; background-color:var(--surface); color:var(--text); line-height:24px; margin:0; transition:border-color .15s,box-shadow .15s; }
+.app-shell :is(.feature-pane,.node-editor) :is(input:not([type="checkbox"]):not([type="range"]):not([type="file"]),select) { height:48px; min-height:48px; }
+.app-shell :is(.feature-pane,.node-editor) select { padding-right:40px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%238c9098' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 14px center; }
+.app-shell :is(.feature-pane,.node-editor) :is(input:not([type="checkbox"]):not([type="range"]):not([type="file"]),select,textarea):focus { outline:none; border-color:var(--link); }
+.app-shell :is(.feature-pane,.node-editor) :is(input:not([type="checkbox"]):not([type="range"]):not([type="file"]),select,textarea):focus-visible { outline:none; box-shadow:0 0 0 2px color-mix(in srgb,var(--link) 30%,transparent); }
+.app-shell :is(.feature-pane,.node-editor) :is(input,select,textarea):disabled { color:var(--disabled); box-shadow:none; }
+.network-settings .form-grid { align-items:start; gap:16px; margin-bottom:16px; }
+.network-settings .form-grid>label { margin:0; gap:8px; }
+.network-settings .sticky-actions { justify-content:flex-end; align-items:stretch; flex-wrap:nowrap; gap:12px; margin:12px var(--s5) 0; padding:20px 0; border-top:1px solid var(--line); }
+.network-settings .sticky-actions>button { min-height:44px; padding:10px 16px; border-radius:8px; min-width:0; }
+.network-settings .sticky-actions>.secondary-button { color:var(--text); background:var(--surface); border:1px solid var(--line); }
+.network-settings .sticky-actions>button:disabled { color:var(--disabled); background:var(--hover); border-color:transparent; cursor:default; }
+@media(max-width:759px) { .network-settings .sticky-actions { margin-inline:var(--s5); } .network-settings .sticky-actions>button { flex:1; } }
