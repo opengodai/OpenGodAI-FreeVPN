@@ -16,5 +16,5 @@ pub fn UpdatesPane(error: RwSignal<String>) -> impl IntoView {
             if opening.try_set(false).is_some(){return;}
             if let Err(e)=result{error.set(e);}
         });
-    }><span class="tool-icon"><crate::Icon name="updates"/></span><span class="menu-copy"><strong>{move||tr("从 GitHub 下载更新")}</strong></span><crate::Icon name="arrow"/></a>}
+    }><span class="tool-icon"><crate::Icon name="updates"/></span><span class="menu-copy"><strong>{move||tr("获取更新")}</strong></span><crate::Icon name="arrow"/></a>}
 }

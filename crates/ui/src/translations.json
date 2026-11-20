@@ -7214,5 +7214,13 @@
   ["检测全部延迟","檢測全部延遲","Test all latencies","Tester toutes les latences","Alle Latenzen prüfen","Alle latenties testen","Medir todas las latencias","Đo độ trễ tất cả","모든 지연 시간 측정"],
   ["网络不可达","網路無法連線","Network unreachable","Réseau inaccessible","Netzwerk nicht erreichbar","Netwerk onbereikbaar","Red inaccesible","Không thể kết nối mạng","네트워크에 연결할 수 없음"],
   ["检测超时","檢測逾時","Test timed out","Délai du test dépassé","Zeitüberschreitung beim Test","Test verlopen","Tiempo de prueba agotado","Kiểm tra hết thời gian","측정 시간 초과"],
-  ["检测失败","檢測失敗","Test failed","Échec du test","Test fehlgeschlagen","Test mislukt","Prueba fallida","Kiểm tra thất bại","측정 실패"]
+  ["检测失败","檢測失敗","Test failed","Échec du test","Test fehlgeschlagen","Test mislukt","Prueba fallida","Kiểm tra thất bại","측정 실패"],
+  ["连接行为","連線行為","Connection behavior","Comportement de connexion","Verbindungsverhalten","Verbindingsgedrag","Comportamiento de conexión","Hành vi kết nối","연결 동작"],
+  ["保存设置","儲存設定","Save settings","Enregistrer","Einstellungen speichern","Instellingen opslaan","Guardar ajustes","Lưu cài đặt","설정 저장"],
+  ["撤销修改","還原變更","Discard changes","Annuler les modifications","Änderungen verwerfen","Wijzigingen annuleren","Descartar cambios","Hủy thay đổi","변경 취소"],
+  ["获取更新","取得更新","Get updates","Obtenir les mises à jour","Updates herunterladen","Updates downloaden","Obtener actualizaciones","Tải bản cập nhật","업데이트 받기"],
+  ["内核版本","核心版本","Core version","Version du moteur","Core-Version","Coreversie","Versión del núcleo","Phiên bản lõi","코어 버전"],
+  ["开发者","開發者","Developer","Développeur","Entwickler","Ontwikkelaar","Desarrollador","Nhà phát triển","개발자"],
+  ["联系邮箱","聯絡信箱","Contact email","E-mail de contact","Kontakt-E-Mail","Contact-e-mail","Correo de contacto","Email liên hệ","연락처 이메일"],
+  ["版权信息","版權資訊","Copyright","Droits d’auteur","Urheberrecht","Auteursrecht","Derechos de autor","Bản quyền","저작권"]
 ]

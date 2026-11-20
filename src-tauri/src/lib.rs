@@ -847,11 +847,20 @@ mod desktop {
     use super::*;
     use std::sync::atomic::{AtomicBool, Ordering};
     use tauri::{
-        menu::{Menu, MenuItem, PredefinedMenuItem},
+        menu::{IconMenuItem, Menu, MenuItem, PredefinedMenuItem},
         tray::TrayIconBuilder,
     };
 
+    mod flag_icons {
+        include!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../native/flags/icons.rs"
+        ));
+    }
     pub struct Control {
+        menu: Menu<tauri::Wry>,
+        nodes: Mutex<Vec<IconMenuItem<tauri::Wry>>>,
+        nodes_key: Mutex<Option<Vec<(String, String, String, bool, bool)>>>,
         status: MenuItem<tauri::Wry>,
         show: MenuItem<tauri::Wry>,
         status_key: Mutex<String>,
@@ -874,7 +883,7 @@ mod desktop {
                 .clone();
             let result = (|| -> tauri::Result<()> {
                 control.show.set_text(preferences::tr("显示主窗口"))?;
-                control.connect.set_text(preferences::tr("连接所选节点"))?;
+                control.connect.set_text(preferences::tr("还没有节点"))?;
                 control
                     .disconnect
                     .set_text(preferences::tr(if status == "正在连接" {
@@ -928,7 +937,65 @@ mod desktop {
         show(app);
     }
 
-    fn operate(app: &tauri::AppHandle, connect: bool) {
+    fn refresh_nodes(app: &tauri::AppHandle, snapshot: &Snapshot, enabled: bool) {
+        let control = app.state::<Control>();
+        let key = snapshot
+            .profiles
+            .iter()
+            .map(|p| {
+                (
+                    p.id.clone(),
+                    p.name.clone(),
+                    p.country.clone(),
+                    snapshot.selected_id.as_ref() == Some(&p.id),
+                    enabled,
+                )
+            })
+            .collect::<Vec<_>>();
+        let Ok(mut previous) = control.nodes_key.lock() else {
+            return;
+        };
+        if previous.as_ref() == Some(&key) {
+            return;
+        }
+        let Ok(mut rows) = control.nodes.lock() else {
+            return;
+        };
+        // Build before mutating the native menu so a failed item keeps the old list.
+        let mut next = Vec::new();
+        for (id, name, country, selected, enabled) in &key {
+            let label = format!(
+                "{}{}",
+                if *selected { "✓ " } else { "" },
+                name.replace('&', "&&")
+            );
+            let Ok(item) = IconMenuItem::with_id(
+                app,
+                format!("vpn-node:{id}"),
+                label,
+                *enabled,
+                flag_icons::icon(country),
+                None::<&str>,
+            ) else {
+                return;
+            };
+            next.push(item);
+        }
+        for row in rows.iter() {
+            let _ = control.menu.remove(row);
+        }
+        let _ = control.menu.remove(&control.connect);
+        if next.is_empty() {
+            let _ = control.menu.insert(&control.connect, 5);
+        } else {
+            for (index, row) in next.iter().enumerate() {
+                let _ = control.menu.insert(row, 5 + index);
+            }
+        }
+        *rows = next;
+        *previous = Some(key);
+    }
+    fn operate(app: &tauri::AppHandle, connect: bool, profile: Option<String>) {
         let control = app.state::<Control>();
         if control.quitting.load(Ordering::Acquire) || control.busy.swap(true, Ordering::AcqRel) {
             return;
@@ -943,7 +1010,7 @@ mod desktop {
             let result = if connect {
                 allow_connect(&app).and_then(|_| {
                     controller
-                        .submit(connection_control::Desired::Connect(None))
+                        .submit(connection_control::Desired::Connect(profile))
                         .map(|_| ())
                 })
             } else {
@@ -1019,8 +1086,8 @@ mod desktop {
         let connect = MenuItem::with_id(
             app,
             "vpn-connect",
-            preferences::tr("连接所选节点"),
-            true,
+            preferences::tr("还没有节点"),
+            false,
             None::<&str>,
         )?;
         let disconnect = MenuItem::with_id(
@@ -1038,11 +1105,25 @@ mod desktop {
             None::<&str>,
         )?;
         let separator = PredefinedMenuItem::separator(app)?;
+        let nodes_separator = PredefinedMenuItem::separator(app)?;
+        let quit_separator = PredefinedMenuItem::separator(app)?;
         let menu = Menu::with_items(
             app,
-            &[&status, &separator, &show, &connect, &disconnect, &quit],
+            &[
+                &status,
+                &separator,
+                &show,
+                &disconnect,
+                &nodes_separator,
+                &connect,
+                &quit_separator,
+                &quit,
+            ],
         )?;
         app.manage(Control {
+            menu: menu.clone(),
+            nodes: Mutex::new(Vec::new()),
+            nodes_key: Mutex::new(None),
             status,
             show,
             status_key: Mutex::new("未连接".into()),
@@ -1062,10 +1143,14 @@ mod desktop {
             .show_menu_on_left_click(true)
             .on_menu_event(|app, event| match event.id.as_ref() {
                 "vpn-show" => self::show(app),
-                "vpn-connect" => operate(app, true),
-                "vpn-disconnect" => operate(app, false),
+                "vpn-connect" => operate(app, true, None),
+                "vpn-disconnect" => operate(app, false, None),
                 "vpn-quit" => self::quit(app),
-                _ => (),
+                id => {
+                    if let Some(profile) = id.strip_prefix("vpn-node:") {
+                        operate(app, true, Some(profile.to_owned()));
+                    }
+                }
             })
             .build(app)?;
         let app = app.handle().clone();
@@ -1106,9 +1191,7 @@ mod desktop {
                     let _ = control
                         .status
                         .set_text(format!("OpenGodAI FreeVPN · {}", preferences::tr(label)));
-                    let _ = control
-                        .connect
-                        .set_enabled(!busy && !active && snapshot.selected_id.is_some());
+                    refresh_nodes(&app, &snapshot, !busy);
                     let _ = control.disconnect.set_enabled(
                         !busy && (active || snapshot.guard_active || snapshot.recovery_pending),
                     );

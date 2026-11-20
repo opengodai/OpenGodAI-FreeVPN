@@ -1,5 +1,6 @@
-flag-icons, 4:3 SVG assets
-https://github.com/lipis/flag-icons
-Commit: ac7e0eb3259eb62aa6100c435607e2fe03896a97
-License: MIT (see LICENSE)
-Original SVG colors and proportions are preserved. No runtime downloads.
+Original-proportion national and regional flag artwork
+https://github.com/hampusborgos/country-flags
+Commit: c09927e63705529bbf59ca6684cd9b23225dddad
+The upstream README identifies the flag artwork as public domain, sourced from Wikimedia Commons.
+Source statement: https://github.com/hampusborgos/country-flags/blob/c09927e63705529bbf59ca6684cd9b23225dddad/README.md
+Original viewBox, proportions, colors and complete emblems are retained; icons use contain, never cover/crop.

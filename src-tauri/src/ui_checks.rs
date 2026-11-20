@@ -364,6 +364,15 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
                 eval(
                     &mut c,
                     session,
+                    "document.querySelector('#egg-off-cutout text').textContent"
+                ),
+                "OFF"
+            );
+
+            assert_eq!(
+                eval(
+                    &mut c,
+                    session,
                     "Number(getComputedStyle(document.querySelector('.dove-egg')).opacity)>0.95"
                 ),
                 true
@@ -840,7 +849,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
     );
     click(&mut c, session, "设置");
     click(&mut c, session, "网络设置");
-    click(&mut c, session, "连接与系统行为");
+    click(&mut c, session, "连接行为");
     assert_eq!(
         eval(
             &mut c,
@@ -1246,7 +1255,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
             click(&mut c, session, "连接");
             continue;
         }
-        click(&mut c, session, "连接与系统行为");
+        click(&mut c, session, "连接行为");
         for (label, expected) in [
             ("系统断网保护（macOS TUN）", caps.supports_kill_switch),
             ("登录时启动应用", caps.supports_start_at_login),
@@ -1307,7 +1316,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         ("network", vec!["设置", "网络设置"]),
         ("dns", vec!["设置", "网络设置", "DNS 设置"]),
         ("tunnel", vec!["设置", "网络设置", "隧道设置"]),
-        ("behavior", vec!["设置", "网络设置", "连接与系统行为"]),
+        ("behavior", vec!["设置", "网络设置", "连接行为"]),
         ("routing", vec!["设置", "分流规则"]),
         ("appearance", vec!["设置", "外观与语言"]),
         ("about", vec!["设置", "关于与更新"]),
@@ -1428,6 +1437,79 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
     assert_eq!(alpha["corner"], 0, "{alpha}");
     assert_eq!(alpha["opposite"], 0, "{alpha}");
     assert!(alpha["body"].as_u64().unwrap() >= 250, "{alpha}");
+    // Drag the lifecycle control beyond the globe without dispatching a VPN
+    // operation; it remains on screen and keeps its place across state changes.
+    click(&mut c, session, "连接");
+    let origin = eval(
+        &mut c,
+        session,
+        "(()=>{const r=document.querySelector('.dove-control').getBoundingClientRect();fixture.dragBefore=fixture.calls.filter(c=>['connect','disconnect'].includes(c)).length;return {x:r.x+r.width/2,y:r.y+r.height/2}})()",
+    );
+    fn move_control(c: &mut Cdp, session: &str, x: f64, y: f64) {
+        let from = eval(
+            c,
+            session,
+            "(()=>{const r=document.querySelector('.dove-control').getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})()",
+        );
+        for (kind, px, py, buttons) in [
+            (
+                "mousePressed",
+                from["x"].as_f64().unwrap(),
+                from["y"].as_f64().unwrap(),
+                1,
+            ),
+            ("mouseMoved", x, y, 1),
+            ("mouseReleased", x, y, 0),
+        ] {
+            c.call(
+                "Input.dispatchMouseEvent",
+                json!({"type":kind,"x":px,"y":py,"button":"left","buttons":buttons,"clickCount":1}),
+                Some(session),
+            )
+            .unwrap();
+        }
+        pause();
+    }
+    let bounds = eval(
+        &mut c,
+        session,
+        "(()=>{const r=document.querySelector('.workspace').getBoundingClientRect();return{left:r.left,top:r.top,right:r.right,bottom:r.bottom}})()",
+    );
+    move_control(
+        &mut c,
+        session,
+        bounds["right"].as_f64().unwrap() - 2.,
+        bounds["bottom"].as_f64().unwrap() - 2.,
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "(()=>{const r=document.querySelector('.dove-control').getBoundingClientRect(),w=document.querySelector('.workspace').getBoundingClientRect(),a=document.querySelector('.network-aura').getBoundingClientRect();return r.right<=w.right&&r.bottom<=w.bottom&&r.top>a.bottom&&getComputedStyle(document.querySelector('.dove-control')).position==='fixed'})()"
+        ),
+        true
+    );
+    shot(&mut c, session, &output, "dove-dragged-outside-globe.png");
+    move_control(
+        &mut c,
+        session,
+        bounds["left"].as_f64().unwrap() + 2.,
+        bounds["top"].as_f64().unwrap() + 2.,
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "(()=>{const r=document.querySelector('.dove-control').getBoundingClientRect(),w=document.querySelector('.workspace').getBoundingClientRect();return r.left>=w.left&&r.top>=w.top&&fixture.calls.filter(c=>['connect','disconnect'].includes(c)).length===fixture.dragBefore})()"
+        ),
+        true
+    );
+    move_control(
+        &mut c,
+        session,
+        origin["x"].as_f64().unwrap(),
+        origin["y"].as_f64().unwrap(),
+    );
     // The visible dove is a native button: tap connects, tap disconnects, Enter connects.
 
     click(&mut c, session, "连接");

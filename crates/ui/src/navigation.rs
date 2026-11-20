@@ -239,7 +239,7 @@ pub(crate) fn NetworkMenu(
             <div class="menu-group">
                 <MenuRow page target="dns" icon="dns" label="DNS 设置" description="解析服务器与查询策略"/>
                 <MenuRow page target="tunnel" icon="connect" label="隧道设置" description="MTU、IPv6、端口与嗅探"/>
-                <Show when=move||snapshot.with(|s|has_behavior(&s.capabilities))><MenuRow page target="behavior" icon="shield" label="连接与系统行为"/></Show>
+                <Show when=move||snapshot.with(|s|has_behavior(&s.capabilities))><MenuRow page target="behavior" icon="shield" label="连接行为"/></Show>
             </div>
         </section>
     }
@@ -315,7 +315,7 @@ pub(crate) fn SettingsMenu(
         let c = snapshot.get().capabilities;
         !query.get().trim().is_empty()
             && has_behavior(&c)
-            && (matches(&["连接与系统行为"])
+            && (matches(&["连接行为"])
                 || c.supports_background_reconnect && matches(&["核心异常退出时自动重连"])
                 || c.supports_start_at_login && matches(&["登录时启动应用"])
                 || c.supports_auto_connect && matches(&["应用启动时自动连接所选节点"])
@@ -325,7 +325,7 @@ pub(crate) fn SettingsMenu(
     };
     let routing = move || matches(&["分流规则", "默认路由", "代理", "直连"]);
     let appearance = move || matches(&["外观与语言", "主题", "深色", "浅色", "跟随系统"]);
-    let updates = move || matches(&["应用更新", "应用版本", "GitHub", "从 GitHub 下载更新"]);
+    let updates = move || matches(&["应用更新", "应用版本", "GitHub", "获取更新"]);
     let about = move || matches(&["关于与更新", "关于", "隐私", "隐私协议"]);
     let repository = move || matches(&["GitHub"]);
     view! {
@@ -336,7 +336,7 @@ pub(crate) fn SettingsMenu(
                 <Show when=routing><MenuRow page target="routing" icon="routing" label="分流规则" value=Signal::derive(move || snapshot.with(|s|if s.profiles.iter().any(|p|p.full_config&&s.selected_id.as_ref()==Some(&p.id)){String::new()}else{tr(match s.network.routing_mode.as_str(){"bypass_cn"=>"绕过中国大陆","custom"=>"自定义规则，未匹配走代理","direct"=>"默认直连",_=>"默认代理"})})) /></Show>
                 <Show when=dns><MenuRow page target="dns" icon="dns" label="DNS 设置" search_result=true/></Show>
                 <Show when=tunnel><MenuRow page target="tunnel" icon="connect" label="隧道设置" search_result=true/></Show>
-                <Show when=behavior><MenuRow page target="behavior" icon="shield" label="连接与系统行为" search_result=true/></Show>
+                <Show when=behavior><MenuRow page target="behavior" icon="shield" label="连接行为" search_result=true/></Show>
             </div></Show>
             <Show when=move || appearance() || updates() || about() || repository()><h3>{move || tr("通用设置")}</h3><div class="menu-group">
                 <Show when=appearance><MenuRow page target="appearance" icon="appearance" label="外观与语言" value=Signal::derive(move ||tr(match theme.get().as_str(){"light"=>"浅色","system"=>"跟随系统",_=>"深色"}))/></Show>
@@ -358,8 +358,11 @@ pub(crate) fn About(
             <div class="about-brand"><crate::BrandMark/><strong>"OpenGodAI FreeVPN"</strong></div>
             <div class="menu-group"><dl class="about-facts">
                 <div><dt>{move || tr("应用版本")}</dt><dd>{env!("CARGO_PKG_VERSION")}</dd></div>
-                <div><dt>{move || tr("官方 Xray 内核")}</dt><dd>{move || snapshot.get().core_version}</dd></div>
+                <div><dt>{move || tr("内核版本")}</dt><dd>{move || snapshot.get().core_version.split_whitespace().take(2).collect::<Vec<_>>().join(" ")}</dd></div>
                 <div><dt>{move || tr("运行平台")}</dt><dd>{move || snapshot.get().platform}</dd></div>
+                <div><dt>{move||tr("开发者")}</dt><dd>"OpenGodAI"</dd></div>
+                <div><dt>{move||tr("联系邮箱")}</dt><dd class="contact-email">"OpenGodAI@gmail.com"</dd></div>
+                <div><dt>{move||tr("版权信息")}</dt><dd>"© 2026 OpenGodAI"</dd></div>
             </dl></div>
             <div class="menu-group about-links"><crate::updates_ui::UpdatesPane error/><MenuRow page target="privacy" icon="shield" label="隐私协议"/></div>
         </section>

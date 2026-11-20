@@ -185,11 +185,11 @@ class AndroidAcceptanceTest {
             assertFalse(String(bytes,Charsets.ISO_8859_1).contains("synthetic-android-storage-token"))
             assertFalse(String(bytes,Charsets.ISO_8859_1).contains("00000000-0000-4000-8000-000000000001"))
         }
-        navigate("连接与系统行为")
+        navigate("连接行为")
         assertEquals("false",eval("[...document.querySelectorAll('.check-row span')].some(e=>e.textContent==='系统断网保护（macOS TUN）')"))
         assertEquals("true",eval("[...document.querySelectorAll('button')].some(e=>e.textContent==='打开系统 VPN 设置')"))
         navigate("关于与更新")
-        assertEquals("true",eval("[...document.querySelectorAll('a')].some(e=>e.textContent==='从 GitHub 下载更新')"))
+        assertEquals("true",eval("[...document.querySelectorAll('a')].some(e=>e.textContent==='获取更新')"))
         assertEquals("disconnected",rpc("get_snapshot").getJSONObject("value").getString("state"))
     }
     @Test fun releaseNodeHeaderAndAppUpdates() {
@@ -209,8 +209,8 @@ class AndroidAcceptanceTest {
         val device=androidx.test.uiautomator.UiDevice.getInstance(instrument)
         device.takeScreenshot(java.io.File(context.getExternalFilesDir(null),"node-header-safe-area.png"))
         navigate("关于与更新")
-        assertEquals("true",eval("!![...document.querySelectorAll('a')].find(b=>b.textContent==='从 GitHub 下载更新'&&!b.disabled)"))
-        assertEquals("true",eval("document.querySelector('.about-links').textContent.includes('从 GitHub 下载更新')"))
+        assertEquals("true",eval("!![...document.querySelectorAll('a')].find(b=>b.textContent==='获取更新'&&!b.disabled)"))
+        assertEquals("true",eval("document.querySelector('.about-links').textContent.includes('获取更新')"))
         assertEquals("false",eval("!!document.querySelector('[role=alert]')"))
         device.takeScreenshot(java.io.File(context.getExternalFilesDir(null),"android-component-updates.png"))
     }
@@ -328,7 +328,7 @@ class AndroidAcceptanceTest {
     private fun navigate(label:String) {
         val rootLabels=setOf("连接","工作台","设置")
         val settingsLabels=setOf("网络设置","分流规则","外观与语言","关于与更新")
-        val nestedNetwork=setOf("DNS 设置","隧道设置","连接与系统行为")
+        val nestedNetwork=setOf("DNS 设置","隧道设置","连接行为")
         val path=when {
             label in rootLabels -> listOf(label)
             label in nestedNetwork -> listOf("设置","网络设置",label)
@@ -485,7 +485,7 @@ class AndroidAcceptanceTest {
         Thread.sleep(3000)
         val directory=context.getExternalFilesDir(null)!!
         val device=androidx.test.uiautomator.UiDevice.getInstance(instrument)
-        for(label in listOf("连接","工作台","节点","订阅","设置","网络设置","DNS 设置","隧道设置","连接与系统行为","分流规则","外观与语言","网络诊断","虚拟浏览器","关于")) {
+        for(label in listOf("连接","工作台","节点","订阅","设置","网络设置","DNS 设置","隧道设置","连接行为","分流规则","外观与语言","网络诊断","虚拟浏览器","关于")) {
             navigate(label)
             Thread.sleep(650)
             val layout=JSONObject(JSONTokener(eval("JSON.stringify((()=>{const w=document.querySelector('.node-sidebar.mobile-visible')||document.querySelector('.workspace');const heading=w.querySelector('h1,h2');const visible=[...w.querySelectorAll('h1,h2,h3')].filter(e=>e.getClientRects().length&&getComputedStyle(e).display!=='none').map(e=>e.textContent.trim());return {overflow:w.scrollWidth>w.clientWidth+1,font:parseFloat(getComputedStyle(heading).fontSize),duplicates:visible.length!==new Set(visible).size}})())")).nextValue().toString())

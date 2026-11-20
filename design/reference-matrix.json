@@ -20,14 +20,16 @@
     "Dark/light/system preference persists locally; storage failures are visible",
     "Nodes and subscriptions belong to Connection; Workbench contains diagnostics and extensions only",
     "Language has one settings destination inside Appearance and language",
-    "Component download, cadence, rollback and legacy dynamic selection are removed; core and data ship only with full app installers"
+    "Component download, cadence, rollback and legacy dynamic selection are removed; core and data ship only with full app installers",
+    "Egg and dove can be dragged across the usable workspace without dispatching a connection action; position is preserved during lifecycle changes",
+    "Tray nodes retain profile identity, display complete original-proportion flag artwork and route selection through the connection controller"
   ],
   "legacyStyles": "web/app.css, web/terminal.css, web/mobile.css and web/navigation.css are retained for history but are not linked by web/index.html",
   "pages": {
     "about": {
       "label": "关于与更新",
       "parent": "settings",
-      "purpose": "Product information, application version, one GitHub download hyperlink and privacy policy"
+      "purpose": "Product and core versions, platform, sole developer, contact email, copyright, installer updates and privacy policy"
     },
     "appearance": {
       "label": "外观与语言",
@@ -35,7 +37,7 @@
       "purpose": "Dark/light/live system theme and persisted nine-language choice"
     },
     "behavior": {
-      "label": "连接与系统行为",
+      "label": "连接行为",
       "parent": "network",
       "purpose": "Platform-supported automatic connection, recovery, login, sleep and network protection"
     },
@@ -142,7 +144,7 @@
       "purpose": "Connection mode, MTU, local port, IPv6, sniffing and TLS fragmentation"
     },
     "updates": {
-      "label": "应用更新",
+      "label": "获取更新",
       "parent": "about",
       "platform": "All released platforms",
       "presentation": "One full-width external link row in About, grouped with the privacy policy row",
@@ -213,7 +215,7 @@
       "url": "https://astryx.atmeta.com/docs/layout"
     }
   ],
-  "revision": "2026-11-20-unified-resources-and-about",
+  "revision": "2026-11-21-global-controls-tray-drag-and-original-flags",
   "scope": "Current shared application navigation and layout",
   "spacing": {
     "bottomTabHeightPx": 60,
