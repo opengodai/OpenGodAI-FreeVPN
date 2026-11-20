@@ -822,7 +822,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
     eval(
         &mut c,
         session,
-        "fixture.releaseBefore=fixture.calls.filter(c=>c==='open_releases').length;document.querySelector('.app-update button').click();document.querySelector('.app-update button').click()",
+        "fixture.releaseBefore=fixture.calls.filter(c=>c==='open_releases').length;document.querySelector('.app-update a').click();document.querySelector('.app-update a').click()",
     );
     pause();
     assert_eq!(
@@ -847,13 +847,13 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
     eval(
         &mut c,
         session,
-        "fixture.externalDelay=350;fixture.failExternal=true;fixture.externalBefore=fixture.calls.filter(c=>c==='open_repository').length;const b=document.querySelector('.app-update .secondary-button');b.click();b.click()",
+        "fixture.externalDelay=350;fixture.failExternal=true;fixture.externalBefore=fixture.calls.filter(c=>c==='open_releases').length;const b=document.querySelector('.app-update a');b.click();b.click()",
     );
     assert_eq!(
         eval(
             &mut c,
             session,
-            "fixture.calls.filter(c=>c==='open_repository').length-fixture.externalBefore"
+            "fixture.calls.filter(c=>c==='open_releases').length-fixture.externalBefore"
         ),
         1
     );
@@ -1138,7 +1138,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
                 serde_json::to_string(&caps).unwrap()
             ),
         );
-        std::thread::sleep(Duration::from_millis(650));
+        std::thread::sleep(Duration::from_millis(1100));
         click(&mut c, session, "设置");
         click(&mut c, session, "网络设置");
         if !caps.supports_kill_switch
@@ -1223,6 +1223,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         ("routing", vec!["设置", "分流规则"]),
         ("appearance", vec!["设置", "外观与语言"]),
         ("about", vec!["设置", "关于与更新"]),
+        ("privacy", vec!["设置", "关于与更新", "隐私协议"]),
     ];
     for width in [360, 412] {
         c.call(

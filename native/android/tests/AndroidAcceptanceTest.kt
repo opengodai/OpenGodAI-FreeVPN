@@ -189,7 +189,7 @@ class AndroidAcceptanceTest {
         assertEquals("false",eval("[...document.querySelectorAll('.check-row span')].some(e=>e.textContent==='系统断网保护（macOS TUN）')"))
         assertEquals("true",eval("[...document.querySelectorAll('button')].some(e=>e.textContent==='打开系统 VPN 设置')"))
         navigate("关于与更新")
-        assertEquals("true",eval("[...document.querySelectorAll('button')].some(e=>e.textContent==='从 GitHub 下载更新')"))
+        assertEquals("true",eval("[...document.querySelectorAll('a')].some(e=>e.textContent==='从 GitHub 下载更新')"))
         assertEquals("disconnected",rpc("get_snapshot").getJSONObject("value").getString("state"))
     }
     @Test fun releaseNodeHeaderAndAppUpdates() {
@@ -209,7 +209,7 @@ class AndroidAcceptanceTest {
         val device=androidx.test.uiautomator.UiDevice.getInstance(instrument)
         device.takeScreenshot(java.io.File(context.getExternalFilesDir(null),"node-header-safe-area.png"))
         navigate("关于与更新")
-        assertEquals("true",eval("!![...document.querySelectorAll('button')].find(b=>b.textContent==='从 GitHub 下载更新'&&!b.disabled)"))
+        assertEquals("true",eval("!![...document.querySelectorAll('a')].find(b=>b.textContent==='从 GitHub 下载更新'&&!b.disabled)"))
         assertEquals("true",eval("document.querySelector('.updates-panel').textContent.includes('从 GitHub 下载更新')"))
         assertEquals("false",eval("!!document.querySelector('[role=alert]')"))
         device.takeScreenshot(java.io.File(context.getExternalFilesDir(null),"android-component-updates.png"))

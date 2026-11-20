@@ -27,7 +27,7 @@
     "about": {
       "label": "关于与更新",
       "parent": "settings",
-      "purpose": "Product information, application version, complete installer updates and GitHub project link"
+      "purpose": "Product information, application version, one GitHub download hyperlink and privacy policy"
     },
     "appearance": {
       "label": "外观与语言",
@@ -89,6 +89,11 @@
         "nodes",
         "subscriptions"
       ]
+    },
+    "privacy": {
+      "label": "隐私协议",
+      "parent": "about",
+      "purpose": "Local privacy policy using the same nine-language customer documents"
     },
     "routing": {
       "label": "分流规则",

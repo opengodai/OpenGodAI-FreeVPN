@@ -190,6 +190,7 @@ pub(crate) fn parent(page: &str) -> &'static str {
     match page {
         "dns" | "tunnel" | "behavior" => "network",
         "node-detail" => "nodes",
+        "privacy" => "about",
         "nodes" | "subscriptions" => "connect",
         "diagnostics" | "virtual" | "tor" | "logs" => "tools",
         "network" | "routing" | "appearance" | "updates" | "about" => "settings",
@@ -323,7 +324,7 @@ pub(crate) fn SettingsMenu(
     let routing = move || matches(&["分流规则", "默认路由", "代理", "直连"]);
     let appearance = move || matches(&["外观与语言", "主题", "深色", "浅色", "跟随系统"]);
     let updates = move || matches(&["应用更新", "应用版本", "GitHub", "从 GitHub 下载更新"]);
-    let about = move || matches(&["关于与更新", "关于", "隐私"]);
+    let about = move || matches(&["关于与更新", "关于", "隐私", "隐私协议"]);
     let repository = move || matches(&["GitHub"]);
     view! {
         <section class="menu-page settings-menu">
@@ -346,6 +347,7 @@ pub(crate) fn SettingsMenu(
 
 #[component]
 pub(crate) fn About(
+    page: RwSignal<&'static str>,
     snapshot: RwSignal<ai_free_vpn_model::Snapshot>,
     error: RwSignal<String>,
 ) -> impl IntoView {
@@ -358,7 +360,7 @@ pub(crate) fn About(
                 <div><dt>{move || tr("运行平台")}</dt><dd>{move || snapshot.get().platform}</dd></div>
             </dl></div>
             <crate::updates_ui::UpdatesPane error/>
-            <h3>{move || tr("隐私")}</h3><div class="menu-group about-privacy"><p>{move || tr("凭据仅保存在本机")}</p><p>{move || tr("无广告")}" · "{move || tr("无遥测")}</p><p>{move || tr("诊断与测速需手动触发。")}</p></div>
+            <div class="menu-group"><MenuRow page target="privacy" icon="shield" label="隐私协议"/></div>
         </section>
     }
 }
@@ -394,4 +396,20 @@ pub(crate) fn Appearance(theme: RwSignal<String>) -> impl IntoView {
             <h3>{move || tr("语言")}</h3><div class="menu-group language-setting"><LanguageSelector/></div>
         </section>
     }
+}
+
+#[component]
+pub(crate) fn Privacy() -> impl IntoView {
+    const DOCUMENTS: [&str; 9] = [
+        include_str!("../../../docs/i18n/zh-CN/PRIVACY.md"),
+        include_str!("../../../docs/i18n/zh-TW/PRIVACY.md"),
+        include_str!("../../../docs/i18n/en/PRIVACY.md"),
+        include_str!("../../../docs/i18n/fr/PRIVACY.md"),
+        include_str!("../../../docs/i18n/de/PRIVACY.md"),
+        include_str!("../../../docs/i18n/nl/PRIVACY.md"),
+        include_str!("../../../docs/i18n/es/PRIVACY.md"),
+        include_str!("../../../docs/i18n/vi/PRIVACY.md"),
+        include_str!("../../../docs/i18n/ko/PRIVACY.md"),
+    ];
+    view! {<section class="menu-page privacy-page">{move|| DOCUMENTS[crate::i18n::current() as usize].split("\n\n").filter(|p|!p.trim().is_empty()&&!p.starts_with('#')&&!p.contains('[')).map(|p|view!{<p>{p}</p>}).collect_view()}</section>}
 }
