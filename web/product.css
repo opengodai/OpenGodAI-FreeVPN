@@ -113,6 +113,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .menu-copy strong { font-size:var(--row-size); font-weight:400; line-height:1.5; }
 .menu-copy small { font-size:var(--caption-size); line-height:1.5; color:var(--secondary); }
 .menu-row>svg:last-child { width:16px; height:16px; color:var(--secondary); }
+.menu-copy strong { overflow-wrap:anywhere; }
+.menu-value { flex:0 1 auto; min-width:0; max-width:42%; color:var(--secondary); font-size:var(--caption-size); line-height:1.5; text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.settings-search { display:flex; align-items:center; gap:var(--s3); margin:var(--s4) 0 0; padding:0 var(--s4); min-height:48px; border-radius:8px; background:var(--raised); color:var(--secondary); }
+.app-shell .settings-search input { width:100%; border:0; min-width:0; background:transparent; }
+.settings-search input::-webkit-search-cancel-button { -webkit-appearance:none; }
+.settings-search>button { display:grid; place-items:center; min-width:48px; min-height:48px; margin-right:calc(-1 * var(--s4)); flex-shrink:0; border-radius:8px; }
+.settings-search>button:hover { background:var(--hover); }
+.settings-empty { text-align:center; color:var(--secondary); margin:var(--s8) var(--s4); }
 .theme-option { width:100%; min-height:56px; display:flex; align-items:center; justify-content:space-between; padding:var(--s3) var(--s5); position:relative; text-align:left; font-size:var(--row-size); }
 .theme-option+.theme-option::before { content:""; position:absolute; top:0; left:var(--s5); right:var(--s5); background:var(--line); height:1px; transform:scaleY(.5); }
 .theme-check { color:var(--accent); font-weight:600; }
@@ -584,6 +592,7 @@ details.disclosure>summary::-webkit-details-marker { display:none; }details.disc
 @media(max-width:759px){
  .app-shell{--title-size:17px}
  .menu-page,.feature-pane,.node-editor,.logs-panel{max-width:none}
+ .settings-search{margin-inline:var(--s5)}
  .updates-panel.feature-pane{padding:0 var(--s5) var(--s6)}
 }
 @media(min-width:760px){

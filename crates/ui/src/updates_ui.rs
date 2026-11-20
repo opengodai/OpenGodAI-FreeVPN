@@ -70,6 +70,7 @@ fn DesktopUpdatesPane(snapshot: RwSignal<Snapshot>, error: RwSignal<String>) -> 
             match result {
                 Ok(s) => {
                     status.set(s);
+                    loaded.set(true);
                     if let Ok(s) = rpc("get_snapshot", json!({})).await {
                         if living.load(Ordering::Acquire) {
                             snapshot.set(s);
@@ -90,6 +91,7 @@ fn DesktopUpdatesPane(snapshot: RwSignal<Snapshot>, error: RwSignal<String>) -> 
             || snapshot.get().recovery_pending
     };
     view! {<section class="updates-panel feature-pane">
+    <Show when=move||!loaded.get()&&!busy.get()><button class="secondary-button updates-retry" on:click=move |_|run("get_updates",json!({}))>{move||tr("重试")}</button></Show>
     <Show when=move||loaded.get()><For each=||vec!["core","data"] key=|kind|*kind children=move|kind|{
      let job=move||if kind=="core"{status.get().core}else{status.get().data};
      view!{<div class="update-component"><h4>{if kind=="core"{"XTLS / Xray-core"}else{"XTLS / GeoIP + GeoSite"}}</h4><div class="component-versions"><div><small>{move||tr("当前版本")}</small><strong>{move||{let v=job().installed;if v=="bundled"{tr("随核心内置")}else{v}}}</strong></div><div><small>{move||tr("最新版本")}</small><span>{move||job().latest.unwrap_or_else(||"—".into())}</span></div><Show when=move||job().last_check.is_some()><div><small>{move||tr("上次检查")}</small><span>{move||time(job().last_check)}</span></div></Show><Show when=move||job().next_update.is_some()><div><small>{move||tr("下次更新")}</small><span>{move||time(job().next_update)}</span></div></Show></div>
@@ -97,11 +99,20 @@ fn DesktopUpdatesPane(snapshot: RwSignal<Snapshot>, error: RwSignal<String>) -> 
       <button class="secondary-button" disabled=locked on:click=move |_|run("update_component",json!({"component":kind}))>{move||if busy.get(){tr("处理中")}else if snapshot.get().state!="disconnected"{tr("断开后更新")}else if snapshot.get().guard_active||snapshot.get().recovery_pending{tr("恢复网络后更新")}else{tr("检查并更新")}}</button>
       <Show when=move||job().error.is_some()><p class="field-help">{move||crate::failures::display(&job().error.unwrap_or_default())}</p></Show>
      </div>}
-    }/><Show when=move||status.get().rollback_available><button class="secondary-button" disabled=locked on:click=move |_|run("rollback_components",json!({}))>{move||tr("回退上一次组件更新")}</button></Show><AppUpdateRow error/></Show>
+    }/><Show when=move||status.get().rollback_available><button class="secondary-button" disabled=locked on:click=move |_|run("rollback_components",json!({}))>{move||tr("回退上一次组件更新")}</button></Show></Show><AppUpdateRow error/>
     </section>}
 }
 
 #[component]
 fn AppUpdateRow(error: RwSignal<String>) -> impl IntoView {
-    view! {<div class="update-component"><div class="component-versions"><div><small>{move||tr("应用版本")}</small><strong>{env!("CARGO_PKG_VERSION")}</strong></div></div><button class="secondary-button" on:click=move |_|spawn_local(async move{if let Err(e)=rpc::<serde_json::Value>("open_releases",json!({})).await{let _=error.try_set(e);}})>{move||tr("更新应用")}</button></div>}
+    let opening = RwSignal::new(false);
+    view! {<div class="update-component"><div class="component-versions"><div><small>{move||tr("应用版本")}</small><strong>{env!("CARGO_PKG_VERSION")}</strong></div></div><button class="secondary-button" disabled=move||opening.get() aria-busy=move||opening.get().to_string() on:click=move |_|{
+        if opening.get_untracked(){return;}
+        opening.set(true); error.set(String::new());
+        spawn_local(async move{
+            let result=rpc::<serde_json::Value>("open_releases",json!({})).await;
+            if opening.try_set(false).is_some(){return;}
+            if let Err(e)=result{error.set(e);}
+        });
+    }>{move||tr("更新应用")}</button></div>}
 }

@@ -66,7 +66,8 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
  case 'remove_profile':fixture.snapshot.profiles=fixture.snapshot.profiles.filter(p=>p.id!==args.id);fixture.snapshot.selectedId=null;return fixture.snapshot;
  case 'get_app_language':return fixture.language;
  case 'set_app_language':fixture.language=args.language;return null;
- case 'get_updates':return {{core:{{cadence:'manual',installed:'26.11.9'}},data:{{cadence:'manual',installed:'bundled'}},rollbackAvailable:false,appVersion:'0.1.0'}};
+ case 'get_updates':if(fixture.failUpdates)throw Error('E_FIXTURE_UPDATES');return {{core:{{cadence:'manual',installed:'26.11.9'}},data:{{cadence:'manual',installed:'bundled'}},rollbackAvailable:false,appVersion:'0.1.0'}};
+ case 'open_repository':case 'open_releases':await new Promise(r=>setTimeout(r,fixture.externalDelay||0));if(fixture.failExternal)throw Error('E_FIXTURE_EXTERNAL');return null;
  case 'get_route_presets':case 'get_traffic_history':return [];
  case 'get_subscriptions':return [{{id:'fixture-source',name:'离线订阅',count:1,lastUpdated:null,error:null,traffic:{{upload:null,download:null,total:null,expire:null}},updateIntervalHours:null,cadence:'manual',nextUpdate:null,requestOptions:{{userAgent:'',allowInsecure:false}}}}];
  case 'get_speed_status':return {{phase:'idle',completedBytes:0,totalBytes:0,currentMbps:null,elapsedMs:0,error:null}};
@@ -351,6 +352,76 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         pause();
         for root in ["连接", "工作台", "设置"] {
             click(&mut c, session, &label(root, index));
+            if root == "工作台" {
+                assert_eq!(
+                    eval(
+                        &mut c,
+                        session,
+                        "[...document.querySelectorAll('.workbench-page .menu-value')].map(e=>e.textContent)"
+                    ),
+                    json!(["1", "1"])
+                );
+            }
+            if root == "设置" {
+                assert_eq!(
+                    eval(
+                        &mut c,
+                        session,
+                        "document.querySelector('.settings-search input').placeholder"
+                    ),
+                    label("搜索设置", index)
+                );
+                eval(
+                    &mut c,
+                    session,
+                    "(()=>{const q=document.querySelector('.settings-search input');q.value='  dns  ';q.dispatchEvent(new Event('input',{bubbles:true}));return true})()",
+                );
+                pause();
+                assert_eq!(
+                    eval(
+                        &mut c,
+                        session,
+                        "[...document.querySelectorAll('.settings-menu .menu-row')].map(e=>e.dataset.destination)"
+                    ),
+                    json!(["network"])
+                );
+                eval(
+                    &mut c,
+                    session,
+                    "(()=>{const q=document.querySelector('.settings-search input');q.value='__no_setting_matches__';q.dispatchEvent(new Event('input',{bubbles:true}));return true})()",
+                );
+                pause();
+                assert_eq!(
+                    eval(
+                        &mut c,
+                        session,
+                        "document.querySelector('.settings-empty').textContent"
+                    ),
+                    label("没有匹配的设置", index)
+                );
+                eval(
+                    &mut c,
+                    session,
+                    "document.querySelector('.settings-search button').click()",
+                );
+                pause();
+                assert_eq!(
+                    eval(
+                        &mut c,
+                        session,
+                        "document.querySelectorAll('.settings-menu .menu-row').length"
+                    ),
+                    6
+                );
+                assert_eq!(
+                    eval(
+                        &mut c,
+                        session,
+                        "document.activeElement===document.querySelector('.settings-search input')"
+                    ),
+                    true
+                );
+            }
             assert_eq!(
                 eval(
                     &mut c,
@@ -383,6 +454,54 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
                 ),
                 3
             );
+            if root == "工作台" || root == "设置" {
+                c.call(
+                    "Emulation.setDeviceMetricsOverride",
+                    json!({"width":360,"height":860,"deviceScaleFactor":2,"mobile":true}),
+                    Some(session),
+                )
+                .unwrap();
+                pause();
+                assert_eq!(
+                    eval(
+                        &mut c,
+                        session,
+                        "(()=>{const p=document.querySelector('.workspace');return p.scrollWidth<=p.clientWidth&&[...document.querySelectorAll('.menu-row')].every(e=>{const r=e.getBoundingClientRect();return r.width>=48&&r.height>=48&&r.left>=0&&r.right<=innerWidth})})()"
+                    ),
+                    true,
+                    "{locale}/{root}"
+                );
+                if root == "设置" {
+                    assert_eq!(
+                        eval(
+                            &mut c,
+                            session,
+                            "(()=>{const r=document.querySelector('.settings-search').getBoundingClientRect();return r.left>=19&&r.right<=innerWidth-19})()"
+                        ),
+                        true
+                    );
+                }
+                shot(
+                    &mut c,
+                    session,
+                    &output,
+                    &format!(
+                        "menus-{locale}-{}.png",
+                        if root == "工作台" {
+                            "workbench"
+                        } else {
+                            "settings"
+                        }
+                    ),
+                );
+                c.call(
+                    "Emulation.setDeviceMetricsOverride",
+                    json!({"width":1120,"height":820,"deviceScaleFactor":2,"mobile":false}),
+                    Some(session),
+                )
+                .unwrap();
+                pause();
+            }
         }
     }
     eval(
@@ -498,6 +617,37 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
     );
     click(&mut c, session, "设置");
     click(&mut c, session, "组件更新");
+    // Summaries describe the actual saved mode; full profiles own their routing.
+    eval(
+        &mut c,
+        session,
+        "fixture.snapshot.mode='socks';fixture.snapshot.profiles[0].fullConfig=true",
+    );
+    std::thread::sleep(Duration::from_millis(1100));
+    click(&mut c, session, "设置");
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelector('[data-destination=network] .menu-value').textContent"
+        ),
+        "SOCKS5"
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "!!document.querySelector('[data-destination=routing] .menu-value')"
+        ),
+        false
+    );
+    eval(
+        &mut c,
+        session,
+        "fixture.snapshot.mode='tun';fixture.snapshot.profiles[0].fullConfig=false",
+    );
+    std::thread::sleep(Duration::from_millis(1100));
+    click(&mut c, session, "组件更新");
     let alignment = eval(
         &mut c,
         session,
@@ -545,6 +695,99 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         true
     );
     shot(&mut c, session, &output, "updates-centered.png");
+    // Local update metadata failure must retain app updates and allow recovery.
+    click(&mut c, session, "设置");
+    eval(&mut c, session, "fixture.failUpdates=true");
+    click(&mut c, session, "组件更新");
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "!!document.querySelector('.updates-retry')"
+        ),
+        true
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "[...document.querySelectorAll('.updates-panel button')].some(e=>e.textContent==='更新应用')"
+        ),
+        true
+    );
+    eval(
+        &mut c,
+        session,
+        "fixture.failUpdates=false;document.querySelector('.updates-retry').click()",
+    );
+    pause();
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "document.querySelectorAll('.component-versions strong').length"
+        ),
+        3
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "!!document.querySelector('.updates-retry')"
+        ),
+        false
+    );
+    // Prevent duplicate external launches, and ignore failures after leaving.
+    click(&mut c, session, "设置");
+    eval(
+        &mut c,
+        session,
+        "fixture.externalDelay=350;fixture.failExternal=true;fixture.externalBefore=fixture.calls.filter(c=>c==='open_repository').length;const b=[...document.querySelectorAll('.menu-row')].find(e=>e.textContent.includes('GitHub'));b.click();b.click()",
+    );
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "fixture.calls.filter(c=>c==='open_repository').length-fixture.externalBefore"
+        ),
+        1
+    );
+    click(&mut c, session, "工作台");
+    std::thread::sleep(Duration::from_millis(450));
+    assert_eq!(
+        eval(&mut c, session, "!!document.querySelector('[role=alert]')"),
+        false
+    );
+    eval(
+        &mut c,
+        session,
+        "fixture.externalDelay=0;fixture.failExternal=false;document.querySelector('.workbench-import').click()",
+    );
+    pause();
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "!!document.querySelector('.import-dialog')"
+        ),
+        true
+    );
+    eval(
+        &mut c,
+        session,
+        "window.dispatchEvent(new Event('opengodai-back',{cancelable:true}))",
+    );
+    pause();
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "!!document.querySelector('.import-dialog')"
+        ),
+        false
+    );
+    click(&mut c, session, "设置");
+    click(&mut c, session, "组件更新");
     assert_eq!(
         eval(
             &mut c,
