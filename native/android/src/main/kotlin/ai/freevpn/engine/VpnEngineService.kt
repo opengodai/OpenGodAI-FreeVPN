@@ -24,43 +24,65 @@ class VpnEngineService : VpnService() {
     private var retry: ScheduledFuture<*>? = null
     private var retryCount = 0
     @Volatile private var stopRequested = false
+    private var activeTicket = 0L
+    @Volatile private var serviceStartId = 0
 
 
-    override fun onCreate() { super.onCreate(); EngineState.initialize(this) }
+    override fun onCreate() {
+        super.onCreate()
+        current=java.lang.ref.WeakReference(this)
+        EngineState.initialize(this)
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        serviceStartId=startId
         if (intent?.action == ACTION_STOP) {
+            val ticket = if (intent.hasExtra(TICKET)) intent.getLongExtra(TICKET,0) else PendingStart.cancel()
+            if (!PendingStart.current(ticket)) return START_STICKY
             stopRequested = true
-            PendingStart.request = null
-            worker.execute { shutdown("disconnected") }
+            EngineState.emit("disconnecting")
+            worker.execute { if (PendingStart.current(ticket)) shutdown("disconnected") }
             return START_NOT_STICKY
         }
-        val request = PendingStart.take()
-        if (request == null) {
+        startForeground(NOTIFICATION_ID, notification("OpenGodAI FreeVPN"))
+        if (intent?.action == ACTION_START) {
+            val ticket = intent.getLongExtra(TICKET,0)
+            val request = PendingStart.take(ticket)
+            if (request == null) {
+                // A canceled explicit request must never revive the recovery session.
+                worker.execute { if (tun == null && EngineState.value["state"] !in VpnControlProvider.ACTIVE) stopSelfResult(startId) }
+                return START_NOT_STICKY
+            }
+            stopRequested=false
+            startForeground(NOTIFICATION_ID,notification(request.profileName))
+            worker.execute { start(request,ticket) }
+            return START_STICKY
+        } else {
             // Android always-on restarts the service without an Activity or pending in-memory request.
-            startForeground(NOTIFICATION_ID, notification("OpenGodAI FreeVPN"))
+            if (EngineState.value["state"] in VpnControlProvider.ACTIVE) return START_STICKY
+            val ticket = PendingStart.cancel { EngineState.emit("connecting") }
             stopRequested = false
             worker.execute {
                 try {
+                    if (!PendingStart.current(ticket)) return@execute
                     val cached = JSONObject(SecretStore.invoke(this,"get","__vpn_session","").getString("value"))
-                    start(StartRequest(cached.getString("config"),cached.getString("name"),cached.getJSONObject("options")))
-                } catch (_: Exception) { shutdown("error", "Open OpenGodAI FreeVPN and connect a profile before using always-on VPN.") }
+                    val options=cached.getJSONObject("options")
+                    check(options.optBoolean("autoReconnect",true) || (Build.VERSION.SDK_INT>=29 && isAlwaysOn))
+                    start(StartRequest(cached.getString("config"),cached.getString("name"),options),ticket)
+                } catch (_: Exception) { if (PendingStart.current(ticket)) shutdown("error", "E_ANDROID_RECOVERY") }
             }
             return START_STICKY
         }
-        stopRequested = false
-        startForeground(NOTIFICATION_ID, notification(request.profileName))
-        worker.execute { start(request) }
-        return START_STICKY
     }
 
-    private fun start(request: StartRequest) {
-        if (stopRequested) { shutdown("disconnected"); return }
+    private fun start(request: StartRequest, ticket: Long) {
+        if (stopRequested || !PendingStart.current(ticket)) return
         if (tun != null) {
-            EngineState.emit("connected", profileName = activeName)
+            PendingStart.whileCurrent(ticket) { EngineState.emit("connected", profileName = activeName) }
             return
         }
         EngineState.generation = android.os.SystemClock.elapsedRealtimeNanos()
+        activeTicket=ticket
         EngineState.failure = emptyMap()
         val inbound = JSONObject(request.configJson).optJSONArray("inbounds")
         EngineState.statsPort = (0 until (inbound?.length() ?: 0)).map { inbound!!.getJSONObject(it) }
@@ -69,11 +91,13 @@ class VpnEngineService : VpnService() {
 
         retryCount = 0
         activeName = request.profileName
-        EngineState.emit("connecting", profileName = activeName)
+        if (!PendingStart.whileCurrent(ticket) { EngineState.emit("connecting", profileName = activeName) }) return
         var stage="SESSION"
         try {
-            SecretStore.invoke(this,"set","__vpn_session", JSONObject().put("config",request.configJson)
-                .put("name",request.profileName).put("options",request.options).toString())
+            if (!PendingStart.whileCurrent(ticket) {
+                SecretStore.invoke(this,"set","__vpn_session", JSONObject().put("config",request.configJson)
+                    .put("name",request.profileName).put("options",request.options).toString())
+            }) return
             stage="DIALER"
             XrayNative.bind(this)
 
@@ -97,7 +121,10 @@ class VpnEngineService : VpnService() {
             XrayNative.invoke("runXray", JSONObject().put("xrayJson", config))
             stage="CORE_STATE"
             check(XrayNative.invoke("getXrayState").optBoolean("running")) { "Xray did not start." }
-            EngineState.emit("connected", profileName = activeName)
+            if (stopRequested || !PendingStart.current(ticket)) { shutdown("disconnected"); return }
+            if (!PendingStart.whileCurrent(ticket) { EngineState.emit("connected", profileName = activeName) }) {
+                shutdown("disconnected"); return
+            }
             monitor = worker.scheduleWithFixedDelay({
                 try {
                     if (!XrayNative.invoke("getXrayState").optBoolean("running")) {
@@ -115,22 +142,27 @@ class VpnEngineService : VpnService() {
         monitor?.cancel(false)
         monitor = null
         val request = activeRequest
-        if (stopRequested || request == null) { shutdown("disconnected"); return }
+        if (stopRequested || !PendingStart.current(activeTicket) || request == null) { shutdown("disconnected"); return }
         if (!request.options.optBoolean("autoReconnect", true) || retryCount >= 8) {
             shutdown("error", "The VPN engine stopped. Reconnect or enable Android's always-on VPN blocking.")
             return
         }
         try { XrayNative.invoke("stopXray") } catch (_: Exception) { }
-        EngineState.emit("reconnecting", profileName = activeName)
+        if (!PendingStart.whileCurrent(activeTicket) { EngineState.emit("reconnecting", profileName = activeName) }) {
+            shutdown("disconnected"); return
+        }
         val delay = minOf(30L, 1L shl retryCount++)
         retry = worker.schedule({
-            if (stopRequested || tun == null) { shutdown("disconnected"); return@schedule }
+            if (stopRequested || !PendingStart.current(activeTicket) || tun == null) { shutdown("disconnected"); return@schedule }
             try {
                 val config = XrayNative.configForTunnel(request.configJson, tun!!.fd, XrayNative.assets(this), request.options)
                 XrayNative.invoke("runXray", JSONObject().put("xrayJson",config))
                 check(XrayNative.invoke("getXrayState").optBoolean("running"))
+                if (stopRequested || !PendingStart.current(activeTicket)) { shutdown("disconnected"); return@schedule }
                 EngineState.generation = android.os.SystemClock.elapsedRealtimeNanos()
-                EngineState.emit("connected",profileName=activeName)
+                if (!PendingStart.whileCurrent(activeTicket) { EngineState.emit("connected",profileName=activeName) }) {
+                    shutdown("disconnected"); return@schedule
+                }
                 monitor = worker.scheduleWithFixedDelay({
                     try { if (!XrayNative.invoke("getXrayState").optBoolean("running")) reconnect() }
                     catch (_: Exception) { reconnect() }
@@ -140,6 +172,7 @@ class VpnEngineService : VpnService() {
     }
 
     private fun shutdown(finalState: String, error: String? = null) {
+        val completedStartId=serviceStartId
         sendBroadcast(Intent(VirtualBrowserActivity.CLOSE).setPackage(packageName))
         retry?.cancel(false)
         retry = null
@@ -157,15 +190,17 @@ class VpnEngineService : VpnService() {
         EngineState.statsPort = null
         EngineState.emit(finalState, error)
         stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        stopSelfResult(completedStartId)
     }
 
     override fun onRevoke() {
+        PendingStart.cancel()
         stopRequested = true
         worker.execute { shutdown("error", "VPN permission was revoked by Android.") }
     }
 
     override fun onDestroy() {
+        if (current.get() === this) current.clear()
         stopRequested = true
         retry?.cancel(false)
         worker.execute {
@@ -201,9 +236,22 @@ class VpnEngineService : VpnService() {
     }
 
     companion object {
+        @Volatile private var current=java.lang.ref.WeakReference<VpnEngineService>(null)
+        fun refreshNotificationLanguage() {
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                val service=current.get() ?: return@post
+                val state=EngineState.value
+                if (!service.stopRequested && state["state"] in VpnControlProvider.ACTIVE) {
+                    val name=state["profileName"] as? String ?: "OpenGodAI FreeVPN"
+                    service.getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID,service.notification(name))
+                }
+            }
+        }
         // Serialize teardown and startup across service instances sharing one Go runtime.
         private val engineWorker = Executors.newSingleThreadScheduledExecutor()
         const val ACTION_STOP = "ai.freevpn.engine.STOP"
+        const val ACTION_START = "ai.freevpn.engine.START"
+        const val TICKET = "requestTicket"
         private const val CHANNEL = "ai_freevpn_connection"
         private const val NOTIFICATION_ID = 6137
     }

@@ -3,11 +3,16 @@ package ai.freevpn.engine
 import android.os.Handler
 import android.os.Looper
 
-/** Shared only within this app process. Never contains configuration or credentials. */
+/** Latest lifecycle only; the UI alone writes the private status journal. */
 internal object EngineState {
     private val main = Handler(Looper.getMainLooper())
     private var statusFile: java.io.File? = null
-    @Synchronized fun initialize(context: android.content.Context) { statusFile = java.io.File(context.filesDir, "ai-vpn-status.json") }
+    @Synchronized fun initialize(context: android.content.Context, persist: Boolean = false) {
+        statusFile = if (persist) java.io.File(context.filesDir, "ai-vpn-status.json") else null
+    }
+    private val instance = android.os.SystemClock.elapsedRealtimeNanos()
+    private var remoteInstance = 0L
+    private var remoteRevision = 0L
     @Volatile var value: Map<String, Any> = mapOf("state" to "disconnected")
         private set
     @Volatile var listener: ((Map<String, Any>) -> Unit)? = null
@@ -20,8 +25,36 @@ internal object EngineState {
         val next = mutableMapOf<String, Any>("state" to state)
         statsPort?.let { next["statsPort"] = it }
         next["generation"] = generation
+        next["enginePid"] = android.os.Process.myPid()
+        next["instance"] = instance
+        next["revision"] = PendingStart.revision()
         error?.let { next["error"] = it; next["diagnostics"]=failure }
         profileName?.let { next["profileName"] = it }
+        publish(next)
+    }
+
+    @Synchronized fun accept(remote: org.json.JSONObject) {
+        require(remote.toString().toByteArray().size <= 16384)
+        val epoch = remote.getLong("instance")
+        val revision = remote.getLong("revision")
+        if (epoch < remoteInstance || (epoch == remoteInstance && revision < remoteRevision)) return
+        val state = remote.getString("state")
+        require(state in setOf("disconnected","connecting","connected","reconnecting","disconnecting","error"))
+        remoteInstance = epoch
+        remoteRevision = revision
+        val next = mutableMapOf<String,Any>("state" to state,"instance" to epoch,"revision" to revision,
+            "enginePid" to remote.getInt("enginePid"),"generation" to remote.optLong("generation"))
+        if (remote.has("statsPort")) {
+            val port = remote.getInt("statsPort")
+            require(port in 1024..65535)
+            next["statsPort"] = port
+        }
+        if (remote.has("error")) next["error"] = remote.getString("error").take(256)
+        if (remote.has("profileName")) next["profileName"] = remote.getString("profileName").take(80)
+        publish(next)
+    }
+
+    private fun publish(next: MutableMap<String,Any>) {
         statusFile?.let { file ->
             next["statusFile"] = file.path
             val atomic = android.util.AtomicFile(file)
@@ -33,14 +66,36 @@ internal object EngineState {
         }
         value = next.toMap()
 
-        main.post { listener?.invoke(next) }
+        val snapshot = value
+        main.post { listener?.invoke(snapshot) }
     }
 }
 
 internal data class StartRequest(val configJson: String, val profileName: String, val options: org.json.JSONObject)
 
-/** Avoids both persisting secrets and Android's Binder transaction size limit. */
+/** Engine-process admission tickets invalidate queued work when Stop is accepted. */
 internal object PendingStart {
-    @Volatile var request: StartRequest? = null
-    @Synchronized fun take(): StartRequest? = request.also { request = null }
+    @Volatile private var ticket = android.os.SystemClock.elapsedRealtimeNanos()
+    private var request: StartRequest? = null
+    @Synchronized fun submit(expected: Long, value: StartRequest, action: (Long) -> Unit): Boolean {
+        if (expected != ticket) return false
+        ticket++
+        request=value
+        action(ticket)
+        return true
+    }
+    @Synchronized fun cancel(action: ((Long) -> Unit)? = null): Long {
+        ticket++
+        request=null
+        action?.invoke(ticket)
+        return ticket
+    }
+    fun revision(): Long = ticket
+    @Synchronized fun current(value: Long): Boolean = value == ticket
+    @Synchronized fun whileCurrent(value: Long, action: () -> Unit): Boolean {
+        if (value != ticket) return false
+        action()
+        return true
+    }
+    @Synchronized fun take(value: Long): StartRequest? = if (value == ticket) request.also { request=null } else null
 }

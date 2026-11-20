@@ -6,8 +6,12 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <application>
+        <provider android:name="ai.freevpn.engine.VpnControlProvider"
+            android:authorities="${applicationId}.vpn.control" android:exported="false"
+            android:process=":vpn_engine" />
 
         <activity android:name="ai.freevpn.engine.QrCaptureActivity" android:exported="false"
             android:screenOrientation="fullSensor" android:stateNotNeeded="false"
@@ -15,7 +19,7 @@
         <activity android:name="ai.freevpn.engine.VirtualBrowserActivity" android:exported="false" android:process=":virtual_browser" />
         <service android:name="ai.freevpn.engine.VpnEngineService"
             android:permission="android.permission.BIND_VPN_SERVICE"
-            android:exported="false" android:foregroundServiceType="specialUse">
+            android:exported="false" android:foregroundServiceType="specialUse" android:process=":vpn_engine">
             <intent-filter><action android:name="android.net.VpnService" /></intent-filter>
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="VPN tunnel" />
         </service>

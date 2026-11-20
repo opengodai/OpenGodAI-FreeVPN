@@ -37,7 +37,7 @@ internal object SecretStore {
             "exists" -> return JSONObject().put("exists", file.isFile)
             "delete" -> { check(!file.exists() || file.delete()); return JSONObject() }
             "set" -> {
-                require(value.isNotBlank() && value.toByteArray().size <= (if (account == "__vpn_session") 8388608 else 8192) && value.none { it.isISOControl() })
+                require(value.isNotBlank() && value.toByteArray().size <= (if (account == "__vpn_session") 18*1024*1024 else 8192) && value.none { it.isISOControl() })
                 val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key()); updateAAD(account.toByteArray()) }
                 val encoded = JSONObject().put("iv", Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
                     .put("data", Base64.encodeToString(cipher.doFinal(value.toByteArray()), Base64.NO_WRAP)).toString()
@@ -48,7 +48,7 @@ internal object SecretStore {
                 return JSONObject()
             }
             "get" -> {
-                require(file.length() in 1..(if (account == "__vpn_session") 12582912 else 32768))
+                require(file.length() in 1..(if (account == "__vpn_session") 26*1024*1024 else 32768))
                 val encoded = JSONObject(file.readText())
                 val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply {
                     init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, Base64.decode(encoded.getString("iv"), Base64.NO_WRAP)))

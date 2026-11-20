@@ -21,6 +21,132 @@ import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class AndroidAcceptanceTest {
+    private fun nativeState(): JSONObject {
+        val context=instrument.targetContext
+        val response=context.contentResolver.call(android.net.Uri.parse("content://${context.packageName}.vpn.control/runtime"),"state",null,null)!!
+        return JSONObject(response.getString("result")!!)
+    }
+
+    @Test fun releasePrivateEngineProcessAndLargeRequestCancellation() {
+        val context=instrument.targetContext
+        context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!)
+        Thread.sleep(3000)
+        assertTrue(rpc("get_snapshot").optBoolean("ok"))
+        val provider=context.packageManager.resolveContentProvider("${context.packageName}.vpn.control",0)!!
+        assertFalse(provider.exported)
+        assertEquals("${context.packageName}:vpn_engine",provider.processName)
+        assertNotEquals(android.os.Process.myPid(),nativeState().getInt("enginePid"))
+        assertFalse("UI must not load the protocol runtime",java.io.File("/proc/self/maps").readText().contains("libgojni.so"))
+        val uri=android.net.Uri.parse("content://${context.packageName}.vpn.control/runtime")
+        val config=JSONObject().put("outbounds",org.json.JSONArray().put(JSONObject()
+            .put("protocol","socks").put("settings",JSONObject().put("servers",org.json.JSONArray()
+                .put(JSONObject().put("address","192.0.2.2").put("port",1080))))))
+            .put("remarks","x".repeat(1200000))
+        val payload=JSONObject().put("config",config.toString()).put("name","PipeFixture").put("options",JSONObject()).toString().toByteArray()
+        fun send(method:String,order:Long,fd:android.os.ParcelFileDescriptor?=null):android.os.Bundle = context.contentResolver.call(uri,method,null,
+            android.os.Bundle().apply { putLong("order",order); if(fd!=null)putParcelable("input",fd) })!!
+        val executor=java.util.concurrent.Executors.newFixedThreadPool(2)
+        try {
+            // Validate a real >1 MiB request through a pipe, beyond Binder's message limit.
+            val full=android.os.ParcelFileDescriptor.createPipe()
+            try {
+                val writing=executor.submit { android.os.ParcelFileDescriptor.AutoCloseOutputStream(full[1]).use { it.write(payload) } }
+                val checked=send("validate",0,full[0])
+                writing.get(10,TimeUnit.SECONDS)
+                assertFalse(checked.toString(),checked.containsKey("error"))
+            } finally { full.forEach { try { it.close() } catch(_:Exception){} } }
+            // Stop must supersede a Start already waiting for the rest of its request.
+            val delayed=android.os.ParcelFileDescriptor.createPipe()
+            try {
+                val order=android.os.SystemClock.elapsedRealtimeNanos()
+                val pending=executor.submit<android.os.Bundle> { send("start",order,delayed[0]) }
+                Thread.sleep(300)
+                assertFalse(send("stop",order+1).containsKey("error"))
+                android.os.ParcelFileDescriptor.AutoCloseOutputStream(delayed[1]).use { it.write(payload) }
+                assertEquals("E_ANDROID_SUPERSEDED",pending.get(10,TimeUnit.SECONDS).getString("error"))
+                assertEquals("disconnected",nativeState().getString("state"))
+            } finally { delayed.forEach { try { it.close() } catch(_:Exception){} } }
+            val notificationStop=android.os.ParcelFileDescriptor.createPipe()
+            try {
+                val order=android.os.SystemClock.elapsedRealtimeNanos()
+                val pending=executor.submit<android.os.Bundle> { send("start",order,notificationStop[0]) }
+                Thread.sleep(300)
+                val previous=nativeState().getLong("revision")
+                val service=context.packageManager.getPackageInfo(context.packageName,android.content.pm.PackageManager.GET_SERVICES)
+                    .services!!.first { it.permission=="android.permission.BIND_VPN_SERVICE" }
+                context.startService(android.content.Intent("ai.freevpn.engine.STOP").setComponent(android.content.ComponentName(context,service.name)))
+                repeat(30) { if(nativeState().getLong("revision")==previous)Thread.sleep(50) }
+                assertTrue(nativeState().getLong("revision")>previous)
+                android.os.ParcelFileDescriptor.AutoCloseOutputStream(notificationStop[1]).use { it.write(payload) }
+                assertEquals("E_ANDROID_SUPERSEDED",pending.get(10,TimeUnit.SECONDS).getString("error"))
+            } finally { notificationStop.forEach { try { it.close() } catch(_:Exception){} } }
+        } finally { executor.shutdownNow() }
+        val journal=java.io.File(context.filesDir,"ai-vpn-status.json")
+        journal.writeText("{\"state\":\"connected\",\"generation\":1,\"statsPort\":12345}")
+        assertEquals("disconnected",rpc("get_snapshot").getJSONObject("value").getString("state"))
+        assertEquals("disconnected",JSONObject(journal.readText()).getString("state"))
+    }
+
+    @Test fun releaseEngineDeathClearsConnectionWithoutLosingUi() {
+        val context=instrument.targetContext
+        context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!)
+        Thread.sleep(2500)
+        assertTrue(rpc("set_app_language",JSONObject().put("language","zh-CN")).optBoolean("ok"))
+        val before=rpc("get_snapshot").getJSONObject("value").getJSONObject("network")
+        val options=JSONObject(before.toString()).put("autoReconnect",false)
+        assertTrue(rpc("save_network",JSONObject().put("settings",options)).optBoolean("ok"))
+        var id:String?=null
+        try {
+            val config="""{"protocol":"socks","settings":{"servers":[{"address":"192.0.2.2","port":1080}]}}"""
+            val imported=rpc("import_config",JSONObject().put("configJson",config).put("name","EngineDeathFixture"))
+            assertTrue(imported.toString(),imported.optBoolean("ok"))
+            val rows=imported.getJSONObject("value").getJSONArray("profiles")
+            id=rows.getJSONObject(rows.length()-1).getString("id")
+            assertTrue(rpc("select_profile",JSONObject().put("id",id)).optBoolean("ok"))
+            begin("connect")
+            val device=androidx.test.uiautomator.UiDevice.getInstance(instrument)
+            device.wait(androidx.test.uiautomator.Until.findObject(androidx.test.uiautomator.By.res("android","button1")),6000)?.click()
+            assertTrue(result("connect").optBoolean("ok"))
+            var state=JSONObject()
+            for(attempt in 0 until 30) {
+                state=rpc("get_snapshot").getJSONObject("value")
+                if(state.getString("state")=="connected") break
+                Thread.sleep(200)
+            }
+            assertEquals(state.toString(),"connected",state.getString("state"))
+            for ((language,title) in listOf("en" to "Disconnect","zh-CN" to "断开连接")) {
+                assertTrue(rpc("set_app_language",JSONObject().put("language",language)).optBoolean("ok"))
+                var action=""
+                for (attempt in 0 until 30) {
+                    action=context.getSystemService(android.app.NotificationManager::class.java).activeNotifications
+                        .firstOrNull { it.id==6137 }?.notification?.actions?.lastOrNull()?.title?.toString() ?: ""
+                    if(action==title) break
+                    Thread.sleep(100)
+                }
+                assertEquals("The active engine notification must follow the UI language",title,action)
+            }
+            val engine=nativeState().getInt("enginePid")
+            val ui=android.os.Process.myPid()
+            assertNotEquals(ui,engine)
+            android.os.Process.killProcess(engine)
+            Thread.sleep(2000)
+            repeat(5) {
+                state=rpc("get_snapshot").getJSONObject("value")
+                assertNotEquals("A dead engine must not remain connected", "connected",state.getString("state"))
+                Thread.sleep(300)
+            }
+            assertEquals(ui,android.os.Process.myPid())
+            assertNotEquals(engine,nativeState().getInt("enginePid"))
+        } finally {
+            rpc("disconnect")
+            for(attempt in 0 until 30) {
+                if(rpc("get_snapshot").getJSONObject("value").getString("state")=="disconnected") break
+                Thread.sleep(100)
+            }
+            assertTrue(rpc("save_network",JSONObject().put("settings",before)).optBoolean("ok"))
+            id?.let { rpc("remove_profile",JSONObject().put("id",it)) }
+        }
+    }
     private fun credentialFiles(): Map<String, java.io.File> = instrument.targetContext.dataDir
         .walkTopDown().maxDepth(5).filter { it.isFile && it.name in setOf("profiles.json","network.json") }
         .associateBy { it.name }
@@ -122,6 +248,56 @@ class AndroidAcceptanceTest {
         assertNotEquals("Root Back should background the activity",context.packageName,device.currentPackageName)
         context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!)
         Thread.sleep(500)
+    }
+
+    @Test fun releasePrepareUiExitFixture() {
+        val context=instrument.targetContext
+        val device=androidx.test.uiautomator.UiDevice.getInstance(instrument)
+        check(device.executeShellCommand("getprop ro.kernel.qemu").trim()=="1")
+        context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!)
+        Thread.sleep(2500)
+        assertTrue(rpc("set_app_language",JSONObject().put("language","zh-CN")).optBoolean("ok"))
+        val initial=rpc("get_snapshot").getJSONObject("value")
+        val before=initial.getJSONObject("network")
+        val existing=initial.getJSONArray("profiles")
+        val saved=(0 until existing.length()).map { existing.getJSONObject(it) }
+            .firstOrNull { it.getString("name")=="UiExitFixture" }
+        val id=if(saved!=null) saved.getString("id") else {
+            val config="""{"protocol":"socks","settings":{"servers":[{"address":"192.0.2.2","port":1080}]}}"""
+            val imported=rpc("import_config",JSONObject().put("configJson",config).put("name","UiExitFixture"))
+            assertTrue(imported.toString(),imported.optBoolean("ok"))
+            val rows=imported.getJSONObject("value").getJSONArray("profiles")
+            rows.getJSONObject(rows.length()-1).getString("id")
+        }
+        assertTrue(rpc("select_profile",JSONObject().put("id",id)).optBoolean("ok"))
+        navigate("连接")
+        begin("connect")
+        device.wait(androidx.test.uiautomator.Until.findObject(androidx.test.uiautomator.By.res("android","button1")),6000)?.click()
+        assertTrue(result("connect").optBoolean("ok"))
+        for(attempt in 0 until 30) {
+            if(nativeState().getString("state")=="connected") break
+            Thread.sleep(100)
+        }
+        val native=nativeState()
+        assertEquals("connected",native.getString("state"))
+        val marker=JSONObject().put("id",id).put("uiPid",android.os.Process.myPid())
+            .put("enginePid",native.getInt("enginePid")).put("port",before.getInt("socksPort"))
+        java.io.File(context.getExternalFilesDir(null),"ui-exit-fixture.json").writeText(marker.toString())
+    }
+
+    @Test fun releaseCleanupUiExitFixture() {
+        val context=instrument.targetContext
+        context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!)
+        Thread.sleep(2500)
+        val file=java.io.File(context.getExternalFilesDir(null),"ui-exit-fixture.json")
+        val marker=JSONObject(file.readText())
+        assertTrue(rpc("disconnect").optBoolean("ok"))
+        for(attempt in 0 until 30) {
+            if(rpc("get_snapshot").getJSONObject("value").getString("state")=="disconnected") break
+            Thread.sleep(100)
+        }
+        assertTrue(rpc("remove_profile",JSONObject().put("id",marker.getString("id"))).optBoolean("ok"))
+        file.delete()
     }
 
     private var cached: WebView? = null

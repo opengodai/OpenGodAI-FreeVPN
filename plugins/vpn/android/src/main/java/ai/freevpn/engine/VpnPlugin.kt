@@ -43,12 +43,19 @@ class VpnPlugin(initialActivity: Activity) : Plugin(initialActivity) {
     private val worker = Executors.newSingleThreadExecutor()
 
     override fun load(webView: WebView) {
-        EngineState.initialize(activity)
+        MobileEngine.initialize(activity)
         MobileEngine.setStatusListener { json -> trigger("status", JSObject(json)) }
     }
 
     @Command fun setLanguage(invoke:Invoke){
-        try{Localized.set(activity,invoke.parseArgs(TextArgs::class.java).text);invoke.resolve(JSObject())}
+        try{
+            val language=invoke.parseArgs(TextArgs::class.java).text
+            Localized.set(activity,language)
+            worker.execute {
+                try { MobileEngine.language(language);invoke.resolve(JSObject()) }
+                catch(_:Exception){invoke.reject("E_ANDROID_ENGINE_PROCESS")}
+            }
+        }
         catch(_:Exception){invoke.reject("不支持的语言")}
     }
     @Command fun launchBrowser(invoke:Invoke){
@@ -164,12 +171,7 @@ class VpnPlugin(initialActivity: Activity) : Plugin(initialActivity) {
             catch (_: Exception) { invoke.reject("配置无效"); return }
         worker.execute {
             try {
-                check(EngineState.value["state"] !in listOf("connecting", "connected", "disconnecting"))
-                val root = JSONObject(args.configJson)
-                // testXray constructs but never starts the core; the real fd exists only at VPN start.
-                root.put("inbounds", org.json.JSONArray())
-                root.put("env", JSONObject().put("xray.location.asset", XrayNative.assets(activity)))
-                XrayNative.invoke("testXray", JSONObject().put("xrayJson", root.toString()))
+                MobileEngine.validate(args.configJson)
                 activity.runOnUiThread { invoke.resolve(JSObject()) }
             } catch (_: Exception) { activity.runOnUiThread { invoke.reject("官方 Xray 配置校验未通过") } }
         }
@@ -225,19 +227,30 @@ class VpnPlugin(initialActivity: Activity) : Plugin(initialActivity) {
     }
 
     private fun launch(invoke: Invoke) {
-        try {
-            val args = invoke.parseArgs(StartArgs::class.java)
-            invoke.resolve(JSObject(MobileEngine.start(activity, args.configJson, args.profileName, args.networkOptions)))
-        } catch (failure: Exception) { invoke.reject(failure.message?.takeIf{Regex("^E_[A-Z0-9_]{1,30}$").matches(it)}?:"E_ANDROID_START") }
+        val owner=activity.applicationContext
+        worker.execute {
+            try {
+                val args = invoke.parseArgs(StartArgs::class.java)
+                invoke.resolve(JSObject(MobileEngine.start(owner, args.configJson, args.profileName, args.networkOptions)))
+            } catch (failure: Exception) { invoke.reject(failure.message?.takeIf{Regex("^E_[A-Z0-9_]{1,30}$").matches(it)}?:"E_ANDROID_START") }
+        }
     }
 
     @Command fun stop(invoke: Invoke) {
         pending?.reject("VPN start was cancelled.")
         pending = null
-        try { invoke.resolve(JSObject(MobileEngine.stop(activity))) }
-        catch (_: Exception) { invoke.reject("Could not stop VPN.") }
+        val owner=activity.applicationContext
+        worker.execute {
+            try { invoke.resolve(JSObject(MobileEngine.stop(owner))) }
+            catch (_: Exception) { invoke.reject("Could not stop VPN.") }
+        }
     }
-    @Command fun status(invoke: Invoke) { invoke.resolve(JSObject(MobileEngine.status())) }
+    @Command fun status(invoke: Invoke) {
+        worker.execute {
+            try { invoke.resolve(JSObject(MobileEngine.status())) }
+            catch (_: Exception) { invoke.resolve(JSObject(JSONObject(EngineState.value).toString())) }
+        }
+    }
     @Command fun version(invoke: Invoke) {
         worker.execute {
             try {

@@ -3,11 +3,105 @@ package ai.freevpn.engine
 import android.content.Context
 import android.content.Intent
 import android.net.VpnService
-import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.ParcelFileDescriptor
 import org.json.JSONObject
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.Executors
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 
-/** Host-neutral API: a Tauri plugin can call these methods without loading another Go runtime. */
+/** UI-side control; only the engine process loads the protocol runtime. */
 object MobileEngine {
+    private val rpc = ThreadPoolExecutor(2,2,30,TimeUnit.SECONDS,ArrayBlockingQueue(8))
+    private val pipes = ThreadPoolExecutor(1,1,30,TimeUnit.SECONDS,ArrayBlockingQueue(2))
+    private val monitor = Executors.newSingleThreadScheduledExecutor()
+    private val epoch = AtomicLong()
+    private val refreshing = AtomicBoolean()
+    @Volatile private var owner: Context? = null
+
+    @Synchronized @JvmStatic fun initialize(context: Context) {
+        if (owner != null) return
+        val app = context.applicationContext
+        owner = app
+        EngineState.initialize(app,persist=true)
+        // An on-disk status never proves that a previous process is still alive.
+        EngineState.emit("disconnected")
+        app.contentResolver.registerContentObserver(VpnControlProvider.uri(app),false,
+            object : android.database.ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) { refresh() }
+            })
+        monitor.scheduleWithFixedDelay({ refresh() },0,1,TimeUnit.SECONDS)
+    }
+
+    private fun refresh() {
+        if (!refreshing.compareAndSet(false,true)) return
+        monitor.execute {
+            try { status() } catch (_: Exception) { }
+            finally { refreshing.set(false) }
+        }
+    }
+
+    private class Rejected(code: String) : IllegalStateException(code)
+    private fun request(method: String, payload: JSONObject? = null, order: Long = 0): JSONObject {
+        check(Looper.myLooper() != Looper.getMainLooper()) { "E_ANDROID_UI_THREAD" }
+        val context = owner ?: error("E_ANDROID_SERVICE")
+        var read: ParcelFileDescriptor? = null
+        var write: ParcelFileDescriptor? = null
+        var writer: java.util.concurrent.Future<*>? = null
+        val extras = Bundle().apply { putLong("order",order) }
+        try {
+            if (payload != null) {
+                val bytes = payload.toString().toByteArray(Charsets.UTF_8)
+                require(bytes.size <= VpnControlProvider.MAX_WIRE) { "E_ANDROID_CONFIG_SIZE" }
+                val ends = ParcelFileDescriptor.createPipe()
+                read=ends[0]; write=ends[1]
+                extras.putParcelable("input",read)
+                writer=pipes.submit {
+                    try { ParcelFileDescriptor.AutoCloseOutputStream(ends[1]).use { it.write(bytes) } }
+                    finally { bytes.fill(0) }
+                }
+            }
+            val task = rpc.submit<JSONObject> {
+                val client = context.contentResolver.acquireUnstableContentProviderClient(VpnControlProvider.uri(context))
+                    ?: error("E_ANDROID_SERVICE")
+                client.use {
+                    val response=it.call(method,null,extras) ?: error("E_ANDROID_RESPONSE")
+                    response.getString("error")?.let { code ->
+                        require(Regex("^E_[A-Z0-9_]{1,40}$").matches(code))
+                        throw Rejected(code)
+                    }
+                    val result = response.getString("result") ?: error("E_ANDROID_RESPONSE")
+                    require(result.toByteArray().size <= 16384) { "E_ANDROID_RESPONSE" }
+                    JSONObject(result)
+                }
+            }
+            return try { task.get(5,TimeUnit.SECONDS) }
+            catch (error: java.util.concurrent.ExecutionException) {
+                val cause=error.cause
+                if (cause is Rejected) throw cause
+                throw error
+            } catch (error: Exception) { task.cancel(true); throw error }
+        } finally {
+            try { read?.close() } catch (_: Exception) { }
+            try { write?.close() } catch (_: Exception) { }
+            writer?.cancel(true)
+        }
+    }
+
+    private fun unavailable(): Nothing {
+        epoch.incrementAndGet()
+        EngineState.statsPort=null
+        EngineState.generation=0
+        EngineState.failure=mapOf("stage" to "IPC")
+        EngineState.emit("error","E_ANDROID_ENGINE_PROCESS")
+        throw IllegalStateException("E_ANDROID_ENGINE_PROCESS")
+    }
+
     /** Host presents this intent with Android's Activity Result API before calling start. */
     @JvmStatic fun permissionIntent(context: Context): Intent? = VpnService.prepare(context)
 
@@ -20,35 +114,45 @@ object MobileEngine {
         require(JSONObject(configJson).optJSONArray("outbounds")?.length()?.let { it > 0 } == true) {
             "A valid Xray configuration is required."
         }
-        PendingStart.request = StartRequest(configJson, profileName.take(80), JSONObject(networkOptions))
-        EngineState.emit("connecting", profileName = profileName.take(80))
+        initialize(context)
+        val revision = epoch.incrementAndGet()
         try {
-            val intent = Intent(context.applicationContext, VpnEngineService::class.java)
-            if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent) else context.startService(intent)
+            val state=request("start",JSONObject().put("config",configJson).put("name",profileName.take(80))
+                .put("options",JSONObject(networkOptions)),android.os.SystemClock.elapsedRealtimeNanos())
+            if (revision == epoch.get()) EngineState.accept(state)
+        } catch (error: Rejected) {
+            try { status() } catch (_: Exception) { }
+            throw error
         } catch (e: Exception) {
-            PendingStart.request = null
-            EngineState.failure=mapOf("stage" to "SERVICE","type" to e.javaClass.simpleName,"androidSdk" to Build.VERSION.SDK_INT)
-            EngineState.emit("error", "E_ANDROID_SERVICE")
-            throw IllegalStateException("E_ANDROID_SERVICE", e)
+            unavailable()
         }
-        return status()
+        return JSONObject(EngineState.value).toString()
     }
 
     @JvmStatic fun stop(context: Context): String {
-        PendingStart.request = null
-        if (EngineState.value["state"] in listOf("connecting", "connected", "reconnecting", "disconnecting")) {
-            context.startService(Intent(context.applicationContext, VpnEngineService::class.java)
-                .setAction(VpnEngineService.ACTION_STOP))
-        } else EngineState.emit("disconnected")
-        return status()
+        initialize(context)
+        val revision=epoch.incrementAndGet()
+        try { val state=request("stop",order=android.os.SystemClock.elapsedRealtimeNanos()); if (revision == epoch.get()) EngineState.accept(state) }
+        catch (error: Rejected) { throw error }
+        catch (_: Exception) { unavailable() }
+        return JSONObject(EngineState.value).toString()
     }
 
-    @JvmStatic fun status(): String = JSONObject(EngineState.value).toString()
-    @JvmStatic fun version(): String = XrayNative.invoke("xrayVersion").optString("version", "unknown")
+    @JvmStatic fun status(): String {
+        val revision=epoch.get()
+        try { val state=request("state"); if (revision == epoch.get()) EngineState.accept(state) }
+        catch (_: Exception) { unavailable() }
+        return JSONObject(EngineState.value).toString()
+    }
+    @JvmStatic fun version(): String = request("version").getString("version")
+    @JvmStatic fun language(value: String) { request("language",JSONObject().put("language",value)) }
+    @JvmStatic fun validate(config: String) {
+        request("validate",JSONObject().put("config",config))
+    }
     /** Invoke callback on the Android main thread; clear with null when host is destroyed. */
     @JvmStatic fun setStatusListener(listener: EngineStatusListener?) {
         EngineState.listener = listener?.let { callback -> { state -> callback.onStatus(JSONObject(state).toString()) } }
-        listener?.onStatus(status())
+        listener?.onStatus(JSONObject(EngineState.value).toString())
     }
 }
 

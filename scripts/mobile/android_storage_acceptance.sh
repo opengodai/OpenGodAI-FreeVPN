@@ -22,6 +22,11 @@ run_case() {
   printf '%s\n' "$output"
   printf '%s\n' "$output" | tr -d '\r' | grep -Fx 'OK (1 test)' >/dev/null
 }
+# The fixture already clears app data below; reinstall first so repeated runs do
+# not depend on whether Android permits a version-code downgrade on this AVD.
+if "$adb_bin" -s "$serial" shell pm path ai.opengod.freevpn | grep -q '^package:'; then
+  "$adb_bin" -s "$serial" uninstall ai.opengod.freevpn
+fi
 "$adb_bin" -s "$serial" install -r "$old_apk"
 "$adb_bin" -s "$serial" shell pm clear ai.opengod.freevpn
 "$adb_bin" -s "$serial" install -r "$test_apk"
