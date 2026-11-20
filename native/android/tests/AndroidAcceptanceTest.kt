@@ -188,7 +188,7 @@ class AndroidAcceptanceTest {
         navigate("连接与系统行为")
         assertEquals("false",eval("[...document.querySelectorAll('.check-row span')].some(e=>e.textContent==='系统断网保护（macOS TUN）')"))
         assertEquals("true",eval("[...document.querySelectorAll('button')].some(e=>e.textContent==='打开系统 VPN 设置')"))
-        navigate("应用更新")
+        navigate("关于与更新")
         assertEquals("true",eval("[...document.querySelectorAll('button')].some(e=>e.textContent==='从 GitHub 下载更新')"))
         assertEquals("disconnected",rpc("get_snapshot").getJSONObject("value").getString("state"))
     }
@@ -208,7 +208,7 @@ class AndroidAcceptanceTest {
         assertTrue("WebView must be below the status bar",xy[1]>0)
         val device=androidx.test.uiautomator.UiDevice.getInstance(instrument)
         device.takeScreenshot(java.io.File(context.getExternalFilesDir(null),"node-header-safe-area.png"))
-        navigate("应用更新")
+        navigate("关于与更新")
         assertEquals("true",eval("!![...document.querySelectorAll('button')].find(b=>b.textContent==='从 GitHub 下载更新'&&!b.disabled)"))
         assertEquals("true",eval("document.querySelector('.updates-panel').textContent.includes('从 GitHub 下载更新')"))
         assertEquals("false",eval("!!document.querySelector('[role=alert]')"))
@@ -327,18 +327,18 @@ class AndroidAcceptanceTest {
     }
     private fun navigate(label:String) {
         val rootLabels=setOf("连接","工作台","设置")
-        val settingsLabels=setOf("网络设置","分流规则","外观与语言","关于","应用更新")
+        val settingsLabels=setOf("网络设置","分流规则","外观与语言","关于与更新")
         val nestedNetwork=setOf("DNS 设置","隧道设置","连接与系统行为")
         val path=when {
             label in rootLabels -> listOf(label)
             label in nestedNetwork -> listOf("设置","网络设置",label)
-            label in setOf("节点","订阅") -> listOf("连接",label)
-            label in settingsLabels -> listOf("设置",label)
+            label in setOf("节点","订阅") -> listOf("连接","节点与订阅",label)
+            label in settingsLabels || label=="关于" -> listOf("设置",if(label=="关于") "关于与更新" else label)
             else -> listOf("工作台",label)
         }
         for((index,destination) in path.withIndex()) {
             if(index==0) eval("document.querySelector('.rail button[aria-label='+JSON.stringify(${JSONObject.quote(destination)})+']').click();true")
-            else eval("[...document.querySelectorAll('.menu-row')].find(b=>b.querySelector('strong').textContent===${JSONObject.quote(destination)}).click();true")
+            else eval("[...document.querySelectorAll('.menu-row,.resource-tabs button')].find(b=>(b.querySelector('strong')?.textContent||b.textContent.trim())===${JSONObject.quote(destination)}).click();true")
             Thread.sleep(150)
         }
     }

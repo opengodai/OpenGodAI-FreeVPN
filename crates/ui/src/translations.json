@@ -7187,5 +7187,27 @@
   ["没有匹配的设置", "沒有符合的設定", "No matching settings", "Aucun paramètre correspondant", "Keine passenden Einstellungen", "Geen overeenkomende instellingen", "No hay ajustes coincidentes", "Không có cài đặt phù hợp", "일치하는 설정이 없습니다"],
   ["重试", "重試", "Retry", "Réessayer", "Erneut versuchen", "Opnieuw proberen", "Reintentar", "Thử lại", "다시 시도"],
   ["应用更新", "應用更新", "App updates", "Mises à jour de l’application", "App-Updates", "App-updates", "Actualizaciones de la aplicación", "Cập nhật ứng dụng", "앱 업데이트"],
-  ["从 GitHub 下载更新", "從 GitHub 下載更新", "Download update from GitHub", "Télécharger la mise à jour sur GitHub", "Update von GitHub herunterladen", "Update downloaden van GitHub", "Descargar actualización desde GitHub", "Tải bản cập nhật từ GitHub", "GitHub에서 업데이트 다운로드"]
+  ["从 GitHub 下载更新", "從 GitHub 下載更新", "Download update from GitHub", "Télécharger la mise à jour sur GitHub", "Update von GitHub herunterladen", "Update downloaden van GitHub", "Descargar actualización desde GitHub", "Tải bản cập nhật từ GitHub", "GitHub에서 업데이트 다운로드"],
+  [
+    "节点与订阅",
+    "節點與訂閱",
+    "Nodes & subscriptions",
+    "Nœuds et abonnements",
+    "Knoten und Abonnements",
+    "Nodes en abonnementen",
+    "Nodos y suscripciones",
+    "Nút và đăng ký",
+    "노드 및 구독"
+  ],
+  [
+    "关于与更新",
+    "關於與更新",
+    "About & updates",
+    "À propos et mises à jour",
+    "Info und Updates",
+    "Over en updates",
+    "Acerca de y actualizaciones",
+    "Giới thiệu và cập nhật",
+    "정보 및 업데이트"
+  ]
 ]

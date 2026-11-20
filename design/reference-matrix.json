@@ -25,9 +25,9 @@
   "legacyStyles": "web/app.css, web/terminal.css, web/mobile.css and web/navigation.css are retained for history but are not linked by web/index.html",
   "pages": {
     "about": {
-      "label": "关于",
+      "label": "关于与更新",
       "parent": "settings",
-      "purpose": "Product information and application version"
+      "purpose": "Product information, application version, complete installer updates and GitHub project link"
     },
     "appearance": {
       "label": "外观与语言",
@@ -64,7 +64,7 @@
     },
     "github": {
       "label": "GitHub",
-      "parent": "settings",
+      "parent": "about",
       "url": "https://github.com/opengodai/OpenGodAI-FreeVPN"
     },
     "network": {
@@ -82,9 +82,13 @@
       "purpose": "Rename, grouping, batch deletion, JSON editing and export"
     },
     "nodes": {
-      "label": "节点",
+      "label": "节点与订阅",
       "parent": "connect",
-      "purpose": "Name-first rows, search/group filters, selected-node detail and explicit management mode"
+      "purpose": "Name-first rows, search/group filters, selected-node detail and explicit management mode",
+      "tabs": [
+        "nodes",
+        "subscriptions"
+      ]
     },
     "routing": {
       "label": "分流规则",
@@ -99,16 +103,14 @@
         ],
         "通用设置": [
           "appearance",
-          "updates",
-          "about",
-          "github"
+          "about"
         ]
       },
       "label": "设置",
       "search": "Direct matching network subpages; returning preserves query and search origin"
     },
     "subscriptions": {
-      "label": "订阅",
+      "label": "节点与订阅",
       "parent": "connect",
       "purpose": "Source list, measured usage, expandable details, separate creation, request settings and removal"
     },
@@ -130,7 +132,7 @@
     },
     "updates": {
       "label": "应用更新",
-      "parent": "settings",
+      "parent": "about",
       "platform": "All released platforms",
       "purpose": "Open the fixed private GitHub release page to download a complete platform installer"
     },
@@ -193,7 +195,7 @@
       "url": "https://astryx.atmeta.com/docs/layout"
     }
   ],
-  "revision": "2026-11-20-connection-resources-github-app-updates",
+  "revision": "2026-11-20-unified-resources-and-about",
   "scope": "Current shared application navigation and layout",
   "spacing": {
     "bottomTabHeightPx": 60,

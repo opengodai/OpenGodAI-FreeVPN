@@ -247,37 +247,20 @@ pub(crate) fn NetworkMenu(
 pub(crate) fn ConnectionsMenu(
     page: RwSignal<&'static str>,
     snapshot: RwSignal<ai_free_vpn_model::Snapshot>,
-    error: RwSignal<String>,
 ) -> impl IntoView {
-    let sources = RwSignal::new(None::<usize>);
-    let alive = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
-    let cleanup = alive.clone();
-    on_cleanup(move || cleanup.store(false, std::sync::atomic::Ordering::Release));
-    let refresh = use_context::<crate::SubscriptionRefresh>()
-        .expect("subscription refresh context")
-        .0;
-    Effect::new(move |_| {
-        let _ = refresh.get();
-        let alive = alive.clone();
-        wasm_bindgen_futures::spawn_local(async move {
-            let result =
-                crate::rpc::<Vec<serde_json::Value>>("get_subscriptions", serde_json::json!({}))
-                    .await;
-            if !alive.load(std::sync::atomic::Ordering::Acquire) {
-                return;
-            }
-            match result {
-                Ok(v) => sources.set(Some(v.len())),
-                Err(e) => error.set(e),
-            }
-        });
-    });
     view! {
-            <section class="connection-resources" aria-label=move ||tr("连接资源")>
-    <div class="menu-group"><MenuRow page target="nodes" icon="nodes" label="节点" value=Signal::derive(move || snapshot.with(|s| s.profiles.len().to_string())) detail=Signal::derive(move||snapshot.with(|s|{let target=s.operation.target_id.as_ref().filter(|_|s.operation.active()).or(s.selected_id.as_ref());s.profiles.iter().find(|p|Some(&p.id)==target).map(|p|p.name.clone()).unwrap_or_else(||tr("选择节点"))})) /><MenuRow page target="subscriptions" icon="subscriptions" label="订阅" value=Signal::derive(move || sources.get().map(|n|n.to_string()).unwrap_or_else(||"—".into()))/>
-                </div>
-            </section>
+        <section class="connection-resources" aria-label=move ||tr("节点与订阅")>
+            <div class="menu-group"><MenuRow page target="nodes" icon="nodes" label="节点与订阅" value=Signal::derive(move || snapshot.with(|s| s.profiles.len().to_string())) detail=Signal::derive(move||snapshot.with(|s|{let target=s.operation.target_id.as_ref().filter(|_|s.operation.active()).or(s.selected_id.as_ref());s.profiles.iter().find(|p|Some(&p.id)==target).map(|p|p.name.clone()).unwrap_or_else(||tr("选择节点"))})) /></div>
+        </section>
     }
+}
+
+#[component]
+pub(crate) fn ResourceTabs(page: RwSignal<&'static str>) -> impl IntoView {
+    view! {<nav class="resource-tabs" aria-label=move||tr("节点与订阅")>
+        <button class:chosen=move||page.get()=="nodes" aria-current=move||(page.get()=="nodes").then_some("page") on:click=move |_|go(page,"nodes")>{move||tr("节点")}</button>
+        <button class:chosen=move||page.get()=="subscriptions" aria-current=move||(page.get()=="subscriptions").then_some("page") on:click=move |_|go(page,"subscriptions")>{move||tr("订阅")}</button>
+    </nav>}
 }
 #[component]
 pub(crate) fn ToolsMenu(page: RwSignal<&'static str>) -> impl IntoView {
@@ -295,14 +278,12 @@ pub(crate) fn ToolsMenu(page: RwSignal<&'static str>) -> impl IntoView {
 #[component]
 pub(crate) fn SettingsMenu(
     page: RwSignal<&'static str>,
-    error: RwSignal<String>,
     snapshot: RwSignal<ai_free_vpn_model::Snapshot>,
     theme: RwSignal<String>,
 ) -> impl IntoView {
     let query = use_context::<SettingsSearch>()
         .expect("settings search context")
         .0;
-    let opening = RwSignal::new(false);
     let search = NodeRef::<leptos::html::Input>::new();
     let matches = move |labels: &[&str]| {
         let q = query.get().trim().to_lowercase();
@@ -342,7 +323,7 @@ pub(crate) fn SettingsMenu(
     let routing = move || matches(&["分流规则", "默认路由", "代理", "直连"]);
     let appearance = move || matches(&["外观与语言", "主题", "深色", "浅色", "跟随系统"]);
     let updates = move || matches(&["应用更新", "应用版本", "GitHub", "从 GitHub 下载更新"]);
-    let about = move || matches(&["关于", "隐私"]);
+    let about = move || matches(&["关于与更新", "关于", "隐私"]);
     let repository = move || matches(&["GitHub"]);
     view! {
         <section class="menu-page settings-menu">
@@ -356,17 +337,7 @@ pub(crate) fn SettingsMenu(
             </div></Show>
             <Show when=move || appearance() || updates() || about() || repository()><h3>{move || tr("通用设置")}</h3><div class="menu-group">
                 <Show when=appearance><MenuRow page target="appearance" icon="appearance" label="外观与语言" value=Signal::derive(move ||tr(match theme.get().as_str(){"light"=>"浅色","system"=>"跟随系统",_=>"深色"}))/></Show>
-                <Show when=updates><MenuRow page target="updates" icon="updates" label="应用更新"/></Show>
-                <Show when=about><MenuRow page target="about" icon="shield" label="关于" value=Signal::derive(||env!("CARGO_PKG_VERSION").into())/></Show>
-                <Show when=repository><button class="menu-row" disabled=move || opening.get() aria-busy=move || opening.get().to_string() on:click=move |_| {
-                    if opening.get_untracked(){return;}
-                    opening.set(true); error.set(String::new());
-                    wasm_bindgen_futures::spawn_local(async move {
-                        let result=crate::rpc::<serde_json::Value>("open_repository", serde_json::json!({})).await;
-                        if opening.try_set(false).is_some(){return;}
-                        if let Err(e)=result {error.set(e);}
-                    });
-                }><span class="tool-icon"><Icon name="code"/></span><span class="menu-copy"><strong>"GitHub"</strong></span><Icon name="arrow"/></button></Show>
+                <Show when=move||updates()||about()||repository()><MenuRow page target="about" icon="updates" label="关于与更新" value=Signal::derive(||env!("CARGO_PKG_VERSION").into())/></Show>
             </div></Show>
             <Show when=move || !(network()||routing()||appearance()||updates()||about()||repository()||dns()||tunnel()||behavior())><p class="settings-empty" role="status">{move ||tr("没有匹配的设置")}</p></Show>
         </section>
@@ -374,7 +345,10 @@ pub(crate) fn SettingsMenu(
 }
 
 #[component]
-pub(crate) fn About(snapshot: RwSignal<ai_free_vpn_model::Snapshot>) -> impl IntoView {
+pub(crate) fn About(
+    snapshot: RwSignal<ai_free_vpn_model::Snapshot>,
+    error: RwSignal<String>,
+) -> impl IntoView {
     view! {
         <section class="menu-page about-page">
             <div class="about-brand"><crate::BrandMark/><strong>"OpenGodAI FreeVPN"</strong></div>
@@ -383,6 +357,7 @@ pub(crate) fn About(snapshot: RwSignal<ai_free_vpn_model::Snapshot>) -> impl Int
                 <div><dt>{move || tr("官方 Xray 内核")}</dt><dd>{move || snapshot.get().core_version}</dd></div>
                 <div><dt>{move || tr("运行平台")}</dt><dd>{move || snapshot.get().platform}</dd></div>
             </dl></div>
+            <crate::updates_ui::UpdatesPane error/>
             <h3>{move || tr("隐私")}</h3><div class="menu-group about-privacy"><p>{move || tr("凭据仅保存在本机")}</p><p>{move || tr("无广告")}" · "{move || tr("无遥测")}</p><p>{move || tr("诊断与测速需手动触发。")}</p></div>
         </section>
     }
