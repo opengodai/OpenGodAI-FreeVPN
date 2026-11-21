@@ -8,8 +8,8 @@
   "platformVersions": {
     "Android": "0.1.16",
     "Linux": "0.1.16",
-    "Windows": "0.1.15",
-    "macOS": "0.1.15"
+    "Windows": "0.1.16",
+    "macOS": "0.1.16"
   },
   "platforms": [
     "macOS",
