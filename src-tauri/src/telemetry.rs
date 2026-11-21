@@ -44,9 +44,6 @@ pub fn snapshot() -> Traffic {
         .map(|s| s.traffic.clone())
         .unwrap_or_default()
 }
-pub fn history() -> Result<Vec<Session>, String> {
-    Ok(Vec::new())
-}
 fn end(s: &mut Store) -> Result<(), String> {
     s.current = None;
     s.previous = None;

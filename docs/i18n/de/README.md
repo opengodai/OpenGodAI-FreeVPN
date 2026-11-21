@@ -83,7 +83,7 @@ Für die Datenverarbeitung durch Knoten-, Abonnement-, DNS- und andere externe D
 
 ## Quellcode und Lizenz
 
-Eigene Änderungen seit 0.1.12 stehen unter AGPL-3.0-only; frühere MIT-Rechte und Hinweise Dritter bleiben bestehen. Zu jedem Binärpaket sind zugehöriger Quellcode, Lizenzen und Prüfdateien mitzuliefern. Ein privates Repository hebt die Open-Source-Rechte der Empfänger nicht auf.
+Der eigene Projektcode steht unter AGPL-3.0-only. Drittkomponenten behalten ihre jeweiligen Lizenzen und Hinweise. Binärpaketen liegen zugehöriger Quellcode, Lizenzen und Prüfdateien bei; ein privates Repository hebt die Rechte der Empfänger nicht auf.
 
 [AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [Quellcode und Lizenz](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Source-0.1.15.tar.gz) · [Änderungen](../../../docs/i18n/de/CHANGELOG.md)
 

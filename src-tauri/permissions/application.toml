@@ -1,0 +1,20 @@
+[[permission]]
+identifier = "app-read"
+description = "Local main window: read operations"
+commands.allow = ["get_app_language","get_build_info","get_ip_info","get_latency","get_profile_config","get_route_presets","get_snapshot","get_speed_status","get_subscriptions","get_virtual_profile"]
+
+[[permission]]
+identifier = "app-connection"
+description = "Local main window: connection operations"
+commands.allow = ["activate_profile","cancel_node_probes","connect","disconnect","probe_profiles"]
+
+[[permission]]
+identifier = "app-configuration"
+description = "Local main window: configuration operations"
+commands.allow = ["add_subscription","apply_route_preset","batch_profiles","export_profile","export_routes_clipboard","import_clipboard","import_config","import_file","import_link","import_qr","import_routes_clipboard","refresh_subscription","remove_profile","remove_route_preset","remove_subscription","rename_profile","save_network","save_route_preset","save_virtual_profile","select_profile","set_app_language","set_mode","set_subscription_options","set_subscription_schedule","update_profile_config"]
+
+[[permission]]
+identifier = "app-system"
+description = "Local main window: system operations"
+commands.allow = ["cancel_speed_test","close_virtual_browser","launch_virtual_browser","open_releases","open_repository","run_speed_test","system_vpn_settings"]
+

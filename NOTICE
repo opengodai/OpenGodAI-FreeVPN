@@ -3,9 +3,8 @@ Copyright (c) 2026 OpenGodAI (@opengodai).
 Independently developed and maintained by OpenGodAI as a sole developer.
 Contact: OpenGodAI@gmail.com
 
-Original project changes from version 0.1.12 are distributed under AGPL-3.0-only.
-See LICENSE for the full license. Prior MIT grants remain valid for code already
-received under MIT; the historical notice is retained in legal/PRIOR-MIT.txt.
+Original project code is distributed under AGPL-3.0-only; see LICENSE.
+Changes to current licensing do not withdraw rights already granted in earlier releases.
 Third-party code and assets retain their original licenses and notices:
 - Xray-core: MPL-2.0 (native/licenses/Xray-core-MPL-2.0.txt).
 - libXray: MIT (native/licenses/libXray-MIT.txt).

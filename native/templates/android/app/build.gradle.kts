@@ -27,6 +27,15 @@ android {
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
         versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")
     }
+    val formalDistribution = System.getenv("OPENGODAI_BUILD_PROFILE") == "formal"
+    val distributionSigning = if (formalDistribution) signingConfigs.create("distribution") {
+        fun required(name: String) = System.getenv(name)?.takeIf { it.isNotBlank() }
+            ?: error("Formal signing configuration missing: $name")
+        storeFile = file(required("OPENGODAI_ANDROID_KEYSTORE"))
+        storePassword = required("OPENGODAI_ANDROID_STORE_PASSWORD")
+        keyAlias = required("OPENGODAI_ANDROID_KEY_ALIAS")
+        keyPassword = required("OPENGODAI_ANDROID_KEY_PASSWORD")
+    } else null
     testBuildType = "release"
     buildTypes {
         getByName("debug") {
@@ -46,8 +55,8 @@ android {
                 // Compress native libraries in the APK; Android extracts them at install time.
                 jniLibs.useLegacyPackaging = true
             }
-            // Self-use package: optimized Release code, signed with the local debug key.
-            signingConfig = signingConfigs.getByName("debug")
+            // Preserve the existing development upgrade identity; formal builds require explicit keys.
+            signingConfig = distributionSigning ?: signingConfigs.getByName("debug")
             optimization {
                enable = true
             }
@@ -91,3 +100,17 @@ dependencies {
 }
 
 apply(from = file("tauri.build.gradle.kts"))
+
+// Resolve actual runtime versions for vulnerability queries; never inspect user configuration.
+tasks.register("dependencyAuditInventory") {
+    doLast {
+        val components = configurations.getByName("arm64ReleaseRuntimeClasspath")
+            .incoming.resolutionResult.allComponents.mapNotNull {
+                val id = it.id as? org.gradle.api.artifacts.component.ModuleComponentIdentifier
+                id?.let { mapOf("ecosystem" to "Maven", "name" to (id.group + ":" + id.module), "version" to id.version) }
+            }.sortedBy { it["name"] }
+        val report = layout.buildDirectory.file("reports/dependency-inventory.json").get().asFile
+        report.parentFile.mkdirs()
+        report.writeText(groovy.json.JsonOutput.toJson(components))
+    }
+}

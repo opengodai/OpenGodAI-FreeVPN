@@ -83,7 +83,7 @@ sudo dnf install ./OpenGodAI-FreeVPN-Linux-arm64.rpm
 
 ## 소스 및 라이선스
 
-0.1.12 이후 자체 변경은 AGPL-3.0-only를 사용하며 기존 MIT 권리와 타사 고지를 보존합니다. 바이너리를 제공할 때 해당 소스, 라이선스와 검증 파일도 함께 제공해야 합니다. 비공개 저장소가 수신자의 오픈소스 권리를 없애지는 않습니다.
+프로젝트 자체 코드는 AGPL-3.0-only를 따릅니다. 타사 구성 요소는 각 라이선스와 고지를 유지합니다. 바이너리에는 해당 소스, 라이선스 및 검증 파일을 제공하며 비공개 저장소도 수신자의 오픈소스 권리를 없애지 않습니다.
 
 [AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [소스 및 라이선스](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Source-0.1.15.tar.gz) · [변경 기록](../../../docs/i18n/ko/CHANGELOG.md)
 

@@ -45,7 +45,7 @@ jobs:
           perl scripts/build_brand.pl
           perl scripts/check_brand.pl
       - name: Build native packages
-        run: cargo tauri build --bundles deb,rpm --config src-tauri/tauri.linux.conf.json -- --locked
+        run: ./scripts/project build -platform linux -arch '${{ matrix.arch }}' -profile development
       - name: Verify packages and architecture
         run: |
           mkdir -p linux-delivery

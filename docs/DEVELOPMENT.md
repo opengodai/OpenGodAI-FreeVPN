@@ -48,3 +48,7 @@ Shared UI contract: navigation labels use concise nouns, actions use verbs, and 
 Windows x64/ARM64, Linux x64/ARM64 and Android ARM64 package this same UI and flag set. Desktop tray selection is distinct from connection health: a green indicator requires the current selected node, a connected tunnel and successful connection verification, without an outstanding error. Android retains system VPN consent, foreground service and native Back behavior; it does not expose a desktop tray. Run `scripts/mobile/android_acceptance.sh alignment` on an isolated emulator to check the shared controls, original flag loading, developer details, touch drag, safe areas and navigation. Linux installers are limited to DEB and RPM. Desktop artifact CI validates bundled icons and core files in both Linux formats.
 
 Connection preflight checks run before cleanup and profile selection, so a conflicting system VPN cannot trigger restoration of an old session's DNS/routes. Live Mac checks must be explicitly authorized before temporarily switching another active VPN, and must restore the original connection afterwards.
+
+## Engineering entry point
+
+Use `./scripts/project` for build provenance, signing checks, staging, verification, auditing, fuzzing and performance baselines. See [the engineering workflow](ENGINEERING.md) for commands, signing prerequisites and measured verification limits. The entry point preserves the installed application and current live connection.

@@ -83,7 +83,7 @@ Le traitement des données par les services de nœuds, d’abonnement, DNS et au
 
 ## Sources et licence
 
-Les modifications originales depuis 0.1.12 utilisent AGPL-3.0-only, avec maintien des droits MIT antérieurs et des mentions tierces. Fournissez les sources correspondantes, licences et fichiers de vérification avec chaque binaire. Le caractère privé du dépôt ne supprime pas les droits des destinataires.
+Le code original du projet est sous AGPL-3.0-only. Les composants tiers conservent leurs licences et mentions. Chaque binaire est accompagné des sources correspondantes, licences et fichiers de vérification ; un dépôt privé ne supprime pas les droits des destinataires.
 
 [AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [Sources et licence](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Source-0.1.15.tar.gz) · [Historique](../../../docs/i18n/fr/CHANGELOG.md)
 

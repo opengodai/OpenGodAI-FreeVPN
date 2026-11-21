@@ -14,7 +14,7 @@ OpenGodAI (@opengodai) ontwikkelt en onderhoudt de oorspronkelijke wijzigingen z
 
 ## Auteursrecht en licentie
 
-Oorspronkelijke wijzigingen zijn © 2026 OpenGodAI en vallen sinds 0.1.12 onder AGPL-3.0-only. Eerder verleende MIT-rechten blijven bestaan. LICENSE, NOTICE en historische licenties bepalen gebruik, verspreiding en broncodeverplichtingen; een private repository trekt die rechten niet in.
+© 2026 OpenGodAI. De oorspronkelijke projectcode valt onder AGPL-3.0-only. Onderdelen van derden behouden hun eigen licenties en vermeldingen. Lever broncode, licenties en verificatiebestanden bij elk pakket; een privérepository neemt de rechten van ontvangers niet weg.
 
 ## Inhoud van derden
 
@@ -27,6 +27,6 @@ Geen vooraf geïnstalleerde of beheerde nodes en geen ingebouwde lidmaatschapsaa
 
 Contactadres: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
 
-Eigen projectwijzigingen vanaf 0.1.12 gebruiken AGPL-3.0-only; eerdere MIT-rechten en vermeldingen van derden blijven behouden. Lever bij elk installatiepakket de bijbehorende broncode, licenties en verificatiebestanden. Een privérepository neemt de opensourcerechten van ontvangers niet weg.
+De oorspronkelijke projectcode valt onder AGPL-3.0-only. Onderdelen van derden behouden hun eigen licenties en vermeldingen. Lever broncode, licenties en verificatiebestanden bij elk pakket; een privérepository neemt de rechten van ontvangers niet weg.
 
 [AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [COPYRIGHT](../../../COPYRIGHT) · [Gebruiksvoorwaarden](TERMS.md) · [Kies je download](README.md)

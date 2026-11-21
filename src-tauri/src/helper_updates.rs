@@ -20,24 +20,60 @@ struct Pins {
     geoip: String,
     geosite: String,
 }
+fn approved_core_pin(profile: &str, signed: Option<&str>, original: &str) -> Result<String> {
+    if profile != "formal" {
+        return Ok(original.into());
+    }
+    match signed {
+        Some(hash) if hex(hash) => Ok(hash.into()),
+        Some(_) => Err("Invalid compiled formal core pin.".into()),
+        None => Ok(original.into()),
+    }
+}
 fn pins() -> Result<Pins> {
-    let core = match (std::env::consts::OS, std::env::consts::ARCH) {
-        ("macos", "aarch64") => "1b2d5ebe3a4c332203db24b81a052c6d6688a7f80705090f031b7416013ee1b2",
-        ("macos", "x86_64") => "e0421c5877c4819f672b5bc56e553502a4e14efcc17ec88691240a5d7f52cc31",
-        ("linux", "aarch64") => "c2d1e66a130556d32089adcf38202fcb6f9027e41fb456cc2cda9a5fabdc093a",
-        ("linux", "x86_64") => "e87bce586acdb9136aa5b1f1d9c8db9f1ea1d145b6d86368c7f6f662f9f6a66d",
-        ("windows", "x86_64") => "1ca7a2cf61ba2c5d20b21a80d405b57933939751081cb289f07bd8ddf7cc3185",
-        ("windows", "aarch64") => {
-            "8aa488d8520e8fe1f73891bfeffd70d621567544546fff935d6795f2b64cb8ba"
-        }
-        _ => return Err("This architecture has no pinned official core.".into()),
+    let pins: Value = serde_json::from_str(include_str!("../../upstream/core-pins.json"))
+        .map_err(|_| "Invalid compiled upstream pins.")?;
+    let key = format!("{}/{}", std::env::consts::OS, std::env::consts::ARCH);
+    let original = pins["cores"][&key]
+        .as_str()
+        .filter(|s| hex(s))
+        .ok_or("This architecture has no pinned official core.")?;
+    let signed = if cfg!(any(target_os = "macos", windows)) {
+        option_env!("OPENGODAI_SIGNED_CORE_SHA256")
+    } else {
+        None
     };
+    let core = approved_core_pin(env!("OPENGODAI_BUILD_PROFILE"), signed, original)?;
     Ok(Pins {
-        version: "26.11.9".into(),
-        core: core.into(),
-        geoip: "283119b5c7679d3cc9a750e1b6da693ecfd42e5d5036b57f0c2d0505f76e36f4".into(),
-        geosite: "daaae9760ab5e687845817967257a6e9883d42ac9c09f4b774a32bd5cb39b4d7".into(),
+        version: pins["version"]
+            .as_str()
+            .ok_or("Missing core version.")?
+            .into(),
+        core,
+        geoip: pins["geoip"].as_str().ok_or("Missing GeoIP pin.")?.into(),
+        geosite: pins["geosite"]
+            .as_str()
+            .ok_or("Missing GeoSite pin.")?
+            .into(),
     })
+}
+#[cfg(test)]
+mod formal_pin_tests {
+    use super::*;
+    #[test]
+    fn runtime_environment_cannot_override_development_core_pins() {
+        let original = "a".repeat(64);
+        let signed = "b".repeat(64);
+        assert_eq!(
+            approved_core_pin("development", Some(&signed), &original).unwrap(),
+            original
+        );
+        assert_eq!(
+            approved_core_pin("formal", Some(&signed), &original).unwrap(),
+            signed
+        );
+        assert!(approved_core_pin("formal", Some("invalid"), &original).is_err());
+    }
 }
 fn hex(value: &str) -> bool {
     value.len() == 64

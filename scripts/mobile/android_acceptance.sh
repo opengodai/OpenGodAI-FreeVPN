@@ -19,6 +19,9 @@ src-tauri/gen/android/gradlew -p src-tauri/gen/android :app:assembleArm64Release
 "$adb_bin" -s "$serial" install -r src-tauri/gen/android/app/build/outputs/apk/androidTest/arm64/release/app-arm64-release-androidTest.apk
 class=ai.opengod.freevpn.AndroidAcceptanceTest
 case "${1:-fixtures}" in
+  engineering)
+    methods="$class#releaseBuildIdentityAndIPCContract,$class#releasePrivateEngineProcessAndLargeRequestCancellation,$class#releaseCompleteLegalDocuments"
+    ;;
   isolation)
     # Only this guarded emulator fixture grants the optional notification permission.
     "$adb_bin" -s "$serial" shell pm grant ai.opengod.freevpn android.permission.POST_NOTIFICATIONS

@@ -60,21 +60,12 @@ jobs:
             cp -R artifacts/core/. "artifacts/windows-$label/core/"
             rustup target add --toolchain "$RUSTUP_TOOLCHAIN" '${{ matrix.target }}'
           fi
-      - name: Package native application
+      - name: Build with unified provenance
+        run: ./scripts/project build -platform '${{ matrix.platform }}' -arch '${{ matrix.arch }}' -profile development
+      - name: Export portable builder receipt and installers
         run: |
-          if [ '${{ matrix.platform }}' = windows ]; then
-            cargo tauri build --target '${{ matrix.target }}' --config '${{ matrix.config }}' --bundles nsis -- --locked
-          elif [ '${{ matrix.platform }}' = linux ]; then
-            cargo tauri build --bundles deb,rpm --config src-tauri/tauri.linux.conf.json -- --locked
-          else
-            perl scripts/build_macos.pl
-          fi
-      - name: Archive native artifacts
-        run: |
-          bundle_dir=target/release/bundle
-          if [ '${{ matrix.platform }}' = windows ]; then bundle_dir='target/${{ matrix.target }}/release/bundle'; fi
-          if [ '${{ matrix.platform }}' = darwin ]; then bundle_dir=target/aarch64-apple-darwin/release/bundle; fi
-          tar -czf 'AI-Free-VPN-${{ matrix.platform }}-${{ matrix.arch }}.tar.gz' -C "$bundle_dir" .
+          ./scripts/project export -platform '${{ matrix.platform }}' -arch '${{ matrix.arch }}' -dir builder-delivery
+          tar -czf 'AI-Free-VPN-${{ matrix.platform }}-${{ matrix.arch }}.tar.gz' -C builder-delivery .
       - name: Check Linux installer contents
         if: matrix.platform == 'linux'
         run: |

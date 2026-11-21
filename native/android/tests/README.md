@@ -18,3 +18,5 @@ The current ARM64 APK is linked from the download guide. The developer confirmed
 [Downloads and nine-language guides](../../../README.md) · [Release notes](../../../CHANGELOG.md) · [Privacy policy](../../../PRIVACY.md)
 
 © 2026 OpenGodAI · [Developer statement](../../../AUTHORS.md) · [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
+
+`./scripts/mobile/android_acceptance.sh engineering` checks embedded build identity, the active IPC contract, native-process isolation and complete legal documents in the isolated emulator.

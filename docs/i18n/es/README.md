@@ -83,7 +83,7 @@ El tratamiento de datos por servicios de nodos, suscripciones, DNS y otros prove
 
 ## Código fuente y licencia
 
-Los cambios originales desde 0.1.12 usan AGPL-3.0-only, respetando derechos MIT previos y avisos de terceros. Cada binario debe entregarse con su código correspondiente, licencias y archivos de verificación. Un repositorio privado no elimina los derechos de código abierto de los destinatarios.
+El código original del proyecto usa AGPL-3.0-only. Los componentes de terceros conservan sus licencias y avisos. Cada binario incluye el código correspondiente, licencias y archivos de verificación; un repositorio privado no elimina los derechos de los destinatarios.
 
 [AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [Código fuente y licencia](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Source-0.1.15.tar.gz) · [Cambios](../../../docs/i18n/es/CHANGELOG.md)
 

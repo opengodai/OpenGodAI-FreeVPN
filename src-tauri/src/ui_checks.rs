@@ -157,6 +157,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
     });
     let directory = std::env::temp_dir().join(format!("aifreevpn-ui-{}", std::process::id()));
     fs::create_dir_all(&directory).unwrap();
+    let benchmark_started = Instant::now();
     let child = Command::new(browser().unwrap())
         .arg(format!("--user-data-dir={}", directory.display()))
         .args([
@@ -249,6 +250,47 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
             )
         );
         std::thread::sleep(Duration::from_millis(100));
+    }
+    if std::env::var_os("OPENGODAI_UI_BENCHMARK_ONLY").is_some() {
+        let elapsed_ms = benchmark_started.elapsed().as_secs_f64() * 1000.0;
+        let wasm_ms = start.elapsed().as_secs_f64() * 1000.0;
+        let processes = Command::new("ps")
+            .args(["-axo", "pid=,ppid=,rss="])
+            .output()
+            .unwrap();
+        let rows: Vec<Vec<u64>> = String::from_utf8_lossy(&processes.stdout)
+            .lines()
+            .map(|line| {
+                line.split_whitespace()
+                    .filter_map(|v| v.parse().ok())
+                    .collect()
+            })
+            .filter(|row: &Vec<u64>| row.len() == 3)
+            .collect();
+        let mut owned = std::collections::BTreeSet::from([_cleanup.child.id() as u64]);
+        loop {
+            let before = owned.len();
+            for row in &rows {
+                if owned.contains(&row[1]) {
+                    owned.insert(row[0]);
+                }
+            }
+            if before == owned.len() {
+                break;
+            }
+        }
+        let rss_kib: u64 = rows
+            .iter()
+            .filter(|row| owned.contains(&row[0]))
+            .map(|row| row[2])
+            .sum();
+        let report = json!({"scope":"isolated Chromium and shared release WASM, synthetic IPC; not native Tauri shell startup", "browserToUiReadyMs":elapsed_ms, "navigationToUiReadyMs":wasm_ms, "browserProcessTreeRssMiB":rss_kib as f64/1024.0});
+        fs::write(
+            std::env::var("OPENGODAI_BENCHMARK_OUTPUT").unwrap(),
+            serde_json::to_vec_pretty(&report).unwrap(),
+        )
+        .unwrap();
+        return;
     }
     fn pause() {
         std::thread::sleep(Duration::from_millis(85));

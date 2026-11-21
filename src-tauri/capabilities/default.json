@@ -1,6 +1,14 @@
 {
-  "identifier": "main",
   "description": "Local app window only; no shell or filesystem API exposed to the interface",
-  "windows": ["main"],
-  "permissions": ["core:default"]
+  "identifier": "main",
+  "permissions": [
+    "core:default",
+    "app-read",
+    "app-connection",
+    "app-configuration",
+    "app-system"
+  ],
+  "windows": [
+    "main"
+  ]
 }

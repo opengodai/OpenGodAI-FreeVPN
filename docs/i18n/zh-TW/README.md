@@ -83,7 +83,7 @@ sudo dnf install ./OpenGodAI-FreeVPN-Linux-arm64.rpm
 
 ## 原始碼與授權
 
-專案原創改動自 0.1.12 起採用 AGPL-3.0-only，保留先前 MIT 授權與第三方聲明。交付套件時須一併提供對應原始碼、授權與驗證檔案；私人儲存庫不會取消接收者的開源權利。
+本專案原創程式碼採用 AGPL-3.0-only，第三方元件保留各自授權與聲明。交付套件時須一併提供對應原始碼、授權與驗證檔案；私人儲存庫不會取消接收者的開源權利。
 
 [AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [原始碼與授權](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Source-0.1.15.tar.gz) · [更新記錄](../../../docs/i18n/zh-TW/CHANGELOG.md)
 

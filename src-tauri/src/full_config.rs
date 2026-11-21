@@ -73,19 +73,7 @@ pub(crate) const OFFICIAL_OUTBOUNDS: &[&str] = &[
     "blackhole",
     "dns",
 ];
-pub fn is_full(value: &Value) -> bool {
-    value.get("outbounds").is_some()
-        && (value.as_object().is_some_and(|o| {
-            o.keys()
-                .any(|k| k != "outbounds" && k != "remarks" && k != "name")
-        }) || value["outbounds"].as_array().is_some_and(|a| {
-            a.iter().any(|o| {
-                !PROXIES.contains(&o["protocol"].as_str().unwrap_or(""))
-                    || !o["proxySettings"].is_null()
-                    || !o["streamSettings"]["sockopt"]["dialerProxy"].is_null()
-            })
-        }))
-}
+pub use ai_free_vpn_parser::is_full;
 pub fn primary(value: &Value) -> Result<Value, String> {
     value["outbounds"]
         .as_array()

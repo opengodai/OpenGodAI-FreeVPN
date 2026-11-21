@@ -83,7 +83,7 @@ Việc xử lý dữ liệu của dịch vụ nút, đăng ký, DNS và các d�
 
 ## Mã nguồn và giấy phép
 
-Thay đổi gốc từ 0.1.12 dùng AGPL-3.0-only, giữ quyền MIT trước đó và thông báo bên thứ ba. Khi giao tệp nhị phân phải kèm mã nguồn tương ứng, giấy phép và tệp xác minh. Kho riêng tư không hủy quyền mã nguồn mở của người nhận.
+Mã gốc của dự án được cấp phép AGPL-3.0-only. Thành phần bên thứ ba giữ giấy phép và thông báo riêng. Mỗi bản nhị phân đi kèm mã nguồn, giấy phép và tệp xác minh tương ứng; kho riêng tư không hủy quyền mã nguồn mở của người nhận.
 
 [AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [Mã nguồn và giấy phép](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Source-0.1.15.tar.gz) · [Lịch sử thay đổi](../../../docs/i18n/vi/CHANGELOG.md)
 

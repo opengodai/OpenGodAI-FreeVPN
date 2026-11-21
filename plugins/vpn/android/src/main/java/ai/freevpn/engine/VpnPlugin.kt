@@ -73,19 +73,6 @@ class VpnPlugin(initialActivity: Activity) : Plugin(initialActivity) {
         }catch(_:Exception){invoke.reject("无法打开隔离浏览器，请先连接 VPN")}
     }
     @Command fun closeBrowser(invoke:Invoke){activity.sendBroadcast(Intent(VirtualBrowserActivity.CLOSE).setPackage(activity.packageName));invoke.resolve(JSObject())}
-    @Command fun torStatus(invoke:Invoke){invoke.resolve(JSObject(BundledTor.status(activity).toString()))}
-    @Command fun installTor(invoke:Invoke){
-        worker.execute {try{val message=BundledTor.install(activity);invoke.resolve(JSObject().put("message",message))}catch(_:Exception){invoke.reject("无法启用内置官方 Tor Browser")}}
-    }
-    @Command fun openTor(invoke:Invoke){
-        try{
-            check(EngineState.value["state"]=="connected")
-            check(BundledTor.status(activity).getBoolean("installed"))
-            val text=invoke.parseArgs(TextArgs::class.java).text
-            activity.startActivity(Intent(Intent.ACTION_VIEW,android.net.Uri.parse(text)).setPackage("org.torproject.torbrowser"))
-            invoke.resolve(JSObject())
-        }catch(_:Exception){invoke.reject("官方 Tor Browser 尚未安装或 VPN 未连接")}
-    }
     @Command fun openRepository(invoke: Invoke) {
         try {
             activity.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/opengodai/OpenGodAI-FreeVPN")))

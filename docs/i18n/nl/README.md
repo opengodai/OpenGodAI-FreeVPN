@@ -83,7 +83,7 @@ Voor gegevensverwerking door node-, abonnements-, DNS- en andere externe dienste
 
 ## Broncode en licentie
 
-Eigen projectwijzigingen vanaf 0.1.12 gebruiken AGPL-3.0-only; eerdere MIT-rechten en vermeldingen van derden blijven behouden. Lever bij elk installatiepakket de bijbehorende broncode, licenties en verificatiebestanden. Een privérepository neemt de opensourcerechten van ontvangers niet weg.
+De oorspronkelijke projectcode valt onder AGPL-3.0-only. Onderdelen van derden behouden hun eigen licenties en vermeldingen. Lever broncode, licenties en verificatiebestanden bij elk pakket; een privérepository neemt de rechten van ontvangers niet weg.
 
 [AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [Broncode en licentie](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Source-0.1.15.tar.gz) · [Wijzigingen](../../../docs/i18n/nl/CHANGELOG.md)
 

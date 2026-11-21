@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+project_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+if [ -z "${JAVA_HOME:-}" ] && [ -d /private/tmp/ai-free-vpn-android-toolchain/jdk-27.0.1.0.2+1/Contents/Home ]; then
+  export JAVA_HOME=/private/tmp/ai-free-vpn-android-toolchain/jdk-27.0.1.0.2+1/Contents/Home
+fi
+if [ -n "${JAVA_HOME:-}" ]; then export PATH="$JAVA_HOME/bin:$PATH"; fi
+export ANDROID_HOME=${ANDROID_HOME:-/private/tmp/ai-free-vpn-android-toolchain/sdk}
+cd "$project_root/tools"
+exec go run ./cmd/project -root "$project_root" "$@"

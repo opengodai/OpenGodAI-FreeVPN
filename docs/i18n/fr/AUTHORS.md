@@ -14,7 +14,7 @@ OpenGodAI (@opengodai) développe et maintient seul les modifications originales
 
 ## Droits et licences
 
-Les modifications originales sont © 2026 OpenGodAI, sous AGPL-3.0-only depuis 0.1.12. Les droits MIT déjà accordés restent valables. LICENSE, NOTICE et les licences historiques régissent utilisation, distribution et sources correspondantes ; le dépôt privé ne révoque pas ces droits.
+© 2026 OpenGodAI. Le code original du projet est sous AGPL-3.0-only. Les composants tiers conservent leurs licences et mentions. Chaque binaire est accompagné des sources correspondantes, licences et fichiers de vérification ; un dépôt privé ne supprime pas les droits des destinataires.
 
 ## Contenus tiers et identité
 
@@ -27,6 +27,6 @@ Le client ne préinstalle ni n’exploite vos nœuds et ne vend pas d’adhésio
 
 Adresse de contact: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
 
-Les modifications originales depuis 0.1.12 utilisent AGPL-3.0-only, avec maintien des droits MIT antérieurs et des mentions tierces. Fournissez les sources correspondantes, licences et fichiers de vérification avec chaque binaire. Le caractère privé du dépôt ne supprime pas les droits des destinataires.
+Le code original du projet est sous AGPL-3.0-only. Les composants tiers conservent leurs licences et mentions. Chaque binaire est accompagné des sources correspondantes, licences et fichiers de vérification ; un dépôt privé ne supprime pas les droits des destinataires.
 
 [AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [COPYRIGHT](../../../COPYRIGHT) · [Conditions d’utilisation](TERMS.md) · [Choisir un téléchargement](README.md)

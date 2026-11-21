@@ -83,7 +83,7 @@ Data handling by node, subscription, DNS and other external services is governed
 
 ## Source and license
 
-Original project changes from 0.1.12 use AGPL-3.0-only, preserving prior MIT grants and third-party notices. Deliver the corresponding source, licenses and verification files with each binary. Private repository visibility does not remove recipients' open-source rights.
+Original project code is licensed under AGPL-3.0-only. Third-party components retain their respective licenses and notices. Deliver corresponding source, licenses and verification files with each binary; private repository visibility does not remove recipients’ open-source rights.
 
 [AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [Source and license](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Source-0.1.15.tar.gz) · [Changelog](../../../docs/i18n/en/CHANGELOG.md)
 

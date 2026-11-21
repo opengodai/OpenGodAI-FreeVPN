@@ -1,0 +1,104 @@
+# Engineering workflow
+
+This document is for maintainers. The product version remains **0.1.15**. Internal build IDs identify different source/build revisions without changing the application version or Android versionCode.
+
+## Unified entry point
+
+Run commands from the repository root. The entry point uses the existing Go tools module and pinned project toolchains; it does not install, replace or stop the installed application.
+
+```sh
+./scripts/project identity
+./scripts/project check
+./scripts/project doctor -platform darwin -profile formal
+./scripts/project build -platform android -arch arm64 -profile development
+./scripts/project build -platform windows -arch amd64 -profile formal
+./scripts/project export -platform android -arch arm64 -dir artifacts/builder-delivery
+./scripts/project collect -dir artifacts/downloaded-builds
+./scripts/project stage -dir deliverables/new-build -profile development -platform android
+./scripts/project verify -dir deliverables/new-build
+./scripts/project sign -dir deliverables/new-build
+./scripts/project publish -dir deliverables/new-build
+```
+
+`publish` accepts only a complete formal delivery, so the development example above intentionally cannot be published. Formal staging requires all nine installer outputs and matching formal build receipts. Each builder must use the same committed, clean source. Export each builder's normalized installers and sanitized receipt, transfer/download the exported folders, then run `collect` on the staging host. Collection rechecks every digest and source identity and rejects duplicate builders or mixed commits; it does not trust the original builder's absolute paths.
+
+Supported build targets are `darwin/arm64`, `android/arm64`, `windows/amd64`, `windows/arm64`, `linux/amd64`, and `linux/arm64`. Linux builders must match the requested architecture. Formal Windows signing runs on the Windows builder; development cross-compilation remains available on the configured Mac.
+
+## Build provenance and validation
+
+A clean build ID has the form `0.1.15+<commit-prefix>`. Development source changes add a content-derived dirty suffix. The Rust executable embeds the ID, full source commit, profile and source epoch; the read-only `get_build_info` command returns these non-sensitive fields. Android retains versionCode 1015. Build scripts pass these values through environment variables instead of editing product version files.
+
+Build receipts are written only after successful packaging, native identity inspection and applicable signature verification. A source change during a build rejects the receipt. Receipts live under `audit/engineering/builds/<build-id>/`. Installer digests are rechecked during staging. Corresponding source is archived from the exact commit, and distributed document links point to that immutable commit.
+
+The delivery contains `provenance.json`, sanitized build records, corresponding source, project and third-party notices, public verification material and signed checksums. Formal delivery allows only expected filenames, rejects symlinks/traversal, checks duplicate files and mixed build identities, and requires all nine installer receipts. Private keys, keystores, local profiles and environment files are not allowed release payloads.
+
+The protected release signer signs provenance and SHA-256 checksums. Publication verifies provenance against the repository's pinned public key, reruns source/IPC checks and full dependency audit, requires the version tag to point to the source commit, uploads to an unpublished draft, and compares every remote asset's digest before publishing. Published releases and existing version tags are not overwritten by this entry point. The currently published 0.1.15 artifacts are unchanged by this engineering work.
+
+## Formal signing configuration
+
+A formal profile fails when required configuration is absent. It never falls back to development signing.
+
+| Platform | Required configuration | Verification |
+| --- | --- | --- |
+| macOS | `OPENGODAI_MAC_SIGNING_IDENTITY`, `OPENGODAI_NOTARY_PROFILE` | Developer ID identity in Keychain; hardened-runtime signing, notarization, stapling and Gatekeeper assessment |
+| Android | `OPENGODAI_ANDROID_KEYSTORE`, `OPENGODAI_ANDROID_KEY_ALIAS`, `OPENGODAI_ANDROID_STORE_PASSWORD`, `OPENGODAI_ANDROID_KEY_PASSWORD` | Explicit distribution alias, APK signature verification; debug certificate rejected for formal builds |
+| Windows | `OPENGODAI_WINDOWS_CERT_SHA1`, `OPENGODAI_WINDOWS_TIMESTAMP_URL` | Certificate-store signing using SignTool, SHA-256 and RFC 3161 timestamp; Windows trust verification |
+| Linux | Protected release signing key on the signing host | Detached signed provenance/checksums cover DEB and RPM payloads |
+
+Secrets belong in the OS credential store or CI secret environment, never Git, command arguments or support messages. The macOS release key remains protected by Keychain. Existing signing keys are not regenerated.
+
+At implementation time, this Mac has no valid Apple code-signing identity. A Developer ID identity and configured notary profile must be provisioned outside this code change. Windows needs a valid signing certificate on its signing builder. Android currently uses the existing development identity for upgrade compatibility; provisioning a new distribution identity requires an explicit migration/rotation plan for existing installations. This work does not silently change that identity or claim a formally signed APK has been produced.
+
+## State, IPC and parsing boundaries
+
+- `src-tauri/src/app_state.rs` owns the shared application-state wrapper.
+- `src-tauri/src/commands.rs` contains application IPC adapters; lifecycle/bootstrap remains in `lib.rs`.
+- `engine/profiles.rs` owns profile validation and identity; `engine/runtime_config.rs` constructs the minimal core graph.
+- `connection_control.rs` remains the single desktop connection-request controller.
+- `crates/parser` owns offline share-link, Base64 and JSON parsing. It depends on no UI, filesystem or network runtime. Network downloads remain in the application importer adapter, supplied through an explicit callback when permitted.
+- `src-tauri/ipc/commands.json` is the application command contract. Tauri AppManifest and explicit read/connection/configuration/system permissions restrict access to the local main window. The checker rejects uncontracted commands, stale permissions and remote-window capability expansion.
+
+Removed unused Tor entry points, bundled-browser installation helper and obsolete history/clear-log IPC. The active browser isolation, traffic counters and privacy migration cleanup remain. Current original project code is AGPL-3.0-only; third-party MIT and other notices remain intact, and earlier grants are not retroactively revoked.
+
+## Fuzzing and dependency audit
+
+```sh
+cargo install cargo-fuzz --version 0.13.2 --locked
+rustup toolchain install nightly-2026-11-21 --profile minimal
+./scripts/project fuzz -seconds 30
+
+cargo install cargo-audit --version 0.23.0 --locked
+go install golang.org/x/vuln/cmd/govulncheck@v1.9.0
+./scripts/project audit
+```
+
+The two libFuzzer targets exercise offline import and lossless JSON export/reparse. Seed files use reserved fixture hosts and contain no real node credentials. Generated corpus growth is ignored by Git; crash reproducers remain in `fuzz/artifacts/`. Initial runs completed 1,777,270 and 1,818,598 executions without a crash. Boundary unit tests also exercise oversized inputs, nested JSON and refusal to follow a subscription returned by another subscription.
+
+The audit covers RustSec/Cargo.lock, Go tool code, the bundled official Go core binary and resolved Android runtime Maven modules queried against OSV. Tool failures, unavailable services, maintenance/unsound warnings and advisories are reported separately and block formal publication. No advisory is silently ignored.
+
+The initial audit found zero Rust vulnerability entries, seven Rust maintenance/unsound warnings, and 15 Android Jackson advisory matches across 88 resolved Maven modules. Go tools and the official core binary checks passed. Full reports are local under `audit/engineering/dependencies/`; these findings require review/remediation before a formal release.
+
+Jackson upgrades need compatibility work: current Android minimum SDK is 24, while current upstream Jackson documentation specifies SDK 26. The implementation preserves the current minimum SDK rather than changing supported devices as an incidental audit fix. The GTK/glib warning also follows the existing Tauri dependency chain. See [Jackson compatibility](https://github.com/FasterXML/jackson/wiki/Jackson-Release-2.23) and [RustSec](https://rustsec.org/advisories/).
+
+`.github/workflows/quality.yml` adds push/PR/manual/scheduled checks, isolated fuzzing and automatic Rust/Go advisory checks. Full Android resolution/OSV auditing runs through the unified command in an Android-configured builder. Workflow configuration is not evidence that a remote runner or account billing is available; local verification is recorded separately.
+
+## Performance and power baselines
+
+```sh
+./scripts/project bench -samples 10 -ui -out audit/engineering/baseline.json
+./scripts/project bench -samples 10 -baseline audit/engineering/reference.json -max-regression-percent 25
+./scripts/project observe -pid 12345 -seconds 30
+./scripts/project energy -seconds 30
+```
+
+`bench` launches only isolated official-core processes with loopback SOCKS and a blackhole outbound. It measures time to readiness, loopback SOCKS method negotiation, core RSS and process CPU time. It does not alter system routes or the running VPN, and does not measure external-node connection establishment. The optional shared-UI measurement runs built WASM in an isolated Chromium profile with synthetic IPC; it is not native Tauri shell startup.
+
+The initial local ten-sample run observed medians of 11.379 ms for core readiness, 0.127 ms for loopback negotiation, 28.766 MiB core RSS and 0.015719 process CPU seconds per sample. These are an engineering fixture baseline, not universal performance guarantees. Shared-UI navigation-to-ready was 128.367 ms; browser process-tree RSS is a sum that may count shared pages repeatedly and must not be presented as installed Tauri-app memory use.
+
+`observe` reads an existing process's RSS and ps CPU percentage without stopping or controlling it. Its scope excludes separately owned WebView/helper processes. It can sample the installed GUI while preserving the live connection.
+
+`energy` collects macOS whole-system CPU package power using powermetrics in a separately authorized session. It does not equate CPU time with energy or attribute whole-system power to one application. Missing permissions/hardware produce an explicit unavailable report. This environment's first power attempt lacked authorization; no battery-consumption result is claimed. Repeat controlled idle/load windows with the same power source, display and background workload before interpreting energy differences.
+
+Baseline regression checks compare explicit same-host references and median thresholds. Capture a controlled reference after warm-up and use repeated runs; runtime/architecture/CPU-count mismatch is rejected. Android physical-device energy, full native-shell startup and external-node connection timing still require isolated platform acceptance environments.
+
+Formal macOS/Windows signing first validates the original core against the committed `upstream/core-pins.json`. OS signing changes the executable digest, so the approved signed digest is compiled into that formal build's supervisor. The bundle must retain that exact signed executable. Development builds ignore signed-pin overrides; runtime user manifests still cannot authorize arbitrary replacement cores. The build restores its original upstream cache after packaging. This preserves the existing helper trust model without disabling checksum verification. Actual notarized/certificate-store signing remains unexercised until the required identities are provisioned.

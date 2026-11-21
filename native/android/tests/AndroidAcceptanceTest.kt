@@ -27,6 +27,22 @@ class AndroidAcceptanceTest {
         return JSONObject(response.getString("result")!!)
     }
 
+    @Test fun releaseBuildIdentityAndIPCContract() {
+        val context = instrument.targetContext
+        context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!)
+        Thread.sleep(3000)
+        val info = rpc("get_build_info")
+        assertTrue(info.toString(), info.optBoolean("ok"))
+        val build = info.getJSONObject("value")
+        assertEquals("0.1.15", build.getString("version"))
+        assertTrue(build.getString("buildId").startsWith("0.1.15+"))
+        assertEquals(40, build.getString("sourceCommit").length)
+        assertTrue(rpc("get_snapshot").optBoolean("ok"))
+        for (removed in listOf("tor_status", "get_traffic_history", "clear_logs", "run_shell")) {
+            assertFalse("Unregistered command must fail: $removed", rpc(removed).optBoolean("ok"))
+        }
+    }
+
     @Test fun releasePrivateEngineProcessAndLargeRequestCancellation() {
         val context=instrument.targetContext
         context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!)

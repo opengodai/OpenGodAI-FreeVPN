@@ -1,0 +1,98 @@
+name: Engineering checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 1'
+permissions:
+  contents: read
+concurrency:
+  group: engineering-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Native and Rust prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev pkg-config
+          channel=$(perl scripts/toolchain.pl)
+          rustup toolchain install "$channel" --profile minimal --component rustfmt
+          rustup target add --toolchain "$channel" wasm32-unknown-unknown
+          cargo install wasm-bindgen-cli --version 0.2.130 --locked
+      - name: Pinned official core
+        working-directory: tools
+        run: go run ./cmd/upstream -os linux -arch amd64 -version v26.11.9 -out ../artifacts/core
+      - name: Shared UI and unified checks
+        run: |
+          perl scripts/build_ui.pl
+          ./scripts/project check
+          ./scripts/project bench -samples 5
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: engineering-baseline
+          path: audit/engineering/*.json
+          if-no-files-found: ignore
+  fuzz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - run: |
+          rustup toolchain install nightly-2026-11-21 --profile minimal
+          channel=$(perl scripts/toolchain.pl)
+          rustup toolchain install "$channel" --profile minimal
+          cargo install cargo-fuzz --version 0.13.2 --locked
+          ./scripts/project fuzz -seconds 30
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: failure()
+        with:
+          name: fuzz-reproducers
+          path: fuzz/artifacts/
+          if-no-files-found: ignore
+  dependency-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Rust and Go advisory checks
+        run: |
+          mkdir -p audit/engineering/dependencies
+          channel=$(perl scripts/toolchain.pl)
+          rustup toolchain install "$channel" --profile minimal
+          cargo install cargo-audit --version 0.23.0 --locked
+          go install golang.org/x/vuln/cmd/govulncheck@v1.9.0
+          status=0
+          cargo audit --json --deny warnings > audit/engineering/dependencies/rust.json || status=1
+          (cd tools && govulncheck -json ./...) > audit/engineering/dependencies/go.json || status=1
+          exit "$status"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: dependency-audit
+          path: audit/engineering/dependencies/
+          if-no-files-found: ignore
