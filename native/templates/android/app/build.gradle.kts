@@ -21,14 +21,13 @@ android {
     defaultConfig {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
         applicationId = "ai.opengod.freevpn"
-        minSdk = 24
+        minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 37
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
         versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")
     }
-    val formalDistribution = System.getenv("OPENGODAI_BUILD_PROFILE") == "formal"
-    val distributionSigning = if (formalDistribution) signingConfigs.create("distribution") {
+    val distributionSigning = if (!System.getenv("OPENGODAI_ANDROID_KEYSTORE").isNullOrBlank()) signingConfigs.create("distribution") {
         fun required(name: String) = System.getenv(name)?.takeIf { it.isNotBlank() }
             ?: error("Formal signing configuration missing: $name")
         storeFile = file(required("OPENGODAI_ANDROID_KEYSTORE"))
@@ -55,8 +54,8 @@ android {
                 // Compress native libraries in the APK; Android extracts them at install time.
                 jniLibs.useLegacyPackaging = true
             }
-            // Preserve the existing development upgrade identity; formal builds require explicit keys.
-            signingConfig = distributionSigning ?: signingConfigs.getByName("debug")
+            // Release APKs never fall back to the obsolete development identity.
+            signingConfig = distributionSigning
             optimization {
                enable = true
             }

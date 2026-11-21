@@ -1,0 +1,12 @@
+--- a/tachys-0.2.19/Cargo.toml
++++ b/tachys-0.2.19/Cargo.toml
+@@ -133,7 +133,8 @@
+ version = "0.1.0"
+ 
+ [dependencies.paste]
+-version = "1.0"
++package = "pastey"
++version = "=0.2.3"
+ default-features = true
+ 
+ [dependencies.reactive_graph]

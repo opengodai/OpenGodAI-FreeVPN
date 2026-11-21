@@ -10,6 +10,12 @@ buildscript {
 }
 
 allprojects {
+    // Align every Android module, including Tauri's bridge, on maintained Jackson.
+    listOf("com.android.application", "com.android.library").forEach { pluginId ->
+        plugins.withId(pluginId) {
+            dependencies.add("implementation", dependencies.enforcedPlatform("com.fasterxml.jackson:jackson-bom:2.23.0"))
+        }
+    }
     repositories {
         google()
         mavenCentral()

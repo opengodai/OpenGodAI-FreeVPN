@@ -1,0 +1,62 @@
+[
+  {
+    "package": "either_of-0.1.9",
+    "path": "third_party/rust/either_of-0.1.9",
+    "registryArchiveSHA256": "5060e0a4cbf26a87550792688ade88e6b8aec9208613631a7a363bda7bc2d4cd",
+    "treeSHA256": "164fa6f99e077bc6e6b5eff857ad8e8e291e2c585484242520b268228e550680"
+  },
+  {
+    "package": "glib-0.18.5",
+    "path": "third_party/rust/glib-0.18.5",
+    "registryArchiveSHA256": "233daaf6e83ae6a12a52055f568f9d7cf4671dabb78ff9560ab6da230ce00ee5",
+    "treeSHA256": "3451f4424d0157d90be37384169f2fadb7efd5e410f97ac476af22cba17543ab"
+  },
+  {
+    "package": "glib-macros-0.18.5",
+    "path": "third_party/rust/glib-macros-0.18.5",
+    "registryArchiveSHA256": "0bb0228f477c0900c880fd78c8759b95c7636dbd7842707f49e132378aa2acdc",
+    "treeSHA256": "11fd7f899d2a872946210267176dc28d0f87d1cd1f6bbd1103e38ee769942551"
+  },
+  {
+    "package": "gtk3-macros-0.18.2",
+    "path": "third_party/rust/gtk3-macros-0.18.2",
+    "registryArchiveSHA256": "52ff3c5b21f14f0736fed6dcfc0bfb4225ebf5725f3c0209edeec181e4d73e9d",
+    "treeSHA256": "3a4fef67881dc0f8fa902130fbb8ff29a1a5380194b22b4699c387683c074898"
+  },
+  {
+    "package": "leptos-0.8.23",
+    "path": "third_party/rust/leptos-0.8.23",
+    "registryArchiveSHA256": "4b0f9f061ff585050a77e18b93a58d6c881c6785f473fc98924c4f77da50d891",
+    "treeSHA256": "29fd65bd5f048df82e1c90846d9d787e7c842b51cb1fcd901129ae0612a7dacf"
+  },
+  {
+    "package": "reactive_graph-0.2.16",
+    "path": "third_party/rust/reactive_graph-0.2.16",
+    "registryArchiveSHA256": "3bcec36a2d1b9a53a4129b3270b19e3df6f6b88c2e7c97ed9404dc9307f137d7",
+    "treeSHA256": "53dbf63bbab7807ebcfc7981eddadcae69d756ee5d40a8688d87c0f43110ad14"
+  },
+  {
+    "package": "reactive_stores-0.4.4",
+    "path": "third_party/rust/reactive_stores-0.4.4",
+    "registryArchiveSHA256": "a29e469b556f25486678e9f5f65fa21a0351d98affde9a7eea9fee286bf8ebd6",
+    "treeSHA256": "9ca88f5f9b816a1f8f7c77abf12ceb7d137def3e53542411c3a9041675464d2a"
+  },
+  {
+    "package": "tachys-0.2.19",
+    "path": "third_party/rust/tachys-0.2.19",
+    "registryArchiveSHA256": "e47e2220bb9d2a3be976a22a0fb7685a0b84499bb11ea5cb3bbc82907675ac68",
+    "treeSHA256": "e81d817fb2ee1b5c25bef626a2e22298a3d7a6e1e81062c9517ad40823743e9a"
+  },
+  {
+    "package": "tauri-plugin-single-instance-2.5.5",
+    "path": "third_party/rust/tauri-plugin-single-instance-2.5.5",
+    "registryArchiveSHA256": "726b6da0dd5bd1344f84f4108a622c07d01923baacb5c803a605189672c5352f",
+    "treeSHA256": "624cde49d79e6be13027c3d286370ea1f277487bf8342af6f576c55bc813d7ba"
+  },
+  {
+    "package": "zbus-secret-service-keyring-store-1.0.1",
+    "path": "third_party/rust/zbus-secret-service-keyring-store-1.0.1",
+    "registryArchiveSHA256": "74801d001b9e7729adb4f1825b67b398185fed424749aa3d8bacf70417137d9a",
+    "treeSHA256": "c16f9ea6561f65dfef8c751ca70a8ccfbb57cf451fad1a28cd07f3c03acf71ef"
+  }
+]

@@ -1,7 +1,7 @@
 [
   {
     "Acceptance": "安装前请核对操作系统、处理器与版本要求。",
-    "AndroidInstall": "安装 ARM64 APK，按系统提示允许安装并确认 VPN 权限。",
+    "AndroidInstall": "Android 8.0+ · 安装 ARM64 APK，按系统提示允许安装并确认 VPN 权限。 新构建更换了签名：旧版请先导出配置，再卸载并重新安装。",
     "Architecture": "处理器",
     "Author": "由 **[OpenGodAI（@opengodai）](https://github.com/opengodai)** 一人独立开发并维护；第三方组件保留各自的版权和许可。",
     "Changelog": "更新记录",
@@ -44,7 +44,7 @@
   },
   {
     "Acceptance": "安裝前請確認作業系統、處理器與版本需求。",
-    "AndroidInstall": "安裝 ARM64 APK，依系統提示允許安裝並確認 VPN 權限。",
+    "AndroidInstall": "Android 8.0+ · 安裝 ARM64 APK，依系統提示允許安裝並確認 VPN 權限。 新建置已更換簽章：舊版請先匯出設定，再解除安裝並重新安裝。",
     "Architecture": "處理器",
     "Author": "由 **[OpenGodAI（@opengodai）](https://github.com/opengodai)** 一人獨立開發與維護；第三方元件保留各自的著作權與授權。",
     "Changelog": "更新記錄",
@@ -87,7 +87,7 @@
   },
   {
     "Acceptance": "Check your operating system, processor and version requirements before installing.",
-    "AndroidInstall": "Install the ARM64 APK and follow the system prompts for installation and VPN permission.",
+    "AndroidInstall": "Android 8.0+ · Install the ARM64 APK and follow the system prompts for installation and VPN permission. New builds use a new signing identity: export configuration before uninstalling the old app and reinstalling.",
     "Architecture": "Processor",
     "Author": "Independently developed and maintained by **[OpenGodAI (@opengodai)](https://github.com/opengodai)** as a sole developer. Third-party components retain their own copyrights and licenses.",
     "Changelog": "Changelog",
@@ -130,7 +130,7 @@
   },
   {
     "Acceptance": "Vérifiez le système, le processeur et les versions requises avant l’installation.",
-    "AndroidInstall": "Installez l’APK ARM64 et suivez les instructions du système pour l’installation et l’autorisation VPN.",
+    "AndroidInstall": "Android 8.0+ · Installez l’APK ARM64 et suivez les instructions du système pour l’installation et l’autorisation VPN. Les nouvelles compilations changent de signature : exportez la configuration avant de désinstaller puis de réinstaller l’application.",
     "Architecture": "Processeur",
     "Author": "Développé et maintenu de manière indépendante par une seule personne, **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Les composants tiers conservent leurs droits et licences.",
     "Changelog": "Historique",
@@ -173,7 +173,7 @@
   },
   {
     "Acceptance": "Prüfen Sie vor der Installation Betriebssystem, Prozessor und Versionsanforderungen.",
-    "AndroidInstall": "Die ARM64-APK installieren und den Systemhinweisen zur Installation und VPN-Berechtigung folgen.",
+    "AndroidInstall": "Android 8.0+ · Die ARM64-APK installieren und den Systemhinweisen zur Installation und VPN-Berechtigung folgen. Neue Builds verwenden eine neue Signatur: Konfiguration vor dem Deinstallieren der alten App und der Neuinstallation exportieren.",
     "Architecture": "Prozessor",
     "Author": "Von **[OpenGodAI (@opengodai)](https://github.com/opengodai)** als einzelnem Entwickler unabhängig entwickelt und gepflegt. Rechte und Lizenzen fremder Komponenten bleiben erhalten.",
     "Changelog": "Änderungen",
@@ -216,7 +216,7 @@
   },
   {
     "Acceptance": "Controleer voor installatie het besturingssysteem, de processor en de versievereisten.",
-    "AndroidInstall": "Installeer de ARM64-APK en volg de systeemmeldingen voor installatie en VPN-toestemming.",
+    "AndroidInstall": "Android 8.0+ · Installeer de ARM64-APK en volg de systeemmeldingen voor installatie en VPN-toestemming. Nieuwe builds gebruiken een nieuwe ondertekening: exporteer de configuratie voordat u de oude app verwijdert en opnieuw installeert.",
     "Architecture": "Processor",
     "Author": "Onafhankelijk ontwikkeld en onderhouden door één ontwikkelaar: **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Onderdelen van derden behouden hun eigen auteursrechten en licenties.",
     "Changelog": "Wijzigingen",
@@ -259,7 +259,7 @@
   },
   {
     "Acceptance": "Comprueba el sistema operativo, el procesador y los requisitos de versión antes de instalar.",
-    "AndroidInstall": "Instala el APK ARM64 y sigue las indicaciones del sistema para instalar y autorizar la VPN.",
+    "AndroidInstall": "Android 8.0+ · Instala el APK ARM64 y sigue las indicaciones del sistema para instalar y autorizar la VPN. Las nuevas compilaciones usan una firma nueva: exporta la configuración antes de desinstalar la aplicación anterior y volver a instalarla.",
     "Architecture": "Procesador",
     "Author": "Desarrollado y mantenido de forma independiente por una sola persona: **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Los componentes de terceros conservan sus derechos y licencias.",
     "Changelog": "Cambios",
@@ -302,7 +302,7 @@
   },
   {
     "Acceptance": "Kiểm tra hệ điều hành, bộ xử lý và yêu cầu phiên bản trước khi cài đặt.",
-    "AndroidInstall": "Cài đặt APK ARM64 và làm theo hướng dẫn của hệ thống để cài đặt và cấp quyền VPN.",
+    "AndroidInstall": "Android 8.0+ · Cài đặt APK ARM64 và làm theo hướng dẫn của hệ thống để cài đặt và cấp quyền VPN. Bản dựng mới dùng chữ ký mới: hãy xuất cấu hình trước khi gỡ ứng dụng cũ và cài đặt lại.",
     "Architecture": "Bộ xử lý",
     "Author": "Được phát triển và duy trì độc lập bởi một tác giả duy nhất: **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Các thành phần bên thứ ba giữ nguyên bản quyền và giấy phép riêng.",
     "Changelog": "Lịch sử thay đổi",
@@ -345,7 +345,7 @@
   },
   {
     "Acceptance": "설치 전 운영체제, 프로세서 및 버전 요구 사항을 확인하세요.",
-    "AndroidInstall": "ARM64 APK를 설치하고 시스템 안내에 따라 설치 및 VPN 권한을 허용하세요.",
+    "AndroidInstall": "Android 8.0+ · ARM64 APK를 설치하고 시스템 안내에 따라 설치 및 VPN 권한을 허용하세요. 새 빌드는 새 서명을 사용합니다. 기존 앱을 삭제하고 다시 설치하기 전에 설정을 내보내세요.",
     "Architecture": "프로세서",
     "Author": "**[OpenGodAI (@opengodai)](https://github.com/opengodai)**가 혼자 독립적으로 개발하고 유지 관리합니다. 타사 구성 요소의 저작권과 라이선스는 그대로 유지됩니다.",
     "Changelog": "변경 기록",

@@ -2,6 +2,9 @@
 # Runs release instrumentation only in an emulator. Default fixtures use no live nodes.
 set -eu
 project_root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+if [ -z "${OPENGODAI_ANDROID_KEYSTORE:-}" ]; then
+  exec "$project_root/scripts/project" android-acceptance "$@"
+fi
 export JAVA_HOME=${JAVA_HOME:-/private/tmp/ai-free-vpn-android-toolchain/jdk-27.0.1.0.2+1/Contents/Home}
 export ANDROID_HOME=${ANDROID_HOME:-/private/tmp/ai-free-vpn-android-toolchain/sdk}
 adb_bin="$ANDROID_HOME/platform-tools/adb"
@@ -19,6 +22,9 @@ src-tauri/gen/android/gradlew -p src-tauri/gen/android :app:assembleArm64Release
 "$adb_bin" -s "$serial" install -r src-tauri/gen/android/app/build/outputs/apk/androidTest/arm64/release/app-arm64-release-androidTest.apk
 class=ai.opengod.freevpn.AndroidAcceptanceTest
 case "${1:-fixtures}" in
+  signing)
+    methods="$class#releaseDistributionCertificate,$class#releaseBuildIdentityAndIPCContract,$class#releasePrivateEngineProcessAndLargeRequestCancellation,$class#releaseCompleteLegalDocuments"
+    ;;
   engineering)
     methods="$class#releaseBuildIdentityAndIPCContract,$class#releasePrivateEngineProcessAndLargeRequestCancellation,$class#releaseCompleteLegalDocuments"
     ;;

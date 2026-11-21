@@ -15,6 +15,10 @@ import (
 )
 
 func audit(ctx context.Context, root string) error {
+	_, err := verifyVendor(root)
+	if err != nil {
+		return err
+	}
 	dir := filepath.Join(root, "audit/engineering/dependencies")
 	if e := os.MkdirAll(dir, 0700); e != nil {
 		return e
@@ -38,23 +42,11 @@ func audit(ctx context.Context, root string) error {
 		}
 		detail := map[string]any{"status": state, "report": path}
 		if t.name == "rust" {
-			var r struct {
-				Warnings        map[string][]json.RawMessage `json:"warnings"`
-				Vulnerabilities struct {
-					Count int `json:"count"`
-				} `json:"vulnerabilities"`
+			if err := assessRustReport(ctx, root, b, detail); err != nil {
+				return err
 			}
-			if json.Unmarshal(b, &r) == nil {
-				count := 0
-				for _, w := range r.Warnings {
-					count += len(w)
-				}
-				detail["vulnerabilities"] = r.Vulnerabilities.Count
-				detail["warnings"] = count
-				if count > 0 {
-					detail["status"] = "review_required"
-					failed = true
-				}
+			if detail["status"] == "review_required" || detail["status"] == "failed" {
+				failed = true
 			}
 		}
 		checks[t.name] = detail
@@ -140,5 +132,86 @@ func audit(ctx context.Context, root string) error {
 		return errors.New("dependency audit has findings or unavailable checks; inspect audit/engineering/dependencies/summary.json (no findings suppressed)")
 	}
 	fmt.Println("Dependency audits passed")
+	return nil
+}
+
+func assessRustReport(ctx context.Context, root string, b []byte, detail map[string]any) error {
+	patches, e := verifyVendor(root)
+	if e != nil {
+		return e
+	}
+	var r struct {
+		Warnings        map[string][]json.RawMessage
+		Vulnerabilities *struct{ Count int }
+	}
+	if e = json.Unmarshal(b, &r); e != nil {
+		return fmt.Errorf("invalid Rust audit report: %w", e)
+	}
+	if r.Vulnerabilities == nil || r.Warnings == nil {
+		return errors.New("incomplete Rust audit report")
+	}
+	count, assessed := 0, 0
+	var assessments []any
+	for _, warnings := range r.Warnings {
+		for _, raw := range warnings {
+			count++
+			var f struct {
+				Advisory struct{ ID string }
+				Package  struct{ Name, Version string }
+			}
+			if e = json.Unmarshal(raw, &f); e != nil {
+				return e
+			}
+			if f.Advisory.ID == "RUSTSEC-2026-0543" && f.Package.Name == "chrono" && f.Package.Version == "0.4.45" {
+				inactive, e := inactiveLockedPackage(ctx, root, "chrono", "0.4.45")
+				if e != nil {
+					return e
+				}
+				if inactive {
+					assessed++
+					assessments = append(assessments, map[string]string{"advisory": f.Advisory.ID, "package": "chrono@0.4.45", "resolution": "unused optional lock entry; unreachable from every workspace member in the complete all-platform resolved graph"})
+				}
+			}
+		}
+	}
+	detail["vulnerabilities"] = r.Vulnerabilities.Count
+	detail["warnings"] = count
+	detail["unresolvedWarnings"] = count - assessed
+	detail["assessments"] = assessments
+	detail["verifiedVendorPatches"] = patches
+	detail["backportedAdvisories"] = []map[string]string{{"advisory": "RUSTSEC-2024-0429", "package": "glib@0.18.5", "resolution": "upstream mutable out-pointer fix backported; complete local source tree digest verified; original API version retained"}}
+	if count > assessed || r.Vulnerabilities.Count > 0 {
+		detail["status"] = "review_required"
+	} else if count > 0 && detail["status"] == "passed" {
+		detail["status"] = "passed_with_assessments"
+	}
+	return nil
+}
+
+func auditRustOnly(ctx context.Context, root string) error {
+	dir := filepath.Join(root, "audit/engineering/dependencies")
+	if e := os.MkdirAll(dir, 0700); e != nil {
+		return e
+	}
+	c := exec.CommandContext(ctx, "cargo", "audit", "--json")
+	c.Dir = root
+	b, runErr := c.CombinedOutput()
+	if e := os.WriteFile(filepath.Join(dir, "rust.json"), b, 0600); e != nil {
+		return e
+	}
+	detail := map[string]any{"status": "passed", "report": "rust.json"}
+	if runErr != nil {
+		detail["status"] = "failed"
+	}
+	if e := assessRustReport(ctx, root, b, detail); e != nil {
+		return e
+	}
+	if e := writeJSON(filepath.Join(dir, "rust-assessment.json"), detail); e != nil {
+		return e
+	}
+	if detail["status"] == "failed" || detail["status"] == "review_required" {
+		return errors.New("unresolved Rust audit findings")
+	}
+	fmt.Println("Rust audit passed with explicit provenance and resolved-graph assessment")
 	return nil
 }

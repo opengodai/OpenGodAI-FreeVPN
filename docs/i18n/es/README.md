@@ -39,7 +39,7 @@ Comprueba el sistema operativo, el procesador y los requisitos de versión antes
 
 **macOS:** macOS 13.0+ · Abre el DMG o extrae el ZIP y mueve la aplicación a Aplicaciones.
 
-**Android:** Instala el APK ARM64 y sigue las indicaciones del sistema para instalar y autorizar la VPN.
+**Android:** Android 8.0+ · Instala el APK ARM64 y sigue las indicaciones del sistema para instalar y autorizar la VPN. Las nuevas compilaciones usan una firma nueva: exporta la configuración antes de desinstalar la aplicación anterior y volver a instalarla.
 
 **Windows:** Elige el instalador x64 o ARM64 de tu dispositivo y sigue los pasos de instalación.
 

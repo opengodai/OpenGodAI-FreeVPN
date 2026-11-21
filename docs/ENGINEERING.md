@@ -8,10 +8,12 @@ Run commands from the repository root. The entry point uses the existing Go tool
 
 ```sh
 ./scripts/project identity
+./scripts/project provision-signing
 ./scripts/project check
 ./scripts/project doctor -platform darwin -profile formal
 ./scripts/project build -platform android -arch arm64 -profile development
 ./scripts/project build -platform windows -arch amd64 -profile formal
+./scripts/project android-acceptance signing
 ./scripts/project export -platform android -arch arm64 -dir artifacts/builder-delivery
 ./scripts/project collect -dir artifacts/downloaded-builds
 ./scripts/project stage -dir deliverables/new-build -profile development -platform android
@@ -47,7 +49,11 @@ A formal profile fails when required configuration is absent. It never falls bac
 
 Secrets belong in the OS credential store or CI secret environment, never Git, command arguments or support messages. The macOS release key remains protected by Keychain. Existing signing keys are not regenerated.
 
-At implementation time, this Mac has no valid Apple code-signing identity. A Developer ID identity and configured notary profile must be provisioned outside this code change. Windows needs a valid signing certificate on its signing builder. Android currently uses the existing development identity for upgrade compatibility; provisioning a new distribution identity requires an explicit migration/rotation plan for existing installations. This work does not silently change that identity or claim a formally signed APK has been produced.
+The free local setup is available through `./scripts/project provision-signing` on the signing Mac. It provisions an Android RSA-3072 release identity and protects its unique password in Keychain. Private files are outside Git under `~/Library/Application Support/OpenGodAI Release Signing/` with private permissions. Public certificate fingerprints are committed under `legal/signing/`. Back up private identities and their Keychain credentials through protected offline storage; public certificates alone cannot recover a lost signing key.
+
+`./scripts/project sign-android -apk INPUT.apk -out OUTPUT.apk` signs and verifies a direct-distribution APK against the committed identity for API 26–36. Formal Android builds run this step before recording final artifact hashes. On explicit user instruction, obsolete project key copies, Keychain credentials and signing lineage were removed; the package carries only the new distribution identity. A package signed with the old identity cannot be directly updated: export configuration before uninstalling and reinstalling. The shared Android SDK debug identity is not a project release identity. Release Gradle configurations never fall back to it. Local development release builds load the new signing identity when available; builders without credentials produce unsigned development outputs only. Formal builds require the configured identity.
+
+Free preparation also creates and verifies an Apple CSR backed by a non-exportable Keychain key at `~/Library/Application Support/OpenGodAI Release Signing/developer-id.certSigningRequest`. A CSR is not an issued Developer ID certificate. This Mac still has no valid Developer ID/notary account, and Windows retains only its explicitly local self-signed certificate; neither is represented as publicly trusted. No paid accounts or certificates were purchased. Linux detached release signing continues to use the existing protected Ed25519 identity. The installed Mac application, helper and network connection remain untouched.
 
 ## State, IPC and parsing boundaries
 
@@ -76,9 +82,11 @@ The two libFuzzer targets exercise offline import and lossless JSON export/repar
 
 The audit covers RustSec/Cargo.lock, Go tool code, the bundled official Go core binary and resolved Android runtime Maven modules queried against OSV. Tool failures, unavailable services, maintenance/unsound warnings and advisories are reported separately and block formal publication. No advisory is silently ignored.
 
-The initial audit found zero Rust vulnerability entries, seven Rust maintenance/unsound warnings, and 15 Android Jackson advisory matches across 88 resolved Maven modules. Go tools and the official core binary checks passed. Full reports are local under `audit/engineering/dependencies/`; these findings require review/remediation before a formal release.
+In a disposable Linux builder with `dbus-run-session` and `gnome-keyring-daemon`, run `OPENGODAI_KEYRING_FIXTURE=isolated scripts/check_linux_secret_service.sh`. It creates fresh temporary XDG data/config/runtime directories and a D-Bus session, seeds a synthetic credential using the previously shipped registry backend, reads/updates it through the patched backend, then verifies/deletes it through the old backend. It never opens a desktop user's credential store. Temporary old-backend sources and outputs are deleted after the fixture; they are not product dependencies.
 
-Jackson upgrades need compatibility work: current Android minimum SDK is 24, while current upstream Jackson documentation specifies SDK 26. The implementation preserves the current minimum SDK rather than changing supported devices as an incidental audit fix. The GTK/glib warning also follows the existing Tauri dependency chain. See [Jackson compatibility](https://github.com/FasterXML/jackson/wiki/Jackson-Release-2.23) and [RustSec](https://rustsec.org/advisories/).
+The initial audit found zero Rust vulnerability entries, seven Rust maintenance/unsound warnings, and 15 Android Jackson advisory matches across 88 resolved Maven modules. The remediation replaces the active chrono dependency with Jiff, retired paste with pastey, retired proc-macro-error with narrow syn-based diagnostics, and the deprecated D-Bus dependency chain with zbus 6.5. GTK/glib retains its compatible API with the upstream out-pointer safety fix backported. See [exact source provenance and patches](../third_party/rust/README.md).
+
+The user explicitly dropped Android 7 support: minimum SDK is now 26 (Android 8), with Jackson BOM 2.23.0 enforced across the application and Android library modules, including Tauri's bridge. Re-scanning 88 resolved Maven modules found zero OSV matches. The Rust raw report retains one chrono warning for an upstream optional lock entry; it is accepted only when both feature-aware graph traversal and Cargo's all-target/all-feature inverse tree prove it absent from actual builds. Unknown warnings, active advisories, altered local patches and unavailable scanners still fail. `./scripts/project audit-rust` provides the same Rust assessment in CI without requiring an Android SDK. Raw and assessed reports are kept separately under `audit/engineering/dependencies/`. See [Jackson compatibility](https://github.com/FasterXML/jackson/wiki/Jackson-Release-2.23) and [RustSec](https://rustsec.org/advisories/).
 
 `.github/workflows/quality.yml` adds push/PR/manual/scheduled checks, isolated fuzzing and automatic Rust/Go advisory checks. Full Android resolution/OSV auditing runs through the unified command in an Android-configured builder. Workflow configuration is not evidence that a remote runner or account billing is available; local verification is recorded separately.
 

@@ -1,0 +1,12 @@
+--- a/leptos-0.8.23/Cargo.toml
++++ b/leptos-0.8.23/Cargo.toml
+@@ -254,7 +254,8 @@
+ version = "0.1.0"
+ 
+ [dependencies.paste]
+-version = "1.0"
++package = "pastey"
++version = "=0.2.3"
+ default-features = true
+ 
+ [dependencies.rand]

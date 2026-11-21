@@ -1,6 +1,7 @@
 [workspace]
-members = ["crates/model", "crates/parser", "crates/ui", "src-tauri", "plugins/vpn"]
+members = ["crates/model", "crates/parser", "crates/ui", "crates/platform-checks", "src-tauri", "plugins/vpn"]
 resolver = "2"
+exclude = ["third_party/rust/*"]
 
 [workspace.package]
 version = "0.1.15"
@@ -20,4 +21,18 @@ strip = true
 
 [profile.release.package.ai-free-vpn-ui]
 strip = "debuginfo"
+
+# Compatibility patches retain the framework's API while updating retired dependencies.
+# Original versions/licenses and the exact changes are recorded in third_party/rust/.
+[patch.crates-io]
+glib = { path = "third_party/rust/glib-0.18.5" }
+glib-macros = { path = "third_party/rust/glib-macros-0.18.5" }
+gtk3-macros = { path = "third_party/rust/gtk3-macros-0.18.2" }
+leptos = { path = "third_party/rust/leptos-0.8.23" }
+reactive_graph = { path = "third_party/rust/reactive_graph-0.2.16" }
+reactive_stores = { path = "third_party/rust/reactive_stores-0.4.4" }
+tachys = { path = "third_party/rust/tachys-0.2.19" }
+either_of = { path = "third_party/rust/either_of-0.1.9" }
+tauri-plugin-single-instance = { path = "third_party/rust/tauri-plugin-single-instance-2.5.5" }
+zbus-secret-service-keyring-store = { path = "third_party/rust/zbus-secret-service-keyring-store-1.0.1" }
 

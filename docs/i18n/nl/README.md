@@ -39,7 +39,7 @@ Controleer voor installatie het besturingssysteem, de processor en de versievere
 
 **macOS:** macOS 13.0+ · Open de DMG of pak de ZIP uit en verplaats de app naar Programma’s.
 
-**Android:** Installeer de ARM64-APK en volg de systeemmeldingen voor installatie en VPN-toestemming.
+**Android:** Android 8.0+ · Installeer de ARM64-APK en volg de systeemmeldingen voor installatie en VPN-toestemming. Nieuwe builds gebruiken een nieuwe ondertekening: exporteer de configuratie voordat u de oude app verwijdert en opnieuw installeert.
 
 **Windows:** Kies het x64- of ARM64-installatieprogramma voor je apparaat en volg de installatiestappen.
 

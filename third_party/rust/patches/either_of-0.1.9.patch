@@ -1,0 +1,12 @@
+--- a/either_of-0.1.9/Cargo.toml
++++ b/either_of-0.1.9/Cargo.toml
+@@ -35,7 +35,8 @@
+ path = "src/lib.rs"
+ 
+ [dependencies.paste]
+-version = "1.0"
++package = "pastey"
++version = "=0.2.3"
+ default-features = true
+ 
+ [dependencies.pin-project-lite]

@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "release": "e5da38126f673babe5125544cb749fb756ba42c26a71406819e2546e230ca75c",
+  "minSdkVersion": 26,
+  "scope": "Android direct distribution; new release identity only, no legacy upgrade compatibility"
+}

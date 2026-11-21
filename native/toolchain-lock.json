@@ -14,7 +14,8 @@
   },
   "android": {
     "compileSdk": 36,
-    "minSdk": 24,
+    "minSdk": 26,
+    "jacksonBom": "2.23.0",
     "agp": "9.5.1",
     "kotlin": "2.4.21",
     "gradle": "9.9.1",

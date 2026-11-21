@@ -1,0 +1,12 @@
+--- a/reactive_stores-0.4.4/Cargo.toml
++++ b/reactive_stores-0.4.4/Cargo.toml
+@@ -51,7 +51,8 @@
+ version = "0.1.0"
+ 
+ [dependencies.paste]
+-version = "1.0"
++package = "pastey"
++version = "=0.2.3"
+ default-features = true
+ 
+ [dependencies.reactive_graph]

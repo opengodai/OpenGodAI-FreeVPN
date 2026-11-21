@@ -39,7 +39,7 @@ Prüfen Sie vor der Installation Betriebssystem, Prozessor und Versionsanforderu
 
 **macOS:** macOS 13.0+ · DMG öffnen oder ZIP entpacken und die App in den Programme-Ordner verschieben.
 
-**Android:** Die ARM64-APK installieren und den Systemhinweisen zur Installation und VPN-Berechtigung folgen.
+**Android:** Android 8.0+ · Die ARM64-APK installieren und den Systemhinweisen zur Installation und VPN-Berechtigung folgen. Neue Builds verwenden eine neue Signatur: Konfiguration vor dem Deinstallieren der alten App und der Neuinstallation exportieren.
 
 **Windows:** Das passende x64- oder ARM64-Installationsprogramm auswählen und den Installationsschritten folgen.
 

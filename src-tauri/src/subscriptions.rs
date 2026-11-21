@@ -101,7 +101,11 @@ mod desktop {
     use super::*;
     use crate::{engine::Engine, importer};
     use base64::{Engine as _, engine::general_purpose};
-    use chrono::{Datelike, Days, Local, Months, NaiveDateTime, TimeZone};
+    use jiff::{
+        Span, Timestamp,
+        civil::DateTime,
+        tz::{AmbiguousOffset, TimeZone},
+    };
     use reqwest::header::HeaderMap;
     use sha2::{Digest, Sha256};
     use std::{
@@ -354,34 +358,29 @@ mod desktop {
             (source.summary.cadence != Cadence::Manual).then_some(timestamp.saturating_add(delay));
     }
 
-    fn next_calendar(
-        cadence: Cadence,
-        anchor: NaiveDateTime,
-        after: NaiveDateTime,
-    ) -> Option<NaiveDateTime> {
-        let months =
-            (after.year() - anchor.year()) * 12 + after.month() as i32 - anchor.month() as i32;
-        let days = (after.date() - anchor.date()).num_days().max(0) as u64;
+    fn next_calendar(cadence: Cadence, anchor: DateTime, after: DateTime) -> Option<DateTime> {
+        let months = (i32::from(after.year()) - i32::from(anchor.year())) * 12
+            + i32::from(after.month())
+            - i32::from(anchor.month());
+        let days = anchor.date().until(after.date()).ok()?.get_days().max(0) as i64;
         let mut steps = match cadence {
             Cadence::Manual => return None,
             Cadence::Daily => days,
             Cadence::Weekly => days / 7,
-            Cadence::Monthly => months.max(0) as u64,
-            Cadence::Yearly => months.max(0) as u64 / 12,
+            Cadence::Monthly => i64::from(months.max(0)),
+            Cadence::Yearly => i64::from(months.max(0)) / 12,
         };
         // Recalculate from the original anchor each time, preserving Jan 31 / Feb 29
         // anniversaries across a shorter month or a non-leap year.
         for _ in 0..3 {
             let candidate = match cadence {
-                Cadence::Daily => anchor.checked_add_days(Days::new(steps)),
-                Cadence::Weekly => anchor.checked_add_days(Days::new(steps.checked_mul(7)?)),
-                Cadence::Monthly => {
-                    anchor.checked_add_months(Months::new(u32::try_from(steps).ok()?))
-                }
-                Cadence::Yearly => anchor
-                    .checked_add_months(Months::new(u32::try_from(steps.checked_mul(12)?).ok()?)),
-                Cadence::Manual => None,
-            }?;
+                Cadence::Daily => anchor.checked_add(Span::new().days(steps)),
+                Cadence::Weekly => anchor.checked_add(Span::new().days(steps.checked_mul(7)?)),
+                Cadence::Monthly => anchor.checked_add(Span::new().months(steps)),
+                Cadence::Yearly => anchor.checked_add(Span::new().years(steps)),
+                Cadence::Manual => return None,
+            }
+            .ok()?;
             if candidate > after {
                 return Some(candidate);
             }
@@ -391,21 +390,28 @@ mod desktop {
     }
 
     pub(super) fn next_due(cadence: Cadence, anchor: u64, after: u64) -> Option<u64> {
-        let anchor = Local
-            .timestamp_opt(i64::try_from(anchor).ok()?, 0)
-            .single()?;
-        let after_time = Local
-            .timestamp_opt(i64::try_from(after).ok()?, 0)
-            .single()?;
-        let candidate = next_calendar(cadence, anchor.naive_local(), after_time.naive_local())?;
+        next_due_in_zone(cadence, anchor, after, TimeZone::system())
+    }
+
+    fn next_due_in_zone(cadence: Cadence, anchor: u64, after: u64, zone: TimeZone) -> Option<u64> {
+        let anchor = Timestamp::from_second(i64::try_from(anchor).ok()?)
+            .ok()?
+            .to_zoned_datetime(zone.clone());
+        let after_time = Timestamp::from_second(i64::try_from(after).ok()?)
+            .ok()?
+            .to_zoned_datetime(zone.clone());
+        let candidate = next_calendar(cadence, anchor.datetime(), after_time.datetime())?;
         // A spring DST gap may skip the scheduled wall time. Use the first valid
         // minute after it; ambiguous fall times use the first occurrence.
         for minute in 0..=180 {
-            let adjusted = candidate.checked_add_signed(chrono::Duration::minutes(minute))?;
-            if let Some(time) = Local.from_local_datetime(&adjusted).earliest() {
-                if time.timestamp() >= 0 && time.timestamp() as u64 > after {
-                    return Some(time.timestamp() as u64);
-                }
+            let adjusted = candidate.checked_add(Span::new().minutes(minute)).ok()?;
+            let ambiguous = zone.to_ambiguous_zoned_datetime(adjusted);
+            if matches!(ambiguous.offset(), AmbiguousOffset::Gap { .. }) {
+                continue;
+            }
+            let seconds = u64::try_from(ambiguous.earlier().ok()?.timestamp().as_second()).ok()?;
+            if seconds > after {
+                return Some(seconds);
             }
         }
         None
@@ -635,7 +641,7 @@ mod desktop {
 
         #[test]
         fn calendar_months_and_years_preserve_anniversaries() {
-            let date = |s: &str| NaiveDateTime::parse_from_str(s, "%Y-%m-%d %H:%M").unwrap();
+            let date = |s: &str| s.parse::<DateTime>().unwrap();
             let jan = date("2027-01-31 10:15");
             assert_eq!(
                 next_calendar(Cadence::Monthly, jan, jan),
@@ -663,6 +669,27 @@ mod desktop {
                 Some(date("2027-02-07 10:15"))
             );
             assert!(next_calendar(Cadence::Manual, jan, jan).is_none());
+        }
+
+        #[test]
+        fn calendar_dst_gap_and_fold_keep_wall_time_policy() {
+            let zone = TimeZone::get("America/New_York").unwrap();
+            let epoch = |text: &str| {
+                text.parse::<jiff::ZonedDateTime>()
+                    .unwrap()
+                    .timestamp()
+                    .as_second() as u64
+            };
+            let spring = epoch("2027-03-13T02:30-05:00[America/New_York]");
+            assert_eq!(
+                next_due_in_zone(Cadence::Daily, spring, spring, zone.clone()),
+                Some(epoch("2027-03-14T03:00-04:00[America/New_York]"))
+            );
+            let fall = epoch("2027-11-06T01:30-04:00[America/New_York]");
+            assert_eq!(
+                next_due_in_zone(Cadence::Daily, fall, fall, zone),
+                Some(epoch("2027-11-07T01:30-04:00[America/New_York]"))
+            );
         }
 
         #[test]

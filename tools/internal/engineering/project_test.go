@@ -118,7 +118,7 @@ func TestBenchmarkComparisonRejectsRegressionsAndDifferentHosts(t *testing.T) {
 }
 
 func TestReleaseAllowlistRejectsSecrets(t *testing.T) {
-	for _, name := range []string{"key.p12", "debug.keystore", "profiles.json", ".env", "node-token.txt"} {
+	for _, name := range []string{"key.p12", "debug.keystore", "profiles.json", ".env", "node-token.txt", "android-lineage.bin"} {
 		if allowedReleaseFile(name, "0.1.15") {
 			t.Fatalf("secret-like payload accepted: %s", name)
 		}

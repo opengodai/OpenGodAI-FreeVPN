@@ -95,6 +95,12 @@ func recordBuild(ctx context.Context, root string, i Identity, platform, arch, p
 	if now.BuildID != i.BuildID {
 		return errors.New("source changed during build; discard the mixed build and rebuild")
 	}
+	if platform == "android" && profile == "formal" {
+		apk := paths["OpenGodAI-FreeVPN-Android-arm64.apk"]
+		if e = androidSign(ctx, root, []string{"-apk", apk, "-out", apk}); e != nil {
+			return e
+		}
+	}
 	if e = verifyEmbeddedIdentity(root, platform, arch, i); e != nil {
 		return e
 	}
@@ -233,7 +239,10 @@ func stage(ctx context.Context, root string, args []string) error {
 			return e
 		}
 	}
-	for _, name := range []string{"release-key.asc", "windows-certificate.pem"} {
+	for _, name := range []string{"release-key.asc", "windows-certificate.pem", "android-release.pem", "android-certificates.json"} {
+		if _, err := os.Stat(filepath.Join(root, "legal/signing", name)); os.IsNotExist(err) {
+			continue
+		}
 		if e = copyFile(filepath.Join(root, "legal/signing", name), filepath.Join(*dir, name)); e != nil {
 			return e
 		}
@@ -408,7 +417,7 @@ func installerNames() []string {
 	return []string{"OpenGodAI-FreeVPN-macOS-arm64.dmg", "OpenGodAI-FreeVPN-macOS-arm64.zip", "OpenGodAI-FreeVPN-Android-arm64.apk", "OpenGodAI-FreeVPN-Windows-x64-setup.exe", "OpenGodAI-FreeVPN-Windows-arm64-setup.exe", "OpenGodAI-FreeVPN-Linux-x64.deb", "OpenGodAI-FreeVPN-Linux-x64.rpm", "OpenGodAI-FreeVPN-Linux-arm64.deb", "OpenGodAI-FreeVPN-Linux-arm64.rpm"}
 }
 func allowedReleaseFile(name, version string) bool {
-	for _, n := range append(installerNames(), "LICENSE", "NOTICE", "COPYRIGHT", "AUTHORS.md", "TERMS.md", "PRIVACY.md", "SECURITY.md", "README.md", "CHANGELOG.md", "RELEASE-NOTES.md", "release-key.asc", "windows-certificate.pem", "build-records.json", "OpenGodAI-FreeVPN-Source-"+version+".tar.gz") {
+	for _, n := range append(installerNames(), "LICENSE", "NOTICE", "COPYRIGHT", "AUTHORS.md", "TERMS.md", "PRIVACY.md", "SECURITY.md", "README.md", "CHANGELOG.md", "RELEASE-NOTES.md", "release-key.asc", "windows-certificate.pem", "android-release.pem", "android-certificates.json", "build-records.json", "OpenGodAI-FreeVPN-Source-"+version+".tar.gz") {
 		if name == n {
 			return true
 		}

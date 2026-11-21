@@ -144,11 +144,25 @@ func Run(root string, args []string) error {
 	}
 	root = absolute
 	if len(args) == 0 {
-		return errors.New("usage: scripts/project identity|doctor|check|build|export|collect|stage|manifest|sign|verify|publish|audit|fuzz|bench|observe|energy")
+		return errors.New("usage: scripts/project provision-signing|sign-android|android-acceptance|identity|doctor|check|build|export|collect|stage|manifest|sign|verify|publish|audit|audit-rust|fuzz|bench|observe|energy")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Minute)
 	defer cancel()
 	switch args[0] {
+	case "android-acceptance":
+		if e := loadSigningConfig("android"); e != nil {
+			return e
+		}
+		if e := signingDoctor(root, "android"); e != nil {
+			return e
+		}
+		return command(ctx, root, nil, "sh", append([]string{"scripts/mobile/android_acceptance.sh"}, args[1:]...)...)
+	case "audit-rust":
+		return auditRustOnly(ctx, root)
+	case "provision-signing":
+		return command(ctx, root, nil, "swift", "scripts/release/provision.swift")
+	case "sign-android":
+		return androidSign(ctx, root, args[1:])
 	case "identity":
 		i, e := identity(root)
 		if e != nil {
@@ -197,6 +211,9 @@ func Run(root string, args []string) error {
 	}
 }
 func checks(ctx context.Context, root string) error {
+	if _, e := verifyVendor(root); e != nil {
+		return e
+	}
 	if e := checkIPC(root); e != nil {
 		return e
 	}
@@ -205,7 +222,7 @@ func checks(ctx context.Context, root string) error {
 		args      []string
 	}{
 		{root, "cargo", []string{"fmt", "--all", "--", "--check"}},
-		{root, "cargo", []string{"test", "--locked", "-p", "ai-free-vpn", "-p", "ai-free-vpn-model", "-p", "ai-free-vpn-parser", "--lib"}},
+		{root, "cargo", []string{"test", "--locked", "-p", "ai-free-vpn", "-p", "ai-free-vpn-model", "-p", "ai-free-vpn-parser", "-p", "ai-free-vpn-platform-checks", "--lib"}},
 		{root, "perl", []string{"scripts/i18n/audit.pl"}},
 		{filepath.Join(root, "tools"), "go", []string{"test", "./..."}},
 		{filepath.Join(root, "tools"), "go", []string{"run", "./cmd/docs", "-root", root, "-check"}},
@@ -307,6 +324,11 @@ func build(ctx context.Context, root, action string, args []string) error {
 	i, e := identity(root)
 	if e != nil {
 		return e
+	}
+	if *platform == "android" || *profile == "formal" {
+		if e = loadSigningConfig(*platform); e != nil {
+			return e
+		}
 	}
 	if *profile == "formal" {
 		if e = signingDoctor(root, *platform); e != nil {

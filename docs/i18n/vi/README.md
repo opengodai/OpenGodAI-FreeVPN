@@ -39,7 +39,7 @@ Kiểm tra hệ điều hành, bộ xử lý và yêu cầu phiên bản trướ
 
 **macOS:** macOS 13.0+ · Mở DMG hoặc giải nén ZIP rồi chuyển ứng dụng vào Applications.
 
-**Android:** Cài đặt APK ARM64 và làm theo hướng dẫn của hệ thống để cài đặt và cấp quyền VPN.
+**Android:** Android 8.0+ · Cài đặt APK ARM64 và làm theo hướng dẫn của hệ thống để cài đặt và cấp quyền VPN. Bản dựng mới dùng chữ ký mới: hãy xuất cấu hình trước khi gỡ ứng dụng cũ và cài đặt lại.
 
 **Windows:** Chọn bộ cài x64 hoặc ARM64 phù hợp và làm theo hướng dẫn cài đặt.
 

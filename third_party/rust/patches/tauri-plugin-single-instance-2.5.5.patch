@@ -1,0 +1,98 @@
+--- a/tauri-plugin-single-instance-2.5.5/Cargo.toml
++++ b/tauri-plugin-single-instance-2.5.5/Cargo.toml
+@@ -101,8 +101,12 @@
+ default-features = false
+ 
+ [target.'cfg(target_os = "linux")'.dependencies.zbus]
+-version = "5.9"
++version = "=6.5.0"
+ 
++[target.'cfg(target_os = "linux")'.dependencies.zruntime]
++version = "0.2"
++features = ["helper"]
++
+ [target.'cfg(target_os = "windows")'.dependencies.windows-sys]
+ version = "0.61"
+ features = [
+--- a/tauri-plugin-single-instance-2.5.5/src/platform_impl/linux.rs
++++ b/tauri-plugin-single-instance-2.5.5/src/platform_impl/linux.rs
+@@ -10,7 +10,7 @@
+     AppHandle, Resource, Runtime,
+     plugin::{self, TauriPlugin},
+ };
+-use zbus::{blocking::Connection, interface, names::WellKnownName};
++use zbus::{Connection, interface, names::WellKnownName};
+ 
+ /// Owns the D-Bus name, released when the app exits (see [`crate::destroy`]).
+ struct InstanceLock {
+@@ -23,7 +23,7 @@
+ impl Drop for InstanceLock {
+     fn drop(&mut self) {
+         if let Ok(name) = WellKnownName::try_from(self.name.as_str()) {
+-            let _ = self.connection.release_name(name);
++            let _ = zruntime::block_on(self.connection.release_name(name));
+         }
+     }
+ }
+@@ -45,7 +45,7 @@
+     dbus_id: Option<String>,
+ ) -> TauriPlugin<R> {
+     plugin::Builder::new("single-instance")
+-        .setup(move |app, _api| {
++        .setup(move |app, _api| zruntime::block_on(async move {
+             let mut dbus_name = dbus_id.unwrap_or_else(|| app.config().identifier.clone());
+             dbus_name.push_str(".SingleInstance");
+ 
+@@ -65,22 +65,16 @@
+                 app_handle: app.clone(),
+             };
+ 
+-            let builder = match zbus::blocking::connection::Builder::session() {
+-                Ok(builder) => builder,
+-                Err(error) => {
+-                    tracing::warn!(
+-                        "single-instance: invalid D-Bus session address, launching normally: {error}"
+-                    );
+-                    return Ok(());
+-                }
+-            };
++            // Address resolution now happens during build() in zbus 6.
++            let builder = zbus::connection::Builder::session();
+ 
+             match builder
+-                .name(dbus_name.as_str())?
++                .name(dbus_name.as_str())
+                 .replace_existing_names(false)
+                 .allow_name_replacements(false)
+-                .serve_at(dbus_path.as_str(), single_instance_dbus)?
++                .serve_at(dbus_path.as_str(), single_instance_dbus)
+                 .build()
++                .await
+             {
+                 Ok(connection) => {
+                     manage_instance_lock(
+@@ -92,7 +86,7 @@
+                     );
+                 }
+                 Err(zbus::Error::NameTaken) => {
+-                    let connection = Connection::session()?;
++                    let connection = Connection::session().await?;
+                     connection
+                         .call_method(
+                             Some(dbus_name.as_str()),
+@@ -109,6 +103,7 @@
+                                     .as_ref(),
+                             ),
+                         )
++                        .await
+                         .map_err(|error| {
+                             format!("failed to forward arguments to the running instance: {error}")
+                         })?;
+@@ -126,6 +121,6 @@
+             }
+ 
+             Ok(())
+-        })
++        }))
+         .build()
+ }

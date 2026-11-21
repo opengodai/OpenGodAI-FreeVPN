@@ -27,6 +27,14 @@ class AndroidAcceptanceTest {
         return JSONObject(response.getString("result")!!)
     }
 
+    @Test fun releaseDistributionCertificate() {
+        val context=instrument.targetContext
+        val info=context.packageManager.getPackageInfo(context.packageName,android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES).signingInfo!!
+        fun hash(bytes:ByteArray)=java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+        assertEquals("e5da38126f673babe5125544cb749fb756ba42c26a71406819e2546e230ca75c",hash(info.apkContentsSigners.single().toByteArray()))
+        assertEquals("Fresh release must not carry an obsolete certificate",1,info.signingCertificateHistory.size)
+    }
+
     @Test fun releaseBuildIdentityAndIPCContract() {
         val context = instrument.targetContext
         context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!)
