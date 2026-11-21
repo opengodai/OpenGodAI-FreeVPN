@@ -68,7 +68,7 @@ class VpnControlProvider : ContentProvider() {
                     if (method == "validate") {
                         root.put("log",JSONObject().put("loglevel","none"))
                         root.put("inbounds", JSONArray())
-                        root.put("env",JSONObject().put("xray.location.asset",XrayNative.assets(owner)))
+                        root.put("env",JSONObject().put("xray.location.asset",XrayNative.assetsForConfig(owner,root)))
                         XrayNative.invoke("testXray",JSONObject().put("xrayJson",root.toString()))
                         reply(JSONObject())
                     } else {

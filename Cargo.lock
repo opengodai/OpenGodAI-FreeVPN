@@ -97,7 +97,10 @@ version = "0.1.15"
 dependencies = [
  "base64 0.23.1",
  "percent-encoding",
+ "prost",
+ "serde",
  "serde_json",
+ "sha2 0.10.9",
  "url",
 ]
 

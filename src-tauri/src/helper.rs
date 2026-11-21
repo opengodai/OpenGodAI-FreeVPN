@@ -546,7 +546,12 @@ mod supervisor {
                     && no_external_files(value)
             }),
             Value::Array(values) => values.iter().all(no_external_files),
-            Value::String(value) => !value.starts_with("ext:") && !value.starts_with("ext-ip:"),
+            Value::String(value) => {
+                crate::routing_assets::reference_name(value).is_some()
+                    || !["ext:", "ext-ip:", "ext-domain:", "ext-site:"]
+                        .iter()
+                        .any(|prefix| value.starts_with(prefix))
+            }
             _ => true,
         }
     }
@@ -775,6 +780,30 @@ mod supervisor {
             let data = read_bounded(nofollow(&core.with_file_name(name), false)?, 67_108_864)?;
             assets.push((name.to_owned(), data));
         }
+        let graph: Value = serde_json::from_slice(&bytes).map_err(|_| "Invalid Xray JSON.")?;
+        let mut routing_data = Vec::new();
+        let names = crate::routing_assets::references(&graph);
+        if names.len() > 8 {
+            return Err("Too many routing resources".into());
+        }
+        let mut routing_size = 0;
+        for name in names {
+            let path = config
+                .parent()
+                .ok_or("Invalid config directory")?
+                .join("routing-data")
+                .join(&name);
+            let data = read_bounded(
+                checked_file(&path, uid, false)?,
+                crate::routing_assets::MAX_ASSET,
+            )?;
+            crate::routing_assets::verify(&name, &data)?;
+            routing_size += data.len();
+            if routing_size > 64 * 1024 * 1024 {
+                return Err("Routing resources exceed limit".into());
+            }
+            routing_data.push((name, data));
+        }
         let root = private_root()?;
         let _lock = root_lock(&root)?;
         super::updates::verify(&root, core, &core_bytes, &manifest, &assets)?;
@@ -808,6 +837,9 @@ mod supervisor {
             write_new(&private_core, &core_bytes, 0o700)?;
             write_new(&private_config, &bytes, 0o600)?;
             for (name, data) in &assets {
+                write_new(&session.directory.join(name), data, 0o600)?;
+            }
+            for (name, data) in &routing_data {
                 write_new(&session.directory.join(name), data, 0o600)?;
             }
             session.recovery.executable = private_core.clone();

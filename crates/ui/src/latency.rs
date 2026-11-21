@@ -10,7 +10,8 @@ use wasm_bindgen_futures::spawn_local;
 
 #[component]
 pub(crate) fn Metric(snapshot: RwSignal<Snapshot>) -> impl IntoView {
-    let reading = RwSignal::new(None::<LatencyReading>);
+    let shared = use_context::<crate::nodes::Probes>().unwrap();
+    let reading = shared.live;
     let generation = RwSignal::new(0_u64);
     let alive = Arc::new(AtomicBool::new(true));
     let cleanup = alive.clone();
@@ -44,6 +45,8 @@ pub(crate) fn Metric(snapshot: RwSignal<Snapshot>) -> impl IntoView {
                     }
                     Ok(_) => reading.set(None),
                     Err(code) => reading.set(Some(LatencyReading {
+                        measured_at_ms: 0,
+                        method: String::new(),
                         profile_id: id.clone(),
                         connection_mode: mode.clone(),
                         latency_ms: None,
@@ -65,8 +68,18 @@ pub(crate) fn Metric(snapshot: RwSignal<Snapshot>) -> impl IntoView {
             })
         })
     };
-    view! {<div class="latency-metric" data-state=move||if current().is_some_and(|r|r.error_code.is_some()){"failed"}else if current().is_some_and(|r|r.latency_ms.is_some()){ "ready" }else{"idle"} title=move||tr("HTTP 延迟")>
+    view! {<div class="latency-metric" data-state=move||if current().is_some_and(|r|r.error_code.is_some()){"failed"}else if current().is_some_and(|r|r.latency_ms.is_some()){ "ready" }else{"idle"} title=move||format!("{} · {}",tr("HTTP 往返 · 3 次采样中位数"), current().map(|r|timestamp(r.measured_at_ms)).unwrap_or_default())>
     <span>{move||tr("延迟")}</span><strong>{move||match current(){Some(r)if r.error_code.is_some()=>"—".into(),Some(r)if r.latency_ms.is_some_and(|ms|ms.is_finite()&&ms>=0.)=>format!("{:.0}",r.latency_ms.unwrap()),_=>"—".into()}}<small>{move||if current().is_some_and(|r|r.latency_ms.is_some()&&r.error_code.is_none()){" ms"}else{""}}</small></strong>
     <Show when=move||current().is_some_and(|r|r.error_code.is_some())><small class="latency-code">{move||current().and_then(|r|r.error_code).unwrap_or_default()}</small></Show>
     </div>}
+}
+
+pub(crate) fn timestamp(ms: u64) -> String {
+    if ms == 0 {
+        return String::new();
+    }
+    js_sys::Date::new(&wasm_bindgen::JsValue::from_f64(ms as f64))
+        .to_iso_string()
+        .as_string()
+        .unwrap_or_default()
 }

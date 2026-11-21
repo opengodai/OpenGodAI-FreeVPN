@@ -25,7 +25,8 @@ const RISK_SOURCE: &str = "Proxycheck.io v3";
 static NEXT_JOB: AtomicU64 = AtomicU64::new(1);
 static JOB: Mutex<Option<Arc<Job>>> = Mutex::new(None);
 static IP_BUSY: AtomicBool = AtomicBool::new(false);
-static LATENCY_BUSY: AtomicBool = AtomicBool::new(false);
+static LATENCY_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+static LATENCY_CACHE: Mutex<Option<(Connection, LatencyReading, Instant)>> = Mutex::new(None);
 static LATENCY_CLIENT: Mutex<Option<(Connection, Client)>> = Mutex::new(None);
 type RiskCache = BTreeMap<String, (u64, Value)>;
 static RISK_CACHE: OnceLock<Mutex<RiskCache>> = OnceLock::new();
@@ -66,48 +67,9 @@ impl Drop for IpGuard {
         IP_BUSY.store(false, Ordering::Release);
     }
 }
-struct LatencyGuard;
-impl Drop for LatencyGuard {
-    fn drop(&mut self) {
-        LATENCY_BUSY.store(false, Ordering::Release);
-    }
-}
-
 // One current zero-byte HTTP round trip through the active SOCKS listener. No bulk
 // speed test, system proxy, external DNS resolution or direct-route fallback.
-async fn latency_sample(client: &Client, url: &str) -> Result<f64, String> {
-    let started = Instant::now();
-    let response = client
-        .get(format!(
-            "{url}?bytes=0&r={}",
-            SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_nanos()
-        ))
-        .header(reqwest::header::CACHE_CONTROL, "no-cache")
-        .header(reqwest::header::ACCEPT_ENCODING, "identity")
-        .timeout(Duration::from_secs(6))
-        .send()
-        .await
-        .map_err(|e| {
-            if e.is_timeout() {
-                "E_TIMEOUT"
-            } else if e.is_connect() {
-                "E_CONNECT"
-            } else {
-                "E_REQUEST"
-            }
-            .to_owned()
-        })?;
-    if !response.status().is_success() {
-        return Err(format!("E_HTTP_{}", response.status().as_u16()));
-    }
-    bounded(response, 4096)
-        .await
-        .map_err(|_| "E_RESPONSE".to_owned())?;
-    Ok(started.elapsed().as_secs_f64() * 1000.)
-}
+use crate::http_latency::sample as latency_sample;
 pub async fn verify_connection(engine: Arc<Mutex<Engine>>) -> Result<LatencyReading, String> {
     let connection = Connection::capture(&engine).map_err(|_| "E_NOT_CONNECTED")?;
     let client = connection.latency_client().map_err(|_| "E_PROXY")?;
@@ -117,12 +79,14 @@ pub async fn verify_connection(engine: Arc<Mutex<Engine>>) -> Result<LatencyRead
             &engine,
             &connection,
             None,
-            latency_sample(&client, &format!("{EDGE}/__down")),
+            crate::http_latency::measure(&client),
         ),
     )
     .await
     .map_err(|_| "E_TIMEOUT")??;
     Ok(LatencyReading {
+        measured_at_ms: crate::http_latency::now_ms(),
+        method: crate::http_latency::METHOD.into(),
         profile_id: connection.profile_id,
         connection_mode: connection.mode,
         latency_ms: Some(ms),
@@ -131,26 +95,28 @@ pub async fn verify_connection(engine: Arc<Mutex<Engine>>) -> Result<LatencyRead
 }
 
 pub async fn latency(engine: Arc<Mutex<Engine>>) -> Result<LatencyReading, String> {
+    let _serial = LATENCY_LOCK.lock().await;
     let connection = Connection::capture(&engine).map_err(|_| "E_NOT_CONNECTED")?;
+    if let Some((scope, reading, sampled)) =
+        LATENCY_CACHE.lock().map_err(|_| "E_STATE_BUSY")?.as_ref()
+    {
+        if scope == &connection && sampled.elapsed() < Duration::from_secs(6) {
+            return Ok(reading.clone());
+        }
+    }
     let mut result = LatencyReading {
+        measured_at_ms: crate::http_latency::now_ms(),
+        method: crate::http_latency::METHOD.into(),
         profile_id: connection.profile_id.clone(),
         connection_mode: connection.mode.clone(),
         ..Default::default()
     };
-    if LATENCY_BUSY
-        .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
-        .is_err()
-    {
-        return Ok(result);
-    }
-    let _guard = LatencyGuard;
     let client = connection.latency_client().map_err(|_| "E_PROXY")?;
-    let endpoint = format!("{EDGE}/__down");
     let probe = guarded(
         &engine,
         &connection,
         None,
-        latency_sample(&client, &endpoint),
+        crate::http_latency::measure(&client),
     );
     match tokio::time::timeout(Duration::from_secs(8), probe).await {
         Ok(Ok(ms)) => result.latency_ms = Some(ms),
@@ -170,6 +136,9 @@ pub async fn latency(engine: Arc<Mutex<Engine>>) -> Result<LatencyReading, Strin
         }
     }
     valid.map_err(|_| "E_CHANGED")?;
+    result.measured_at_ms = crate::http_latency::now_ms();
+    *LATENCY_CACHE.lock().map_err(|_| "E_STATE_BUSY")? =
+        Some((connection, result.clone(), Instant::now()));
     Ok(result)
 }
 
@@ -575,21 +544,24 @@ async fn run(
     let client = connection.client()?;
     let started_at = now();
     let bytes = size_mb as u64 * 1_000_000;
+    guarded(
+        engine,
+        connection,
+        Some(job),
+        latency_sample(&client, crate::http_latency::ENDPOINT),
+    )
+    .await?;
     let mut samples = Vec::new();
-    for sample in 0..3 {
-        let started = Instant::now();
-        guarded(
-            engine,
-            connection,
-            Some(job),
-            request_bytes(
-                &client,
-                &format!("{EDGE}/__down?bytes=0&r={started_at}-{sample}"),
-                4096,
-            ),
-        )
-        .await?;
-        samples.push(started.elapsed().as_secs_f64() * 1000.0);
+    for _ in 0..3 {
+        samples.push(
+            guarded(
+                engine,
+                connection,
+                Some(job),
+                latency_sample(&client, crate::http_latency::ENDPOINT),
+            )
+            .await?,
+        );
     }
     let jitter = samples
         .windows(2)

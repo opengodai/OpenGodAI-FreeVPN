@@ -7467,5 +7467,82 @@
     "Declaración del desarrollador",
     "Tuyên bố của nhà phát triển",
     "개발자 성명"
+  ],
+  [
+    "直连 DNS（可选）",
+    "直連 DNS（選填）",
+    "Direct DNS (optional)",
+    "DNS direct (facultatif)",
+    "Direktes DNS (optional)",
+    "Directe DNS (optioneel)",
+    "DNS directo (opcional)",
+    "DNS trực tiếp (tùy chọn)",
+    "직접 DNS (선택 사항)"
+  ],
+  [
+    "中国大陆 · 本地直连",
+    "中國大陸 · 本地直連",
+    "Mainland China · local direct",
+    "Chine continentale · direct local",
+    "Festlandchina · lokal direkt",
+    "Vasteland China · lokaal direct",
+    "China continental · conexión local directa",
+    "Trung Quốc đại lục · kết nối nội địa trực tiếp",
+    "중국 본토 · 로컬 직접 연결"
+  ],
+  [
+    "HTTP 往返 · 3 次采样中位数",
+    "HTTP 往返 · 3 次取樣中位數",
+    "HTTP round trip · median of 3 samples",
+    "Aller-retour HTTP · médiane de 3 mesures",
+    "HTTP-Laufzeit · Median aus 3 Messungen",
+    "HTTP-rondreistijd · mediaan van 3 metingen",
+    "Ida y vuelta HTTP · mediana de 3 muestras",
+    "Khứ hồi HTTP · trung vị của 3 mẫu",
+    "HTTP 왕복 · 3회 측정 중앙값"
+  ],
+  [
+    "规则缓存已满，请删除不再使用的预设后重试。",
+    "規則快取已滿，請刪除不再使用的預設後重試。",
+    "Rule cache is full. Remove unused presets and try again.",
+    "Le cache des règles est plein. Supprimez les préréglages inutilisés et réessayez.",
+    "Der Regelcache ist voll. Entfernen Sie ungenutzte Vorlagen und versuchen Sie es erneut.",
+    "De regelcache is vol. Verwijder ongebruikte voorinstellingen en probeer opnieuw.",
+    "La caché de reglas está llena. Elimina los ajustes no utilizados y vuelve a intentarlo.",
+    "Bộ nhớ đệm quy tắc đã đầy. Xóa cấu hình đặt sẵn không dùng rồi thử lại.",
+    "규칙 캐시가 가득 찼습니다. 사용하지 않는 사전 설정을 삭제하고 다시 시도하세요."
+  ],
+  [
+    "规则数据下载失败，原配置未修改。",
+    "規則資料下載失敗，原設定未修改。",
+    "Rule data download failed. Existing settings were kept.",
+    "Échec du téléchargement des règles. Les paramètres existants sont conservés.",
+    "Regeldaten konnten nicht geladen werden. Vorhandene Einstellungen bleiben erhalten.",
+    "Het downloaden van regelgegevens is mislukt. De bestaande instellingen zijn behouden.",
+    "No se pudieron descargar las reglas. Se conservaron los ajustes existentes.",
+    "Không tải được dữ liệu quy tắc. Cấu hình hiện tại được giữ nguyên.",
+    "규칙 데이터를 다운로드하지 못했습니다. 기존 설정은 유지됩니다."
+  ],
+  [
+    "规则数据校验失败，请重新导入。",
+    "規則資料驗證失敗，請重新匯入。",
+    "Rule data verification failed. Import it again.",
+    "La vérification des règles a échoué. Importez-les à nouveau.",
+    "Die Regeldatenprüfung ist fehlgeschlagen. Importieren Sie sie erneut.",
+    "De verificatie van regelgegevens is mislukt. Importeer opnieuw.",
+    "Falló la verificación de las reglas. Vuelve a importarlas.",
+    "Xác minh dữ liệu quy tắc thất bại. Vui lòng nhập lại.",
+    "규칙 데이터 검증에 실패했습니다. 다시 가져오세요."
+  ],
+  [
+    "路由配置未应用，请检查格式、数据源或网络后重试。",
+    "路由設定未套用，請檢查格式、資料來源或網路後重試。",
+    "Routing settings were not applied. Check the format, data source or network and try again.",
+    "Le routage n’a pas été appliqué. Vérifiez le format, la source ou le réseau et réessayez.",
+    "Routing-Einstellungen wurden nicht angewendet. Prüfen Sie Format, Datenquelle oder Netzwerk und versuchen Sie es erneut.",
+    "Routeringsinstellingen zijn niet toegepast. Controleer de indeling, gegevensbron of het netwerk en probeer opnieuw.",
+    "No se aplicó la configuración de rutas. Revisa el formato, la fuente de datos o la red y vuelve a intentarlo.",
+    "Chưa áp dụng cấu hình định tuyến. Kiểm tra định dạng, nguồn dữ liệu hoặc mạng rồi thử lại.",
+    "라우팅 설정이 적용되지 않았습니다. 형식, 데이터 소스 또는 네트워크를 확인하고 다시 시도하세요."
   ]
 ]

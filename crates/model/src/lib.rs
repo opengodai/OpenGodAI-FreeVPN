@@ -96,6 +96,23 @@ impl Default for RouteRule {
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
+pub struct RoutingAsset {
+    pub file: String,
+    pub sha256: String,
+    pub url: String,
+}
+impl Default for RoutingAsset {
+    fn default() -> Self {
+        Self {
+            file: String::new(),
+            sha256: String::new(),
+            url: String::new(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
 pub struct NetworkSettings {
     pub kill_switch: bool,
     pub auto_reconnect: bool,
@@ -108,6 +125,8 @@ pub struct NetworkSettings {
     pub routing_mode: String,
     pub bypass_lan: bool,
     pub dns_server: String,
+    pub direct_dns_server: Option<String>,
+    pub routing_assets: Vec<RoutingAsset>,
     pub dns_strategy: String,
     pub ipv6: bool,
     pub mtu: u16,
@@ -130,6 +149,8 @@ impl Default for NetworkSettings {
             routing_mode: "global".into(),
             bypass_lan: true,
             dns_server: "https://1.1.1.1/dns-query".into(),
+            direct_dns_server: None,
+            routing_assets: vec![],
             dns_strategy: "UseIP".into(),
             ipv6: true,
             mtu: 1500,

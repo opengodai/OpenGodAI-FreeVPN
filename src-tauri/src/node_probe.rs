@@ -137,14 +137,53 @@ pub async fn measure(
     id: String,
     cancelled: impl Fn() -> bool,
 ) -> NodeProbe {
+    let active = engine.lock().ok().is_some_and(|mut e| {
+        let snapshot = e.snapshot();
+        snapshot.state == "connected" && snapshot.selected_id.as_deref() == Some(id.as_str())
+    });
+    if active && !cancelled() {
+        match crate::diagnostics::latency(engine.clone()).await {
+            Ok(reading) if !cancelled() && reading.profile_id == id => {
+                return NodeProbe {
+                    id,
+                    latency_ms: reading.latency_ms,
+                    error_code: reading.error_code,
+                    measured_at_ms: reading.measured_at_ms,
+                    method: reading.method,
+                };
+            }
+            Ok(_) => {
+                return NodeProbe {
+                    id,
+                    latency_ms: None,
+                    error_code: Some("E_CHANGED".into()),
+                    measured_at_ms: crate::http_latency::now_ms(),
+                    method: crate::http_latency::METHOD.into(),
+                };
+            }
+            Err(code) => {
+                return NodeProbe {
+                    id,
+                    latency_ms: None,
+                    error_code: Some(code),
+                    measured_at_ms: crate::http_latency::now_ms(),
+                    method: crate::http_latency::METHOD.into(),
+                };
+            }
+        }
+    }
     let result = sample(engine, &id, cancelled).await;
     match result {
         Ok(ms) => NodeProbe {
+            measured_at_ms: crate::http_latency::now_ms(),
+            method: crate::http_latency::METHOD.into(),
             id,
             latency_ms: Some(ms),
             error_code: None,
         },
         Err(e) => NodeProbe {
+            measured_at_ms: crate::http_latency::now_ms(),
+            method: crate::http_latency::METHOD.into(),
             id,
             latency_ms: None,
             error_code: Some(if e.starts_with("E_") {
@@ -202,6 +241,18 @@ async fn sample(
         std::fs::set_permissions(&directory, std::fs::Permissions::from_mode(0o700))
             .map_err(|_| "E_PROBE_STORAGE")?;
     }
+    let assets = match crate::routing_assets::prepare(
+        base.parent().ok_or("E_PROBE_STORAGE")?,
+        &core,
+        &config,
+        &directory,
+    ) {
+        Ok(value) => value,
+        Err(code) => {
+            let _ = std::fs::remove_dir_all(&directory);
+            return Err(code);
+        }
+    };
     let path = directory.join("config.json");
     if private_write(
         &path,
@@ -226,7 +277,7 @@ async fn sample(
         cmd
     };
     let child = command
-        .env("XRAY_LOCATION_ASSET", core.parent().ok_or("E_CORE")?)
+        .env("XRAY_LOCATION_ASSET", assets)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -279,31 +330,12 @@ async fn sample(
         .build()
         .map_err(|_| "E_PROXY")?;
     let operation = async {
-        let start = Instant::now();
-        let response = client
-            .get("https://speed.cloudflare.com/__down?bytes=0")
-            .header("Cache-Control", "no-cache")
-            .send()
-            .await
-            .map_err(|e| {
-                if e.is_timeout() {
-                    "E_TIMEOUT"
-                } else {
-                    "E_CONNECT"
-                }
-            })?;
-        if !response.status().is_success() {
-            return Err(format!("E_HTTP_{}", response.status().as_u16()));
-        }
-        let mut response = response;
-        let mut total = 0;
-        while let Some(chunk) = response.chunk().await.map_err(|_| "E_RESPONSE")? {
-            total += chunk.len();
-            if total > 4096 {
-                return Err("E_RESPONSE_SIZE".into());
-            }
-        }
-        Ok(start.elapsed().as_secs_f64() * 1000.)
+        tokio::time::timeout(
+            Duration::from_secs(8),
+            crate::http_latency::measure(&client),
+        )
+        .await
+        .map_err(|_| "E_TIMEOUT".to_owned())?
     };
     tokio::pin!(operation);
     loop {
@@ -327,26 +359,26 @@ pub async fn probe_profiles(state: State<'_, AppState>) -> Result<Vec<NodeProbe>
         .into_iter()
         .map(|p| p.id)
         .collect::<Vec<_>>();
-    let mut rows = vec![];
-    for id in ids {
-        if GENERATION.load(Ordering::Acquire) != epoch {
-            return Err("E_CANCELLED".into());
-        }
-        if state
-            .0
-            .lock()
-            .map_err(|_| "E_STATE_BUSY")?
-            .connection_revision()
-            != revision
-        {
-            return Err("E_CHANGED".into());
-        }
-        rows.push(
-            measure(state.0.clone(), id, || {
-                GENERATION.load(Ordering::Acquire) != epoch
-            })
-            .await,
-        );
+    use futures_util::{StreamExt, stream};
+    let engine = state.0.clone();
+    let rows = stream::iter(ids)
+        .map(|id| {
+            let engine = engine.clone();
+            async move { measure(engine, id, || GENERATION.load(Ordering::Acquire) != epoch).await }
+        })
+        .buffered(2)
+        .collect::<Vec<_>>()
+        .await;
+    if GENERATION.load(Ordering::Acquire) != epoch {
+        return Err("E_CANCELLED".into());
+    }
+    if engine
+        .lock()
+        .map_err(|_| "E_STATE_BUSY")?
+        .connection_revision()
+        != revision
+    {
+        return Err("E_CHANGED".into());
     }
     Ok(rows)
 }

@@ -54,13 +54,13 @@ console.error=(...args)=>fixture.errors.push(args.map(x=>x?.stack||String(x)).jo
 window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callbackId;fixture.callbacks.set(id,fn);return id;}},unregisterCallback:(id)=>fixture.callbacks.delete(id),invoke:async(command,args)=>{{
  fixture.calls.push(command);
  switch(command){{
- case 'get_latency':return {{latencyMs:fixture.latencyMs??null,errorCode:fixture.latencyCode??null,profileId:fixture.latencyProfile??fixture.snapshot.selectedId,connectionMode:fixture.snapshot.mode}};
+ case 'get_latency':return {{measuredAtMs:fixture.measuredAtMs??Date.now(),method:"http-warm-median-3-v1",latencyMs:fixture.latencyMs??null,errorCode:fixture.latencyCode??null,profileId:fixture.latencyProfile??fixture.snapshot.selectedId,connectionMode:fixture.snapshot.mode}};
  case 'get_snapshot':return fixture.snapshot;
  case 'connect':fixture.snapshot.state='connected';return fixture.snapshot;
  case 'disconnect':fixture.snapshot.state='disconnected';return fixture.snapshot;
  case 'select_profile':fixture.snapshot.selectedId=args.id;return fixture.snapshot;
  case 'activate_profile':fixture.snapshot.selectedId=args.id;fixture.snapshot.state='connected';fixture.snapshot.operation={{requestId:(fixture.snapshot.operation?.requestId||0)+1,phase:'ready',targetId:args.id,verified:true,errorCode:null}};return fixture.snapshot;
- case 'probe_profiles':await new Promise(r=>setTimeout(r,fixture.probeDelay||0));return fixture.snapshot.profiles.map(p=>({{id:p.id,latencyMs:fixture.probeMs||37,errorCode:null}}));
+ case 'probe_profiles':await new Promise(r=>setTimeout(r,fixture.probeDelay||0));return fixture.snapshot.profiles.map(p=>({{id:p.id,measuredAtMs:fixture.measuredAtMs??Date.now(),method:"http-warm-median-3-v1",latencyMs:fixture.probeMs||37,errorCode:null}}));
  case 'cancel_node_probes':return null;
  case 'set_mode':fixture.snapshot.mode=args.mode;return fixture.snapshot;
  case 'save_network':fixture.snapshot.network=args.settings;return fixture.snapshot;
@@ -1107,6 +1107,20 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         ),
         true
     );
+    eval(&mut c, session, "fixture.measuredAtMs=Date.now()-31000");
+    click(&mut c, session, "检测全部延迟");
+    pause();
+    assert_eq!(
+        eval(
+            &mut c,
+            session,
+            "[...document.querySelectorAll('.node-latency')].every(e=>!e.textContent.trim())"
+        ),
+        true
+    );
+    eval(&mut c, session, "fixture.measuredAtMs=null");
+    click(&mut c, session, "检测全部延迟");
+    pause();
     assert_eq!(
         eval(
             &mut c,

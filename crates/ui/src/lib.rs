@@ -267,7 +267,6 @@ fn BrandMark() -> impl IntoView {
 #[component]
 fn App() -> impl IntoView {
     i18n::initialize();
-    nodes::initialize_probes();
     let connection_ui = ConnectionUi {
         pending: RwSignal::new(None),
         running: RwSignal::new(false),
@@ -278,6 +277,7 @@ fn App() -> impl IntoView {
     let subscription_refresh = RwSignal::new(0_u64);
     provide_context(SubscriptionRefresh(subscription_refresh));
     let snapshot = RwSignal::new(Snapshot::default());
+    nodes::initialize_probes(snapshot);
     let error = RwSignal::new(String::new());
     let busy = RwSignal::new(false);
     let page = RwSignal::new("connect");

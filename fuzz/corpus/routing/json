@@ -1,0 +1,1 @@
+{"name":"Fixture","dns":{"servers":[{"tag":"app-dns-direct","address":"192.0.2.53"}]},"outbounds":[{}],"routing":{"domainStrategy":"IPIfNonMatch","rules":[{"domain":["ext:test.dat:TEST"],"outboundTag":"direct"}]},"geodata":{"assets":[{"file":"test.dat","url":"https://example.invalid/test.dat"}]}}

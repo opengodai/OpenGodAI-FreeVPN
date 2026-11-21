@@ -3,6 +3,10 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct LatencyReading {
+    #[serde(default)]
+    pub measured_at_ms: u64,
+    #[serde(default)]
+    pub method: String,
     pub latency_ms: Option<f64>,
     pub error_code: Option<String>,
     pub profile_id: String,

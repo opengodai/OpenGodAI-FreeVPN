@@ -194,7 +194,7 @@ func Run(root string, args []string) error {
 		if *seconds < 1 || *seconds > 3600 {
 			return errors.New("fuzz seconds must be 1..3600")
 		}
-		for _, target := range []string{"import", "share_roundtrip"} {
+		for _, target := range []string{"import", "share_roundtrip", "routing"} {
 			if e = command(ctx, filepath.Join(root, "fuzz"), nil, "cargo", "+nightly-2026-11-21", "fuzz", "run", target, "--", "-max_total_time="+fmt.Sprint(*seconds), "-max_len=65536"); e != nil {
 				return e
 			}

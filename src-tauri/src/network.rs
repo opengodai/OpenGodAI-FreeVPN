@@ -24,14 +24,41 @@ pub fn validate(settings: &NetworkSettings) -> Result<(), String> {
     if !["AsIs", "IPIfNonMatch", "IPOnDemand"].contains(&settings.domain_strategy.as_str()) {
         return Err("无效域名匹配策略".into());
     }
+    if let Some(server) = &settings.direct_dns_server {
+        if server.len() > 1024
+            || server.chars().any(char::is_whitespace)
+            || !(server.parse::<std::net::IpAddr>().is_ok() || server.starts_with("https://"))
+        {
+            return Err("DNS 应为 IP 地址或 HTTPS DoH 地址".into());
+        }
+    }
     if !["UseIP", "UseIPv4", "UseIPv6"].contains(&settings.dns_strategy.as_str()) {
         return Err("无效 DNS 查询策略".into());
     }
     if !settings.ipv6 && settings.dns_strategy == "UseIPv6" {
         return Err("IPv6 已关闭，不能选择仅 IPv6 DNS".into());
     }
-    if settings.rules.len() > 512 {
+    if settings.rules.len() > ai_free_vpn_parser::routing::MAX_RULES {
         return Err("最多允许 512 条规则".into());
+    }
+    if settings.routing_assets.len() > 8 {
+        return Err("E_ROUTE_ASSET_MANIFEST".into());
+    }
+    for asset in &settings.routing_assets {
+        let url = url::Url::parse(&asset.url).map_err(|_| "E_ROUTE_ASSET_URL")?;
+        if url.scheme() != "https"
+            || url.host_str().is_none()
+            || !url.username().is_empty()
+            || url.password().is_some()
+            || url.fragment().is_some()
+        {
+            return Err("E_ROUTE_ASSET_URL".into());
+        }
+        if asset.file != format!("route-{}.dat", asset.sha256)
+            || !crate::routing_assets::valid_name(&asset.file)
+        {
+            return Err("E_ROUTE_ASSET_DIGEST".into());
+        }
     }
     for rule in &settings.rules {
         if !["proxy", "direct", "block"].contains(&rule.action.as_str()) {
@@ -51,11 +78,20 @@ pub fn validate(settings: &NetworkSettings) -> Result<(), String> {
             return Err("单条规则匹配项过多".into());
         }
         for domain in &rule.domains {
+            if domain.starts_with("ext:") && !managed_reference(domain, settings) {
+                return Err("E_ROUTE_ASSET_MISSING".into());
+            }
             if domain.is_empty() || domain.len() > 512 || domain.chars().any(char::is_whitespace) {
                 return Err("域名规则不能为空或包含空格".into());
             }
         }
         for ip in &rule.ips {
+            if ip.starts_with("ext:") {
+                if !managed_reference(ip, settings) {
+                    return Err("E_ROUTE_ASSET_MISSING".into());
+                }
+                continue;
+            }
             if ip.starts_with("geoip:") {
                 if ip.len() > 80 || ip.contains(['/', '\\']) {
                     return Err("GeoIP 规则无效".into());
@@ -97,6 +133,10 @@ pub fn validate(settings: &NetworkSettings) -> Result<(), String> {
     }
     Ok(())
 }
+fn managed_reference(value: &str, settings: &NetworkSettings) -> bool {
+    crate::routing_assets::reference_name(value)
+        .is_some_and(|name| settings.routing_assets.iter().any(|a| a.file == name))
+}
 
 pub fn apply(config: &mut Value, settings: &NetworkSettings) {
     config["log"] = json!({"loglevel":"none"});
@@ -116,6 +156,22 @@ pub fn apply(config: &mut Value, settings: &NetworkSettings) {
         config["inbounds"].as_array_mut().unwrap().push(json!({"tag":"proxy-in","listen":"127.0.0.1","port":settings.socks_port,"protocol":"socks","settings":{"auth":"noauth","udp":true},"sniffing":{"enabled":settings.sniffing,"destOverride":["http","tls","quic"],"routeOnly":true}}));
     }
     config["dns"]["servers"] = json!([settings.dns_server]);
+    // Local DNS is scoped to explicit direct-domain rules, never a catch-all
+    // fallback. IP/port/network conditions cannot choose a domain resolver.
+    if let Some(server) = &settings.direct_dns_server {
+        let domains: Vec<_> = settings
+            .rules
+            .iter()
+            .filter(|r| r.enabled && r.action == "direct")
+            .flat_map(|r| r.domains.iter())
+            .collect();
+        if !domains.is_empty() {
+            config["dns"]["servers"].as_array_mut().unwrap().push(json!({
+                "address":server,"domains":domains,"skipFallback":true,"finalQuery":true,"tag":"direct-dns"
+            }));
+            config["dns"]["disableFallbackIfMatch"] = json!(true);
+        }
+    }
     config["dns"]["queryStrategy"] = json!(if settings.ipv6 {
         settings.dns_strategy.as_str()
     } else {
@@ -136,6 +192,7 @@ pub fn apply(config: &mut Value, settings: &NetworkSettings) {
     };
     let mut rules = vec![
         json!({"type":"field","inboundTag":["vpn-in","proxy-in"],"port":"53","outboundTag":"dns-out"}),
+        json!({"type":"field","inboundTag":["direct-dns"],"outboundTag":"direct"}),
     ];
     if !settings.ipv6 {
         rules.push(json!({"type":"field","inboundTag":["vpn-in","proxy-in"],"ip":["::/0"],"outboundTag":"block"}));
@@ -169,13 +226,49 @@ pub fn apply(config: &mut Value, settings: &NetworkSettings) {
         rules.push(json!({"type":"field","inboundTag":["vpn-in","proxy-in"],"domain":["geosite:cn"],"outboundTag":"direct"}));
         rules.push(json!({"type":"field","inboundTag":["vpn-in","proxy-in"],"ip":["geoip:cn"],"outboundTag":"direct"}));
     }
-    rules.push(json!({"type":"field","inboundTag":["vpn-in","proxy-in","internal-dns"],"outboundTag":final_action}));
+    if settings.domain_strategy == "IPIfNonMatch" && final_action == "proxy" {
+        // A client-inbound catch-all would match before Xray's second IP pass.
+        // Unmatched application traffic already uses the first (proxy) outbound.
+        rules.push(json!({"type":"field","inboundTag":["internal-dns"],"outboundTag":"proxy"}));
+    } else {
+        rules.push(json!({"type":"field","inboundTag":["vpn-in","proxy-in","internal-dns"],"outboundTag":final_action}));
+    }
     config["routing"] = json!({"domainStrategy":settings.domain_strategy,"rules":rules});
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn regional_dns_is_not_fallback_and_ip_second_pass_has_no_early_catch_all() {
+        let mut s = NetworkSettings {
+            direct_dns_server: Some("192.0.2.53".into()),
+            domain_strategy: "IPIfNonMatch".into(),
+            ..Default::default()
+        };
+        s.rules.push(ai_free_vpn_model::RouteRule {
+            domains: vec!["domain:example.invalid".into()],
+            action: "direct".into(),
+            ..Default::default()
+        });
+        let mut c = crate::engine::build_config(json!({"tag":"proxy","protocol":"freedom"}), false);
+        apply(&mut c, &s);
+        assert_eq!(c["dns"]["servers"][0], s.dns_server);
+        assert_eq!(c["dns"]["servers"][1]["skipFallback"], true);
+        assert_eq!(c["dns"]["servers"][1]["finalQuery"], true);
+        assert_eq!(
+            c["routing"]["rules"].as_array().unwrap().last().unwrap()["inboundTag"],
+            json!(["internal-dns"])
+        );
+        s.rules.clear();
+        let mut c = crate::engine::build_config(json!({"tag":"proxy","protocol":"freedom"}), false);
+        apply(&mut c, &s);
+        assert_eq!(
+            c["dns"]["servers"].as_array().unwrap().len(),
+            1,
+            "no direct domains means no local DNS request"
+        );
+    }
     #[test]
     fn ipv6_off_is_blocked_not_unrouted() {
         let s = NetworkSettings {

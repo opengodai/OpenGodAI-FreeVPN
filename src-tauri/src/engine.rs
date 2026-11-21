@@ -549,6 +549,9 @@ impl Engine {
         out["tag"] = json!(p.summary.name);
         serde_json::to_string_pretty(&out).map_err(|_| "无法读取节点配置".into())
     }
+    pub(crate) fn routing_root(&self) -> PathBuf {
+        self.root.clone()
+    }
     pub(crate) fn probe_spec(
         &self,
         id: &str,
@@ -649,7 +652,19 @@ impl Engine {
     }
     fn validate_value(&self, config: &Value) -> Result<(), String> {
         #[cfg(target_os = "android")]
-        return crate::android::validate(config);
+        {
+            let mut config = config.clone();
+            if !crate::routing_assets::references(&config).is_empty() {
+                let assets = crate::routing_assets::prepare(
+                    &self.root,
+                    &self.core,
+                    &config,
+                    &self.root.join("runtime"),
+                )?;
+                config["env"] = json!({"xray.location.asset":assets});
+            }
+            return crate::android::validate(&config);
+        }
         #[cfg(not(target_os = "android"))]
         self.validate_cli(config)
     }
@@ -667,7 +682,12 @@ impl Engine {
             .arg(&path)
             .env(
                 "XRAY_LOCATION_ASSET",
-                self.core.parent().unwrap_or(Path::new(".")),
+                crate::routing_assets::prepare(
+                    &self.root,
+                    &self.core,
+                    config,
+                    &self.root.join("runtime"),
+                )?,
             )
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -696,6 +716,8 @@ impl Engine {
         {
             if let Some(source) = &p.full_config {
                 if settings.dns_server != self.network.dns_server
+                    || settings.direct_dns_server != self.network.direct_dns_server
+                    || settings.routing_assets != self.network.routing_assets
                     || settings.dns_strategy != self.network.dns_strategy
                     || settings.routing_mode != self.network.routing_mode
                     || settings.domain_strategy != self.network.domain_strategy
@@ -713,6 +735,9 @@ impl Engine {
             } else {
                 self.validate_generated(&p.outbound, &settings)?;
             }
+        }
+        if self.store.selected.is_none() && !settings.routing_assets.is_empty() {
+            self.validate_generated(&json!({"tag":"proxy","protocol":"freedom"}), &settings)?;
         }
         #[cfg(target_os = "macos")]
         if settings.start_at_login != self.network.start_at_login {
@@ -732,6 +757,7 @@ impl Engine {
             return Err("无法保存网络设置".into());
         }
         self.network = settings;
+        crate::routing_assets::prune(&self.root, &self.network.routing_assets);
         self.log("DNS、路由与隧道设置已保存 · 下次连接生效");
         Ok(())
     }
@@ -1028,7 +1054,7 @@ impl Engine {
             .arg(&path)
             .env(
                 "XRAY_LOCATION_ASSET",
-                self.core.parent().unwrap_or(Path::new(".")),
+                crate::routing_assets::prepare(&self.root, &self.core, &config, &runtime)?,
             )
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -1333,6 +1359,15 @@ impl Engine {
             crate::full_config::mobile_proxy_entry(&mut config);
             self.stats_port = Some(crate::telemetry::configure(&mut config)?);
         }
+        if !crate::routing_assets::references(&config).is_empty() {
+            let assets = crate::routing_assets::prepare(
+                &self.root,
+                &self.core,
+                &config,
+                &self.root.join("runtime"),
+            )?;
+            config["env"] = json!({"xray.location.asset":assets});
+        }
         Ok((
             serde_json::to_string(&config).map_err(|_| "配置生成失败")?,
             profile.summary.name.clone(),
@@ -1394,7 +1429,11 @@ pub fn proxy_helper_entry() -> bool {
         .arg(config)
         .env(
             "XRAY_LOCATION_ASSET",
-            core.parent().unwrap_or(Path::new(".")),
+            if runtime.join("routing-data").is_dir() {
+                runtime.join("routing-data")
+            } else {
+                core.parent().unwrap_or(Path::new(".")).to_path_buf()
+            },
         )
         .stdin(Stdio::null())
         .stdout(Stdio::null())

@@ -85,6 +85,12 @@ pub(crate) fn display_for(operation: &str, cause: &str) -> String {
         return String::new();
     }
     let message = match cause {
+        "E_ROUTE_ASSET_QUOTA" => Some("规则缓存已满，请删除不再使用的预设后重试。"),
+        "E_ROUTE_ASSET_DOWNLOAD" | "E_ROUTE_ASSET_HTTP" => Some("规则数据下载失败，原配置未修改。"),
+        "E_ROUTE_ASSET_DIGEST" | "E_ROUTE_ASSET_MISSING" => Some("规则数据校验失败，请重新导入。"),
+        code if code.starts_with("E_ROUTE_") => {
+            Some("路由配置未应用，请检查格式、数据源或网络后重试。")
+        }
         "E_VPN_ACTIVE" => Some("其他 VPN 正在运行，请先断开后再连接。"),
         "E_HELPER_INSTALL" | "E_HELPER_IDENTITY" => Some("系统授权未完成，请重试连接并允许授权。"),
         _ => None,

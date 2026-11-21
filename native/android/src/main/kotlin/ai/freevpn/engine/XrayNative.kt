@@ -52,6 +52,48 @@ internal object XrayNative {
         return directory.path
     }
 
+    @Synchronized fun assetsForConfig(context: android.content.Context, root: JSONObject): String {
+        val bundled=assets(context)
+        val requested=root.optJSONObject("env")?.optString("xray.location.asset", "").orEmpty()
+        if (requested.isEmpty()) return bundled
+        val directory=java.io.File(requested).canonicalFile
+        val appRoot=java.io.File(context.applicationInfo.dataDir).canonicalFile
+        require(directory.path.startsWith(appRoot.path+java.io.File.separator) && directory.name=="routing-data" && directory.parentFile?.name=="runtime" && directory.isDirectory) { "E_ROUTE_ASSET_STORAGE" }
+        val names=mutableSetOf<String>()
+        fun visit(value: Any?) {
+            when(value) {
+                is JSONObject -> value.keys().forEach { visit(value.opt(it)) }
+                is JSONArray -> (0 until value.length()).forEach { visit(value.opt(it)) }
+                is String -> if(value.startsWith("ext:")) {
+                    val fields=value.split(':')
+                    require(fields.size==3 && fields[1].matches(Regex("route-[0-9a-f]{64}\\.dat")) && fields[2].matches(Regex("[A-Za-z0-9_-]{1,80}"))) { "E_ROUTE_ASSET_REFERENCE" }
+                    names.add(fields[1])
+                }
+            }
+        }
+        visit(root)
+        require(names.size in 1..8) { "E_ROUTE_ASSET_MANIFEST" }
+        var total=0L
+        for(name in names) {
+            val file=java.io.File(directory,name)
+            require(file.canonicalFile.parentFile==directory && file.isFile && file.length() in 1..33554432L) { "E_ROUTE_ASSET_SIZE" }
+            total+=file.length()
+            require(total<=67108864L) { "E_ROUTE_ASSET_SIZE" }
+            val digest=java.security.MessageDigest.getInstance("SHA-256")
+            file.inputStream().use { input -> val buffer=ByteArray(65536);while(true){val count=input.read(buffer);if(count<0)break;digest.update(buffer,0,count)} }
+            val hash=digest.digest().joinToString(""){"%02x".format(it)}
+            require(name=="route-$hash.dat") { "E_ROUTE_ASSET_DIGEST" }
+        }
+        // Android's bundled verified assets are supplied by the native engine,
+        // since the Rust resource path is not an Android asset filesystem path.
+        for(name in listOf("geoip.dat","geosite.dat")) {
+            val temporary=java.io.File(directory,"$name.tmp")
+            java.io.File(bundled,name).inputStream().use { input -> temporary.outputStream().use { input.copyTo(it) } }
+            check(temporary.renameTo(java.io.File(directory,name)))
+        }
+        return directory.path
+    }
+
     fun configForTunnel(config: String, fd: Int, assetDir: String, options: JSONObject): String {
         val root = JSONObject(config)
         root.put("log", JSONObject().put("loglevel", "none"))

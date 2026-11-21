@@ -21,6 +21,10 @@ impl Operation {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct NodeProbe {
+    #[serde(default)]
+    pub measured_at_ms: u64,
+    #[serde(default)]
+    pub method: String,
     pub id: String,
     pub latency_ms: Option<f64>,
     pub error_code: Option<String>,

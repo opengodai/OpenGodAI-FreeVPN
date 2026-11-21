@@ -17,31 +17,48 @@ pub fn matches(p: &ProfileSummary, query: &str, group: &str) -> bool {
 
 #[derive(Clone, Copy)]
 pub(crate) struct Probes {
+    pub(crate) live: RwSignal<Option<ai_free_vpn_model::diagnostics::LatencyReading>>,
     rows: RwSignal<Vec<ai_free_vpn_model::connection::NodeProbe>>,
+    clock: RwSignal<u64>,
     running: RwSignal<bool>,
     epoch: RwSignal<u64>,
 }
-pub(crate) fn initialize_probes() {
-    provide_context(Probes {
+pub(crate) fn initialize_probes(snapshot: RwSignal<Snapshot>) {
+    let probes = Probes {
+        live: RwSignal::new(None),
+        clock: RwSignal::new(js_sys::Date::now() as u64),
         rows: RwSignal::new(vec![]),
         running: RwSignal::new(false),
         epoch: RwSignal::new(0),
+    };
+    provide_context(probes);
+    let alive = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let cleanup = alive.clone();
+    on_cleanup(move || cleanup.store(false, std::sync::atomic::Ordering::Release));
+    leptos::task::spawn_local(async move {
+        while alive.load(std::sync::atomic::Ordering::Acquire) {
+            gloo_timers::future::TimeoutFuture::new(1000).await;
+            if alive.load(std::sync::atomic::Ordering::Acquire) {
+                probes.clock.set(js_sys::Date::now() as u64);
+            }
+        }
     });
-}
-#[component]
-pub(crate) fn ProbeControl(snapshot: RwSignal<Snapshot>, error: RwSignal<String>) -> impl IntoView {
-    let probes = use_context::<Probes>().unwrap();
     let scope = Memo::new(move |_| {
         snapshot.with(|s| {
             (
                 s.selected_id.clone(),
                 s.state.clone(),
                 s.operation.request_id,
+                s.mode.clone(),
+                s.network.clone(),
+                s.profiles.clone(),
             )
         })
     });
     Effect::new(move |_| {
         let _ = scope.get();
+        probes.live.set(None);
+        probes.rows.set(vec![]);
         if probes.running.get_untracked() {
             probes.epoch.update(|v| *v += 1);
             probes.running.set(false);
@@ -50,16 +67,25 @@ pub(crate) fn ProbeControl(snapshot: RwSignal<Snapshot>, error: RwSignal<String>
             });
         }
     });
+}
+#[component]
+pub(crate) fn ProbeControl(snapshot: RwSignal<Snapshot>, error: RwSignal<String>) -> impl IntoView {
+    let probes = use_context::<Probes>().unwrap();
     view! {<Show when=move||!snapshot.get().platform.starts_with("android")><button class="node-probe-action" disabled=move||snapshot.get().profiles.is_empty() on:click=move |_|{
         if probes.running.get_untracked(){probes.epoch.update(|v|*v+=1);probes.running.set(false);leptos::task::spawn_local(async{let _=crate::rpc::<()>("cancel_node_probes",json!({})).await;});return;}
-        probes.epoch.update(|v|*v+=1);let epoch=probes.epoch.get_untracked();probes.running.set(true);error.set(String::new());
+        probes.epoch.update(|v|*v+=1);let epoch=probes.epoch.get_untracked();probes.running.set(true);probes.rows.set(vec![]);error.set(String::new());
         leptos::task::spawn_local(async move{let result=crate::rpc("probe_profiles",json!({})).await;if probes.epoch.get_untracked()!=epoch{return;}match result{Ok(rows)=>probes.rows.set(rows),Err(e)=>error.set(e)}probes.running.set(false);});
     }>{move||if probes.running.get(){tr("取消检测")}else{tr("检测全部延迟")}}</button></Show>}
 }
 #[component]
 pub(crate) fn ProbeValue(id: String) -> impl IntoView {
     let probes = use_context::<Probes>().unwrap();
-    view! {<span class="node-latency" title=move||tr("当前网络路径的 HTTP 延迟")>{move||probes.rows.with(|rows|rows.iter().find(|r|r.id==id).map(|r|r.latency_ms.map(|ms|format!("{ms:.0} ms")).unwrap_or_else(||match r.error_code.as_deref(){Some("E_CANCELLED")=>tr("已取消"),Some("E_NETWORK_ROUTE")=>tr("网络不可达"),Some("E_TIMEOUT")=>tr("检测超时"),Some(_)=>tr("检测失败"),None=>String::new()})).unwrap_or_default())}</span>}
+    let title_id = id.clone();
+    view! {<span class="node-latency" title=move||{let reading=probes.live.get().filter(|r|r.profile_id==title_id).map(|r|r.measured_at_ms).or_else(||probes.rows.get().iter().find(|r|r.id==title_id).map(|r|r.measured_at_ms));format!("{} · {}",tr("HTTP 往返 · 3 次采样中位数"),reading.map(crate::latency::timestamp).unwrap_or_default())}>{move||{
+    if let Some(r) = probes.live.get().filter(|r| r.profile_id == id && probes.clock.get().saturating_sub(r.measured_at_ms) < 30000) {
+        return r.latency_ms.filter(|_| r.error_code.is_none()).map(|ms|format!("{ms:.0} ms")).unwrap_or_else(||tr("检测失败"));
+    }
+    probes.rows.with(|rows|rows.iter().find(|r|r.id==id && probes.clock.get().saturating_sub(r.measured_at_ms) < 30000).map(|r|r.latency_ms.map(|ms|format!("{ms:.0} ms")).unwrap_or_else(||match r.error_code.as_deref(){Some("E_CANCELLED")=>tr("已取消"),Some("E_NETWORK_ROUTE")=>tr("网络不可达"),Some("E_TIMEOUT")=>tr("检测超时"),Some(_)=>tr("检测失败"),None=>String::new()})).unwrap_or_default())}}</span>}
 }
 #[component]
 pub fn Detail(

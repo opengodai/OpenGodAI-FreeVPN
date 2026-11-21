@@ -2,6 +2,7 @@
 use base64::{Engine as _, engine::general_purpose};
 use serde_json::{Value, json};
 use url::Url;
+pub mod routing;
 mod share_links;
 pub const MAX_TEXT: usize = 4 * 1024 * 1024;
 pub const METADATA: &str = "_aiFreeVpnImport";

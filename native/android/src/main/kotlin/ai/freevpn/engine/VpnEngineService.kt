@@ -114,7 +114,7 @@ class VpnEngineService : VpnService() {
             stage="DNS"
             LibXray.setDNS(XrayNative.protector, "1.1.1.1:53")
             stage="ASSETS"
-            val assetDirectory = XrayNative.assets(this)
+            val assetDirectory = XrayNative.assetsForConfig(this, JSONObject(request.configJson))
             stage="CONFIG"
             val config = XrayNative.configForTunnel(request.configJson, tun!!.fd, assetDirectory, request.options)
             stage="CORE_START"
@@ -155,7 +155,7 @@ class VpnEngineService : VpnService() {
         retry = worker.schedule({
             if (stopRequested || !PendingStart.current(activeTicket) || tun == null) { shutdown("disconnected"); return@schedule }
             try {
-                val config = XrayNative.configForTunnel(request.configJson, tun!!.fd, XrayNative.assets(this), request.options)
+                val config = XrayNative.configForTunnel(request.configJson, tun!!.fd, XrayNative.assetsForConfig(this, JSONObject(request.configJson)), request.options)
                 XrayNative.invoke("runXray", JSONObject().put("xrayJson",config))
                 check(XrayNative.invoke("getXrayState").optBoolean("running"))
                 if (stopRequested || !PendingStart.current(activeTicket)) { shutdown("disconnected"); return@schedule }

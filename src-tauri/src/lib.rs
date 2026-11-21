@@ -9,6 +9,7 @@ mod diagnostics;
 mod engine;
 mod full_config;
 mod helper;
+mod http_latency;
 #[cfg(not(target_os = "ios"))]
 mod importer;
 #[cfg(target_os = "macos")]
@@ -27,6 +28,7 @@ mod privacy;
 mod private_fs;
 #[cfg(not(target_os = "ios"))]
 mod route_presets;
+mod routing_assets;
 mod secure_store;
 mod storage;
 mod subscriptions;

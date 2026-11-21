@@ -474,7 +474,12 @@ fn validate_config(bytes: &[u8]) -> Result<()> {
                 !key.ends_with("file") && key != "env" && key != "masterkeylog" && no_files(value)
             }),
             Value::Array(values) => values.iter().all(no_files),
-            Value::String(value) => !value.starts_with("ext:") && !value.starts_with("ext-ip:"),
+            Value::String(value) => {
+                crate::routing_assets::reference_name(value).is_some()
+                    || !["ext:", "ext-ip:", "ext-domain:", "ext-site:"]
+                        .iter()
+                        .any(|prefix| value.starts_with(prefix))
+            }
             _ => true,
         }
     }
@@ -1021,6 +1026,30 @@ fn run_inner(
             )?,
         ));
     }
+    let graph: Value = serde_json::from_slice(&config_bytes).map_err(|_| "Invalid Xray JSON.")?;
+    let mut routing_data = Vec::new();
+    let names = crate::routing_assets::references(&graph);
+    if names.len() > 8 {
+        return Err("Too many routing resources".into());
+    }
+    let mut routing_size = 0;
+    for name in names {
+        let path = config
+            .parent()
+            .ok_or("Invalid config directory")?
+            .join("routing-data")
+            .join(&name);
+        let data = read_bounded(
+            file_open(&path, false, Some(sid), true, false)?,
+            crate::routing_assets::MAX_ASSET,
+        )?;
+        crate::routing_assets::verify(&name, &data)?;
+        routing_size += data.len();
+        if routing_size > 64 * 1024 * 1024 {
+            return Err("Routing resources exceed limit".into());
+        }
+        routing_data.push((name, data));
+    }
     let security = AdminSecurity::new()?;
     let _mutex = MutexGuard::acquire(&security)?;
     let (root, _root_hold) = root_directory(&security)?;
@@ -1068,6 +1097,9 @@ fn run_inner(
     security.create_file(&directory.join("wintun.dll"), &dll_bytes)?;
     security.create_file(&directory.join("config.json"), &config_bytes)?;
     for (name, data) in &assets {
+        security.create_file(&directory.join(name), data)?;
+    }
+    for (name, data) in &routing_data {
         security.create_file(&directory.join(name), data)?;
     }
     let console = Console::private()?;
