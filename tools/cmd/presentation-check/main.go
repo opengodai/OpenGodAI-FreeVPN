@@ -46,7 +46,10 @@ func require(ok bool, message string) {
 	}
 }
 
-var internal = regexp.MustCompile(`(?i)\b(Rust|Tauri|Leptos|WebAssembly|Xray|Wintun|Authenticode|SmartScreen|Ed25519|SHA-?256|ad.hoc|self.signed|pending)\b|待验收|未签名|未公证|正在构建|签名方式|权限助手`)
+// Runtime implementation details stay out of customer release text. Signing
+// trust, checksum verification and untested-device limits inform installation
+// decisions and must remain visible, including in locally signed releases.
+var internal = regexp.MustCompile(`(?i)\b(Rust|Tauri|Leptos|WebAssembly|Xray|Wintun|Ed25519)\b|正在构建|权限助手`)
 
 func links(path string, b []byte) {
 	require(!regexp.MustCompile(`\[\]\(`).Match(b), "Empty link label: "+path)
