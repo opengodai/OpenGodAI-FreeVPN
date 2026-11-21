@@ -4,8 +4,28 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
+
+func TestAuditProjectionKeepsVendoredPackagesVisibleToFutureAdvisories(t *testing.T) {
+	input := []byte("version = 4\n\n[[package]]\nname = \"glib\"\nversion = \"0.18.5\"\ndependencies = [\"glib-macros\"]\n")
+	original := string(input)
+	record := vendorRecord{Package: "glib-0.18.5", RegistryArchiveSHA256: strings.Repeat("a", 64)}
+	projected, e := projectedAuditLock(input, []vendorRecord{record})
+	if e != nil {
+		t.Fatal(e)
+	}
+	if string(input) != original || !strings.Contains(string(projected), "source = \"registry+") || !strings.Contains(string(projected), "checksum = \""+record.RegistryArchiveSHA256+"\"") {
+		t.Fatal("scan-only original identity missing or build lock mutated")
+	}
+	if _, e = projectedAuditLock(projected, []vendorRecord{record}); e == nil {
+		t.Fatal("nonlocal package accepted as a patched build")
+	}
+	if _, e = projectedAuditLock(input, []vendorRecord{{Package: "other-1.0.0"}}); e == nil {
+		t.Fatal("unresolved patch silently omitted")
+	}
+}
 
 func TestVendorDigestRejectsTamperingAndSymlinks(t *testing.T) {
 	dir := t.TempDir()

@@ -23,6 +23,64 @@ type vendorRecord struct {
 	TreeSHA256            string `json:"treeSHA256"`
 }
 
+// Cargo audit normally omits path dependencies. Use original package identities
+// in a separate scan-only lockfile so vendoring cannot hide future advisories.
+// This projection is never used for compilation and never alters Cargo.lock.
+func projectedAuditLock(input []byte, records []vendorRecord) ([]byte, error) {
+	versions := map[string]vendorRecord{}
+	for _, r := range records {
+		at := strings.LastIndex(r.Package, "-")
+		if at < 1 {
+			return nil, errors.New("invalid upstream package identity")
+		}
+		versions[r.Package[:at]+"@"+r.Package[at+1:]] = r
+	}
+	parts := strings.Split(string(input), "[[package]]\n")
+	namePattern := regexp.MustCompile(`(?m)^name = "([^"]+)"$`)
+	versionPattern := regexp.MustCompile(`(?m)^version = "([^"]+)"$`)
+	seen := map[string]bool{}
+	for index := 1; index < len(parts); index++ {
+		name := namePattern.FindStringSubmatch(parts[index])
+		version := versionPattern.FindStringSubmatch(parts[index])
+		if len(name) != 2 || len(version) != 2 {
+			return nil, errors.New("invalid lockfile package")
+		}
+		id := name[1] + "@" + version[1]
+		r, patched := versions[id]
+		if !patched {
+			continue
+		}
+		if seen[id] || strings.Contains(parts[index], "\nsource = ") {
+			return nil, errors.New("patched package is not a unique local lock entry")
+		}
+		seen[id] = true
+		original := versionPattern.FindString(parts[index])
+		projected := original + "\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"" + r.RegistryArchiveSHA256 + "\""
+		parts[index] = strings.Replace(parts[index], original, projected, 1)
+	}
+	if len(seen) != len(records) {
+		return nil, errors.New("resolved lockfile does not contain every reviewed patch")
+	}
+	return []byte(strings.Join(parts, "[[package]]\n")), nil
+}
+
+func writeAuditLock(root, dir string) (string, error) {
+	records, e := verifyVendor(root)
+	if e != nil {
+		return "", e
+	}
+	input, e := read(filepath.Join(root, "Cargo.lock"))
+	if e != nil {
+		return "", e
+	}
+	projected, e := projectedAuditLock(input, records)
+	if e != nil {
+		return "", e
+	}
+	path := filepath.Join(dir, "rust-upstream-identities.lock")
+	return path, os.WriteFile(path, projected, 0600)
+}
+
 // Hash paths and bytes, including licenses and manifests. Symlinks cannot redirect a patch.
 func vendorDigest(dir string) (string, error) {
 	var paths []string
