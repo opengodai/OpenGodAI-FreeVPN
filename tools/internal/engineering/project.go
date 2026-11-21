@@ -78,6 +78,22 @@ func identity(root string) (Identity, error) {
 	if e = json.Unmarshal(b, &p); e != nil {
 		return Identity{}, e
 	}
+	cargo, e := read(filepath.Join(root, "Cargo.toml"))
+	if e != nil {
+		return Identity{}, e
+	}
+	match := regexp.MustCompile(`(?m)^version\s*=\s*"([^"]+)"`).FindSubmatch(cargo)
+	var app struct{ Version string }
+	config, e := read(filepath.Join(root, "src-tauri/tauri.conf.json"))
+	if e != nil {
+		return Identity{}, e
+	}
+	if e = json.Unmarshal(config, &app); e != nil {
+		return Identity{}, e
+	}
+	if len(match) != 2 || string(match[1]) != p.Version || app.Version != p.Version {
+		return Identity{}, errors.New("product, Cargo and application versions differ")
+	}
 	commit, e := output(root, "git", "rev-parse", "HEAD")
 	if e != nil {
 		return Identity{}, e
@@ -406,6 +422,9 @@ func verify(dir string, m Manifest) error {
 	}
 	seen := map[string]bool{}
 	for _, a := range m.Artifacts {
+		if m.Profile == "formal" && !allowedReleaseFile(a.File, m.Version) {
+			return fmt.Errorf("unexpected formal payload: %s", a.File)
+		}
 		if seen[a.File] {
 			return errors.New("duplicate artifact")
 		}
@@ -498,6 +517,9 @@ func delivery(ctx context.Context, root, action string, args []string) error {
 		}
 	}
 	if action != "publish" {
+		if e := verifySignedIfPresent(ctx, root, *dir); e != nil {
+			return e
+		}
 		fmt.Printf("Verified %d artifacts for %s\n", len(m.Artifacts), m.BuildID)
 		return nil
 	}
@@ -508,7 +530,7 @@ func delivery(ctx context.Context, root, action string, args []string) error {
 	if e != nil {
 		return e
 	}
-	if i.Dirty || i.Commit != m.Commit || i.BuildID != m.BuildID {
+	if i.Dirty || i.Commit != m.Commit || i.BuildID != m.BuildID || i.Version != m.Version {
 		return errors.New("publication source differs from artifact provenance")
 	}
 	// Publication requires a signed manifest, successful checks and an immutable tag match.

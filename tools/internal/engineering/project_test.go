@@ -131,6 +131,9 @@ func TestReleaseAllowlistRejectsSecrets(t *testing.T) {
 func TestReleaseMarkdownUsesImmutableSourceLinks(t *testing.T) {
 	root := t.TempDir()
 	os.MkdirAll(filepath.Join(root, "docs"), 0700)
+	os.MkdirAll(filepath.Join(root, "src-tauri"), 0700)
+	os.WriteFile(filepath.Join(root, "Cargo.toml"), []byte("version = \"0.1.15\"\n"), 0600)
+	os.WriteFile(filepath.Join(root, "src-tauri/tauri.conf.json"), []byte(`{"version":"0.1.15"}`), 0600)
 	os.WriteFile(filepath.Join(root, "docs/product.json"), []byte(`{"repository":"owner/repo"}`), 0600)
 	os.WriteFile(filepath.Join(root, "README.md"), []byte("[Terms](TERMS.md) [Site](https://example.invalid)"), 0600)
 	b, e := releaseMarkdown(root, "README.md", strings.Repeat("a", 40))
@@ -155,6 +158,9 @@ func TestPortableReceiptCollectionAndDevelopmentStaging(t *testing.T) {
 	runGit("config", "user.email", "fixture@example.invalid")
 	runGit("config", "core.hooksPath", filepath.Join(root, "empty-hooks"))
 	os.MkdirAll(filepath.Join(root, "docs"), 0700)
+	os.MkdirAll(filepath.Join(root, "src-tauri"), 0700)
+	os.WriteFile(filepath.Join(root, "Cargo.toml"), []byte("version = \"0.1.15\"\n"), 0600)
+	os.WriteFile(filepath.Join(root, "src-tauri/tauri.conf.json"), []byte(`{"version":"0.1.15"}`), 0600)
 	os.WriteFile(filepath.Join(root, "docs/product.json"), []byte(`{"version":"0.1.15","repository":"owner/repo"}`), 0600)
 	os.WriteFile(filepath.Join(root, ".gitignore"), []byte("/audit/\n/artifacts/\n/deliverables/\n"), 0600)
 	for _, n := range []string{"LICENSE", "NOTICE", "COPYRIGHT", "AUTHORS.md", "TERMS.md", "PRIVACY.md", "SECURITY.md", "README.md", "CHANGELOG.md"} {

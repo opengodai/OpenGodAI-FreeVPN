@@ -17,4 +17,3 @@ commands.allow = ["add_subscription","apply_route_preset","batch_profiles","expo
 identifier = "app-system"
 description = "Local main window: system operations"
 commands.allow = ["cancel_speed_test","close_virtual_browser","launch_virtual_browser","open_releases","open_repository","run_speed_test","system_vpn_settings"]
-

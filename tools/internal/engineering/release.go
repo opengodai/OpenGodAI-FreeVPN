@@ -596,3 +596,27 @@ func exchangeBuilds(root, action string, args []string) error {
 	fmt.Printf("Imported %d builder receipts for %s\n", count, i.BuildID)
 	return nil
 }
+
+func verifySignedIfPresent(ctx context.Context, root, dir string) error {
+	if _, e := os.Stat(filepath.Join(dir, "provenance.json.asc")); os.IsNotExist(e) {
+		fmt.Println("Payload hashes verified; provenance is not signed yet")
+		return nil
+	} else if e != nil {
+		return e
+	}
+	temp, e := os.MkdirTemp("", "opengodai-verify-")
+	if e != nil {
+		return e
+	}
+	defer os.RemoveAll(temp)
+	keyring := filepath.Join(temp, "keyring.gpg")
+	if e = command(ctx, root, nil, "gpg", "--batch", "--dearmor", "--output", keyring, filepath.Join(root, "legal/signing/release-key.asc")); e != nil {
+		return e
+	}
+	for _, name := range []string{"provenance.json", "SHA256SUMS.txt"} {
+		if e = command(ctx, root, nil, "gpgv", "--keyring", keyring, filepath.Join(dir, name+".asc"), filepath.Join(dir, name)); e != nil {
+			return fmt.Errorf("invalid release signature for %s: %w", name, e)
+		}
+	}
+	return nil
+}
