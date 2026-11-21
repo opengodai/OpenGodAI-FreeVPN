@@ -69,9 +69,7 @@ pub extern "system" fn Java_ai_opengod_freevpn_MainActivity_restoreUi(
             if let Some(config) = app.config().app.windows.iter().find(|w| w.label == "main") {
                 let result = tauri::WebviewWindowBuilder::from_config(&app, config)
                     .and_then(|builder| builder.build());
-                if result.is_err() {
-                    eprintln!("Android UI restoration failed");
-                }
+                let _ = result;
             }
         }
         RESTORING.store(false, Ordering::Release);

@@ -4,7 +4,7 @@
 
 Desarrollado y mantenido de forma independiente por una sola persona: **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Los componentes de terceros conservan sus derechos y licencias.
 
-Fecha de entrada en vigor: 2026-11-21
+Fecha de entrada en vigor: 2026-11-22
 
 ## 1. Software y licencia
 

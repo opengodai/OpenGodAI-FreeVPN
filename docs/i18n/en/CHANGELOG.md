@@ -16,9 +16,9 @@ Features depend on the installed version and platform support.
 - Country and region flags retain their original proportions. Drag the egg or dove without triggering a connection.
 - Switch nodes from the desktop tray; green indicates that the current node has passed connection verification.
 
-## 0.1.15 · 2026-11-21
+## 0.1.16 · 2026-11-22
 
-0.1.15 aligns the platforms, improves nodes and subscriptions, flags, dragging, tray status, and About and updates, and completes the privacy, copyright and terms documents.
+0.1.16 aligns HTTP latency sampling and result freshness, adds a lightweight mainland-China routing preset, and manages optional rule data with on-demand downloads, verification and cleanup. Existing data and the official core are reused; enhanced lists are not bundled.
 
 | Operating system | Package |
 | --- | --- |
@@ -29,4 +29,4 @@ Features depend on the installed version and platform support.
 | Linux x64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-x64.rpm) |
 | Linux ARM64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
 
-[Choose your download](README.md) · [Privacy policy](PRIVACY.md) · [Security and verification](SECURITY.md) · [Source and license](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Source-0.1.15.tar.gz)
+[Choose your download](README.md) · [Privacy policy](PRIVACY.md) · [Security and verification](SECURITY.md) · [Source and license](https://github.com/opengodai/OpenGodAI-FreeVPN/tree/main)

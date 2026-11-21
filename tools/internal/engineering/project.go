@@ -211,6 +211,9 @@ func Run(root string, args []string) error {
 	}
 }
 func checks(ctx context.Context, root string) error {
+	if e := checkPrivacy(root); e != nil {
+		return e
+	}
 	if _, e := verifyVendor(root); e != nil {
 		return e
 	}

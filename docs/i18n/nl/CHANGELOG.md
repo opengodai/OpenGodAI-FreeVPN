@@ -16,9 +16,9 @@ Functies hangen af van de geïnstalleerde versie en platformondersteuning.
 - Land- en regiovlaggen behouden hun oorspronkelijke verhoudingen. Sleep het ei of de duif zonder een verbinding te starten.
 - Wissel van node via het systeemvak; groen betekent dat de verbinding van de huidige node is geverifieerd.
 
-## 0.1.15 · 2026-11-21
+## 0.1.16 · 2026-11-22
 
-Versie 0.1.15 stemt de platforms af, verbetert nodes, abonnementen, vlaggen, slepen, verbindingsstatus en updates en vult privacy-, auteursrecht- en gebruiksinformatie aan.
+Versie 0.1.16 maakt HTTP-latentiemetingen vergelijkbaar, voegt een lichte voorinstelling voor het Chinese vasteland toe en beheert optionele regelgegevens met downloads op verzoek, verificatie en opschoning. Bestaande gegevens en de officiële kern worden hergebruikt zonder extra lijsten mee te leveren.
 
 | Besturingssysteem | Installatiepakket |
 | --- | --- |
@@ -29,4 +29,4 @@ Versie 0.1.15 stemt de platforms af, verbetert nodes, abonnementen, vlaggen, sle
 | Linux x64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-x64.rpm) |
 | Linux ARM64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
 
-[Kies je download](README.md) · [Privacybeleid](PRIVACY.md) · [Beveiliging en verificatie](SECURITY.md) · [Broncode en licentie](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Source-0.1.15.tar.gz)
+[Kies je download](README.md) · [Privacybeleid](PRIVACY.md) · [Beveiliging en verificatie](SECURITY.md) · [Broncode en licentie](https://github.com/opengodai/OpenGodAI-FreeVPN/tree/main)

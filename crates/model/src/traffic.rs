@@ -17,13 +17,3 @@ pub struct Traffic {
     pub samples: Vec<Sample>,
     pub error: Option<String>,
 }
-#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
-#[serde(rename_all = "camelCase", default)]
-pub struct Session {
-    pub id: String,
-    pub profile_name: String,
-    pub started: u64,
-    pub ended: u64,
-    pub uploaded: u64,
-    pub downloaded: u64,
-}

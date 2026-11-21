@@ -16,9 +16,9 @@
 - 国家与地区旗帜保留原始比例；蛋与白鸽可拖动，拖动不会触发连接。
 - 桌面托盘可切换节点，当前节点联网验证通过后显示绿色状态。
 
-## 0.1.15 · 2026-11-21
+## 0.1.16 · 2026-11-22
 
-0.1.15 统一各平台界面与交互，完善节点与订阅、旗帜、拖动、托盘状态及关于与更新，补全隐私、版权和使用条款。
+0.1.16 统一 HTTP 延迟采样与结果时效，加入中国大陆轻量分流预设，并支持按需下载、校验与清理自定义规则数据。复用已有数据与官方内核，不额外打包增强规则库。
 
 | 操作系统 | 安装包 |
 | --- | --- |
@@ -29,4 +29,4 @@
 | Linux x64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-x64.rpm) |
 | Linux ARM64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
 
-[按设备下载](README.md) · [隐私政策](PRIVACY.md) · [安全与校验](SECURITY.md) · [源码与许可](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Source-0.1.15.tar.gz)
+[按设备下载](README.md) · [隐私政策](PRIVACY.md) · [安全与校验](SECURITY.md) · [源码与许可](https://github.com/opengodai/OpenGodAI-FreeVPN/tree/main)

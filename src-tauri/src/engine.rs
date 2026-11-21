@@ -25,7 +25,6 @@ pub struct Engine {
     helper: bool,
     state: String,
     error: Option<String>,
-    logs: Vec<String>,
     network: NetworkSettings,
     connected_since: Option<u64>,
     stats_port: Option<u16>,
@@ -75,8 +74,7 @@ impl Engine {
         crate::privacy::purge_legacy(&root)?;
         let network_record = crate::secure_store::read(&root, "network.json", 32 * 1024 * 1024)?;
         let mut network = if let Some(record) = &network_record {
-            let mut settings: NetworkSettings = serde_json::from_slice(&record.bytes)?;
-            settings.log_level = "none".into();
+            let settings: NetworkSettings = serde_json::from_slice(&record.bytes)?;
             crate::network::validate(&settings)?;
             settings
         } else {
@@ -150,7 +148,6 @@ impl Engine {
             helper: false,
             state: "disconnected".into(),
             error: None,
-            logs: vec![],
             network,
             connected_since: None,
             stats_port: None,
@@ -196,12 +193,6 @@ impl Engine {
         }
         outcome
     }
-    fn log(&mut self, _message: &str) {
-        self.logs.clear();
-    }
-    pub(crate) fn record_connection_failure(&mut self, message: &str) {
-        self.log(&format!("连接操作失败 · {message}"));
-    }
     fn ensure_stopped(&self) -> Result<(), String> {
         if self.child.is_some()
             || ["connected", "connecting", "reconnecting", "disconnecting"]
@@ -234,7 +225,7 @@ impl Engine {
             .summary
             .name = name.into();
         self.persist()?;
-        self.log("节点名称已更新");
+
         Ok(())
     }
     pub fn remove(&mut self, id: &str) -> Result<(), String> {
@@ -247,7 +238,7 @@ impl Engine {
             self.store.selected = self.store.profiles.first().map(|p| p.summary.id.clone());
         }
         self.persist()?;
-        self.log("节点已删除");
+
         Ok(())
     }
     pub fn set_mode(&mut self, mode: &str) -> Result<(), String> {
@@ -359,7 +350,7 @@ impl Engine {
                 self.store = previous;
                 return Err(e);
             }
-            self.log("完整 Xray 配置已保存，DNS、路由与出站关系保持原样");
+
             return Ok(());
         }
         let outbounds = config["outbounds"]
@@ -405,7 +396,7 @@ impl Engine {
             self.store.selected = self.store.profiles.first().map(|p| p.summary.id.clone());
         }
         self.persist()?;
-        self.log("已导入 Xray 配置 · 自动去重");
+
         Ok(())
     }
     pub fn import_subscription(
@@ -498,7 +489,7 @@ impl Engine {
             self.store = previous;
             return Err(e);
         }
-        self.log("订阅节点已更新");
+
         Ok(count)
     }
     pub fn remove_subscription_nodes(&mut self, id: &str) -> Result<(), String> {
@@ -641,7 +632,7 @@ impl Engine {
             self.store = previous;
             return Err(e);
         }
-        self.log("节点配置已更新");
+
         Ok(())
     }
     fn validate_generated(&self, out: &Value, network: &NetworkSettings) -> Result<(), String> {
@@ -701,11 +692,10 @@ impl Engine {
         }
         Ok(())
     }
-    pub fn save_network(&mut self, mut settings: NetworkSettings) -> Result<(), String> {
+    pub fn save_network(&mut self, settings: NetworkSettings) -> Result<(), String> {
         ai_free_vpn_model::capabilities::Capabilities::for_platform(std::env::consts::OS)
             .for_mode(&self.store.mode)
             .validate_network(&settings)?;
-        settings.log_level = "none".into();
         self.ensure_stopped()?;
         crate::network::validate(&settings)?;
         if let Some(p) = self
@@ -758,14 +748,10 @@ impl Engine {
         }
         self.network = settings;
         crate::routing_assets::prune(&self.root, &self.network.routing_assets);
-        self.log("DNS、路由与隧道设置已保存 · 下次连接生效");
+
         Ok(())
     }
-    fn collect_core_logs(&mut self) {
-        self.logs.clear();
-    }
     pub fn snapshot(&mut self) -> Snapshot {
-        self.collect_core_logs();
         if self.child.is_some() && self.helper {
             if let Ok(bytes) = fs::read(self.root.join("runtime/ready.json")) {
                 if let Ok(value) = serde_json::from_slice::<Value>(&bytes) {
@@ -797,7 +783,6 @@ impl Engine {
                         self.error =
                             Some("内核或权限助手已退出；请检查系统 VPN 权限及内核配置".into());
                     }
-                    self.log("内核进程已退出");
                 }
                 Ok(None) if self.helper && self.root.join("runtime/ready.json").exists() => {
                     if let Ok(bytes) = fs::read(self.root.join("runtime/ready.json")) {
@@ -830,7 +815,7 @@ impl Engine {
             )
             .for_mode(&self.store.mode),
             operation: Default::default(),
-            traffic: crate::telemetry::snapshot(),
+            traffic: crate::traffic_stats::snapshot(),
             guard_active: self.helper
                 && self.child.is_some()
                 && fs::read(self.root.join("runtime/ready.json"))
@@ -858,7 +843,6 @@ impl Engine {
             error: self.error.clone(),
             core_version: self.version.clone(),
             platform: format!("{} · {}", std::env::consts::OS, std::env::consts::ARCH),
-            logs: self.logs.clone(),
             network: self.network.clone(),
         }
     }
@@ -875,11 +859,9 @@ impl Engine {
     ) -> Result<Snapshot, String> {
         use std::sync::atomic::Ordering;
         let tun = shared.lock().map_err(|_| "状态锁不可用")?.store.mode == "tun";
-        if let Some(name) = if tun { connected_system_vpn()? } else { None } {
+        if let Some(_name) = if tun { connected_system_vpn()? } else { None } {
             let mut current = shared.lock().map_err(|_| "状态锁不可用")?;
-            current.log(&format!(
-                "E_VPN_ACTIVE · {name} 已连接；未启动另一条系统隧道"
-            ));
+
             current.error = Some("E_VPN_ACTIVE".into());
             return Err("E_VPN_ACTIVE".into());
         }
@@ -908,7 +890,6 @@ impl Engine {
                 helper: false,
                 state: current.state.clone(),
                 error: None,
-                logs: current.logs.clone(),
                 network: current.network.clone(),
                 connected_since: None,
                 stats_port: None,
@@ -1036,7 +1017,7 @@ impl Engine {
             }
         }
         let cache = json!({"profileId":profile.summary.id,"hash":graph_hash,"updated":stamp,"outbounds":config["outbounds"]});
-        self.stats_port = Some(crate::telemetry::configure(&mut config)?);
+        self.stats_port = Some(crate::traffic_stats::configure(&mut config)?);
         #[cfg(target_os = "macos")]
         if self.network.kill_switch {
             crate::network_guard::rules(&config, self.network.bypass_lan)?;
@@ -1111,10 +1092,7 @@ impl Engine {
             let _ = fs::remove_file(runtime.join("retry"));
             #[cfg(target_os = "macos")]
             {
-                if let Some(name) = connected_system_vpn()? {
-                    self.log(&format!(
-                        "E_VPN_ACTIVE · {name} 已连接；未启动另一条系统隧道"
-                    ));
+                if let Some(_name) = connected_system_vpn()? {
                     return Err("E_VPN_ACTIVE".into());
                 }
             }
@@ -1170,7 +1148,6 @@ impl Engine {
                 self.child = Some(command.spawn().map_err(|_| "无法启动系统 VPN 权限助手")?);
                 self.helper = true;
                 self.state = "connecting".into();
-                self.log("正在申请系统 TUN 权限 · 流量由官方 Xray 处理");
             }
         } else {
             let _ = fs::remove_file(runtime.join("stop"));
@@ -1189,7 +1166,6 @@ impl Engine {
             );
             self.helper = true;
             self.state = "connecting".into();
-            self.log(&format!("SOCKS5 · 127.0.0.1:{}", self.network.socks_port));
         }
         input.retain();
         Ok(())
@@ -1231,7 +1207,6 @@ impl Engine {
                 let _ = child.wait();
             }
             self.child = None;
-            self.log("连接已断开 · 系统网络设置已交回");
         }
         self.state = "disconnected".into();
         let ready_path = self.root.join("runtime/ready.json");
@@ -1284,14 +1259,14 @@ impl Engine {
                 .map_err(|_| "无法更新断开状态")?;
         }
         private_write(&self.root.join("runtime/ready.json"),br#"{"ready":false,"state":"disconnected","guardActive":false,"recoveryPending":false}"#).map_err(|_|"无法更新断开状态")?;
-        crate::telemetry::finish();
+        crate::traffic_stats::finish();
         crate::privacy::purge_runtime_configs(&self.root)?;
         self.stats_port = None;
         self.helper = false;
         Ok(())
     }
 
-    pub fn telemetry_source(&mut self) -> crate::telemetry::Source {
+    pub fn traffic_source(&mut self) -> crate::traffic_stats::Source {
         #[cfg(target_os = "android")]
         if let Some(path) = self.mobile_status_file.clone() {
             if let Ok(bytes) = fs::read(path) {
@@ -1306,7 +1281,7 @@ impl Engine {
         let ready = fs::read(self.root.join("runtime/ready.json"))
             .ok()
             .and_then(|b| serde_json::from_slice::<Value>(&b).ok());
-        crate::telemetry::Source {
+        crate::traffic_stats::Source {
             core: self.core.clone(),
             port: self.stats_port,
             generation: if cfg!(target_os = "android") {
@@ -1325,13 +1300,6 @@ impl Engine {
                     .unwrap_or_else(|| self.child.as_ref().map(|c| c.id() as u64).unwrap_or(0))
             },
             state,
-            name: self
-                .store
-                .profiles
-                .iter()
-                .find(|p| Some(&p.summary.id) == self.store.selected.as_ref())
-                .map(|p| p.summary.name.clone())
-                .unwrap_or_default(),
         }
     }
     pub(crate) fn connection_revision(&self) -> u64 {
@@ -1357,7 +1325,7 @@ impl Engine {
         #[cfg(target_os = "android")]
         {
             crate::full_config::mobile_proxy_entry(&mut config);
-            self.stats_port = Some(crate::telemetry::configure(&mut config)?);
+            self.stats_port = Some(crate::traffic_stats::configure(&mut config)?);
         }
         if !crate::routing_assets::references(&config).is_empty() {
             let assets = crate::routing_assets::prepare(

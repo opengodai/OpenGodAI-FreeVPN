@@ -16,9 +16,9 @@ Funktionen hängen von installierter Version und Systemunterstützung ab.
 - Länder- und Regionsflaggen behalten ihre Originalproportionen. Ei und Taube lassen sich ohne Verbindungsaktion verschieben.
 - Knoten über das Desktopsymbol wechseln; Grün zeigt eine erfolgreich geprüfte Verbindung des aktuellen Knotens an.
 
-## 0.1.15 · 2026-11-21
+## 0.1.16 · 2026-11-22
 
-Version 0.1.15 vereinheitlicht die Plattformen, verbessert Knoten, Abonnements, Flaggen, Verschieben, Verbindungsstatus und Updates und vervollständigt Datenschutz-, Urheberrechts- und Nutzungsinformationen.
+Version 0.1.16 vereinheitlicht HTTP-Latenzmessungen, ergänzt eine schlanke Festlandchina-Vorlage und verwaltet optionale Regeldaten mit Downloads bei Bedarf, Prüfung und Bereinigung. Bestehende Daten und der offizielle Kern werden ohne zusätzliche Regellisten genutzt.
 
 | Betriebssystem | Installationspaket |
 | --- | --- |
@@ -29,4 +29,4 @@ Version 0.1.15 vereinheitlicht die Plattformen, verbessert Knoten, Abonnements, 
 | Linux x64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-x64.rpm) |
 | Linux ARM64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
 
-[Passenden Download wählen](README.md) · [Datenschutz](PRIVACY.md) · [Sicherheit und Prüfung](SECURITY.md) · [Quellcode und Lizenz](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Source-0.1.15.tar.gz)
+[Passenden Download wählen](README.md) · [Datenschutz](PRIVACY.md) · [Sicherheit und Prüfung](SECURITY.md) · [Quellcode und Lizenz](https://github.com/opengodai/OpenGodAI-FreeVPN/tree/main)

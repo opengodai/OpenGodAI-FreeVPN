@@ -8,7 +8,7 @@ Onafhankelijk ontwikkeld en onderhouden door één ontwikkelaar: **[OpenGodAI (@
 
 Een VPN-client voor verschillende apparaten, met negen interfacetalen.
 
-**0.1.15** · [Kies je download](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/tag/v0.1.15)
+**0.1.16** · [Kies je download](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/latest)
 
 De repository en GitHub-releases zijn privé. Downloaden vereist een gemachtigd GitHub-account.
 
@@ -24,14 +24,14 @@ Functies hangen af van de geïnstalleerde versie en platformondersteuning.
 
 ## Kies je download
 
-| Besturingssysteem | Processor | Installatiepakket |
-| --- | --- | --- |
-| macOS | Apple Silicon · ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-macOS-arm64.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-macOS-arm64.zip) |
-| Android | ARM64 / arm64-v8a | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Android-arm64.apk) |
-| Windows | x64 / x86_64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
-| Windows | ARM64 / aarch64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
-| Linux | x64 / amd64 / x86_64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-x64.rpm) |
-| Linux | ARM64 / aarch64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
+| Besturingssysteem | Processor | Versie | Installatiepakket |
+| --- | --- | --- | --- |
+| macOS | Apple Silicon · ARM64 | 0.1.15 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-macOS-arm64.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-macOS-arm64.zip) |
+| Android | ARM64 / arm64-v8a | 0.1.15 | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Android-arm64.apk) |
+| Windows | x64 / x86_64 | 0.1.15 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
+| Windows | ARM64 / aarch64 | 0.1.15 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
+| Linux | x64 / amd64 / x86_64 | 0.1.15 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-x64.rpm) |
+| Linux | ARM64 / aarch64 | 0.1.15 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
 
 Controleer voor installatie het besturingssysteem, de processor en de versievereisten.
 
@@ -85,7 +85,7 @@ Voor gegevensverwerking door node-, abonnements-, DNS- en andere externe dienste
 
 De oorspronkelijke projectcode valt onder AGPL-3.0-only. Onderdelen van derden behouden hun eigen licenties en vermeldingen. Lever broncode, licenties en verificatiebestanden bij elk pakket; een privérepository neemt de rechten van ontvangers niet weg.
 
-[AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [Broncode en licentie](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Source-0.1.15.tar.gz) · [Wijzigingen](../../../docs/i18n/nl/CHANGELOG.md)
+[AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [Broncode en licentie](https://github.com/opengodai/OpenGodAI-FreeVPN/tree/main) · [Wijzigingen](../../../docs/i18n/nl/CHANGELOG.md)
 
 ## Feedback
 

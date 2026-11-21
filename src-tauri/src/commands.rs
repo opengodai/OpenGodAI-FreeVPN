@@ -183,6 +183,21 @@ pub(crate) async fn get_latency(
     }
     #[cfg(not(target_os = "ios"))]
     {
+        diagnostics::cached_latency(state.0.clone())
+    }
+}
+
+#[tauri::command]
+pub(crate) async fn measure_latency(
+    state: State<'_, AppState>,
+) -> Result<ai_free_vpn_model::diagnostics::LatencyReading, String> {
+    #[cfg(target_os = "ios")]
+    {
+        let _ = state;
+        Err("E_UNSUPPORTED".into())
+    }
+    #[cfg(not(target_os = "ios"))]
+    {
         diagnostics::latency(state.0.clone()).await
     }
 }

@@ -1098,7 +1098,7 @@ mod supervisor {
         fn statistics_cannot_expose_management_api_or_external_listener() {
             let mut config =
                 crate::engine::build_config(json!({"tag":"proxy","protocol":"vless"}), true);
-            crate::telemetry::configure(&mut config).unwrap();
+            crate::traffic_stats::configure(&mut config).unwrap();
             assert!(validate_config(&serde_json::to_vec(&config).unwrap()).is_ok());
             config["api"]["listen"] = json!("0.0.0.0:10085");
             assert!(validate_config(&serde_json::to_vec(&config).unwrap()).is_err());

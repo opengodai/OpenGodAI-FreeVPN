@@ -32,7 +32,7 @@ mod routing_assets;
 mod secure_store;
 mod storage;
 mod subscriptions;
-mod telemetry;
+mod traffic_stats;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 mod upstream;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -145,7 +145,7 @@ pub fn run() {
             app.manage(connection_control::Controller::new(engine.clone()));
             preferences::initialize(&root).map_err(std::io::Error::other)?;
             #[cfg(not(target_os = "ios"))]
-            telemetry::start(root.clone(), engine.clone()).map_err(std::io::Error::other)?;
+            traffic_stats::start(root.clone(), engine.clone()).map_err(std::io::Error::other)?;
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
             desktop::install(app)?;
             #[cfg(target_os = "macos")]
@@ -188,6 +188,7 @@ pub fn run() {
             cancel_speed_test,
             get_speed_status,
             get_latency,
+            measure_latency,
             #[cfg(not(target_os = "ios"))]
             virtual_browser::get_virtual_profile,
             #[cfg(not(target_os = "ios"))]

@@ -8,7 +8,7 @@
 
 다양한 기기에서 사용할 수 있는 9개 언어 지원 VPN 클라이언트입니다.
 
-**0.1.15** · [기기에 맞는 다운로드](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/tag/v0.1.15)
+**0.1.16** · [기기에 맞는 다운로드](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/latest)
 
 저장소와 GitHub 릴리스는 비공개입니다. 다운로드하려면 권한이 부여된 GitHub 계정이 필요합니다.
 
@@ -24,14 +24,14 @@
 
 ## 기기에 맞는 다운로드
 
-| 운영체제 | 프로세서 | 설치 파일 |
-| --- | --- | --- |
-| macOS | Apple Silicon · ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-macOS-arm64.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-macOS-arm64.zip) |
-| Android | ARM64 / arm64-v8a | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Android-arm64.apk) |
-| Windows | x64 / x86_64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
-| Windows | ARM64 / aarch64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
-| Linux | x64 / amd64 / x86_64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-x64.rpm) |
-| Linux | ARM64 / aarch64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
+| 운영체제 | 프로세서 | 버전 | 설치 파일 |
+| --- | --- | --- | --- |
+| macOS | Apple Silicon · ARM64 | 0.1.15 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-macOS-arm64.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-macOS-arm64.zip) |
+| Android | ARM64 / arm64-v8a | 0.1.15 | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Android-arm64.apk) |
+| Windows | x64 / x86_64 | 0.1.15 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
+| Windows | ARM64 / aarch64 | 0.1.15 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
+| Linux | x64 / amd64 / x86_64 | 0.1.15 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-x64.rpm) |
+| Linux | ARM64 / aarch64 | 0.1.15 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
 
 설치 전 운영체제, 프로세서 및 버전 요구 사항을 확인하세요.
 
@@ -85,7 +85,7 @@ sudo dnf install ./OpenGodAI-FreeVPN-Linux-arm64.rpm
 
 프로젝트 자체 코드는 AGPL-3.0-only를 따릅니다. 타사 구성 요소는 각 라이선스와 고지를 유지합니다. 바이너리에는 해당 소스, 라이선스 및 검증 파일을 제공하며 비공개 저장소도 수신자의 오픈소스 권리를 없애지 않습니다.
 
-[AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [소스 및 라이선스](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Source-0.1.15.tar.gz) · [변경 기록](../../../docs/i18n/ko/CHANGELOG.md)
+[AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [소스 및 라이선스](https://github.com/opengodai/OpenGodAI-FreeVPN/tree/main) · [변경 기록](../../../docs/i18n/ko/CHANGELOG.md)
 
 ## 피드백
 

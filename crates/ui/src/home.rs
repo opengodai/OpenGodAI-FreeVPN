@@ -151,7 +151,7 @@ pub(crate) fn Canvas(
                <crate::features::ConnectionElapsed snapshot/>
                <crate::navigation::ConnectionsMenu page snapshot/>
                <div class="ambient-metrics"><div><span>{move||tr("下载速率")}</span><strong>{move||rate(snapshot.get().traffic.download_bps).0}<small>{move||format!(" {}",rate(snapshot.get().traffic.download_bps).1)}</small></strong></div><crate::latency::Metric snapshot/><div><span>{move||tr("上传速率")}</span><strong>{move||rate(snapshot.get().traffic.upload_bps).0}<small>{move||format!(" {}",rate(snapshot.get().traffic.upload_bps).1)}</small></strong></div></div>
-               <details class="native-telemetry"><summary>{move||tr("实时流量")}</summary><crate::traffic_ui::TrafficPanel snapshot error/></details>
+               <details class="native-traffic"><summary>{move||tr("实时流量")}</summary><crate::traffic_ui::TrafficPanel snapshot error/></details>
            </section>
        }
 }

@@ -14,7 +14,7 @@ import (
 	"text/template"
 )
 
-type Locale struct{ Code, Name, Author, Intro, Private, Download, Platform, Architecture, Package, Acceptance, Connection, Workbench, Settings, Install, MacInstall, AndroidInstall, WindowsInstall, LinuxInstall, Usage, UsageText, Screenshots, ScreenshotNote, Privacy, PrivacyText, Retention, External, Security, Source, LicenseText, Help, HelpText, Changelog, ReleaseUpdate, Contact, DeveloperStatement, Features, FeaturesText, DevelopmentNote, MacArchitecture, Terms, EffectiveDate string }
+type Locale struct{ Code, Name, Author, Intro, Private, Download, Platform, Architecture, Package, Acceptance, Connection, Workbench, Settings, Install, MacInstall, AndroidInstall, WindowsInstall, LinuxInstall, Usage, UsageText, Screenshots, ScreenshotNote, Privacy, PrivacyText, Retention, External, Security, Source, LicenseText, Help, HelpText, Changelog, ReleaseUpdate, Contact, DeveloperStatement, Features, FeaturesText, DevelopmentNote, MacArchitecture, Terms, EffectiveDate, VersionLabel string }
 type Legal struct {
 	LocaleCode                                       string `json:"code"`
 	PrivacyBody, SecurityBody, AuthorBody, TermsBody string
@@ -23,6 +23,7 @@ type View struct {
 	Locale
 	Legal
 	Root, Langbar, Release, SourceURL, Version               string
+	MacVersion, WindowsVersion, LinuxVersion, AndroidVersion string
 	MacRelease, WindowsRelease, LinuxRelease, AndroidRelease string
 	ContactEmail, CopyrightLine                              string
 	ReleaseDate, PolicyDate                                  string
@@ -38,7 +39,7 @@ const guide = `<p align="center"><img src="{{.Root}}docs/images/logo.png" width=
 
 {{.Intro}}
 
-**{{.Version}}** · [{{.Download}}](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/tag/v{{.Version}})
+**{{.Version}}** · [{{.Download}}](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/latest)
 
 {{.Private}}
 
@@ -50,14 +51,14 @@ const guide = `<p align="center"><img src="{{.Root}}docs/images/logo.png" width=
 
 ## {{.Download}}
 
-| {{.Platform}} | {{.Architecture}} | {{.Package}} |
-| --- | --- | --- |
-| macOS | {{.MacArchitecture}} | [DMG]({{.MacRelease}}OpenGodAI-FreeVPN-macOS-arm64.dmg) · [ZIP]({{.MacRelease}}OpenGodAI-FreeVPN-macOS-arm64.zip) |
-| Android | ARM64 / arm64-v8a | [APK]({{.AndroidRelease}}OpenGodAI-FreeVPN-Android-arm64.apk) |
-| Windows | x64 / x86_64 | [EXE]({{.WindowsRelease}}OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
-| Windows | ARM64 / aarch64 | [EXE]({{.WindowsRelease}}OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
-| Linux | x64 / amd64 / x86_64 | [DEB]({{.LinuxRelease}}OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM]({{.LinuxRelease}}OpenGodAI-FreeVPN-Linux-x64.rpm) |
-| Linux | ARM64 / aarch64 | [DEB]({{.LinuxRelease}}OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM]({{.LinuxRelease}}OpenGodAI-FreeVPN-Linux-arm64.rpm) |
+| {{.Platform}} | {{.Architecture}} | {{.VersionLabel}} | {{.Package}} |
+| --- | --- | --- | --- |
+| macOS | {{.MacArchitecture}} | {{.MacVersion}} | [DMG]({{.MacRelease}}OpenGodAI-FreeVPN-macOS-arm64.dmg) · [ZIP]({{.MacRelease}}OpenGodAI-FreeVPN-macOS-arm64.zip) |
+| Android | ARM64 / arm64-v8a | {{.AndroidVersion}} | [APK]({{.AndroidRelease}}OpenGodAI-FreeVPN-Android-arm64.apk) |
+| Windows | x64 / x86_64 | {{.WindowsVersion}} | [EXE]({{.WindowsRelease}}OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
+| Windows | ARM64 / aarch64 | {{.WindowsVersion}} | [EXE]({{.WindowsRelease}}OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
+| Linux | x64 / amd64 / x86_64 | {{.LinuxVersion}} | [DEB]({{.LinuxRelease}}OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM]({{.LinuxRelease}}OpenGodAI-FreeVPN-Linux-x64.rpm) |
+| Linux | ARM64 / aarch64 | {{.LinuxVersion}} | [DEB]({{.LinuxRelease}}OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM]({{.LinuxRelease}}OpenGodAI-FreeVPN-Linux-arm64.rpm) |
 
 {{.Acceptance}}
 
@@ -254,7 +255,7 @@ func main() {
 				links = append(links, fmt.Sprintf("[%s](%sdocs/i18n/%s/%s.md)", other.Name, base, other.Code, kind))
 			}
 			release := "https://github.com/" + product.Repository + "/releases/download/v" + product.Version + "/"
-			v := View{Locale: l, Legal: policies[l.Code], Root: base, Langbar: strings.Join(links, " · "), Release: release, SourceURL: release + product.SourceArchive, Version: product.Version, ContactEmail: product.ContactEmail, CopyrightLine: product.Copyright, ReleaseDate: product.ReleaseDate, PolicyDate: product.PolicyDate}
+			v := View{Locale: l, Legal: policies[l.Code], Root: base, Langbar: strings.Join(links, " · "), Release: release, SourceURL: "https://github.com/" + product.Repository + "/tree/main", Version: product.Version, ContactEmail: product.ContactEmail, CopyrightLine: product.Copyright, ReleaseDate: product.ReleaseDate, PolicyDate: product.PolicyDate}
 			platformRelease := func(platform string) string {
 				version := product.PlatformVersions[platform]
 				if version == "" {
@@ -262,6 +263,10 @@ func main() {
 				}
 				return "https://github.com/" + product.Repository + "/releases/download/v" + version + "/"
 			}
+			v.MacVersion = product.PlatformVersions["macOS"]
+			v.WindowsVersion = product.PlatformVersions["Windows"]
+			v.LinuxVersion = product.PlatformVersions["Linux"]
+			v.AndroidVersion = product.PlatformVersions["Android"]
 			v.MacRelease = platformRelease("macOS")
 			v.WindowsRelease = platformRelease("Windows")
 			v.LinuxRelease = platformRelease("Linux")

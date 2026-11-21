@@ -1,5 +1,5 @@
 //! Real official Xray StatsService counters; no synthetic samples or node probes.
-use ai_free_vpn_model::traffic::{Sample, Session, Traffic};
+use ai_free_vpn_model::traffic::{Sample, Traffic};
 use serde_json::{Value, json};
 use std::{
     path::PathBuf,
@@ -13,15 +13,13 @@ use std::{
 static STORE: OnceLock<Mutex<Store>> = OnceLock::new();
 static SAMPLE_EPOCH: AtomicU64 = AtomicU64::new(0);
 #[cfg(test)]
-#[path = "telemetry_tests.rs"]
+#[path = "traffic_stats_tests.rs"]
 mod integration_tests;
 struct Store {
     traffic: Traffic,
-    current: Option<Session>,
+    active: bool,
     key: u64,
     previous: Option<(u64, u64, Instant)>,
-    checkpoint: Instant,
-    write_error: Option<String>,
 }
 #[derive(Clone)]
 pub struct Source {
@@ -29,7 +27,6 @@ pub struct Source {
     pub port: Option<u16>,
     pub generation: u64,
     pub state: String,
-    pub name: String,
 }
 fn now() -> u64 {
     SystemTime::now()
@@ -44,23 +41,16 @@ pub fn snapshot() -> Traffic {
         .map(|s| s.traffic.clone())
         .unwrap_or_default()
 }
-fn end(s: &mut Store) -> Result<(), String> {
-    s.current = None;
+fn end(s: &mut Store) {
+    s.active = false;
     s.previous = None;
     s.traffic = Traffic::default();
-    Ok(())
-}
-fn checkpoint(s: &mut Store) -> Result<(), String> {
-    s.checkpoint = Instant::now();
-    Ok(())
 }
 pub fn finish() {
     SAMPLE_EPOCH.fetch_add(1, Ordering::SeqCst);
     if let Some(s) = STORE.get() {
         if let Ok(mut s) = s.lock() {
-            if let Err(e) = end(&mut s) {
-                s.traffic.error = Some(e);
-            }
+            end(&mut s);
         }
     }
 }
@@ -182,17 +172,15 @@ pub fn start(root: PathBuf, engine: Arc<Mutex<crate::engine::Engine>>) -> Result
     STORE
         .set(Mutex::new(Store {
             traffic: Traffic::default(),
-            current: None,
+            active: false,
             key: 0,
             previous: None,
-            checkpoint: Instant::now(),
-            write_error: None,
         }))
         .map_err(|_| "统计已经初始化")?;
     std::thread::spawn(move || {
         loop {
             let epoch = SAMPLE_EPOCH.load(Ordering::SeqCst);
-            let source = engine.lock().ok().map(|mut e| e.telemetry_source());
+            let source = engine.lock().ok().map(|mut e| e.traffic_source());
             if let Some(src) = source {
                 if src.state == "connected" {
                     let result = counters(&src);
@@ -200,7 +188,7 @@ pub fn start(root: PathBuf, engine: Arc<Mutex<crate::engine::Engine>>) -> Result
                     let same = engine
                         .lock()
                         .ok()
-                        .map(|mut e| e.telemetry_source())
+                        .map(|mut e| e.traffic_source())
                         .is_some_and(|current| {
                             current.state == "connected"
                                 && current.generation == src.generation
@@ -214,26 +202,11 @@ pub fn start(root: PathBuf, engine: Arc<Mutex<crate::engine::Engine>>) -> Result
                         if SAMPLE_EPOCH.load(Ordering::SeqCst) != epoch {
                             continue;
                         }
-                        if s.key != src.generation || s.current.is_none() {
-                            s.write_error = end(&mut s).err();
+                        if s.key != src.generation || !s.active {
+                            end(&mut s);
                             s.key = src.generation;
                             s.traffic = Traffic::default();
-                            s.traffic.error = s.write_error.clone();
-                            s.current = Some(Session {
-                                id: format!(
-                                    "{}-{}-{}",
-                                    std::process::id(),
-                                    src.generation,
-                                    SystemTime::now()
-                                        .duration_since(UNIX_EPOCH)
-                                        .unwrap_or_default()
-                                        .as_nanos()
-                                ),
-                                profile_name: src.name,
-                                started: now(),
-                                ..Default::default()
-                            });
-                            s.checkpoint = Instant::now() - Duration::from_secs(15);
+                            s.active = true;
                         }
                         match result {
                             Ok((up, down)) => {
@@ -272,24 +245,13 @@ pub fn start(root: PathBuf, engine: Arc<Mutex<crate::engine::Engine>>) -> Result
                                 s.traffic.download_bps = 0.;
                             }
                         }
-                        if s.checkpoint.elapsed() >= Duration::from_secs(15) {
-                            if let Err(e) = checkpoint(&mut s) {
-                                s.write_error = Some(e);
-                            }
-                        }
-                        if s.write_error.is_some() {
-                            s.traffic.error = s.write_error.clone();
-                        }
                     }
                 } else if let Ok(mut s) = STORE.get().unwrap().lock() {
                     s.traffic.available = false;
                     s.traffic.upload_bps = 0.;
                     s.traffic.download_bps = 0.;
                     if !["connecting", "reconnecting", "blocked"].contains(&src.state.as_str()) {
-                        if let Err(e) = end(&mut s) {
-                            s.write_error = Some(e.clone());
-                            s.traffic.error = Some(e);
-                        }
+                        end(&mut s);
                     }
                 }
             }

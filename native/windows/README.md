@@ -2,7 +2,7 @@
 
 Independently developed and maintained by [OpenGodAI (@opengodai)](https://github.com/opengodai).
 
-Current source: **0.1.15**, with x64 and ARM64 installer targets. Published installer versions are listed in the download guide.
+Current source: **0.1.16**, with x64 and ARM64 installer targets. Published installer versions are listed in the download guide.
 
 [Downloads and nine-language guides](../../README.md) · [Release notes](../../CHANGELOG.md) · [Privacy policy](../../PRIVACY.md)
 

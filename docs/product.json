@@ -1,7 +1,7 @@
 {
   "contactEmail": "OpenGodAI@gmail.com",
   "copyright": "© 2026 OpenGodAI",
-  "description": "Independently developed by OpenGodAI. Free, ad-free VPN client for macOS, Windows, Linux and Android, with 9 languages.",
+  "description": "Independently developed by OpenGodAI. Free VPN client for macOS, Windows, Linux and Android, with no ads, logs, telemetry or promotions and 9 interface languages.",
   "developer": "OpenGodAI",
   "homepage": "https://github.com/opengodai/OpenGodAI-FreeVPN/releases/latest",
   "name": "OpenGodAI FreeVPN",
@@ -17,15 +17,15 @@
     "Linux",
     "Android"
   ],
-  "policyDate": "2026-11-21",
-  "releaseDate": "2026-11-21",
+  "policyDate": "2026-11-22",
+  "releaseDate": "2026-11-22",
   "repository": "opengodai/OpenGodAI-FreeVPN",
   "screenshots": [
     "connection.png",
     "workbench.png",
     "settings.png"
   ],
-  "sourceArchive": "OpenGodAI-FreeVPN-Source-0.1.15.tar.gz",
+  "sourceArchive": "OpenGodAI-FreeVPN-Source-0.1.16.tar.gz",
   "topics": [
     "vpn",
     "privacy",
@@ -39,5 +39,5 @@
     "arm64",
     "independent-developer"
   ],
-  "version": "0.1.15"
+  "version": "0.1.16"
 }

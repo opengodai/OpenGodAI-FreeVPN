@@ -16,9 +16,9 @@ Les fonctionnalités dépendent de la version installée et du système.
 - Les drapeaux nationaux et régionaux gardent leurs proportions originales. Déplacez l’œuf ou la colombe sans déclencher de connexion.
 - Changez de nœud depuis la zone de notification ; le vert indique que la connexion du nœud actuel a été vérifiée.
 
-## 0.1.15 · 2026-11-21
+## 0.1.16 · 2026-11-22
 
-La version 0.1.15 harmonise les plateformes, améliore les nœuds, abonnements, drapeaux, déplacements, états de connexion et mises à jour, et complète les documents de confidentialité, de droits et d’utilisation.
+La version 0.1.16 harmonise les mesures de latence HTTP, ajoute un préréglage léger pour la Chine continentale et gère les données de règles à la demande avec vérification et nettoyage. Les données et le moteur existants sont réutilisés sans intégrer de listes supplémentaires.
 
 | Système | Paquet |
 | --- | --- |
@@ -29,4 +29,4 @@ La version 0.1.15 harmonise les plateformes, améliore les nœuds, abonnements, 
 | Linux x64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-x64.rpm) |
 | Linux ARM64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
 
-[Choisir un téléchargement](README.md) · [Confidentialité](PRIVACY.md) · [Sécurité et vérification](SECURITY.md) · [Sources et licence](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Source-0.1.15.tar.gz)
+[Choisir un téléchargement](README.md) · [Confidentialité](PRIVACY.md) · [Sécurité et vérification](SECURITY.md) · [Sources et licence](https://github.com/opengodai/OpenGodAI-FreeVPN/tree/main)

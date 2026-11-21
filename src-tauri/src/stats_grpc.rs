@@ -65,7 +65,7 @@ mod tests {
     fn real_official_core_grpc_read_only_counters() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../artifacts/core");
         let mut config = serde_json::json!({"log":{"loglevel":"none"},"inbounds":[],"outbounds":[{"protocol":"blackhole","tag":"block"}]});
-        let port = crate::telemetry::configure(&mut config).unwrap();
+        let port = crate::traffic_stats::configure(&mut config).unwrap();
         let file =
             std::env::temp_dir().join(format!("aifreevpn-stats-grpc-{}.json", std::process::id()));
         crate::engine::private_write(&file, &serde_json::to_vec(&config).unwrap()).unwrap();

@@ -36,7 +36,8 @@ pub(crate) fn validate_security_keys(config: &Value) -> Result<(), String> {
     if let Some(object) = config.as_object() {
         if object.keys().any(|key| security_fold(key) == "geodata") {
             return Err(
-                "暂不允许 geodata 自动下载或写入文件；权限助手仅使用已校验的内置地理数据".into(),
+                "完整配置中的 geodata 不允许自动下载或写入文件；请通过路由编辑器导入并校验依赖。"
+                    .into(),
             );
         }
         // Official v26.11.9 uses fakeDns. Retain only the previously accepted
@@ -291,7 +292,7 @@ mod tests {
             for tun in [false, true] {
                 assert!(crate::full_config::runtime(&config, tun, &Default::default()).is_err());
             }
-            assert!(crate::telemetry::configure(&mut config).is_err());
+            assert!(crate::traffic_stats::configure(&mut config).is_err());
             #[cfg(any(target_os = "macos", target_os = "linux"))]
             assert!(
                 crate::helper::validate_owned_tun(&serde_json::to_vec(&config).unwrap()).is_err()

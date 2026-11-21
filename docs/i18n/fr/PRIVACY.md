@@ -4,9 +4,9 @@
 
 Développé et maintenu de manière indépendante par une seule personne, **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Les composants tiers conservent leurs droits et licences.
 
-**OpenGodAI FreeVPN 0.1.15** · [Choisir un téléchargement](README.md)
+**OpenGodAI FreeVPN 0.1.16** · [Choisir un téléchargement](README.md)
 
-Date d’entrée en vigueur: 2026-11-21
+Date d’entrée en vigueur: 2026-11-22
 
 ## 1. Portée et responsable
 
@@ -18,9 +18,11 @@ Adresses, identifiants de connexion, abonnements, DNS et routage servent aux con
 
 ## 3. Requêtes réseau
 
-La page de connexion actualise aussi périodiquement la latence lorsqu’elle fonctionne.
+La page d’accueil lit uniquement la latence locale en cache, sans contacter périodiquement un service de test. Une actualisation manuelle ou un test de tous les nœuds déclenche les mesures. La connexion conserve la vérification de disponibilité nécessaire.
 
 Une connexion déclenche une vérification de connectivité. Latence, débit et diagnostic IP sollicitent des services de test. Nœuds, DNS, abonnements, tests Cloudflare, requêtes IP proxycheck.io et téléchargements GitHub peuvent recevoir IP source/de sortie, heure et contenu demandé. Les options de connexion automatique, reconnexion et abonnements programmés déclenchent leurs requêtes ; un nom de nœud peut être résolu avant le tunnel.
+
+Le client ne contient ni publicité, ni journalisation d’exécution, ni télémétrie, ni contenu promotionnel. Seul l’import de règles demandé par l’utilisateur télécharge les données publiques déclarées. Le cache conserve ces données et leur vérification, sans historique de navigation ou d’utilisation. La configuration, la récupération réseau et les mesures temporaires sont traitées sur l’appareil.
 
 ## 4. Autorisations et navigateur
 

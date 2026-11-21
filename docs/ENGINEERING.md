@@ -1,6 +1,6 @@
 # Engineering workflow
 
-This document is for maintainers. The product version remains **0.1.15**. Internal build IDs identify different source/build revisions without changing the application version or Android versionCode.
+This document is for maintainers. The product version is **0.1.16**. Internal build IDs additionally identify source/build revisions within each application version.
 
 ## Unified entry point
 
@@ -28,7 +28,7 @@ Supported build targets are `darwin/arm64`, `android/arm64`, `windows/amd64`, `w
 
 ## Build provenance and validation
 
-A clean build ID has the form `0.1.15+<commit-prefix>`. Development source changes add a content-derived dirty suffix. The Rust executable embeds the ID, full source commit, profile and source epoch; the read-only `get_build_info` command returns these non-sensitive fields. Android retains versionCode 1015. Build scripts pass these values through environment variables instead of editing product version files.
+A clean build ID has the form `0.1.16+<commit-prefix>`. Development source changes add a content-derived dirty suffix. The Rust executable embeds the ID, full source commit, profile and source epoch; the read-only `get_build_info` command returns these non-sensitive fields. Android versionCode is 1016. Build scripts pass these values through environment variables instead of editing product version files.
 
 Build receipts are written only after successful packaging, native identity inspection and applicable signature verification. A source change during a build rejects the receipt. Receipts live under `audit/engineering/builds/<build-id>/`. Installer digests are rechecked during staging. Corresponding source is archived from the exact commit, and distributed document links point to that immutable commit.
 
@@ -122,3 +122,5 @@ Desktop supervisors permit only flat `route-<sha256>.dat` names, read owner-chec
 All displayed HTTP latency uses the same endpoint and contract: one warm-up followed by the median of three bounded, complete zero-byte responses through the application's SOCKS path with remote DNS. The active selected node uses the same measurement/cache as the home metric; connection revisions invalidate the cache. Node probes use at most two isolated cores, support cancellation, and never change the selected node or TUN. Measurements have timestamps and expire from the list after 30 seconds. HTTP RTT is not ICMP ping and naturally changes with endpoint/load/path; equal labels do not promise identical readings taken at different times.
 
 Behavioral references reviewed: [Vole](https://github.com/YuanDevTeam/Vole) for bounded runtime work, cancellation and isolated health checks, and [Routing](https://github.com/YuanDevTeam/Routing) for ordered routing, domain-scoped direct DNS and declared data dependencies. The adapter/runtime implementation is independently authored; neither repository's core, source, defaults, branding or dependency tree is vendored. Official Xray remains the only protocol core. Existing full Xray graphs retain their supported balancers/chains. Additional Vole protocols and Mihomo YAML compatibility are not claimed; they cannot be obtained by changing the dependency name.
+
+The client policy forbids advertisements, runtime logging, telemetry reporting and promotional content. `check` blocks known reporting/advertising SDKs and persistent/upload behavior in local traffic counters. The model no longer exposes dormant log fields/levels. Home latency polling reads local cached results only; external measurement is initiated by explicit refresh/all-node actions, apart from necessary connection availability verification. Current counters remain bounded in memory and are cleared on disconnect.

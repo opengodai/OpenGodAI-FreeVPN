@@ -12,10 +12,12 @@ use wasm_bindgen_futures::spawn_local;
 pub(crate) fn Metric(snapshot: RwSignal<Snapshot>) -> impl IntoView {
     let shared = use_context::<crate::nodes::Probes>().unwrap();
     let reading = shared.live;
+    let measuring = RwSignal::new(false);
     let generation = RwSignal::new(0_u64);
     let alive = Arc::new(AtomicBool::new(true));
     let cleanup = alive.clone();
     on_cleanup(move || cleanup.store(false, Ordering::Release));
+    let measuring_alive = alive.clone();
     let scope = Memo::new(move |_| {
         snapshot.with(|s| (s.state.clone(), s.selected_id.clone(), s.mode.clone()))
     });
@@ -53,7 +55,7 @@ pub(crate) fn Metric(snapshot: RwSignal<Snapshot>) -> impl IntoView {
                         error_code: Some(code),
                     })),
                 }
-                // Refresh every six seconds; slow probes never overlap.
+                // Read only the local cache; polling does not contact a measurement service.
                 let remaining = (6000. - (js_sys::Date::now() - started)).clamp(0., 6000.) as u32;
                 gloo_timers::future::TimeoutFuture::new(remaining).await;
             }
@@ -68,7 +70,34 @@ pub(crate) fn Metric(snapshot: RwSignal<Snapshot>) -> impl IntoView {
             })
         })
     };
+    let measure = move |_| {
+        if measuring.get_untracked() || snapshot.get_untracked().state != "connected" {
+            return;
+        }
+        measuring.set(true);
+        let token = generation.get_untracked();
+        let living = measuring_alive.clone();
+        spawn_local(async move {
+            let result = rpc::<LatencyReading>("measure_latency", json!({})).await;
+            if !living.load(Ordering::Acquire) {
+                return;
+            }
+            if generation.get_untracked() == token {
+                match result {
+                    Ok(value) => reading.set(Some(value)),
+                    Err(code) => reading.set(Some(LatencyReading {
+                        profile_id: snapshot.get_untracked().selected_id.unwrap_or_default(),
+                        connection_mode: snapshot.get_untracked().mode,
+                        error_code: Some(code),
+                        ..Default::default()
+                    })),
+                }
+            }
+            measuring.set(false);
+        });
+    };
     view! {<div class="latency-metric" data-state=move||if current().is_some_and(|r|r.error_code.is_some()){"failed"}else if current().is_some_and(|r|r.latency_ms.is_some()){ "ready" }else{"idle"} title=move||format!("{} · {}",tr("HTTP 往返 · 3 次采样中位数"), current().map(|r|timestamp(r.measured_at_ms)).unwrap_or_default())>
+    <button class="latency-refresh" aria-label=move||tr("检测延迟") title=move||tr("检测延迟") disabled=move||measuring.get()||snapshot.get().state!="connected" on:click=measure>"↻"</button>
     <span>{move||tr("延迟")}</span><strong>{move||match current(){Some(r)if r.error_code.is_some()=>"—".into(),Some(r)if r.latency_ms.is_some_and(|ms|ms.is_finite()&&ms>=0.)=>format!("{:.0}",r.latency_ms.unwrap()),_=>"—".into()}}<small>{move||if current().is_some_and(|r|r.latency_ms.is_some()&&r.error_code.is_none()){" ms"}else{""}}</small></strong>
     <Show when=move||current().is_some_and(|r|r.error_code.is_some())><small class="latency-code">{move||current().and_then(|r|r.error_code).unwrap_or_default()}</small></Show>
     </div>}

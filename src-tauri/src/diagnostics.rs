@@ -84,23 +84,43 @@ pub async fn verify_connection(engine: Arc<Mutex<Engine>>) -> Result<LatencyRead
     )
     .await
     .map_err(|_| "E_TIMEOUT")??;
-    Ok(LatencyReading {
+    let reading = LatencyReading {
         measured_at_ms: crate::http_latency::now_ms(),
         method: crate::http_latency::METHOD.into(),
-        profile_id: connection.profile_id,
-        connection_mode: connection.mode,
+        profile_id: connection.profile_id.clone(),
+        connection_mode: connection.mode.clone(),
         latency_ms: Some(ms),
         error_code: None,
+    };
+    *LATENCY_CACHE.lock().map_err(|_| "E_STATE_BUSY")? =
+        Some((connection, reading.clone(), Instant::now()));
+    Ok(reading)
+}
+
+pub fn cached_latency(engine: Arc<Mutex<Engine>>) -> Result<LatencyReading, String> {
+    let connection = Connection::capture(&engine).map_err(|_| "E_NOT_CONNECTED")?;
+    if let Some((scope, reading, sampled)) =
+        LATENCY_CACHE.lock().map_err(|_| "E_STATE_BUSY")?.as_ref()
+    {
+        if scope == &connection && sampled.elapsed() < Duration::from_secs(30) {
+            return Ok(reading.clone());
+        }
+    }
+    Ok(LatencyReading {
+        profile_id: connection.profile_id,
+        connection_mode: connection.mode,
+        ..Default::default()
     })
 }
 
 pub async fn latency(engine: Arc<Mutex<Engine>>) -> Result<LatencyReading, String> {
+    let requested = Instant::now();
     let _serial = LATENCY_LOCK.lock().await;
     let connection = Connection::capture(&engine).map_err(|_| "E_NOT_CONNECTED")?;
     if let Some((scope, reading, sampled)) =
         LATENCY_CACHE.lock().map_err(|_| "E_STATE_BUSY")?.as_ref()
     {
-        if scope == &connection && sampled.elapsed() < Duration::from_secs(6) {
+        if scope == &connection && *sampled >= requested {
             return Ok(reading.clone());
         }
     }
@@ -172,7 +192,7 @@ impl Connection {
         let mut engine = engine.lock().map_err(|_| "连接状态不可用")?;
         let mut connection = Self::from_snapshot(&engine.snapshot())?;
         connection.generation = engine
-            .telemetry_source()
+            .traffic_source()
             .generation
             .wrapping_mul(1_000_003)
             .wrapping_add(engine.connection_revision());

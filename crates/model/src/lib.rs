@@ -42,7 +42,6 @@ pub struct Snapshot {
     pub error: Option<String>,
     pub core_version: String,
     pub platform: String,
-    pub logs: Vec<String>,
     #[serde(default)]
     pub network: NetworkSettings,
 }
@@ -63,7 +62,6 @@ impl Default for Snapshot {
             error: None,
             core_version: "尚未读取".into(),
             platform: String::new(),
-            logs: vec![],
             network: NetworkSettings::default(),
         }
     }
@@ -121,7 +119,6 @@ pub struct NetworkSettings {
     pub auto_connect: bool,
     pub disconnect_on_sleep: bool,
     pub exclude_apns: bool,
-    pub log_level: String,
     pub routing_mode: String,
     pub bypass_lan: bool,
     pub dns_server: String,
@@ -145,7 +142,6 @@ impl Default for NetworkSettings {
             auto_connect: false,
             disconnect_on_sleep: false,
             exclude_apns: false,
-            log_level: "none".into(),
             routing_mode: "global".into(),
             bypass_lan: true,
             dns_server: "https://1.1.1.1/dns-query".into(),

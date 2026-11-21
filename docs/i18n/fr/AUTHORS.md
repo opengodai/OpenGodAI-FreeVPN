@@ -6,7 +6,7 @@ Développé et maintenu de manière indépendante par une seule personne, **[Ope
 
 © 2026 OpenGodAI
 
-Date d’entrée en vigueur: 2026-11-21
+Date d’entrée en vigueur: 2026-11-22
 
 ## Développement indépendant
 

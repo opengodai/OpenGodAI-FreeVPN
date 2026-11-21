@@ -6,7 +6,7 @@ Onafhankelijk ontwikkeld en onderhouden door één ontwikkelaar: **[OpenGodAI (@
 
 © 2026 OpenGodAI
 
-Ingangsdatum: 2026-11-21
+Ingangsdatum: 2026-11-22
 
 ## Onafhankelijke ontwikkeling
 

@@ -2,9 +2,6 @@ use ai_free_vpn_model::NetworkSettings;
 use serde_json::{Value, json};
 
 pub fn validate(settings: &NetworkSettings) -> Result<(), String> {
-    if !["none", "error", "warning", "info", "debug"].contains(&settings.log_level.as_str()) {
-        return Err("日志级别无效".into());
-    }
     if !["global", "bypass_cn", "custom", "direct"].contains(&settings.routing_mode.as_str()) {
         return Err("无效路由模式".into());
     }

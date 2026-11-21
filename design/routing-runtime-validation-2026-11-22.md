@@ -1,6 +1,6 @@
 # Routing resources and HTTP measurement
 
-Product version: 0.1.15. The installed macOS application, helper, live connection and user profiles are outside this change.
+Product version: 0.1.16. The installed macOS application, helper, live connection and user profiles are outside this change.
 
 ## Implemented scope
 

@@ -4,9 +4,9 @@
 
 Von **[OpenGodAI (@opengodai)](https://github.com/opengodai)** als einzelnem Entwickler unabhängig entwickelt und gepflegt. Rechte und Lizenzen fremder Komponenten bleiben erhalten.
 
-**OpenGodAI FreeVPN 0.1.15** · [Passenden Download wählen](README.md)
+**OpenGodAI FreeVPN 0.1.16** · [Passenden Download wählen](README.md)
 
-Gültig ab: 2026-11-21
+Gültig ab: 2026-11-22
 
 ## 1. Geltung und Verantwortlicher
 
@@ -18,9 +18,11 @@ Knotenadressen, Zugangsdaten, Abonnement-URLs, DNS und Routing dienen gewählten
 
 ## 3. Netzwerkanfragen
 
-Die laufende Verbindungsseite aktualisiert regelmäßig die Latenz.
+Die Startseite liest nur lokal gespeicherte Latenzwerte und kontaktiert keinen Testdienst regelmäßig. Manuelles Aktualisieren oder Prüfen aller Knoten startet Messungen. Beim Verbinden bleibt die notwendige Erreichbarkeitsprüfung aktiv.
 
 Beim Verbinden wird die Erreichbarkeit geprüft. Latenz-, Geschwindigkeits- und IP-Diagnosen kontaktieren Testdienste. Knoten, DNS, Abonnements, Cloudflare-Tests, proxycheck.io-Abfragen und GitHub-Downloads können Quell-/Ausgangs-IP, Zeitpunkt und angeforderte Inhalte erhalten. Aktivierte automatische Verbindungen, Wiederverbindungen und Abonnementpläne lösen entsprechende Anfragen aus. Knotennamen können vor dem Tunnelaufbau aufgelöst werden.
+
+Der Client enthält keine Werbung, Laufzeitprotokollierung, Telemetrieübermittlung oder Werbeinhalte. Öffentliche Regeldaten werden nur beim ausdrücklich angeforderten Import geladen. Der Cache speichert diese Daten und Prüfinformationen, keinen Browser- oder Nutzungsverlauf. Notwendige Konfiguration, Netzwerk-Wiederherstellung und kurzzeitige Messwerte werden lokal verarbeitet.
 
 ## 4. Berechtigungen und Browserdaten
 

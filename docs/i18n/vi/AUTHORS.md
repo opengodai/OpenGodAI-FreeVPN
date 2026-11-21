@@ -6,7 +6,7 @@
 
 © 2026 OpenGodAI
 
-Ngày có hiệu lực: 2026-11-21
+Ngày có hiệu lực: 2026-11-22
 
 ## Phát triển độc lập
 

@@ -16,9 +16,9 @@
 - 국가 및 지역 깃발은 원래 비율을 유지합니다. 연결을 실행하지 않고 알과 비둘기를 드래그할 수 있습니다.
 - 데스크톱 트레이에서 노드를 전환하며 현재 노드의 연결 확인이 완료되면 녹색으로 표시합니다.
 
-## 0.1.15 · 2026-11-21
+## 0.1.16 · 2026-11-22
 
-0.1.15는 플랫폼별 화면과 조작을 통일하고 노드, 구독, 깃발, 드래그, 연결 상태, 업데이트를 개선하며 개인정보, 저작권 및 이용약관을 보완합니다.
+0.1.16은 HTTP 지연 측정과 결과 유효성을 통일하고 중국 본토용 경량 라우팅 설정을 추가합니다. 선택적 규칙 데이터는 요청 시 다운로드, 검증 및 정리하며 기존 데이터와 공식 코어를 재사용하여 추가 목록을 설치 패키지에 포함하지 않습니다.
 
 | 운영체제 | 설치 파일 |
 | --- | --- |
@@ -29,4 +29,4 @@
 | Linux x64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-x64.rpm) |
 | Linux ARM64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
 
-[기기에 맞는 다운로드](README.md) · [개인정보 처리방침](PRIVACY.md) · [보안 및 검증](SECURITY.md) · [소스 및 라이선스](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.15/OpenGodAI-FreeVPN-Source-0.1.15.tar.gz)
+[기기에 맞는 다운로드](README.md) · [개인정보 처리방침](PRIVACY.md) · [보안 및 검증](SECURITY.md) · [소스 및 라이선스](https://github.com/opengodai/OpenGodAI-FreeVPN/tree/main)

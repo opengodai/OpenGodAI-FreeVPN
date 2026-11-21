@@ -360,7 +360,7 @@ details.disclosure>summary::-webkit-details-marker { display:none; }details.disc
 .palette-caption { display:block; padding:0 10px 8px; font-size:11px; color:var(--secondary); }.command-palette button { display:flex; align-items:center; justify-content:space-between; min-height:44px; width:100%; padding:8px 12px; border-radius:8px; text-align:left; font-size:13px; }.command-palette button:hover,.command-palette button.highlighted { background:var(--hover); }.command-palette kbd { color:var(--secondary); }
 .intent-thread { display:flex; flex-direction:column; gap:16px; margin-top:24px; }.intent-entry { display:grid; grid-template-columns:22px 1fr; gap:14px; animation:reveal-entry .35s ease-out; }.entry-role { color:var(--intent-violet); font:500 10px/1.8 var(--mono); padding-top:2px; }.intent-entry.user .entry-role { color:var(--secondary); }.intent-entry.error .entry-role { color:var(--error); }.intent-entry p { white-space:pre-wrap; overflow-wrap:anywhere; font-size:14px; line-height:1.8; margin:0; }.intent-entry.error p { color:var(--error); font-size:13px; }.streaming p::after { content:"▍"; color:var(--intent-cyan); animation:breathe 1s infinite; }
 .has-thread .network-aura { height:180px; width:250px; }.has-thread .dove-control { width:104px; height:104px; }.has-thread .intent-heading h3 { font-size:24px; }.has-thread .intent-heading .section-kicker { display:none; }
-.native-telemetry { border:0; margin:0; padding:0; }.native-telemetry>summary { list-style:none; cursor:pointer; color:var(--secondary); font-size:11px; padding:8px 0; }.native-telemetry>summary::after { content:" ↗"; }.native-telemetry .traffic-panel { width:100%; margin:0; padding:12px 0; background:transparent; }
+.native-traffic { border:0; margin:0; padding:0; }.native-traffic>summary { list-style:none; cursor:pointer; color:var(--secondary); font-size:11px; padding:8px 0; }.native-traffic>summary::after { content:" ↗"; }.native-traffic .traffic-panel { width:100%; margin:0; padding:12px 0; background:transparent; }
 
 .workbench-page .menu-group { background:transparent; }.workbench-page .menu-row { padding-top:12px; padding-bottom:12px; min-height:68px; }.workbench-page .tool-icon { color:var(--intent-cyan); }.workbench-page .menu-copy strong { font-size:15px; }.workbench-page .menu-copy small { font-size:12px; }.workbench-page .menu-row:hover .tool-icon { transform:translateY(-2px); transition:.2s; }
 .swipe-surface { position:relative; overflow:hidden; flex-shrink:0; }.swipe-front { position:relative; background:var(--bg); transition:transform .25s cubic-bezier(.2,.8,.2,1); touch-action:pan-y; }.swipe-front.dragging { transition:none; }.swipe-action { position:absolute; right:0; top:0; bottom:0; width:80px; display:flex; align-items:stretch; background:#b83c4d; }.swipe-action>.danger-button { width:100%; border-radius:0; color:white; background:transparent; padding:12px; font-size:13px; }
@@ -593,7 +593,7 @@ details.disclosure>summary::-webkit-details-marker { display:none; }details.disc
 .update-component label{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:var(--s4);margin:0}
 .update-component label select{min-width:0;width:100%;text-align:right}
 .update-component>.secondary-button{display:block;margin:var(--s2) 0 0 auto;padding-inline:var(--s3)}
-.native-telemetry .traffic-panel{padding-top:0}
+.native-traffic .traffic-panel{padding-top:0}
 .traffic-chart{color:var(--info)}
 @media(max-width:759px){
  .app-shell{--title-size:17px}
@@ -678,3 +678,7 @@ details.disclosure>summary::-webkit-details-marker { display:none; }details.disc
 .contact-email { user-select:text; }
 .privacy-page p { white-space:pre-line; user-select:text; }
 .privacy-page h3 { color:var(--text); font-size:var(--type-large); font-weight:600; margin-top:var(--s6); }
+.latency-metric{position:relative}
+.latency-refresh{position:absolute;top:-4px;right:0;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--secondary);cursor:pointer;font-size:18px}
+.latency-refresh:hover{background:var(--surface)}
+.latency-refresh:disabled{opacity:.45;cursor:default}

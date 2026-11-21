@@ -29,7 +29,7 @@
     "Privacy": "隐私政策",
     "PrivacyText": "无广告、不收集使用遥测。VPN 层不持久保存访问或 DNS 查询日志；浏览器会话数据、必要联网请求及删除方式见隐私政策。",
     "Private": "当前仓库与 GitHub 发布均为私有，下载需要获授权的 GitHub 账号。",
-    "ReleaseUpdate": "0.1.15 统一各平台界面与交互，完善节点与订阅、旗帜、拖动、托盘状态及关于与更新，补全隐私、版权和使用条款。",
+    "ReleaseUpdate": "0.1.16 统一 HTTP 延迟采样与结果时效，加入中国大陆轻量分流预设，并支持按需下载、校验与清理自定义规则数据。复用已有数据与官方内核，不额外打包增强规则库。",
     "Retention": "各设备仅保留使用所需的节点、订阅和个人设置。",
     "ScreenshotNote": "0.1.15 · 连接 · 工作台 · 设置",
     "Screenshots": "界面截图",
@@ -40,7 +40,8 @@
     "Usage": "开始使用",
     "UsageText": "1. 导入自有或获授权的节点，或添加服务商的订阅链接。\n2. 选择节点即可连接；点击蛋或白鸽可连接、断开，选择其他节点会断开并重连。\n3. Android 系统返回先处理键盘、弹窗和未保存修改，再返回上级；首页返回进入后台。\n\n客户端不预装节点，也没有内置会员购买或支付。节点费用和设备数量以服务商条款为准。",
     "WindowsInstall": "根据设备选择 x64 或 ARM64 安装程序，打开后按提示安装。",
-    "Workbench": "工作台"
+    "Workbench": "工作台",
+    "VersionLabel": "版本"
   },
   {
     "Acceptance": "安裝前請確認作業系統、處理器與版本需求。",
@@ -72,7 +73,7 @@
     "Privacy": "隱私政策",
     "PrivacyText": "無廣告、不收集使用遙測。VPN 層不保存瀏覽或 DNS 查詢日誌；瀏覽器資料、必要請求與刪除方式見隱私政策。",
     "Private": "目前儲存庫與 GitHub 發布均為私人，下載需要獲授權的 GitHub 帳號。",
-    "ReleaseUpdate": "0.1.15 統一各平台介面與互動，完善節點與訂閱、旗幟、拖曳、系統匣狀態及關於與更新，補全隱私、著作權與使用條款。",
+    "ReleaseUpdate": "0.1.16 統一 HTTP 延遲取樣與結果時效，加入中國大陸輕量分流預設，並支援按需下載、驗證及清理自訂規則資料。沿用現有資料與官方核心，不額外封裝增強規則庫。",
     "Retention": "各裝置僅保留使用所需的節點、訂閱與個人設定。",
     "ScreenshotNote": "0.1.15 · 連線 · 工作台 · 設定",
     "Screenshots": "介面截圖",
@@ -83,7 +84,8 @@
     "Usage": "開始使用",
     "UsageText": "1. 匯入自有或獲授權的節點，或加入服務商的訂閱連結。\n2. 選擇節點即可連線；點擊蛋或白鴿可連線、斷線，選擇其他節點會斷線後重新連線。\n3. Android 系統返回優先處理鍵盤、對話框與未儲存修改，再返回上一層；首頁返回會進入背景。\n\n用戶端不預裝節點，也沒有內建會員購買或付款。節點費用與裝置數量依服務商條款而定。",
     "WindowsInstall": "依裝置選擇 x64 或 ARM64 安裝程式，開啟後依提示安裝。",
-    "Workbench": "工作台"
+    "Workbench": "工作台",
+    "VersionLabel": "版本"
   },
   {
     "Acceptance": "Check your operating system, processor and version requirements before installing.",
@@ -115,7 +117,7 @@
     "Privacy": "Privacy policy",
     "PrivacyText": "No ads or usage telemetry. The VPN layer does not persist browsing or DNS-query logs; the privacy policy covers browser data, necessary network requests and deletion.",
     "Private": "The repository and GitHub releases are private. Downloads require an authorized GitHub account.",
-    "ReleaseUpdate": "0.1.15 aligns the platforms, improves nodes and subscriptions, flags, dragging, tray status, and About and updates, and completes the privacy, copyright and terms documents.",
+    "ReleaseUpdate": "0.1.16 aligns HTTP latency sampling and result freshness, adds a lightweight mainland-China routing preset, and manages optional rule data with on-demand downloads, verification and cleanup. Existing data and the official core are reused; enhanced lists are not bundled.",
     "Retention": "Each device retains the nodes, subscriptions and preferences needed for use.",
     "ScreenshotNote": "0.1.15 · Connection · Workbench · Settings",
     "Screenshots": "Screenshots",
@@ -126,7 +128,8 @@
     "Usage": "Get connected",
     "UsageText": "1. Import your own or authorized nodes, or add a provider subscription link.\n2. Selecting a node connects immediately. Tap the egg/dove to connect or disconnect; selecting another node disconnects and reconnects.\n3. Android system Back handles the keyboard, dialogs and unsaved changes before returning to the parent page. Back on the home page backgrounds the app.\n\nNo nodes are preinstalled and there is no built-in membership purchase or payment system. Node prices and device limits depend on your provider.",
     "WindowsInstall": "Choose the x64 or ARM64 installer for your device and follow the installation steps.",
-    "Workbench": "Workbench"
+    "Workbench": "Workbench",
+    "VersionLabel": "Version"
   },
   {
     "Acceptance": "Vérifiez le système, le processeur et les versions requises avant l’installation.",
@@ -158,7 +161,7 @@
     "Privacy": "Confidentialité",
     "PrivacyText": "Sans publicité ni télémétrie d’usage. La couche VPN ne conserve pas de journaux de navigation ou DNS ; voir la politique pour les données du navigateur, les requêtes et la suppression.",
     "Private": "Le dépôt et les publications GitHub sont privés. Le téléchargement nécessite un compte GitHub autorisé.",
-    "ReleaseUpdate": "La version 0.1.15 harmonise les plateformes, améliore les nœuds, abonnements, drapeaux, déplacements, états de connexion et mises à jour, et complète les documents de confidentialité, de droits et d’utilisation.",
+    "ReleaseUpdate": "La version 0.1.16 harmonise les mesures de latence HTTP, ajoute un préréglage léger pour la Chine continentale et gère les données de règles à la demande avec vérification et nettoyage. Les données et le moteur existants sont réutilisés sans intégrer de listes supplémentaires.",
     "Retention": "Chaque appareil conserve les nœuds, abonnements et préférences nécessaires à l’utilisation.",
     "ScreenshotNote": "0.1.15 · Connexion · Espace de travail · Paramètres",
     "Screenshots": "Captures d’écran",
@@ -169,7 +172,8 @@
     "Usage": "Se connecter",
     "UsageText": "1. Importez vos propres nœuds ou des nœuds autorisés, ou ajoutez un lien d’abonnement fourni par votre prestataire.\n2. Choisir un nœud lance la connexion. Touchez l’œuf ou la colombe pour connecter ou déconnecter ; changer de nœud provoque une reconnexion.\n3. Le retour système Android traite d’abord le clavier, les boîtes de dialogue et les modifications non enregistrées. Depuis l’accueil, il place l’application en arrière-plan.\n\nAucun nœud n’est préinstallé et aucun achat d’abonnement ni paiement n’est intégré. Les tarifs et limites d’appareils dépendent du fournisseur.",
     "WindowsInstall": "Choisissez le programme x64 ou ARM64 adapté à votre appareil et suivez les étapes d’installation.",
-    "Workbench": "Espace de travail"
+    "Workbench": "Espace de travail",
+    "VersionLabel": "Version"
   },
   {
     "Acceptance": "Prüfen Sie vor der Installation Betriebssystem, Prozessor und Versionsanforderungen.",
@@ -201,7 +205,7 @@
     "Privacy": "Datenschutz",
     "PrivacyText": "Keine Werbung oder Nutzungstelemetrie. Die VPN-Ebene speichert keine Surf- oder DNS-Protokolle; Browserdaten, notwendige Anfragen und Löschung erläutert die Datenschutzrichtlinie.",
     "Private": "Repository und GitHub-Veröffentlichungen sind privat. Downloads erfordern ein berechtigtes GitHub-Konto.",
-    "ReleaseUpdate": "Version 0.1.15 vereinheitlicht die Plattformen, verbessert Knoten, Abonnements, Flaggen, Verschieben, Verbindungsstatus und Updates und vervollständigt Datenschutz-, Urheberrechts- und Nutzungsinformationen.",
+    "ReleaseUpdate": "Version 0.1.16 vereinheitlicht HTTP-Latenzmessungen, ergänzt eine schlanke Festlandchina-Vorlage und verwaltet optionale Regeldaten mit Downloads bei Bedarf, Prüfung und Bereinigung. Bestehende Daten und der offizielle Kern werden ohne zusätzliche Regellisten genutzt.",
     "Retention": "Jedes Gerät speichert die für die Nutzung benötigten Knoten, Abonnements und Einstellungen.",
     "ScreenshotNote": "0.1.15 · Verbindung · Arbeitsbereich · Einstellungen",
     "Screenshots": "Bildschirmaufnahmen",
@@ -212,7 +216,8 @@
     "Usage": "Verbindung herstellen",
     "UsageText": "1. Eigene oder berechtigte Knoten importieren oder einen Abonnement-Link des Anbieters hinzufügen.\n2. Einen Knoten auswählen, um sich zu verbinden. Ei oder Taube antippen, um zu verbinden oder zu trennen. Ein Knotenwechsel trennt die Verbindung und baut sie neu auf.\n3. Android-Zurück behandelt zuerst Tastatur, Dialoge und ungespeicherte Änderungen, dann die übergeordnete Seite. Auf der Startseite wechselt die App in den Hintergrund.\n\nKeine vorinstallierten Knoten und kein integrierter Mitgliedschaftskauf oder Zahlungsdienst. Preise und Gerätelimits bestimmt der Anbieter.",
     "WindowsInstall": "Das passende x64- oder ARM64-Installationsprogramm auswählen und den Installationsschritten folgen.",
-    "Workbench": "Arbeitsbereich"
+    "Workbench": "Arbeitsbereich",
+    "VersionLabel": "Version"
   },
   {
     "Acceptance": "Controleer voor installatie het besturingssysteem, de processor en de versievereisten.",
@@ -244,7 +249,7 @@
     "Privacy": "Privacybeleid",
     "PrivacyText": "Geen advertenties of gebruikstelemetrie. De VPN-laag bewaart geen surf- of DNS-logboeken; het privacybeleid beschrijft browsergegevens, noodzakelijke verzoeken en verwijdering.",
     "Private": "De repository en GitHub-releases zijn privé. Downloaden vereist een gemachtigd GitHub-account.",
-    "ReleaseUpdate": "Versie 0.1.15 stemt de platforms af, verbetert nodes, abonnementen, vlaggen, slepen, verbindingsstatus en updates en vult privacy-, auteursrecht- en gebruiksinformatie aan.",
+    "ReleaseUpdate": "Versie 0.1.16 maakt HTTP-latentiemetingen vergelijkbaar, voegt een lichte voorinstelling voor het Chinese vasteland toe en beheert optionele regelgegevens met downloads op verzoek, verificatie en opschoning. Bestaande gegevens en de officiële kern worden hergebruikt zonder extra lijsten mee te leveren.",
     "Retention": "Elk apparaat bewaart de nodes, abonnementen en voorkeuren die nodig zijn voor gebruik.",
     "ScreenshotNote": "0.1.15 · Verbinding · Werkruimte · Instellingen",
     "Screenshots": "Schermafbeeldingen",
@@ -255,7 +260,8 @@
     "Usage": "Verbinding maken",
     "UsageText": "1. Importeer eigen of toegestane nodes of voeg een abonnementslink van je aanbieder toe.\n2. Een node selecteren maakt verbinding. Tik op het ei of de duif om te verbinden of te verbreken; een andere node selecteren verbreekt en herstelt de verbinding.\n3. Android Terug verwerkt eerst het toetsenbord, vensters en niet-opgeslagen wijzigingen en gaat daarna een pagina terug. Op de startpagina gaat de app naar de achtergrond.\n\nEr zijn geen vooraf ingestelde nodes en geen ingebouwde aankoop- of betaalfunctie. Prijzen en apparaatlimieten zijn afhankelijk van de aanbieder.",
     "WindowsInstall": "Kies het x64- of ARM64-installatieprogramma voor je apparaat en volg de installatiestappen.",
-    "Workbench": "Werkruimte"
+    "Workbench": "Werkruimte",
+    "VersionLabel": "Versie"
   },
   {
     "Acceptance": "Comprueba el sistema operativo, el procesador y los requisitos de versión antes de instalar.",
@@ -287,7 +293,7 @@
     "Privacy": "Política de privacidad",
     "PrivacyText": "Sin publicidad ni telemetría de uso. La capa VPN no conserva registros de navegación o DNS; la política explica datos del navegador, solicitudes necesarias y eliminación.",
     "Private": "El repositorio y las versiones de GitHub son privados. Las descargas requieren una cuenta de GitHub autorizada.",
-    "ReleaseUpdate": "La versión 0.1.15 unifica las plataformas, mejora nodos, suscripciones, banderas, arrastre, estado de conexión y actualizaciones, y completa la privacidad, los derechos de autor y las condiciones.",
+    "ReleaseUpdate": "La versión 0.1.16 unifica las mediciones de latencia HTTP, añade un ajuste ligero para China continental y gestiona datos de reglas opcionales con descarga, verificación y limpieza a petición. Reutiliza los datos y el núcleo oficial sin incluir listas adicionales.",
     "Retention": "Cada dispositivo conserva los nodos, suscripciones y preferencias necesarios para su uso.",
     "ScreenshotNote": "0.1.15 · Conexión · Panel de trabajo · Ajustes",
     "Screenshots": "Capturas de pantalla",
@@ -298,7 +304,8 @@
     "Usage": "Conectarse",
     "UsageText": "1. Importe nodos propios o autorizados, o añada un enlace de suscripción de su proveedor.\n2. Seleccionar un nodo inicia la conexión. Toque el huevo o la paloma para conectar o desconectar; otro nodo provoca una desconexión y reconexión.\n3. Atrás de Android trata primero el teclado, los diálogos y los cambios sin guardar. En la página principal, envía la aplicación al segundo plano.\n\nNo hay nodos preinstalados ni compras de membresía o pagos integrados. Las tarifas y los límites de dispositivos dependen del proveedor.",
     "WindowsInstall": "Elige el instalador x64 o ARM64 de tu dispositivo y sigue los pasos de instalación.",
-    "Workbench": "Panel de trabajo"
+    "Workbench": "Panel de trabajo",
+    "VersionLabel": "Versión"
   },
   {
     "Acceptance": "Kiểm tra hệ điều hành, bộ xử lý và yêu cầu phiên bản trước khi cài đặt.",
@@ -330,7 +337,7 @@
     "Privacy": "Chính sách quyền riêng tư",
     "PrivacyText": "Không quảng cáo hay đo lường sử dụng. Lớp VPN không lưu nhật ký truy cập/DNS; xem chính sách về dữ liệu trình duyệt, yêu cầu mạng cần thiết và cách xóa.",
     "Private": "Kho mã và bản phát hành GitHub hiện ở chế độ riêng tư. Cần tài khoản GitHub được cấp quyền để tải xuống.",
-    "ReleaseUpdate": "Bản 0.1.15 đồng bộ các nền tảng, cải thiện nút, đăng ký, cờ, thao tác kéo, trạng thái kết nối và cập nhật, đồng thời hoàn thiện tài liệu quyền riêng tư, bản quyền và điều khoản.",
+    "ReleaseUpdate": "Phiên bản 0.1.16 thống nhất cách đo độ trễ HTTP, bổ sung cấu hình định tuyến gọn cho Trung Quốc đại lục và quản lý dữ liệu quy tắc tùy chọn bằng tải theo yêu cầu, xác minh và dọn dẹp. Tái sử dụng dữ liệu và lõi chính thức, không đóng gói thêm danh sách mở rộng.",
     "Retention": "Mỗi thiết bị lưu các nút, đăng ký và tùy chọn cần thiết để sử dụng.",
     "ScreenshotNote": "0.1.15 · Kết nối · Bàn làm việc · Cài đặt",
     "Screenshots": "Ảnh giao diện",
@@ -341,7 +348,8 @@
     "Usage": "Bắt đầu kết nối",
     "UsageText": "1. Nhập nút của bạn hoặc nút được phép sử dụng, hoặc thêm liên kết đăng ký của nhà cung cấp.\n2. Chọn nút để kết nối ngay. Chạm quả trứng hoặc chim bồ câu để kết nối/ngắt; đổi nút sẽ ngắt rồi kết nối lại.\n3. Thao tác Quay lại của Android xử lý bàn phím, hộp thoại và thay đổi chưa lưu trước khi về trang cha. Tại trang chính, ứng dụng chuyển xuống nền.\n\nKhông có nút cài sẵn hay hệ thống mua thành viên/thanh toán tích hợp. Giá và giới hạn thiết bị do nhà cung cấp quy định.",
     "WindowsInstall": "Chọn bộ cài x64 hoặc ARM64 phù hợp và làm theo hướng dẫn cài đặt.",
-    "Workbench": "Bàn làm việc"
+    "Workbench": "Bàn làm việc",
+    "VersionLabel": "Phiên bản"
   },
   {
     "Acceptance": "설치 전 운영체제, 프로세서 및 버전 요구 사항을 확인하세요.",
@@ -373,7 +381,7 @@
     "Privacy": "개인정보 처리방침",
     "PrivacyText": "광고와 사용 원격측정이 없습니다. VPN 계층은 방문·DNS 로그를 저장하지 않으며 브라우저 데이터, 필요한 네트워크 요청, 삭제 방법은 개인정보 정책에서 설명합니다.",
     "Private": "저장소와 GitHub 릴리스는 비공개입니다. 다운로드하려면 권한이 부여된 GitHub 계정이 필요합니다.",
-    "ReleaseUpdate": "0.1.15는 플랫폼별 화면과 조작을 통일하고 노드, 구독, 깃발, 드래그, 연결 상태, 업데이트를 개선하며 개인정보, 저작권 및 이용약관을 보완합니다.",
+    "ReleaseUpdate": "0.1.16은 HTTP 지연 측정과 결과 유효성을 통일하고 중국 본토용 경량 라우팅 설정을 추가합니다. 선택적 규칙 데이터는 요청 시 다운로드, 검증 및 정리하며 기존 데이터와 공식 코어를 재사용하여 추가 목록을 설치 패키지에 포함하지 않습니다.",
     "Retention": "각 기기는 사용에 필요한 노드, 구독 및 개인 설정을 보관합니다.",
     "ScreenshotNote": "0.1.15 · 연결 · 작업 공간 · 설정",
     "Screenshots": "화면 이미지",
@@ -384,6 +392,7 @@
     "Usage": "연결 시작",
     "UsageText": "1. 본인 소유 또는 사용 허가를 받은 노드를 가져오거나 제공업체의 구독 링크를 추가하세요.\n2. 노드를 선택하면 바로 연결합니다. 알이나 비둘기를 눌러 연결 또는 해제하고, 다른 노드를 선택하면 해제 후 다시 연결합니다.\n3. Android 시스템 뒤로 가기는 키보드, 대화상자 및 저장하지 않은 변경을 먼저 처리한 뒤 상위 페이지로 이동합니다. 홈에서는 앱을 백그라운드로 보냅니다.\n\n미리 설치된 노드나 내장 회원 구매·결제 기능은 없습니다. 노드 요금과 기기 제한은 공급자 약관을 따릅니다.",
     "WindowsInstall": "기기에 맞는 x64 또는 ARM64 설치 프로그램을 선택하고 안내에 따라 설치하세요.",
-    "Workbench": "작업 공간"
+    "Workbench": "작업 공간",
+    "VersionLabel": "버전"
   }
 ]

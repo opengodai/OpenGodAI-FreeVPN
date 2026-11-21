@@ -43,18 +43,19 @@ fn built_ui_all_panels_and_languages_offline() {
         full_config: false,
     }];
     fixture_snapshot.selected_id = Some("fixture-node".into());
-    fixture_snapshot.logs = vec!["Offline fixture · no network connection".into()];
     let snapshot = serde_json::to_string(&fixture_snapshot).unwrap();
+    let product: Value = serde_json::from_str(include_str!("../../docs/product.json")).unwrap();
+    let policy_date = product["policyDate"].to_string();
 
     let virtual_profile = serde_json::to_string(&VirtualProfile::default()).unwrap();
     let bridge = format!(
         r#"<script>
-window.fixture={{snapshot:{snapshot},language:'zh-CN',calls:[],errors:[],callbacks:new Map(),callbackId:0}};
+window.fixture={{policyDate:{policy_date},snapshot:{snapshot},language:'zh-CN',calls:[],errors:[],callbacks:new Map(),callbackId:0}};
 console.error=(...args)=>fixture.errors.push(args.map(x=>x?.stack||String(x)).join(' '));
 window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callbackId;fixture.callbacks.set(id,fn);return id;}},unregisterCallback:(id)=>fixture.callbacks.delete(id),invoke:async(command,args)=>{{
  fixture.calls.push(command);
  switch(command){{
- case 'get_latency':return {{measuredAtMs:fixture.measuredAtMs??Date.now(),method:"http-warm-median-3-v1",latencyMs:fixture.latencyMs??null,errorCode:fixture.latencyCode??null,profileId:fixture.latencyProfile??fixture.snapshot.selectedId,connectionMode:fixture.snapshot.mode}};
+ case 'get_latency':case 'measure_latency':return {{measuredAtMs:fixture.measuredAtMs??Date.now(),method:"http-warm-median-3-v1",latencyMs:fixture.latencyMs??null,errorCode:fixture.latencyCode??null,profileId:fixture.latencyProfile??fixture.snapshot.selectedId,connectionMode:fixture.snapshot.mode}};
  case 'get_snapshot':return fixture.snapshot;
  case 'connect':fixture.snapshot.state='connected';return fixture.snapshot;
  case 'disconnect':fixture.snapshot.state='disconnected';return fixture.snapshot;
@@ -1432,7 +1433,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
                         eval(
                             &mut c,
                             session,
-                            "(()=>{const t=document.querySelector('.privacy-page').textContent;return t.includes('OpenGodAI@gmail.com')&&t.includes('proxycheck.io')&&t.includes('Cloudflare')&&t.includes('2026-11-21')})()"
+                            "(()=>{const t=document.querySelector('.privacy-page').textContent;return t.includes('OpenGodAI@gmail.com')&&t.includes('proxycheck.io')&&t.includes('Cloudflare')&&t.includes(fixture.policyDate)})()"
                         ),
                         true
                     );
@@ -1978,13 +1979,13 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
             eval(
                 &mut c,
                 session,
-                "document.querySelector('.native-telemetry').open=true",
+                "document.querySelector('.native-traffic').open=true",
             );
             assert_eq!(
                 eval(
                     &mut c,
                     session,
-                    "document.querySelector('.native-telemetry').textContent.includes('下载速率')||document.querySelector('.native-telemetry').textContent.includes('上传速率')"
+                    "document.querySelector('.native-traffic').textContent.includes('下载速率')||document.querySelector('.native-traffic').textContent.includes('上传速率')"
                 ),
                 false
             );
@@ -2004,13 +2005,32 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
                 ),
                 "43 ms"
             );
-            // Values must refresh while the same connection remains active.
+            // A user action refreshes measurement; local cache polling never measures.
             eval(
                 &mut c,
                 session,
                 "fixture.latencyMs=76.4;fixture.snapshot.traffic.downloadBps=2048;fixture.snapshot.traffic.uploadBps=1024",
             );
+            eval(
+                &mut c,
+                session,
+                "document.querySelector('.latency-refresh').click()",
+            );
+            pause();
+            eval(
+                &mut c,
+                session,
+                "fixture.manualCount=fixture.calls.filter(c=>c==='measure_latency').length",
+            );
             std::thread::sleep(Duration::from_millis(6250));
+            assert_eq!(
+                eval(
+                    &mut c,
+                    session,
+                    "fixture.manualCount>0&&fixture.calls.filter(c=>c==='measure_latency').length===fixture.manualCount"
+                ),
+                true
+            );
             assert_eq!(
                 eval(
                     &mut c,

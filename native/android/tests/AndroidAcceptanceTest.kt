@@ -42,8 +42,9 @@ class AndroidAcceptanceTest {
         val info = rpc("get_build_info")
         assertTrue(info.toString(), info.optBoolean("ok"))
         val build = info.getJSONObject("value")
-        assertEquals("0.1.15", build.getString("version"))
-        assertTrue(build.getString("buildId").startsWith("0.1.15+"))
+        val installedVersion=context.packageManager.getPackageInfo(context.packageName,0).versionName!!
+        assertEquals(installedVersion, build.getString("version"))
+        assertTrue(build.getString("buildId").startsWith("$installedVersion+"))
         assertEquals(40, build.getString("sourceCommit").length)
         assertTrue(rpc("get_snapshot").optBoolean("ok"))
         for (removed in listOf("tor_status", "get_traffic_history", "clear_logs", "run_shell")) {

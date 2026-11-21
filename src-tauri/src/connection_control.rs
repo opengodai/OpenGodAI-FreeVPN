@@ -23,7 +23,6 @@ pub(crate) trait Driver: Send + Sync {
     fn select(&self, id: &str) -> Result<(), String>;
     fn start(&self) -> Result<(), String>;
     fn verify(&self, cancelled: &dyn Fn() -> bool) -> Result<(), String>;
-    fn record_failure(&self, _: &str) {}
 }
 
 pub struct Controller {
@@ -190,9 +189,7 @@ impl Controller {
                 match next {
                     Some((id, desired)) => {
                         if let Err(error) = this.execute(id, desired) {
-                            if this.current(id) {
-                                this.driver.record_failure(&error);
-                            }
+                            if this.current(id) {}
                             this.update(id, "failed", Some(error), false);
                         }
                     }
@@ -309,11 +306,6 @@ impl Driver for EngineDriver {
             .lock()
             .map_err(|_| "E_STATE_BUSY")?
             .check_system_vpn()
-    }
-    fn record_failure(&self, error: &str) {
-        if let Ok(mut e) = self.0.try_lock() {
-            e.record_connection_failure(error);
-        }
     }
     fn snapshot(&self) -> Result<Snapshot, String> {
         self.0

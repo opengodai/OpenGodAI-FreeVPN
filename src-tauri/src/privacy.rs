@@ -130,8 +130,14 @@ mod config_tests {
     #[test]
     fn imported_logging_cannot_enable_history_or_file_output() {
         let mut config = serde_json::json!({"log":{"access":"/tmp/private-access.log","error":"/tmp/private-error.log","dnsLog":true,"loglevel":"debug"},"inbounds":[{"protocol":"socks","settings":{}}],"outbounds":[]});
-        let mut settings = ai_free_vpn_model::NetworkSettings::default();
-        settings.log_level = "debug".into(); // Legacy preferences must not re-enable logging.
+        let settings: ai_free_vpn_model::NetworkSettings =
+            serde_json::from_value(serde_json::json!({"logLevel":"debug"})).unwrap();
+        assert!(
+            serde_json::to_value(&settings)
+                .unwrap()
+                .get("logLevel")
+                .is_none()
+        );
         crate::network::apply(&mut config, &settings);
         assert_eq!(config["log"], serde_json::json!({"loglevel":"none"}));
         let root = std::env::temp_dir().join(format!("opengodai-policy-{}", std::process::id()));
