@@ -6,8 +6,8 @@
   "homepage": "https://github.com/opengodai/OpenGodAI-FreeVPN/releases/latest",
   "name": "OpenGodAI FreeVPN",
   "platformVersions": {
-    "Android": "0.1.15",
-    "Linux": "0.1.15",
+    "Android": "0.1.16",
+    "Linux": "0.1.16",
     "Windows": "0.1.15",
     "macOS": "0.1.15"
   },
