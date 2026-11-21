@@ -194,6 +194,9 @@ func Run(root string, args []string) error {
 		if *seconds < 1 || *seconds > 3600 {
 			return errors.New("fuzz seconds must be 1..3600")
 		}
+		if e = checkFuzzLock(ctx, root); e != nil {
+			return e
+		}
 		for _, target := range []string{"import", "share_roundtrip", "routing"} {
 			if e = command(ctx, filepath.Join(root, "fuzz"), nil, "cargo", "+nightly-2026-11-21", "fuzz", "run", target, "--", "-max_total_time="+fmt.Sprint(*seconds), "-max_len=65536"); e != nil {
 				return e
@@ -211,6 +214,9 @@ func Run(root string, args []string) error {
 	}
 }
 func checks(ctx context.Context, root string) error {
+	if e := checkFuzzLock(ctx, root); e != nil {
+		return e
+	}
 	if e := checkPrivacy(root); e != nil {
 		return e
 	}
@@ -235,6 +241,16 @@ func checks(ctx context.Context, root string) error {
 		if e := command(ctx, s.dir, nil, s.name, s.args...); e != nil {
 			return fmt.Errorf("%s check failed: %w", s.name, e)
 		}
+	}
+	return nil
+}
+func checkFuzzLock(ctx context.Context, root string) error {
+	cmd := exec.CommandContext(ctx, "cargo", "metadata", "--manifest-path", filepath.Join(root, "fuzz/Cargo.toml"), "--locked", "--no-deps", "--format-version", "1")
+	cmd.Dir = root
+	cmd.Stdout = io.Discard
+	cmd.Stderr = os.Stderr
+	if e := cmd.Run(); e != nil {
+		return fmt.Errorf("fuzz lockfile is inconsistent: %w", e)
 	}
 	return nil
 }
