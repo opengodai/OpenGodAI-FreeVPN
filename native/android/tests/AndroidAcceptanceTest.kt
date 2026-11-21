@@ -219,13 +219,15 @@ class AndroidAcceptanceTest {
     }
     @Test fun releaseCompleteLegalDocuments() {
         val context=instrument.targetContext
+        val privacyText=context.assets.open("legal/PRIVACY.md").bufferedReader().use{it.readText()}
+        val policyDate=Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}").find(privacyText)?.value ?: error("Missing policy date")
         context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!)
         Thread.sleep(2500)
         val device=androidx.test.uiautomator.UiDevice.getInstance(instrument)
         for((label,count) in listOf("隐私协议" to 9,"使用条款" to 5,"开发者声明" to 4)) {
             navigate(label)
             assertEquals(count.toString(),eval("document.querySelectorAll('.privacy-page h3').length"))
-            assertEquals("true",eval("document.querySelector('.privacy-page').textContent.includes('OpenGodAI@gmail.com')&&document.querySelector('.privacy-page').textContent.includes('2026-11-21')"))
+            assertEquals("true",eval("document.querySelector('.privacy-page').textContent.includes('OpenGodAI@gmail.com')&&document.querySelector('.privacy-page').textContent.includes(${JSONObject.quote(policyDate)})"))
             if(label=="隐私协议")assertEquals("true",eval("(()=>{const t=document.querySelector('.privacy-page').textContent;return t.includes('Cloudflare')&&t.includes('proxycheck.io')&&t.includes('Cookie')})()"))
             else assertEquals("true",eval("document.querySelector('.privacy-page').textContent.includes('AGPL-3.0-only')"))
             device.pressBack();Thread.sleep(350)
