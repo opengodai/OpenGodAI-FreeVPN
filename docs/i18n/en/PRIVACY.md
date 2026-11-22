@@ -28,6 +28,8 @@ The client includes no advertisements, runtime log recording, telemetry reportin
 
 VPN, notification and background permissions support tunnels and status. Files, clipboard, camera and gallery support imports or scans you initiate; this does not upload their contents to the developer. Websites in the virtual browser may create cookies, caches and site storage. Desktop browser data may persist locally; Android cleans its session on closure. Browser data is outside the VPN no-access-log scope and should be cleared using browser and website controls.
 
+On macOS, connecting may require administrator authorization to install or run OpenGodAI’s local network helper. The helper establishes the tunnel and configures the routes needed for the connection. The app does not store the administrator password.
+
 ## 5. Information received by the developer
 
 There are no ads or usage telemetry. Credentials, subscriptions, browsing activity and diagnostic results are not automatically sent to the developer. Email or GitHub feedback supplies your contact details and whatever you submit, used to handle that request. Remove passwords, subscription tokens and private keys first.

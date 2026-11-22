@@ -28,6 +28,8 @@ El cliente no incluye anuncios, registros de ejecución, telemetría ni contenid
 
 VPN, notificaciones y segundo plano sirven al túnel y al estado. Archivos, portapapeles, cámara y galería sirven a importaciones o escaneos iniciados por ti, sin enviar su contenido al desarrollador. Los sitios del navegador virtual pueden crear cookies, caché y almacenamiento. Los datos del navegador de escritorio pueden persistir localmente; Android limpia al cerrar la sesión. Estos datos quedan fuera del compromiso de no registrar accesos VPN y se eliminan con controles del navegador o sitio.
 
+En macOS, la conexión puede requerir autorización de administrador para instalar o ejecutar el asistente de red local de OpenGodAI. Este establece el túnel y configura las rutas necesarias. La aplicación no guarda la contraseña de administrador.
+
 ## 5. Información del desarrollador
 
 No hay publicidad ni telemetría de uso. Credenciales, suscripciones, navegación y diagnósticos no se envían automáticamente al desarrollador. Al escribir por correo o GitHub, facilitas contacto y contenido para atender la solicitud. Elimina antes contraseñas, tokens y claves privadas.

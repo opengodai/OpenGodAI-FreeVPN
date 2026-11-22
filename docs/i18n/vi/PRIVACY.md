@@ -28,6 +28,8 @@ Kết nối sẽ kiểm tra khả năng truy cập. Đo độ trễ, tốc độ
 
 VPN, thông báo và chạy nền phục vụ đường hầm/trạng thái. Tệp, bộ nhớ tạm, máy ảnh và thư viện phục vụ nhập/quét do bạn yêu cầu, không tự gửi nội dung cho nhà phát triển. Trang trong trình duyệt ảo có thể tạo cookie, bộ nhớ đệm và lưu trữ trang. Dữ liệu trình duyệt máy tính có thể lưu cục bộ; Android dọn khi đóng phiên. Dữ liệu này nằm ngoài cam kết không ghi nhật ký truy cập VPN; dùng công cụ trình duyệt/trang để xóa.
 
+Trên macOS, việc kết nối có thể yêu cầu quyền quản trị để cài đặt hoặc chạy trình trợ giúp mạng cục bộ của OpenGodAI. Trình trợ giúp tạo đường hầm và cấu hình các tuyến cần thiết. Ứng dụng không lưu mật khẩu quản trị.
+
 ## 5. Dữ liệu nhà phát triển nhận
 
 Không có quảng cáo hoặc đo lường sử dụng; thông tin xác thực, đăng ký, lịch sử truy cập và chẩn đoán không tự gửi cho nhà phát triển. Email hoặc phản hồi GitHub cung cấp thông tin liên hệ và nội dung bạn gửi để xử lý yêu cầu. Hãy loại bỏ mật khẩu, mã đăng ký và khóa riêng.

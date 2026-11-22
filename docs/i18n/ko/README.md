@@ -57,6 +57,10 @@ sudo dnf install ./OpenGodAI-FreeVPN-Linux-x64.rpm
 sudo dnf install ./OpenGodAI-FreeVPN-Linux-arm64.rpm
 ```
 
+### macOS 연결 안내
+
+macOS 버전은 OpenGodAI 로컬 네트워크 도우미로 터널을 만들고 필요한 경로를 설정합니다. 도우미를 설치하거나 처음 실행할 때 macOS에서 관리자 권한을 요청할 수 있습니다. 이 연결은 **시스템 설정 > VPN**에 별도 프로파일로 등록되지 않으므로 OpenGodAI가 해당 목록에 표시되지 않습니다. 경로 충돌을 막으려면 연결 전에 실행 중인 다른 VPN을 끄세요.
+
 ## 연결 시작
 
 1. 본인 소유 또는 사용 허가를 받은 노드를 가져오거나 제공업체의 구독 링크를 추가하세요.

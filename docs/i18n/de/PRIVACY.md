@@ -28,6 +28,8 @@ Der Client enthält keine Werbung, Laufzeitprotokollierung, Telemetrieübermittl
 
 VPN-, Benachrichtigungs- und Hintergrundberechtigungen dienen Tunnel und Status. Dateien, Zwischenablage, Kamera und Galerie dienen selbst ausgelösten Importen/Scans ohne Inhaltsübermittlung an den Entwickler. Webseiten im virtuellen Browser können Cookies, Cache und Seitenspeicher anlegen. Desktop-Browserdaten können lokal bleiben; Android bereinigt beim Sitzungsende. Diese Daten fallen nicht unter die VPN-Protokollfreiheit und lassen sich über Browser-/Webseitenfunktionen entfernen.
 
+Unter macOS kann für die Installation oder Ausführung des lokalen OpenGodAI-Netzwerkassistenten eine Administratorfreigabe erforderlich sein. Der Assistent richtet den Tunnel ein und konfiguriert die dafür nötigen Routen. Die App speichert das Administratorpasswort nicht.
+
 ## 5. Daten beim Entwickler
 
 Keine Werbung oder Nutzungstelemetrie; Zugangsdaten, Abonnements, Surfverhalten und Diagnosen werden nicht automatisch übermittelt. E-Mail-/GitHub-Rückmeldungen enthalten Kontaktdaten und freiwillig bereitgestellte Inhalte zur Bearbeitung der Anfrage. Entfernen Sie Passwörter, Tokens und private Schlüssel.

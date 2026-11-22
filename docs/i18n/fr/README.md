@@ -57,6 +57,10 @@ sudo dnf install ./OpenGodAI-FreeVPN-Linux-x64.rpm
 sudo dnf install ./OpenGodAI-FreeVPN-Linux-arm64.rpm
 ```
 
+### Connexion sur macOS
+
+La version macOS utilise l’assistant réseau local d’OpenGodAI pour établir le tunnel et configurer les routes nécessaires. macOS peut demander une autorisation administrateur lors de l’installation ou du premier lancement de l’assistant. Cette connexion n’ajoute pas de profil distinct dans **Réglages Système > VPN** ; OpenGodAI n’apparaîtra donc pas dans cette liste. Déconnectez tout autre VPN actif avant de vous connecter afin d’éviter les conflits de routage.
+
 ## Se connecter
 
 1. Importez vos propres nœuds ou des nœuds autorisés, ou ajoutez un lien d’abonnement fourni par votre prestataire.

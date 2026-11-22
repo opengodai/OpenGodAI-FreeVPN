@@ -57,6 +57,10 @@ sudo dnf install ./OpenGodAI-FreeVPN-Linux-x64.rpm
 sudo dnf install ./OpenGodAI-FreeVPN-Linux-arm64.rpm
 ```
 
+### macOS 連線說明
+
+目前 macOS 版透過 OpenGodAI 本機網路輔助程式建立通道並設定連線所需的路由；安裝或首次執行輔助程式時，系統可能會要求管理員授權。此連線不會在「系統設定 > VPN」中註冊為獨立設定，因此該列表不會出現 OpenGodAI。連線前請先中斷其他正在執行的 VPN，以免路由衝突。
+
 ## 開始使用
 
 1. 匯入自有或獲授權的節點，或加入服務商的訂閱連結。

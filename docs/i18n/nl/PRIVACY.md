@@ -28,6 +28,8 @@ De client bevat geen advertenties, uitvoerlogboeken, telemetrierapportage of pro
 
 VPN-, meldings- en achtergrondrechten dienen tunnel en status. Bestanden, klembord, camera en galerij dienen zelf gestarte import/scans zonder inhoud naar de ontwikkelaar te uploaden. Websites in de virtuele browser kunnen cookies, cache en siteopslag aanmaken. Desktopbrowsergegevens kunnen lokaal blijven; Android ruimt op bij sluiten. Dit valt buiten het VPN-beleid zonder toegangslogboeken en wordt via browser-/sitefuncties verwijderd.
 
+Op macOS kan beheerdersmachtiging nodig zijn om de lokale netwerkassistent van OpenGodAI te installeren of uit te voeren. De assistent zet de tunnel op en configureert de benodigde routes. De app slaat het beheerderswachtwoord niet op.
+
 ## 5. Gegevens bij de ontwikkelaar
 
 Geen advertenties of gebruikstelemetrie; inloggegevens, abonnementen, surfgedrag en diagnose worden niet automatisch verstuurd. E-mail-/GitHub-feedback bevat contactgegevens en vrijwillig verstrekte inhoud voor afhandeling van het verzoek. Verwijder wachtwoorden, tokens en privésleutels vooraf.
