@@ -71,7 +71,7 @@ Er zijn geen vooraf ingestelde nodes en geen ingebouwde aankoop- of betaalfuncti
 
 ## Schermafbeeldingen
 
-0.1.15 · Verbinding · Werkruimte · Instellingen
+0.1.16 · Verbinding · Werkruimte · Instellingen
 
 <table><tr><th>Verbinding</th><th>Werkruimte</th><th>Instellingen</th></tr><tr><td><img src="../../../docs/images/connection.png" width="260" alt="Verbinding"></td><td><img src="../../../docs/images/workbench.png" width="260" alt="Werkruimte"></td><td><img src="../../../docs/images/settings.png" width="260" alt="Instellingen"></td></tr></table>
 

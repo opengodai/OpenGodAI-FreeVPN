@@ -71,7 +71,7 @@ No hay nodos preinstalados ni compras de membresía o pagos integrados. Las tari
 
 ## Capturas de pantalla
 
-0.1.15 · Conexión · Panel de trabajo · Ajustes
+0.1.16 · Conexión · Panel de trabajo · Ajustes
 
 <table><tr><th>Conexión</th><th>Panel de trabajo</th><th>Ajustes</th></tr><tr><td><img src="../../../docs/images/connection.png" width="260" alt="Conexión"></td><td><img src="../../../docs/images/workbench.png" width="260" alt="Panel de trabajo"></td><td><img src="../../../docs/images/settings.png" width="260" alt="Ajustes"></td></tr></table>
 

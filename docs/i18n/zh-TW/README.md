@@ -71,7 +71,7 @@ sudo dnf install ./OpenGodAI-FreeVPN-Linux-arm64.rpm
 
 ## 介面截圖
 
-0.1.15 · 連線 · 工作台 · 設定
+0.1.16 · 連線 · 工作台 · 設定
 
 <table><tr><th>連線</th><th>工作台</th><th>設定</th></tr><tr><td><img src="../../../docs/images/connection.png" width="260" alt="連線"></td><td><img src="../../../docs/images/workbench.png" width="260" alt="工作台"></td><td><img src="../../../docs/images/settings.png" width="260" alt="設定"></td></tr></table>
 

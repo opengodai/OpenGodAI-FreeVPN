@@ -71,7 +71,7 @@ macOS 버전은 OpenGodAI 로컬 네트워크 도우미로 터널을 만들고 �
 
 ## 화면 이미지
 
-0.1.15 · 연결 · 작업 공간 · 설정
+0.1.16 · 연결 · 작업 공간 · 설정
 
 <table><tr><th>연결</th><th>작업 공간</th><th>설정</th></tr><tr><td><img src="../../../docs/images/connection.png" width="260" alt="연결"></td><td><img src="../../../docs/images/workbench.png" width="260" alt="작업 공간"></td><td><img src="../../../docs/images/settings.png" width="260" alt="설정"></td></tr></table>
 

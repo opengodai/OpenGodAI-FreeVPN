@@ -71,7 +71,7 @@ Không có nút cài sẵn hay hệ thống mua thành viên/thanh toán tích h
 
 ## Ảnh giao diện
 
-0.1.15 · Kết nối · Bàn làm việc · Cài đặt
+0.1.16 · Kết nối · Bàn làm việc · Cài đặt
 
 <table><tr><th>Kết nối</th><th>Bàn làm việc</th><th>Cài đặt</th></tr><tr><td><img src="../../../docs/images/connection.png" width="260" alt="Kết nối"></td><td><img src="../../../docs/images/workbench.png" width="260" alt="Bàn làm việc"></td><td><img src="../../../docs/images/settings.png" width="260" alt="Cài đặt"></td></tr></table>
 

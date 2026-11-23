@@ -71,7 +71,7 @@ Keine vorinstallierten Knoten und kein integrierter Mitgliedschaftskauf oder Zah
 
 ## Bildschirmaufnahmen
 
-0.1.15 · Verbindung · Arbeitsbereich · Einstellungen
+0.1.16 · Verbindung · Arbeitsbereich · Einstellungen
 
 <table><tr><th>Verbindung</th><th>Arbeitsbereich</th><th>Einstellungen</th></tr><tr><td><img src="../../../docs/images/connection.png" width="260" alt="Verbindung"></td><td><img src="../../../docs/images/workbench.png" width="260" alt="Arbeitsbereich"></td><td><img src="../../../docs/images/settings.png" width="260" alt="Einstellungen"></td></tr></table>
 

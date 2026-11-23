@@ -71,7 +71,7 @@ Aucun nœud n’est préinstallé et aucun achat d’abonnement ni paiement n’
 
 ## Captures d’écran
 
-0.1.15 · Connexion · Espace de travail · Paramètres
+0.1.16 · Connexion · Espace de travail · Paramètres
 
 <table><tr><th>Connexion</th><th>Espace de travail</th><th>Paramètres</th></tr><tr><td><img src="../../../docs/images/connection.png" width="260" alt="Connexion"></td><td><img src="../../../docs/images/workbench.png" width="260" alt="Espace de travail"></td><td><img src="../../../docs/images/settings.png" width="260" alt="Paramètres"></td></tr></table>
 

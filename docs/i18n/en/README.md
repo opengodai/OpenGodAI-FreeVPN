@@ -71,7 +71,7 @@ No nodes are preinstalled and there is no built-in membership purchase or paymen
 
 ## Screenshots
 
-0.1.15 · Connection · Workbench · Settings
+0.1.16 · Connection · Workbench · Settings
 
 <table><tr><th>Connection</th><th>Workbench</th><th>Settings</th></tr><tr><td><img src="../../../docs/images/connection.png" width="260" alt="Connection"></td><td><img src="../../../docs/images/workbench.png" width="260" alt="Workbench"></td><td><img src="../../../docs/images/settings.png" width="260" alt="Settings"></td></tr></table>
 
