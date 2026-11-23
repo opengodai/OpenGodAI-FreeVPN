@@ -25,7 +25,7 @@ class VerifyAndroid {
     }
     public static void main(String[] args) throws Exception {
         String metadata=Files.readString(new File(args[1]).toPath());
-        verify(new File(args[0]),26,36,expected(metadata,"release"));
+        verify(new File(args[0]),26,37,expected(metadata,"release"));
         var lineage = new ApkVerifier.Builder(new File(args[0])).build().verify().getSigningCertificateLineage();
         if (lineage != null && lineage.size() > 1) throw new IllegalStateException("Obsolete signing lineage must not be bundled");
     }

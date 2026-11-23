@@ -21,6 +21,8 @@ type localSigningConfig struct {
 	AndroidCertificates map[string]string `json:"androidCertificatesSHA256"`
 }
 
+const androidBuildToolsVersion = "37.0.0"
+
 var signingEnvironment = map[string]bool{"OPENGODAI_ANDROID_KEYSTORE": true, "OPENGODAI_ANDROID_KEY_ALIAS": true, "OPENGODAI_MAC_SIGNING_IDENTITY": true, "OPENGODAI_NOTARY_PROFILE": true, "OPENGODAI_WINDOWS_CERT_SHA1": true, "OPENGODAI_WINDOWS_TIMESTAMP_URL": true}
 var signingSecrets = map[string]bool{"OPENGODAI_ANDROID_STORE_PASSWORD": true, "OPENGODAI_ANDROID_KEY_PASSWORD": true}
 
@@ -115,7 +117,8 @@ func androidSign(ctx context.Context, root string, args []string) error {
 	if sdk == "" {
 		return errors.New("ANDROID_HOME required")
 	}
-	signer := filepath.Join(sdk, "build-tools/36.0.0/apksigner")
+	buildTools := filepath.Join(sdk, "build-tools", androidBuildToolsVersion)
+	signer := filepath.Join(buildTools, "apksigner")
 	temporary := *out + ".signed.tmp"
 	defer os.Remove(temporary)
 	arguments := []string{"sign", "--in", *apk, "--out", temporary, "--ks", os.Getenv("OPENGODAI_ANDROID_KEYSTORE"), "--ks-key-alias", os.Getenv("OPENGODAI_ANDROID_KEY_ALIAS"), "--ks-pass", "env:OPENGODAI_ANDROID_STORE_PASSWORD", "--key-pass", "env:OPENGODAI_ANDROID_KEY_PASSWORD", "--v1-signing-enabled", "false", "--v4-signing-enabled", "false"}
@@ -125,7 +128,7 @@ func androidSign(ctx context.Context, root string, args []string) error {
 	if e := command(ctx, root, nil, signer, "verify", "--verbose", "--print-certs", temporary); e != nil {
 		return e
 	}
-	if e := command(ctx, root, nil, "java", "-cp", filepath.Join(sdk, "build-tools/36.0.0/lib/apksigner.jar"), filepath.Join(root, "scripts/release/VerifyAndroid.java"), temporary, filepath.Join(root, "legal/signing/android-certificates.json")); e != nil {
+	if e := command(ctx, root, nil, "java", "-cp", filepath.Join(buildTools, "lib", "apksigner.jar"), filepath.Join(root, "scripts/release/VerifyAndroid.java"), temporary, filepath.Join(root, "legal/signing/android-certificates.json")); e != nil {
 		return e
 	}
 	return os.Rename(temporary, *out)

@@ -124,7 +124,7 @@ func recordBuild(ctx context.Context, root string, i Identity, platform, arch, p
 			if sdk == "" {
 				return errors.New("ANDROID_HOME required for APK signature verification")
 			}
-			if e := command(ctx, root, nil, filepath.Join(sdk, "build-tools/36.0.0/apksigner"), "verify", "--verbose", path); e != nil {
+			if e := command(ctx, root, nil, filepath.Join(sdk, "build-tools", androidBuildToolsVersion, "apksigner"), "verify", "--verbose", path); e != nil {
 				return e
 			}
 		}

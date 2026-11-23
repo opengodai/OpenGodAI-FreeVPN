@@ -1,3 +1,6 @@
+import com.android.build.api.variant.ApplicationAndroidComponentsExtension
+import com.android.build.api.variant.LibraryAndroidComponentsExtension
+
 buildscript {
     repositories {
         google()
@@ -10,6 +13,20 @@ buildscript {
 }
 
 allprojects {
+    plugins.withId("com.android.application") {
+        extensions.configure<ApplicationAndroidComponentsExtension> {
+            finalizeDsl { android -> android.buildToolsVersion = "37.0.0" }
+        }
+    }
+    plugins.withId("com.android.library") {
+        extensions.configure<LibraryAndroidComponentsExtension> {
+            finalizeDsl { android ->
+                // Apply the app's SDK level to the Tauri bridge and VPN plugin.
+                android.compileSdk { version = release(37) { minorApiLevel = 2 } }
+                android.buildToolsVersion = "37.0.0"
+            }
+        }
+    }
     // Align every Android module, including Tauri's bridge, on maintained Jackson.
     listOf("com.android.application", "com.android.library").forEach { pluginId ->
         plugins.withId(pluginId) {

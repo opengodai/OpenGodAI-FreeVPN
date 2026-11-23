@@ -5,8 +5,7 @@ project_root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 if [ -z "${OPENGODAI_ANDROID_KEYSTORE:-}" ]; then
   exec "$project_root/scripts/project" android-acceptance "$@"
 fi
-export JAVA_HOME=${JAVA_HOME:-/private/tmp/ai-free-vpn-android-toolchain/jdk-27.0.1.0.2+1/Contents/Home}
-export ANDROID_HOME=${ANDROID_HOME:-/private/tmp/ai-free-vpn-android-toolchain/sdk}
+. "$project_root/scripts/mobile/android_env.sh"
 adb_bin="$ANDROID_HOME/platform-tools/adb"
 serial=${ANDROID_SERIAL:-emulator-5554}
 [ "$("$adb_bin" -s "$serial" shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ] || { echo 'Acceptance requires an isolated emulator.' >&2; exit 1; }

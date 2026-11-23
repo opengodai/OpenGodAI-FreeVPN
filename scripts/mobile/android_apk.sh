@@ -3,10 +3,9 @@ set -eu
 project_root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 RUSTUP_TOOLCHAIN=$(perl "$project_root/scripts/toolchain.pl")
 export RUSTUP_TOOLCHAIN
-export JAVA_HOME=${JAVA_HOME:-/private/tmp/ai-free-vpn-android-toolchain/jdk-27.0.1.0.2+1/Contents/Home}
-export ANDROID_HOME=${ANDROID_HOME:-/private/tmp/ai-free-vpn-android-toolchain/sdk}
+. "$project_root/scripts/mobile/android_env.sh"
 export NDK_HOME=${NDK_HOME:-$ANDROID_HOME/ndk/30.0.16248370}
-export PATH="$JAVA_HOME/bin:$HOME/.cargo/bin:$PATH"
+export PATH="$HOME/.cargo/bin:$PATH"
 cd "$project_root"
 perl scripts/build_ui.pl
 if [ ! -d src-tauri/gen/android ]; then
