@@ -17,6 +17,7 @@ import java.util.concurrent.TimeUnit
 /** OS TUN -> official Xray-core TUN inbound. No tun2socks binary or second Go runtime. */
 class VpnEngineService : VpnService() {
     private val worker = engineWorker
+    @Volatile private var appliedBypass: List<String> = emptyList()
     private var tun: ParcelFileDescriptor? = null
     private var monitor: ScheduledFuture<*>? = null
     private var activeName: String? = null
@@ -108,10 +109,17 @@ class VpnEngineService : VpnService() {
                 .addAddress("fd66:6169:6672::1", 126)
                 .addRoute("0.0.0.0", 0).addRoute("::", 0)
                 .addDnsServer("1.1.1.1").addDnsServer("2606:4700:4700::1111")
+            val accepted = mutableListOf<String>()
             if (request.options.optBoolean("financeBypass", false)) {
-                for (pkg in FinancePackages.known) {
+                fun packages(key: String): Set<String> {
+                    val items = request.options.optJSONArray(key) ?: return emptySet()
+                    return (0 until items.length()).map { items.getString(it) }.toSet()
+                }
+                val bypass = (FinancePackages.known.toSet() + packages("bypassAdd")) - packages("bypassRemove")
+                for (pkg in bypass) {
                     try {
                         builder.addDisallowedApplication(pkg)
+                        accepted.add(pkg)
                     } catch (_: android.content.pm.PackageManager.NameNotFoundException) {
                         // A future connection will include newly installed catalog entries.
                     }
@@ -119,6 +127,7 @@ class VpnEngineService : VpnService() {
             }
             if (Build.VERSION.SDK_INT >= 29) builder.setMetered(false)
             tun = builder.establish() ?: error("VPN permission was not granted.")
+            appliedBypass = accepted.sorted()
             // Bootstrap DNS for the core uses a protected socket; device DNS still enters TUN.
             stage="DNS"
             LibXray.setDNS(XrayNative.protector, "1.1.1.1:53")
@@ -185,6 +194,7 @@ class VpnEngineService : VpnService() {
         sendBroadcast(Intent(VirtualBrowserActivity.CLOSE).setPackage(packageName))
         retry?.cancel(false)
         retry = null
+        appliedBypass = emptyList()
         activeRequest = null
         if (stopRequested) try { SecretStore.invoke(this,"delete","__vpn_session","") } catch (_: Exception) { }
 
@@ -246,6 +256,7 @@ class VpnEngineService : VpnService() {
 
     companion object {
         @Volatile private var current=java.lang.ref.WeakReference<VpnEngineService>(null)
+        fun currentBypass(): List<String> = current.get()?.appliedBypass.orEmpty()
         fun refreshNotificationLanguage() {
             android.os.Handler(android.os.Looper.getMainLooper()).post {
                 val service=current.get() ?: return@post

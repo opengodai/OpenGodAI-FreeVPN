@@ -93,6 +93,13 @@ async fn get_snapshot(
     }
     Ok(engine.snapshot())
 }
+#[cfg(target_os = "android")]
+#[tauri::command]
+async fn applied_bypass(app: tauri::AppHandle) -> Result<Vec<String>, String> {
+    let value = mobile_call(app, "appliedBypass", serde_json::json!({})).await?;
+    serde_json::from_value(value["packages"].clone()).map_err(|_| "E_ANDROID_RESPONSE".into())
+}
+
 #[cfg(any(target_os = "android", target_os = "ios"))]
 #[tauri::command]
 async fn connect(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<Snapshot, String> {
@@ -182,6 +189,8 @@ pub fn run() {
             route_presets::import_routes_clipboard,
             #[cfg(not(target_os = "ios"))]
             route_presets::export_routes_clipboard,
+            #[cfg(target_os = "android")]
+            applied_bypass,
             system_vpn_settings,
             get_app_language,
             set_app_language,

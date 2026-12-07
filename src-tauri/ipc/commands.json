@@ -10,6 +10,7 @@
   "disconnect",
   "export_profile",
   "export_routes_clipboard",
+  "applied_bypass",
   "get_app_language",
   "get_build_info",
   "get_ip_info",

@@ -44,6 +44,7 @@ class VpnControlProvider : ContentProvider() {
     private fun dispatch(method: String, extras: Bundle?): Bundle {
         val owner = context ?: error("E_ANDROID_SERVICE")
         return when (method) {
+            "bypass" -> reply(JSONObject().put("packages", JSONArray(VpnEngineService.currentBypass())))
             "state" -> reply(JSONObject(EngineState.value))
             "version" -> reply(JSONObject().put("version", XrayNative.invoke("xrayVersion").optString("version","unknown")))
             "language" -> {

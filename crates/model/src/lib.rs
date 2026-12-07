@@ -70,6 +70,8 @@ impl Default for Snapshot {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct RouteRule {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub team_revision: Option<String>,
     pub name: String,
     pub domains: Vec<String>,
     pub ips: Vec<String>,
@@ -82,6 +84,7 @@ impl Default for RouteRule {
     fn default() -> Self {
         Self {
             name: String::new(),
+            team_revision: None,
             domains: vec![],
             ips: vec![],
             port: String::new(),
@@ -115,6 +118,8 @@ pub struct NetworkSettings {
     pub kill_switch: bool,
     pub auto_reconnect: bool,
     pub finance_bypass: bool,
+    pub bypass_add: Vec<String>,
+    pub bypass_remove: Vec<String>,
     pub fragmentation: bool,
     pub start_at_login: bool,
     pub auto_connect: bool,
@@ -139,6 +144,8 @@ impl Default for NetworkSettings {
             kill_switch: false,
             auto_reconnect: false,
             finance_bypass: false,
+            bypass_add: vec![],
+            bypass_remove: vec![],
             fragmentation: false,
             start_at_login: false,
             auto_connect: false,

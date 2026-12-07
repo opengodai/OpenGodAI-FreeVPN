@@ -5,6 +5,21 @@ pub fn validate(settings: &NetworkSettings) -> Result<(), String> {
     if !["global", "bypass_cn", "custom", "direct"].contains(&settings.routing_mode.as_str()) {
         return Err("无效路由模式".into());
     }
+    for packages in [&settings.bypass_add, &settings.bypass_remove] {
+        if packages.iter().map(String::len).sum::<usize>() > 8192
+            || packages.len() > 256
+            || packages.iter().any(|p| {
+                p.len() > 255
+                    || !p.contains('.')
+                    || p.split('.').any(|part| {
+                        !part.starts_with(|c: char| c.is_ascii_alphabetic())
+                            || !part.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
+                    })
+            })
+        {
+            return Err("E_ANDROID_PACKAGE_NAME".into());
+        }
+    }
     if !(1280..=9000).contains(&settings.mtu) {
         return Err("MTU 应为 1280–9000".into());
     }
@@ -236,6 +251,16 @@ pub fn apply(config: &mut Value, settings: &NetworkSettings) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn android_bypass_requires_exact_package_names() {
+        let mut network = NetworkSettings::default();
+        network.bypass_add.push("org.example.bank".into());
+        network.bypass_remove.push("org.example.wallet".into());
+        assert!(validate(&network).is_ok());
+        network.bypass_add.push("org.example.*".into());
+        assert!(validate(&network).is_err());
+    }
+
     #[test]
     fn regional_dns_is_not_fallback_and_ip_second_pass_has_no_early_catch_all() {
         let mut s = NetworkSettings {

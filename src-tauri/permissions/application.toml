@@ -1,7 +1,7 @@
 [[permission]]
 identifier = "app-read"
 description = "Local main window: read operations"
-commands.allow = ["get_app_language","get_build_info","get_ip_info","get_latency","get_profile_config","get_route_presets","get_snapshot","get_speed_status","get_subscriptions","get_virtual_profile"]
+commands.allow = ["applied_bypass","get_app_language","get_build_info","get_ip_info","get_latency","get_profile_config","get_route_presets","get_snapshot","get_speed_status","get_subscriptions","get_virtual_profile"]
 
 [[permission]]
 identifier = "app-connection"

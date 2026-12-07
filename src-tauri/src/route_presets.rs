@@ -261,6 +261,7 @@ fn parse(text: &str, mut network: NetworkSettings) -> Result<NetworkSettings, St
                 _ => return Err("路由动作仅支持 proxy / direct / block".into()),
             };
             parsed.push(RouteRule {
+                team_revision: None,
                 name: r["remarks"]
                     .as_str()
                     .or_else(|| r["name"].as_str())
@@ -359,7 +360,30 @@ fn merge_route_qr(text: &str, network: NetworkSettings) -> Result<NetworkSetting
         return Err("E_ROUTE_RULE".into());
     }
     let mut merged = parse(text, network.clone())?;
-    for existing in network.rules {
+    let releases = [
+        ("bf0e252", TEAM_ROUTING),
+        ("847d193", PREVIOUS_TEAM_ROUTING),
+    ];
+    let mut retained = network.rules;
+    if let Some((revision, _)) = releases
+        .iter()
+        .find(|(_, payload)| serde_json::from_str::<Value>(payload).ok().as_ref() == Some(&value))
+    {
+        // Before ownership metadata existed the stock rules were inserted as a
+        // contiguous prefix. Migrate only a complete, unchanged known prefix.
+        for (_, payload) in releases {
+            let legacy = parse(payload, NetworkSettings::default())?.rules;
+            if retained.starts_with(&legacy) {
+                retained.drain(..legacy.len());
+                break;
+            }
+        }
+        retained.retain(|rule| rule.team_revision.is_none());
+        for rule in &mut merged.rules {
+            rule.team_revision = Some((*revision).to_owned());
+        }
+    }
+    for existing in retained {
         if !merged.rules.contains(&existing) {
             merged.rules.push(existing);
         }
@@ -370,17 +394,28 @@ fn merge_route_qr(text: &str, network: NetworkSettings) -> Result<NetworkSetting
 }
 
 // Opt-in team data, reviewed in ActiveInAI/motorola at bf0e252.
+const PREVIOUS_TEAM_ROUTING: &str = include_str!("../resources/team-routing-847d193.json");
 const TEAM_ROUTING: &str = include_str!("../resources/team-routing.json");
 
 #[tauri::command]
-pub fn preview_team_routes(state: State<'_, AppState>) -> Result<NetworkSettings, String> {
+pub fn preview_team_routes(
+    previous: Option<bool>,
+    state: State<'_, AppState>,
+) -> Result<NetworkSettings, String> {
     let network = state
         .0
         .lock()
         .map_err(|_| "状态锁不可用")?
         .snapshot()
         .network;
-    merge_route_qr(TEAM_ROUTING, network)
+    merge_route_qr(
+        if previous.unwrap_or(false) {
+            PREVIOUS_TEAM_ROUTING
+        } else {
+            TEAM_ROUTING
+        },
+        network,
+    )
 }
 
 #[tauri::command]
@@ -510,6 +545,30 @@ mod tests {
                 .rules
                 .iter()
                 .any(|r| r.ips.contains(&"geoip:cn".into()))
+        );
+    }
+
+    #[test]
+    fn team_upgrade_and_rollback_remove_retired_hosts_and_keep_user_rules() {
+        let mut legacy = parse(PREVIOUS_TEAM_ROUTING, NetworkSettings::default()).unwrap();
+        let custom = RouteRule {
+            name: "AdBlock".into(),
+            domains: vec!["full:custom.invalid".into()],
+            ..Default::default()
+        };
+        legacy.rules.push(custom.clone());
+        let upgraded = merge_route_qr(TEAM_ROUTING, legacy).unwrap();
+        assert_eq!(upgraded.rules.len(), 5);
+        assert_eq!(upgraded.rules[0].team_revision.as_deref(), Some("bf0e252"));
+        let rolled = merge_route_qr(PREVIOUS_TEAM_ROUTING, upgraded).unwrap();
+        assert_eq!(rolled.rules.len(), 5);
+        assert_eq!(rolled.rules[4], custom);
+        assert_eq!(rolled.rules[0].domains.len(), 92);
+        assert!(
+            !rolled
+                .rules
+                .iter()
+                .any(|r| r.domains.iter().any(|s| s == "full:adshow.58.com"))
         );
     }
 
