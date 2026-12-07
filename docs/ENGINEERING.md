@@ -1,6 +1,6 @@
 # Engineering workflow
 
-This document is for maintainers. The product version is **0.1.16**. Internal build IDs additionally identify source/build revisions within each application version.
+This document is for maintainers. The product version is **0.1.17**. Internal build IDs additionally identify source/build revisions within each application version.
 
 ## Unified entry point
 
@@ -28,7 +28,7 @@ Supported build targets are `darwin/arm64`, `android/arm64`, `windows/amd64`, `w
 
 ## Build provenance and validation
 
-A clean build ID has the form `0.1.16+<commit-prefix>`. Development source changes add a content-derived dirty suffix. The Rust executable embeds the ID, full source commit, profile and source epoch; the read-only `get_build_info` command returns these non-sensitive fields. Android versionCode is 1016. Build scripts pass these values through environment variables instead of editing product version files.
+A clean build ID has the form `0.1.17+<commit-prefix>`. Development source changes add a content-derived dirty suffix. The Rust executable embeds the ID, full source commit, profile and source epoch; the read-only `get_build_info` command returns these non-sensitive fields. Android versionCode is 1017. Build scripts pass these values through environment variables instead of editing product version files.
 
 Build receipts are written only after successful packaging, native identity inspection and applicable signature verification. A source change during a build rejects the receipt. Receipts live under `audit/engineering/builds/<build-id>/`. Installer digests are rechecked during staging. Corresponding source is archived from the exact commit, and distributed document links point to that immutable commit.
 

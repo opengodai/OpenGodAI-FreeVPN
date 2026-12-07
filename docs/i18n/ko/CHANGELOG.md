@@ -16,17 +16,17 @@
 - 국가 및 지역 깃발은 원래 비율을 유지합니다. 연결을 실행하지 않고 알과 비둘기를 드래그할 수 있습니다.
 - 데스크톱 트레이에서 노드를 전환하며 현재 노드의 연결 확인이 완료되면 녹색으로 표시합니다.
 
-## 0.1.16 · 2026-11-22
+## 0.1.17 · 2026-12-07
 
-0.1.16은 HTTP 지연 측정과 결과 유효성을 통일하고 중국 본토용 경량 라우팅 설정을 추가합니다. 선택적 규칙 데이터는 요청 시 다운로드, 검증 및 정리하며 기존 데이터와 공식 코어를 재사용하여 추가 목록을 설치 패키지에 포함하지 않습니다.
+0.1.17은 별칭, 프로토콜 및 유효한 지연 시간에 따른 노드 검색과 정렬을 개선하고 팀 라우팅 미리보기, 버전 롤백 미리보기 및 초안 편집을 추가합니다. Android는 선택적 금융 앱 예외를 제공합니다.
 
 | 운영체제 | 설치 파일 |
 | --- | --- |
-| macOS ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.16/OpenGodAI-FreeVPN-macOS-arm64.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.16/OpenGodAI-FreeVPN-macOS-arm64.zip) |
-| Android ARM64 | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.16/OpenGodAI-FreeVPN-Android-arm64.apk) |
-| Windows x64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.16/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
-| Windows ARM64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.16/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
-| Linux x64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.16/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.16/OpenGodAI-FreeVPN-Linux-x64.rpm) |
-| Linux ARM64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.16/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.16/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
+| macOS ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-macOS-arm64.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-macOS-arm64.zip) |
+| Android ARM64 | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-Android-arm64.apk) |
+| Windows x64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
+| Windows ARM64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
+| Linux x64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-Linux-x64.rpm) |
+| Linux ARM64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
 
 [기기에 맞는 다운로드](README.md) · [개인정보 처리방침](PRIVACY.md) · [보안 및 검증](SECURITY.md) · [소스 및 라이선스](https://github.com/opengodai/OpenGodAI-FreeVPN/tree/main)

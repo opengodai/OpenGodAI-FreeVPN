@@ -16,17 +16,17 @@ Tính năng phụ thuộc vào phiên bản đã cài và khả năng hỗ trợ
 - Cờ quốc gia và khu vực giữ nguyên tỷ lệ gốc. Kéo trứng hoặc chim bồ câu mà không kích hoạt kết nối.
 - Chuyển nút từ khay hệ thống; màu xanh lá biểu thị kết nối của nút hiện tại đã được xác minh.
 
-## 0.1.16 · 2026-11-22
+## 0.1.17 · 2026-12-07
 
-Phiên bản 0.1.16 thống nhất cách đo độ trễ HTTP, bổ sung cấu hình định tuyến gọn cho Trung Quốc đại lục và quản lý dữ liệu quy tắc tùy chọn bằng tải theo yêu cầu, xác minh và dọn dẹp. Tái sử dụng dữ liệu và lõi chính thức, không đóng gói thêm danh sách mở rộng.
+Phiên bản 0.1.17 cải thiện tìm kiếm và sắp xếp nút theo tên, giao thức và độ trễ còn hiệu lực; thêm xem trước định tuyến nhóm, khôi phục phiên bản và sửa bản nháp. Android có ngoại lệ tùy chọn cho ứng dụng tài chính.
 
 | Hệ điều hành | Gói cài đặt |
 | --- | --- |
-| macOS ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.16/OpenGodAI-FreeVPN-macOS-arm64.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.16/OpenGodAI-FreeVPN-macOS-arm64.zip) |
-| Android ARM64 | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.16/OpenGodAI-FreeVPN-Android-arm64.apk) |
-| Windows x64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.16/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
-| Windows ARM64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.16/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
-| Linux x64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.16/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.16/OpenGodAI-FreeVPN-Linux-x64.rpm) |
-| Linux ARM64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.16/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.16/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
+| macOS ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-macOS-arm64.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-macOS-arm64.zip) |
+| Android ARM64 | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-Android-arm64.apk) |
+| Windows x64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
+| Windows ARM64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
+| Linux x64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-Linux-x64.rpm) |
+| Linux ARM64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
 
 [Chọn bản tải xuống](README.md) · [Chính sách quyền riêng tư](PRIVACY.md) · [Bảo mật và xác minh](SECURITY.md) · [Mã nguồn và giấy phép](https://github.com/opengodai/OpenGodAI-FreeVPN/tree/main)

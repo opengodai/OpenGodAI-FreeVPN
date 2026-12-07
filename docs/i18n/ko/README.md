@@ -8,7 +8,7 @@
 
 다양한 기기에서 사용할 수 있는 9개 언어 지원 VPN 클라이언트입니다.
 
-**0.1.16** · [기기에 맞는 다운로드](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/latest)
+**0.1.17** · [기기에 맞는 다운로드](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/latest)
 
 저장소와 GitHub 릴리스는 비공개입니다. 다운로드하려면 권한이 부여된 GitHub 계정이 필요합니다.
 
@@ -26,12 +26,12 @@
 
 | 운영체제 | 프로세서 | 버전 | 설치 파일 |
 | --- | --- | --- | --- |
-| macOS | Apple Silicon · ARM64 | 0.1.16 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.16/OpenGodAI-FreeVPN-macOS-arm64.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.16/OpenGodAI-FreeVPN-macOS-arm64.zip) |
-| Android | ARM64 / arm64-v8a | 0.1.16 | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.16/OpenGodAI-FreeVPN-Android-arm64.apk) |
-| Windows | x64 / x86_64 | 0.1.16 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.16/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
-| Windows | ARM64 / aarch64 | 0.1.16 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.16/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
-| Linux | x64 / amd64 / x86_64 | 0.1.16 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.16/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.16/OpenGodAI-FreeVPN-Linux-x64.rpm) |
-| Linux | ARM64 / aarch64 | 0.1.16 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.16/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.16/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
+| macOS | Apple Silicon · ARM64 | 0.1.17 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-macOS-arm64.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-macOS-arm64.zip) |
+| Android | ARM64 / arm64-v8a | 0.1.17 | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-Android-arm64.apk) |
+| Windows | x64 / x86_64 | 0.1.17 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
+| Windows | ARM64 / aarch64 | 0.1.17 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
+| Linux | x64 / amd64 / x86_64 | 0.1.17 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-Linux-x64.rpm) |
+| Linux | ARM64 / aarch64 | 0.1.17 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
 
 설치 전 운영체제, 프로세서 및 버전 요구 사항을 확인하세요.
 
@@ -56,10 +56,6 @@ sudo dnf install ./OpenGodAI-FreeVPN-Linux-x64.rpm
 # RPM: ARM64
 sudo dnf install ./OpenGodAI-FreeVPN-Linux-arm64.rpm
 ```
-
-### macOS 연결 안내
-
-macOS 버전은 OpenGodAI 로컬 네트워크 도우미로 터널을 만들고 필요한 경로를 설정합니다. 도우미를 설치하거나 처음 실행할 때 macOS에서 관리자 권한을 요청할 수 있습니다. 이 연결은 **시스템 설정 > VPN**에 별도 프로파일로 등록되지 않으므로 OpenGodAI가 해당 목록에 표시되지 않습니다. 경로 충돌을 막으려면 연결 전에 실행 중인 다른 VPN을 끄세요.
 
 ## 연결 시작
 

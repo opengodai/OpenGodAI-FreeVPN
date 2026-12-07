@@ -4,7 +4,7 @@
 
 Développé et maintenu de manière indépendante par une seule personne, **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Les composants tiers conservent leurs droits et licences.
 
-**OpenGodAI FreeVPN 0.1.16** · [Choisir un téléchargement](README.md)
+**OpenGodAI FreeVPN 0.1.17** · [Choisir un téléchargement](README.md)
 
 Date d’entrée en vigueur: 2026-11-22
 
@@ -27,8 +27,6 @@ Le client ne contient ni publicité, ni journalisation d’exécution, ni télé
 ## 4. Autorisations et navigateur
 
 VPN, notifications et arrière-plan servent au tunnel et à son état ; fichiers, presse-papiers, appareil photo et galerie servent aux imports/scans demandés, sans envoi de leur contenu au développeur. Les sites du navigateur virtuel peuvent créer cookies, cache et stockage. Les données du navigateur de bureau peuvent persister localement ; Android nettoie la session à sa fermeture. Ces données ne relèvent pas de l’absence de journaux VPN et se suppriment avec les outils du navigateur ou du site.
-
-Sur macOS, la connexion peut nécessiter une autorisation administrateur pour installer ou exécuter l’assistant réseau local d’OpenGodAI. Celui-ci établit le tunnel et configure les routes nécessaires. L’application ne conserve pas le mot de passe administrateur.
 
 ## 5. Données reçues par le développeur
 

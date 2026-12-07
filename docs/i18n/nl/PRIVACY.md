@@ -4,7 +4,7 @@
 
 Onafhankelijk ontwikkeld en onderhouden door één ontwikkelaar: **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Onderdelen van derden behouden hun eigen auteursrechten en licenties.
 
-**OpenGodAI FreeVPN 0.1.16** · [Kies je download](README.md)
+**OpenGodAI FreeVPN 0.1.17** · [Kies je download](README.md)
 
 Ingangsdatum: 2026-11-22
 
@@ -27,8 +27,6 @@ De client bevat geen advertenties, uitvoerlogboeken, telemetrierapportage of pro
 ## 4. Machtigingen en browsergegevens
 
 VPN-, meldings- en achtergrondrechten dienen tunnel en status. Bestanden, klembord, camera en galerij dienen zelf gestarte import/scans zonder inhoud naar de ontwikkelaar te uploaden. Websites in de virtuele browser kunnen cookies, cache en siteopslag aanmaken. Desktopbrowsergegevens kunnen lokaal blijven; Android ruimt op bij sluiten. Dit valt buiten het VPN-beleid zonder toegangslogboeken en wordt via browser-/sitefuncties verwijderd.
-
-Op macOS kan beheerdersmachtiging nodig zijn om de lokale netwerkassistent van OpenGodAI te installeren of uit te voeren. De assistent zet de tunnel op en configureert de benodigde routes. De app slaat het beheerderswachtwoord niet op.
 
 ## 5. Gegevens bij de ontwikkelaar
 

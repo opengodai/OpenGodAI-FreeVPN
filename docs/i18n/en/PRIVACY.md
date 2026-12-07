@@ -4,7 +4,7 @@
 
 Independently developed and maintained by **[OpenGodAI (@opengodai)](https://github.com/opengodai)** as a sole developer. Third-party components retain their own copyrights and licenses.
 
-**OpenGodAI FreeVPN 0.1.16** · [Choose your download](README.md)
+**OpenGodAI FreeVPN 0.1.17** · [Choose your download](README.md)
 
 Effective date: 2026-11-22
 
@@ -27,8 +27,6 @@ The client includes no advertisements, runtime log recording, telemetry reportin
 ## 4. Permissions and browser data
 
 VPN, notification and background permissions support tunnels and status. Files, clipboard, camera and gallery support imports or scans you initiate; this does not upload their contents to the developer. Websites in the virtual browser may create cookies, caches and site storage. Desktop browser data may persist locally; Android cleans its session on closure. Browser data is outside the VPN no-access-log scope and should be cleared using browser and website controls.
-
-On macOS, connecting may require administrator authorization to install or run OpenGodAI’s local network helper. The helper establishes the tunnel and configures the routes needed for the connection. The app does not store the administrator password.
 
 ## 5. Information received by the developer
 

@@ -4,7 +4,7 @@
 
 Được phát triển và duy trì độc lập bởi một tác giả duy nhất: **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Các thành phần bên thứ ba giữ nguyên bản quyền và giấy phép riêng.
 
-**OpenGodAI FreeVPN 0.1.16** · [Chọn bản tải xuống](README.md)
+**OpenGodAI FreeVPN 0.1.17** · [Chọn bản tải xuống](README.md)
 
 Ngày có hiệu lực: 2026-11-22
 
@@ -27,8 +27,6 @@ Kết nối sẽ kiểm tra khả năng truy cập. Đo độ trễ, tốc độ
 ## 4. Quyền và trình duyệt
 
 VPN, thông báo và chạy nền phục vụ đường hầm/trạng thái. Tệp, bộ nhớ tạm, máy ảnh và thư viện phục vụ nhập/quét do bạn yêu cầu, không tự gửi nội dung cho nhà phát triển. Trang trong trình duyệt ảo có thể tạo cookie, bộ nhớ đệm và lưu trữ trang. Dữ liệu trình duyệt máy tính có thể lưu cục bộ; Android dọn khi đóng phiên. Dữ liệu này nằm ngoài cam kết không ghi nhật ký truy cập VPN; dùng công cụ trình duyệt/trang để xóa.
-
-Trên macOS, việc kết nối có thể yêu cầu quyền quản trị để cài đặt hoặc chạy trình trợ giúp mạng cục bộ của OpenGodAI. Trình trợ giúp tạo đường hầm và cấu hình các tuyến cần thiết. Ứng dụng không lưu mật khẩu quản trị.
 
 ## 5. Dữ liệu nhà phát triển nhận
 
