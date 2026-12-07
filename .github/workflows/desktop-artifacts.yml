@@ -47,11 +47,10 @@ jobs:
       - name: Validate and build UI
         run: |
           perl scripts/i18n/audit.pl
-          cargo test -p ai-free-vpn-model -p ai-free-vpn --lib --locked
           perl scripts/build_ui.pl
+          cargo test -p ai-free-vpn-model -p ai-free-vpn --lib --locked
       - name: Approved dove and platform core
         run: |
-          if [ '${{ matrix.platform }}' != darwin ]; then perl scripts/build_brand.pl; fi
           perl scripts/check_brand.pl
           if [ '${{ matrix.platform }}' = windows ]; then
             label='${{ matrix.arch }}'
@@ -61,7 +60,10 @@ jobs:
             rustup target add --toolchain "$RUSTUP_TOOLCHAIN" '${{ matrix.target }}'
           fi
       - name: Build with unified provenance
-        run: ./scripts/project build -platform '${{ matrix.platform }}' -arch '${{ matrix.arch }}' -profile development
+        run: |
+          profile=development
+          if [ '${{ matrix.platform }}' = linux ]; then profile=formal; fi
+          ./scripts/project build -platform '${{ matrix.platform }}' -arch '${{ matrix.arch }}' -profile "$profile"
       - name: Export portable builder receipt and installers
         run: |
           ./scripts/project export -platform '${{ matrix.platform }}' -arch '${{ matrix.arch }}' -dir builder-delivery

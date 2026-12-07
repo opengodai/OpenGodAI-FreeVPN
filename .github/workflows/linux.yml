@@ -40,9 +40,8 @@ jobs:
       - name: Validate and build shared UI
         run: |
           perl scripts/i18n/audit.pl
-          cargo test -p ai-free-vpn-model -p ai-free-vpn --lib --locked
           perl scripts/build_ui.pl
-          perl scripts/build_brand.pl
+          cargo test -p ai-free-vpn-model -p ai-free-vpn --lib --locked
           perl scripts/check_brand.pl
       - name: Build native packages
         run: ./scripts/project build -platform linux -arch '${{ matrix.arch }}' -profile development
