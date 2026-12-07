@@ -32,3 +32,7 @@ and reviewable patches are retained there. This includes Leptos-related crates,
 GTK/glib crates, the Tauri single-instance plugin and the Secret Service keyring
 store. Original OpenGodAI adapters are AGPL-3.0-only; their presence does not
 relicense or remove the notices of the original third-party sources.
+
+The optional team routing data in src-tauri/resources/team-routing.json is based on
+ActiveInAI/motorola revision bf0e252. The exact-host supplement includes entries
+selected from privacy-protection-tools/anti-AD; see legal/anti-AD-MIT.txt.

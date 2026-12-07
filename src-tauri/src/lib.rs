@@ -175,6 +175,8 @@ pub fn run() {
             #[cfg(not(target_os = "ios"))]
             route_presets::apply_route_preset,
             #[cfg(not(target_os = "ios"))]
+            route_presets::preview_team_routes,
+            #[cfg(not(target_os = "ios"))]
             route_presets::preview_route_qr,
             #[cfg(not(target_os = "ios"))]
             route_presets::import_routes_clipboard,

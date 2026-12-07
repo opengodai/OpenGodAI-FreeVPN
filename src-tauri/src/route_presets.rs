@@ -369,6 +369,20 @@ fn merge_route_qr(text: &str, network: NetworkSettings) -> Result<NetworkSetting
     Ok(merged)
 }
 
+// Opt-in team data, reviewed in ActiveInAI/motorola at bf0e252.
+const TEAM_ROUTING: &str = include_str!("../resources/team-routing.json");
+
+#[tauri::command]
+pub fn preview_team_routes(state: State<'_, AppState>) -> Result<NetworkSettings, String> {
+    let network = state
+        .0
+        .lock()
+        .map_err(|_| "状态锁不可用")?
+        .snapshot()
+        .network;
+    merge_route_qr(TEAM_ROUTING, network)
+}
+
 #[tauri::command]
 pub async fn preview_route_qr(
     app: tauri::AppHandle,
@@ -496,6 +510,26 @@ mod tests {
                 .rules
                 .iter()
                 .any(|r| r.ips.contains(&"geoip:cn".into()))
+        );
+    }
+
+    #[test]
+    fn bundled_team_routes_match_the_reviewed_policy() {
+        let network = merge_route_qr(TEAM_ROUTING, NetworkSettings::default()).unwrap();
+        assert_eq!(network.domain_strategy, "IPIfNonMatch");
+        assert_eq!(network.rules.len(), 4);
+        let ad = &network.rules[0];
+        assert!(ad.enabled);
+        assert_eq!(ad.action, "block");
+        assert_eq!(ad.domains[0], "geosite:category-ads-all");
+        assert_eq!(ad.domains.len(), 96);
+        assert!(ad.domains[1..].iter().all(|s| s.starts_with("full:")));
+        assert_eq!(network.rules[1].action, "proxy");
+        assert_eq!(network.rules[2].action, "direct");
+        assert_eq!(network.rules[3].action, "direct");
+        assert_eq!(
+            merge_route_qr(TEAM_ROUTING, network.clone()).unwrap(),
+            network
         );
     }
 

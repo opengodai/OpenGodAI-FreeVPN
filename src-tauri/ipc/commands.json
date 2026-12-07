@@ -27,6 +27,7 @@
   "import_qr",
   "import_routes_clipboard",
   "preview_route_qr",
+  "preview_team_routes",
   "launch_virtual_browser",
   "measure_latency",
   "open_releases",

@@ -403,19 +403,22 @@ fn RoutePresets(
             working.set(false);
         });
     };
+    let preview = move |command: &'static str| {
+        working.set(true);
+        error.set(String::new());
+        notice.set(String::new());
+        spawn_local(async move {
+            match rpc::<NetworkSettings>(command, json!({})).await {
+                Ok(network) => draft.set(network),
+                Err(message) => error.set(message),
+            }
+            working.set(false);
+        });
+    };
     view! {<div class="feature-card"><p class="field-help">{move||tr("预设只保存已保存的路由。请先保存或撤销草稿，再应用预设或从剪贴板导入。")}</p>
         <div class="form-grid"><label>{move||tr("预设名称")}<input maxlength="80" prop:value=move||name.get() on:input=move|e|name.set(event_target_value(&e))/></label><label>{move||tr("选择路由预设")}<select prop:value=move||selected.get() on:change=move|e|selected.set(event_target_value(&e))><option value="">{move||tr("请选择预设")}</option><For each=move||presets.get() key=|p|p.name.clone() children=move|p|view!{<option value=p.name.clone()>{if p.display_name.is_empty(){p.name.clone()}else{tr(&p.display_name)}}</option>}/></select></label></div>
         <div class="card-actions"><button class="secondary-button" disabled=move||working.get()||dirty()||name.get().trim().is_empty() on:click=move |_|list_action("save_route_preset",name.get())>{move||tr("保存当前路由为预设")}</button><button class="primary-button" disabled=move||working.get()||dirty()||active()||selected.get().is_empty() on:click=move |_|apply("apply_route_preset")>{move||tr("应用所选预设")}</button><crate::navigation::ConfirmAction label="删除所选预设" disabled=Signal::derive(move || working.get()||selected.get().is_empty()||selected.get().starts_with("region:")) on_confirm=move |_|list_action("remove_route_preset",selected.get())/></div>
-        <div class="card-actions"><button class="secondary-button" disabled=move||working.get()||dirty()||active() on:click=move |_| {
-            working.set(true); error.set(String::new()); notice.set(String::new());
-            spawn_local(async move {
-                match rpc::<NetworkSettings>("preview_route_qr", json!({})).await {
-                    Ok(network) => draft.set(network),
-                    Err(message) => error.set(message),
-                }
-                working.set(false);
-            });
-        }>{move||tr("从二维码合并路由到草稿")}</button><button class="secondary-button" disabled=move||working.get()||dirty()||active() on:click=move |_|apply("import_routes_clipboard")>{move||tr("从剪贴板导入路由")}</button><button class="secondary-button" disabled=move||working.get()||dirty() on:click=move |_|{
+        <div class="card-actions"><button class="secondary-button" disabled=move||working.get()||dirty()||active() on:click=move |_|preview("preview_team_routes")>{move||tr("团队广告过滤与国内直连")}</button><button class="secondary-button" disabled=move||working.get()||dirty()||active() on:click=move |_|preview("preview_route_qr")>{move||tr("从二维码合并路由到草稿")}</button><button class="secondary-button" disabled=move||working.get()||dirty()||active() on:click=move |_|apply("import_routes_clipboard")>{move||tr("从剪贴板导入路由")}</button><button class="secondary-button" disabled=move||working.get()||dirty() on:click=move |_|{
             working.set(true);error.set(String::new());notice.set(String::new());spawn_local(async move{match rpc::<String>("export_routes_clipboard",json!({})).await{Ok(v)=>notice.set(v),Err(e)=>error.set(e)}working.set(false);});
         }>{move||tr("复制已保存的路由")}</button></div><Show when=move||!notice.get().is_empty()><p class="success-message">{move||crate::i18n::status(&notice.get())}</p></Show>
     </div>}
