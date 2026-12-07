@@ -11,7 +11,7 @@ commands.allow = ["activate_profile","cancel_node_probes","connect","disconnect"
 [[permission]]
 identifier = "app-configuration"
 description = "Local main window: configuration operations"
-commands.allow = ["add_subscription","apply_route_preset","batch_profiles","export_profile","export_routes_clipboard","import_clipboard","import_config","import_file","import_link","import_qr","import_routes_clipboard","refresh_subscription","remove_profile","remove_route_preset","remove_subscription","rename_profile","save_network","save_route_preset","save_virtual_profile","select_profile","set_app_language","set_mode","set_subscription_options","set_subscription_schedule","update_profile_config"]
+commands.allow = ["add_subscription","apply_route_preset","batch_profiles","export_profile","export_routes_clipboard","import_clipboard","import_config","import_file","import_link","import_qr","import_routes_clipboard","preview_route_qr","refresh_subscription","remove_profile","remove_route_preset","remove_subscription","rename_profile","save_network","save_route_preset","save_virtual_profile","select_profile","set_app_language","set_mode","set_subscription_options","set_subscription_schedule","update_profile_config"]
 
 [[permission]]
 identifier = "app-system"

@@ -309,7 +309,7 @@ fn TunnelOptions(
             <Show when=move||capabilities.get().supports_kill_switch>        <label class="check-row"><input type="checkbox" prop:checked=move||draft.get().kill_switch on:change=move|e|draft.update(|s|s.kill_switch=event_target_checked(&e))/><span>{move||tr("系统断网保护（macOS TUN）")}</span></label>
             <p class="field-help">{move||tr("代理核心异常退出后保持阻断，主动断开才解除。防火墙环境无法确证安全时拒绝连接，不清空其他组件的状态。")}</p>
     </Show>
-            <Show when=move||capabilities.get().supports_always_on><p class="field-help">{move||tr("Android 断网保护请在系统 VPN 设置中启用始终开启与阻止未使用 VPN 的连接。")}</p><button class="secondary-button" on:click=move |_|spawn_local(async move{let _=rpc::<()>("system_vpn_settings",json!({})).await;})>{move||tr("打开系统 VPN 设置")}</button></Show>
+            <Show when=move||capabilities.get().supports_always_on><label class="check-row"><input type="checkbox" prop:checked=move||draft.get().finance_bypass on:change=move|e|draft.update(|s|s.finance_bypass=event_target_checked(&e))/><span>{move||tr("金融应用绕过 VPN（下次连接生效）")}</span></label><p class="field-help">{move||tr("Android 断网保护请在系统 VPN 设置中启用始终开启与阻止未使用 VPN 的连接。")}</p><button class="secondary-button" on:click=move |_|spawn_local(async move{let _=rpc::<()>("system_vpn_settings",json!({})).await;})>{move||tr("打开系统 VPN 设置")}</button></Show>
             <Show when=move||capabilities.get().supports_background_reconnect><label class="check-row"><input type="checkbox" prop:checked=move||draft.get().auto_reconnect on:change=move|e|draft.update(|s|s.auto_reconnect=event_target_checked(&e))/><span>{move||tr("核心异常退出时自动重连")}</span></label>
             <p class="field-help">{move||tr("最多尝试 8 次，逐步延长等待。主动断开或退出不会触发重连。")}</p></Show>
             <Show when=move||capabilities.get().supports_start_at_login>        <label class="check-row"><input type="checkbox" prop:checked=move||draft.get().start_at_login on:change=move|e|draft.update(|s|s.start_at_login=event_target_checked(&e))/><span>{move||tr("登录时启动应用")}</span></label>
@@ -406,7 +406,16 @@ fn RoutePresets(
     view! {<div class="feature-card"><p class="field-help">{move||tr("预设只保存已保存的路由。请先保存或撤销草稿，再应用预设或从剪贴板导入。")}</p>
         <div class="form-grid"><label>{move||tr("预设名称")}<input maxlength="80" prop:value=move||name.get() on:input=move|e|name.set(event_target_value(&e))/></label><label>{move||tr("选择路由预设")}<select prop:value=move||selected.get() on:change=move|e|selected.set(event_target_value(&e))><option value="">{move||tr("请选择预设")}</option><For each=move||presets.get() key=|p|p.name.clone() children=move|p|view!{<option value=p.name.clone()>{if p.display_name.is_empty(){p.name.clone()}else{tr(&p.display_name)}}</option>}/></select></label></div>
         <div class="card-actions"><button class="secondary-button" disabled=move||working.get()||dirty()||name.get().trim().is_empty() on:click=move |_|list_action("save_route_preset",name.get())>{move||tr("保存当前路由为预设")}</button><button class="primary-button" disabled=move||working.get()||dirty()||active()||selected.get().is_empty() on:click=move |_|apply("apply_route_preset")>{move||tr("应用所选预设")}</button><crate::navigation::ConfirmAction label="删除所选预设" disabled=Signal::derive(move || working.get()||selected.get().is_empty()||selected.get().starts_with("region:")) on_confirm=move |_|list_action("remove_route_preset",selected.get())/></div>
-        <div class="card-actions"><button class="secondary-button" disabled=move||working.get()||dirty()||active() on:click=move |_|apply("import_routes_clipboard")>{move||tr("从剪贴板导入路由")}</button><button class="secondary-button" disabled=move||working.get()||dirty() on:click=move |_|{
+        <div class="card-actions"><button class="secondary-button" disabled=move||working.get()||dirty()||active() on:click=move |_| {
+            working.set(true); error.set(String::new()); notice.set(String::new());
+            spawn_local(async move {
+                match rpc::<NetworkSettings>("preview_route_qr", json!({})).await {
+                    Ok(network) => draft.set(network),
+                    Err(message) => error.set(message),
+                }
+                working.set(false);
+            });
+        }>{move||tr("从二维码合并路由到草稿")}</button><button class="secondary-button" disabled=move||working.get()||dirty()||active() on:click=move |_|apply("import_routes_clipboard")>{move||tr("从剪贴板导入路由")}</button><button class="secondary-button" disabled=move||working.get()||dirty() on:click=move |_|{
             working.set(true);error.set(String::new());notice.set(String::new());spawn_local(async move{match rpc::<String>("export_routes_clipboard",json!({})).await{Ok(v)=>notice.set(v),Err(e)=>error.set(e)}working.set(false);});
         }>{move||tr("复制已保存的路由")}</button></div><Show when=move||!notice.get().is_empty()><p class="success-message">{move||crate::i18n::status(&notice.get())}</p></Show>
     </div>}

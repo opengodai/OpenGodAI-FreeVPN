@@ -98,3 +98,9 @@ sudo dnf install ./OpenGodAI-FreeVPN-Linux-arm64.rpm
 联系邮箱: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
 
 © 2026 OpenGodAI · [开发者声明](docs/i18n/zh-CN/AUTHORS.md) · [使用条款](docs/i18n/zh-CN/TERMS.md)
+
+### 团队路由二维码
+
+在路由设置中选择“从二维码合并路由到草稿”。Android 可以使用相机或选择二维码图片，桌面端选择图片。使用包含 Xray 路由数组的原生规则码；网页入口码请用手机浏览器打开。检查草稿中的规则顺序后保存。导入的规则优先匹配，已有的其他规则排在后面。节点与订阅仍通过原有的节点导入入口管理。
+
+Android 的“金融应用绕过 VPN”可按需开启，默认关闭。每次新建 VPN 会话时根据已知金融包名设置系统直连例外。安装目录中的新应用后需要重连，系统始终开启 VPN 的阻断策略仍由 Android 管理。

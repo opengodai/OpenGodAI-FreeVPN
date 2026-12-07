@@ -349,6 +349,60 @@ fn download_asset(source: &str) -> Result<Vec<u8>, String> {
     }
     Ok(bytes)
 }
+fn merge_route_qr(text: &str, network: NetworkSettings) -> Result<NetworkSettings, String> {
+    // Accept only inline rules. QR imports never fetch assets or import nodes.
+    if text.len() > 4096 {
+        return Err("E_ROUTE_RULE".into());
+    }
+    let value: Value = serde_json::from_str(text).map_err(|_| "E_ROUTE_RULE")?;
+    if !value.as_array().is_some_and(|r| !r.is_empty()) {
+        return Err("E_ROUTE_RULE".into());
+    }
+    let mut merged = parse(text, network.clone())?;
+    for existing in network.rules {
+        if !merged.rules.contains(&existing) {
+            merged.rules.push(existing);
+        }
+    }
+    merged.domain_strategy = "IPIfNonMatch".into();
+    crate::network::validate(&merged)?;
+    Ok(merged)
+}
+
+#[tauri::command]
+pub async fn preview_route_qr(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<NetworkSettings, String> {
+    let original = state
+        .0
+        .lock()
+        .map_err(|_| "状态锁不可用")?
+        .snapshot()
+        .network;
+    #[cfg(target_os = "android")]
+    let text = super::mobile_call(app, "scanQr", json!({})).await?["text"]
+        .as_str()
+        .ok_or("E_ROUTE_RULE")?
+        .to_owned();
+    #[cfg(not(target_os = "android"))]
+    let text = {
+        let _ = app;
+        crate::importer::qr_image().await?
+    };
+    if state
+        .0
+        .lock()
+        .map_err(|_| "状态锁不可用")?
+        .snapshot()
+        .network
+        != original
+    {
+        return Err("E_CHANGED".into());
+    }
+    merge_route_qr(&text, original)
+}
+
 #[tauri::command]
 pub async fn import_routes_clipboard(
     app: tauri::AppHandle,
@@ -424,6 +478,40 @@ pub async fn export_routes_clipboard(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    #[test]
+    #[ignore = "Requires a caller-supplied team rule QR image"]
+    fn decode_team_routing_image() {
+        let file = std::env::var("TEAM_RULE_QR").expect("set TEAM_RULE_QR");
+        let text = crate::importer::decode_qr(image::open(file).unwrap().to_luma8()).unwrap();
+        let network = merge_route_qr(&text, NetworkSettings::default()).unwrap();
+        assert_eq!(network.rules.first().unwrap().action, "block");
+        assert!(
+            network.rules[0]
+                .domains
+                .contains(&"geosite:category-ads-all".into())
+        );
+        assert!(
+            network
+                .rules
+                .iter()
+                .any(|r| r.ips.contains(&"geoip:cn".into()))
+        );
+    }
+
+    #[test]
+    fn route_qr_preserves_custom_rules_and_is_repeatable() {
+        let mut original = NetworkSettings::default();
+        original.rules = builtins().remove(0).rules;
+        let qr = r#"[{"remarks":"AdBlock","domain":["full:ad.example.org"],"outboundTag":"block","enabled":true}]"#;
+        let result = merge_route_qr(qr, original.clone()).unwrap();
+        assert_eq!(result.rules[1..], original.rules);
+        assert_eq!(result.rules[0].action, "block");
+        assert_eq!(merge_route_qr(qr, result.clone()).unwrap(), result);
+        assert!(merge_route_qr("https://example.org", original.clone()).is_err());
+        assert!(merge_route_qr("[]", original).is_err());
+    }
+
     #[test]
     fn built_in_regions_are_valid_and_do_not_use_missing_geosite_categories() {
         for preset in builtins() {

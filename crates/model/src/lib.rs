@@ -114,6 +114,7 @@ impl Default for RoutingAsset {
 pub struct NetworkSettings {
     pub kill_switch: bool,
     pub auto_reconnect: bool,
+    pub finance_bypass: bool,
     pub fragmentation: bool,
     pub start_at_login: bool,
     pub auto_connect: bool,
@@ -137,6 +138,7 @@ impl Default for NetworkSettings {
         Self {
             kill_switch: false,
             auto_reconnect: false,
+            finance_bypass: false,
             fragmentation: false,
             start_at_login: false,
             auto_connect: false,

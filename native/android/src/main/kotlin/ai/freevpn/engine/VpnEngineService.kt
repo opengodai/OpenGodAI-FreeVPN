@@ -108,6 +108,15 @@ class VpnEngineService : VpnService() {
                 .addAddress("fd66:6169:6672::1", 126)
                 .addRoute("0.0.0.0", 0).addRoute("::", 0)
                 .addDnsServer("1.1.1.1").addDnsServer("2606:4700:4700::1111")
+            if (request.options.optBoolean("financeBypass", false)) {
+                for (pkg in FinancePackages.known) {
+                    try {
+                        builder.addDisallowedApplication(pkg)
+                    } catch (_: android.content.pm.PackageManager.NameNotFoundException) {
+                        // A future connection will include newly installed catalog entries.
+                    }
+                }
+            }
             if (Build.VERSION.SDK_INT >= 29) builder.setMetered(false)
             tun = builder.establish() ?: error("VPN permission was not granted.")
             // Bootstrap DNS for the core uses a protected socket; device DNS still enters TUN.

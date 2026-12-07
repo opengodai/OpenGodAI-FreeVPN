@@ -135,7 +135,7 @@ fn decode_pixels(width: usize, height: usize, bytes: Vec<u8>) -> Result<String, 
     decode_qr(image::DynamicImage::ImageRgba8(image).to_luma8())
 }
 
-fn decode_qr(image: image::GrayImage) -> Result<String, String> {
+pub(crate) fn decode_qr(image: image::GrayImage) -> Result<String, String> {
     let mut image = rqrr::PreparedImage::prepare(image);
     let mut contents = vec![];
     for grid in image.detect_grids() {

@@ -1,5 +1,27 @@
 [
   [
+    "金融应用绕过 VPN（下次连接生效）",
+    "金融應用程式略過 VPN（下次連線生效）",
+    "Bypass VPN for finance apps on next connection",
+    "Exclure les applis financières du VPN à la prochaine connexion",
+    "Finanz-Apps bei der nächsten Verbindung vom VPN ausnehmen",
+    "Financiële apps bij de volgende verbinding buiten de VPN houden",
+    "Excluir las apps financieras de la VPN al volver a conectar",
+    "Bỏ qua VPN cho ứng dụng tài chính khi kết nối lại",
+    "다음 연결부터 금융 앱을 VPN에서 제외"
+  ],
+  [
+    "从二维码合并路由到草稿",
+    "從二維碼合併路由到草稿",
+    "Merge QR routing rules into draft",
+    "Fusionner les règles QR dans le brouillon",
+    "QR-Routen in den Entwurf übernehmen",
+    "QR-routeregels aan concept toevoegen",
+    "Combinar rutas QR con el borrador",
+    "Gộp quy tắc QR vào bản nháp",
+    "QR 라우팅 규칙을 초안에 병합"
+  ],
+  [
     ".onion 地址（可选）",
     ".onion 地址（可選）",
     ".onion address (optional)",
