@@ -295,6 +295,10 @@ fn App() -> impl IntoView {
     navigation::initialize_guard(draft_guard);
     let query = RwSignal::new(String::new());
     let group_filter = RwSignal::new("all".to_string());
+    let sort = RwSignal::new("default".to_string());
+    let node_probes = use_context::<nodes::Probes>().unwrap();
+    let visible_nodes =
+        Memo::new(move |_| nodes::visible(snapshot, query, group_filter, sort, node_probes));
     let batch_selected = RwSignal::new(Vec::<String>::new());
     let choosing_nodes = RwSignal::new(false);
     let detail_id = RwSignal::new(None::<String>);
@@ -490,9 +494,10 @@ fn App() -> impl IntoView {
           <label class="group-filter"><span>{move||tr("分组")}</span><select aria-label=move||tr("分组") prop:value=move||group_filter.get() on:change=move|e|group_filter.set(event_target_value(&e))><option value="all">{move||tr("全部分组")}</option><option value="none">{move||tr("未分组")}</option><For each=groups key=|g|g.clone() children=|g|view!{<option value=format!("g:{g}")>{g.clone()}</option>}/></select></label>
           <div class="node-list-actions"><nodes::ProbeControl snapshot error/><button class="node-edit-action" disabled=move||busy.get()||active()||connecting() on:click=move |_|{choosing_nodes.update(|v|*v=!*v);batch_selected.set(vec![]);}>{move||if choosing_nodes.get(){tr("完成")}else{tr("管理")}}</button></div>
           </div>
-          <Show when=move||choosing_nodes.get()><NodeBatch snapshot error busy selected=batch_selected query group_filter/></Show><Show when=move||!error.get().is_empty()><div role="alert" class="error-banner">{move||failures::display(&error.get())}</div></Show><div class="group-heading"><span>{move || tr("我的节点")}</span><span>{move || snapshot.get().profiles.len()}</span></div>
+          <Show when=move||choosing_nodes.get()><NodeBatch snapshot error busy selected=batch_selected query group_filter/></Show><Show when=move||!error.get().is_empty()><div role="alert" class="error-banner">{move||failures::display(&error.get())}</div></Show><div class="group-heading"><span>{move || tr("我的节点")}</span><span>{move || format!("{}/{}",visible_nodes.get().len(),snapshot.get().profiles.len())}</span></div>
+          <label class="group-filter node-sort"><span>{move||tr("排序")}</span><select aria-label=move||tr("排序") prop:value=move||sort.get() on:change=move|e|sort.set(event_target_value(&e))><option value="default">{move||tr("原始顺序")}</option><option value="name">{move||tr("节点别名")}</option><option value="protocol">{move||tr("协议")}</option><option value="latency">{move||tr("延迟")}</option></select></label>
           <div class="node-list">
-            <For each={move || snapshot.get().profiles.into_iter().filter(|p|nodes::matches(p,&query.get(),&group_filter.get())).collect::<Vec<_>>()} key=|p|(p.id.clone(),p.name.clone(),p.city.clone(),p.group.clone(),p.protocol.clone(),p.transport.clone(),p.country.clone(),p.full_config) children=move |profile| {
+            <For each={move || visible_nodes.get()} key=|p|(p.id.clone(),p.name.clone(),p.city.clone(),p.group.clone(),p.protocol.clone(),p.transport.clone(),p.country.clone(),p.full_config) children=move |profile| {
                 let id=profile.id.clone(); let chosen_id=id.clone();
                 let checkbox_id=StoredValue::new(id.clone());let changed_id=checkbox_id;
                 let country=profile.country.clone(); let delete_id=StoredValue::new(id.clone());
@@ -501,6 +506,7 @@ fn App() -> impl IntoView {
                   <div class="node-text"><div class="node-title">{profile.name}</div><div class="node-caption">{format!("{} · {}", profile.protocol, profile.transport)}</div></div><nodes::ProbeValue id=chosen_id.clone()/><div class="selection-dot"/>
                 </button><button class="icon-button node-detail-button" aria-label=move || tr("节点详情") on:click=move |_|{detail_id.set(Some(checkbox_id.get_value()));go(page,"node-detail")}><Icon name="arrow"/></button></div></swipe::Surface> }
             }/>
+            <Show when=move||!snapshot.get().profiles.is_empty()&&visible_nodes.get().is_empty()><div class="empty-nodes">{move||tr("没有匹配的节点")}</div></Show>
             <Show when=move || snapshot.get().profiles.is_empty()><div class="empty-nodes">{move || tr("还没有节点")}<button on:click=move |_| {error.set(String::new());importing.set(true)}>{move || tr("导入 Xray 配置")}</button></div></Show>
           </div>
 

@@ -2,19 +2,49 @@ use crate::{
     action,
     i18n::{tf, tr},
 };
+pub use ai_free_vpn_model::node_list::matches;
 use ai_free_vpn_model::{ProfileSummary, Snapshot};
 use leptos::prelude::*;
 use serde_json::json;
-pub fn matches(p: &ProfileSummary, query: &str, group: &str) -> bool {
-    (p.name.to_lowercase().contains(&query.to_lowercase())
-        || p.city.to_lowercase().contains(&query.to_lowercase()))
-        && match group {
-            "all" => true,
-            "none" => p.group.is_empty(),
-            g => g.strip_prefix("g:").is_some_and(|g| g == p.group),
+pub(crate) fn visible(
+    snapshot: RwSignal<Snapshot>,
+    query: RwSignal<String>,
+    group: RwSignal<String>,
+    sort: RwSignal<String>,
+    probes: Probes,
+) -> Vec<ProfileSummary> {
+    let query = query.get();
+    let group = group.get();
+    let mut profiles = snapshot
+        .get()
+        .profiles
+        .into_iter()
+        .filter(|p| matches(p, &query, &group))
+        .collect::<Vec<_>>();
+    let mode = sort.get();
+    if mode == "latency" {
+        let mut rows = probes.rows.get();
+        if let Some(live) = probes.live.get().filter(|live| {
+            !rows
+                .iter()
+                .any(|r| r.id == live.profile_id && r.measured_at_ms > live.measured_at_ms)
+        }) {
+            use ai_free_vpn_model::connection::NodeProbe;
+            rows.retain(|r| r.id != live.profile_id);
+            rows.push(NodeProbe {
+                id: live.profile_id,
+                measured_at_ms: live.measured_at_ms,
+                method: String::new(),
+                latency_ms: live.latency_ms,
+                error_code: live.error_code,
+            });
         }
+        ai_free_vpn_model::node_list::order(&mut profiles, &mode, &rows, probes.clock.get());
+    } else {
+        ai_free_vpn_model::node_list::order(&mut profiles, &mode, &[], 0);
+    }
+    profiles
 }
-
 #[derive(Clone, Copy)]
 pub(crate) struct Probes {
     pub(crate) live: RwSignal<Option<ai_free_vpn_model::diagnostics::LatencyReading>>,

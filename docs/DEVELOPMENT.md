@@ -52,3 +52,5 @@ Connection preflight checks run before cleanup and profile selection, so a confl
 ## Engineering entry point
 
 Use `./scripts/project` for build provenance, signing checks, staging, verification, auditing, fuzzing and performance baselines. See [the engineering workflow](ENGINEERING.md) for commands, signing prerequisites and measured verification limits. The entry point preserves the installed application and current live connection.
+
+Node-list alignment (2026-12-07): search includes alias, city, country code, group, protocol and transport. Original order, alias, protocol and newest valid latency sorting are presentation-only; failed, expired and unmeasured results stay after usable latency results. The list reports visible/total counts and an explicit no-match state. Existing Android probe capability limits remain unchanged. The nine-language catalog contains all controls.

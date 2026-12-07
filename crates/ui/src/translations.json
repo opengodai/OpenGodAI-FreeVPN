@@ -1,5 +1,38 @@
 [
   [
+    "排序",
+    "排序",
+    "Sort",
+    "Tri",
+    "Sortierung",
+    "Sorteren",
+    "Ordenar",
+    "Sắp xếp",
+    "정렬"
+  ],
+  [
+    "原始顺序",
+    "原始順序",
+    "Original order",
+    "Ordre d’origine",
+    "Ursprüngliche Reihenfolge",
+    "Oorspronkelijke volgorde",
+    "Orden original",
+    "Thứ tự ban đầu",
+    "원래 순서"
+  ],
+  [
+    "没有匹配的节点",
+    "沒有符合的節點",
+    "No matching nodes",
+    "Aucun nœud correspondant",
+    "Keine passenden Knoten",
+    "Geen overeenkomende nodes",
+    "No hay nodos coincidentes",
+    "Không có nút phù hợp",
+    "일치하는 노드 없음"
+  ],
+  [
     "团队广告过滤与国内直连",
     "團隊廣告過濾與中國大陸直連",
     "Team ad filter and mainland China direct routing",
