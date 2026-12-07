@@ -144,6 +144,7 @@ object MobileEngine {
         catch (_: Exception) { unavailable() }
         return JSONObject(EngineState.value).toString()
     }
+    @JvmStatic fun appliedBypass(): String = request("bypass").toString()
     @JvmStatic fun version(): String = request("version").getString("version")
     @JvmStatic fun language(value: String) { request("language",JSONObject().put("language",value)) }
     @JvmStatic fun validate(config: String) {

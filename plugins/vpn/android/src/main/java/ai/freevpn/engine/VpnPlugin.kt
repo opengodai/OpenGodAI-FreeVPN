@@ -238,6 +238,12 @@ class VpnPlugin(initialActivity: Activity) : Plugin(initialActivity) {
             catch (_: Exception) { invoke.resolve(JSObject(JSONObject(EngineState.value).toString())) }
         }
     }
+    @Command fun appliedBypass(invoke: Invoke) {
+        worker.execute {
+            try { invoke.resolve(JSObject(MobileEngine.appliedBypass())) }
+            catch (_: Exception) { invoke.reject("E_ANDROID_SERVICE") }
+        }
+    }
     @Command fun version(invoke: Invoke) {
         worker.execute {
             try {

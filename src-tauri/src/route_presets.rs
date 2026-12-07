@@ -261,6 +261,7 @@ fn parse(text: &str, mut network: NetworkSettings) -> Result<NetworkSettings, St
                 _ => return Err("路由动作仅支持 proxy / direct / block".into()),
             };
             parsed.push(RouteRule {
+                team_revision: None,
                 name: r["remarks"]
                     .as_str()
                     .or_else(|| r["name"].as_str())
@@ -349,6 +350,108 @@ fn download_asset(source: &str) -> Result<Vec<u8>, String> {
     }
     Ok(bytes)
 }
+fn merge_route_qr(text: &str, network: NetworkSettings) -> Result<NetworkSettings, String> {
+    // Accept only inline rules. QR imports never fetch assets or import nodes.
+    if text.len() > 4096 {
+        return Err("E_ROUTE_RULE".into());
+    }
+    let value: Value = serde_json::from_str(text).map_err(|_| "E_ROUTE_RULE")?;
+    if !value.as_array().is_some_and(|r| !r.is_empty()) {
+        return Err("E_ROUTE_RULE".into());
+    }
+    let mut merged = parse(text, network.clone())?;
+    let releases = [
+        ("bf0e252", TEAM_ROUTING),
+        ("847d193", PREVIOUS_TEAM_ROUTING),
+    ];
+    let mut retained = network.rules;
+    if let Some((revision, _)) = releases
+        .iter()
+        .find(|(_, payload)| serde_json::from_str::<Value>(payload).ok().as_ref() == Some(&value))
+    {
+        // Before ownership metadata existed the stock rules were inserted as a
+        // contiguous prefix. Migrate only a complete, unchanged known prefix.
+        for (_, payload) in releases {
+            let legacy = parse(payload, NetworkSettings::default())?.rules;
+            if retained.starts_with(&legacy) {
+                retained.drain(..legacy.len());
+                break;
+            }
+        }
+        retained.retain(|rule| rule.team_revision.is_none());
+        for rule in &mut merged.rules {
+            rule.team_revision = Some((*revision).to_owned());
+        }
+    }
+    for existing in retained {
+        if !merged.rules.contains(&existing) {
+            merged.rules.push(existing);
+        }
+    }
+    merged.domain_strategy = "IPIfNonMatch".into();
+    crate::network::validate(&merged)?;
+    Ok(merged)
+}
+
+// Opt-in team data, reviewed in ActiveInAI/motorola at bf0e252.
+const PREVIOUS_TEAM_ROUTING: &str = include_str!("../resources/team-routing-847d193.json");
+const TEAM_ROUTING: &str = include_str!("../resources/team-routing.json");
+
+#[tauri::command]
+pub fn preview_team_routes(
+    previous: Option<bool>,
+    state: State<'_, AppState>,
+) -> Result<NetworkSettings, String> {
+    let network = state
+        .0
+        .lock()
+        .map_err(|_| "状态锁不可用")?
+        .snapshot()
+        .network;
+    merge_route_qr(
+        if previous.unwrap_or(false) {
+            PREVIOUS_TEAM_ROUTING
+        } else {
+            TEAM_ROUTING
+        },
+        network,
+    )
+}
+
+#[tauri::command]
+pub async fn preview_route_qr(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<NetworkSettings, String> {
+    let original = state
+        .0
+        .lock()
+        .map_err(|_| "状态锁不可用")?
+        .snapshot()
+        .network;
+    #[cfg(target_os = "android")]
+    let text = super::mobile_call(app, "scanQr", json!({})).await?["text"]
+        .as_str()
+        .ok_or("E_ROUTE_RULE")?
+        .to_owned();
+    #[cfg(not(target_os = "android"))]
+    let text = {
+        let _ = app;
+        crate::importer::qr_image().await?
+    };
+    if state
+        .0
+        .lock()
+        .map_err(|_| "状态锁不可用")?
+        .snapshot()
+        .network
+        != original
+    {
+        return Err("E_CHANGED".into());
+    }
+    merge_route_qr(&text, original)
+}
+
 #[tauri::command]
 pub async fn import_routes_clipboard(
     app: tauri::AppHandle,
@@ -424,6 +527,84 @@ pub async fn export_routes_clipboard(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    #[test]
+    #[ignore = "Requires a caller-supplied team rule QR image"]
+    fn decode_team_routing_image() {
+        let file = std::env::var("TEAM_RULE_QR").expect("set TEAM_RULE_QR");
+        let text = crate::importer::decode_qr(image::open(file).unwrap().to_luma8()).unwrap();
+        let network = merge_route_qr(&text, NetworkSettings::default()).unwrap();
+        assert_eq!(network.rules.first().unwrap().action, "block");
+        assert!(
+            network.rules[0]
+                .domains
+                .contains(&"geosite:category-ads-all".into())
+        );
+        assert!(
+            network
+                .rules
+                .iter()
+                .any(|r| r.ips.contains(&"geoip:cn".into()))
+        );
+    }
+
+    #[test]
+    fn team_upgrade_and_rollback_remove_retired_hosts_and_keep_user_rules() {
+        let mut legacy = parse(PREVIOUS_TEAM_ROUTING, NetworkSettings::default()).unwrap();
+        let custom = RouteRule {
+            name: "AdBlock".into(),
+            domains: vec!["full:custom.invalid".into()],
+            ..Default::default()
+        };
+        legacy.rules.push(custom.clone());
+        let upgraded = merge_route_qr(TEAM_ROUTING, legacy).unwrap();
+        assert_eq!(upgraded.rules.len(), 5);
+        assert_eq!(upgraded.rules[0].team_revision.as_deref(), Some("bf0e252"));
+        let rolled = merge_route_qr(PREVIOUS_TEAM_ROUTING, upgraded).unwrap();
+        assert_eq!(rolled.rules.len(), 5);
+        assert_eq!(rolled.rules[4], custom);
+        assert_eq!(rolled.rules[0].domains.len(), 92);
+        assert!(
+            !rolled
+                .rules
+                .iter()
+                .any(|r| r.domains.iter().any(|s| s == "full:adshow.58.com"))
+        );
+    }
+
+    #[test]
+    fn bundled_team_routes_match_the_reviewed_policy() {
+        let network = merge_route_qr(TEAM_ROUTING, NetworkSettings::default()).unwrap();
+        assert_eq!(network.domain_strategy, "IPIfNonMatch");
+        assert_eq!(network.rules.len(), 4);
+        let ad = &network.rules[0];
+        assert!(ad.enabled);
+        assert_eq!(ad.action, "block");
+        assert_eq!(ad.domains[0], "geosite:category-ads-all");
+        assert_eq!(ad.domains.len(), 96);
+        assert!(ad.domains[1..].iter().all(|s| s.starts_with("full:")));
+        assert_eq!(network.rules[1].action, "proxy");
+        assert_eq!(network.rules[2].action, "direct");
+        assert_eq!(network.rules[3].action, "direct");
+        assert_eq!(
+            merge_route_qr(TEAM_ROUTING, network.clone()).unwrap(),
+            network
+        );
+    }
+
+    #[test]
+    fn route_qr_preserves_custom_rules_and_is_repeatable() {
+        let mut original = NetworkSettings::default();
+        original.rules = builtins().remove(0).rules;
+        let qr = r#"[{"remarks":"AdBlock","domain":["full:ad.example.org"],"outboundTag":"block","enabled":true}]"#;
+        let result = merge_route_qr(qr, original.clone()).unwrap();
+        assert_eq!(result.rules[1..], original.rules);
+        assert_eq!(result.rules[0].action, "block");
+        assert_eq!(merge_route_qr(qr, result.clone()).unwrap(), result);
+        assert!(merge_route_qr("https://example.org", original.clone()).is_err());
+        assert!(merge_route_qr("[]", original).is_err());
+    }
+
     #[test]
     fn built_in_regions_are_valid_and_do_not_use_missing_geosite_categories() {
         for preset in builtins() {
