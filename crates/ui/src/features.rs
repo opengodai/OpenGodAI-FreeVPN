@@ -165,17 +165,20 @@ pub fn NetworkPane(
     let message = RwSignal::new(String::new());
     let scope = move || section.map(|s| s.get()).unwrap_or("all");
 
+    let editing_rule = RwSignal::new(None::<usize>);
     let rule_name = RwSignal::new(String::new());
     let rule_kind = RwSignal::new("domain".to_owned());
     let rule_values = RwSignal::new(String::new());
     let rule_action = RwSignal::new("proxy".to_owned());
     crate::navigation::track_draft("network", move || {
         draft.get() != snapshot.get().network
+            || editing_rule.get().is_some()
             || !rule_values.get().is_empty()
             || !rule_name.get().is_empty()
     });
     crate::navigation::reset_on_discard("network", move |_| {
         draft.set(snapshot.get_untracked().network);
+        editing_rule.set(None);
         rule_name.set(String::new());
         rule_values.set(String::new());
     });
@@ -215,7 +218,7 @@ pub fn NetworkPane(
             working.set(false);
         });
     };
-    view! {<section class="feature-pane network-settings"><details class="page-help"><summary>{move || tr("功能说明")}</summary><p>{move || tr("设置会生成官方 Xray 配置，保存前执行本地配置校验。请先断开连接再修改。")}</p><Show when=full><p class="field-help">{move||tr("完整配置使用自身 DNS 与路由，请在节点完整参数编辑器中修改")}</p></Show></details><fieldset style="border:0;padding:0;margin:0;min-width:0" disabled=move||working.get()||(routing&&full())>
+    view! {<section class="feature-pane network-settings"><details class="page-help"><summary>{move || tr("功能说明")}</summary><p>{move || tr("设置会生成官方 Xray 配置，保存前执行本地配置校验。请先断开连接再修改。")}</p><Show when=full><p class="field-help">{move||tr("完整配置使用自身 DNS 与路由，请在节点完整参数编辑器中修改")}</p></Show></details><fieldset style="border:0;padding:0;margin:0;min-width:0" disabled=move||working.get()||editing_rule.get().is_some()||(routing&&full())>
       <Show when=move||!routing><Show when=move || ["all","behavior"].contains(&scope())><TunnelOptions draft=draft capabilities=Signal::derive(move||snapshot.get().capabilities)/></Show><Show when=move || ["all","dns"].contains(&scope())><div class="feature-card"><h4>{move || tr("解析选项")}</h4><div class="form-grid"><label>{move || tr("远程 DNS / DoH")}<input disabled=full prop:value=move||draft.get().dns_server on:input=move|e|draft.update(|s|s.dns_server=event_target_value(&e))/></label><label>{move || tr("直连 DNS（可选）")}<input disabled=full prop:value=move||draft.get().direct_dns_server.unwrap_or_default() on:input=move|e|draft.update(|s|s.direct_dns_server=Some(event_target_value(&e)).filter(|v|!v.trim().is_empty()))/></label><label>{move || tr("DNS 查询策略")}<select disabled=full prop:value=move||draft.get().dns_strategy on:change=move|e|draft.update(|s|s.dns_strategy=event_target_value(&e))><option value="UseIP">"IPv4 + IPv6"</option><option value="UseIPv4">{move || tr("仅 IPv4")}</option><option value="UseIPv6">{move || tr("仅 IPv6")}</option></select></label></div><p class="field-help">{move || tr("支持 IP 或 HTTPS DoH。DNS 请求交给 Xray；代理服务器域名会在接管网络前解析。")}</p></div></Show>
       <Show when=move || ["all","tunnel"].contains(&scope())><div class="feature-card"><h4>{move || tr("基础参数")}</h4>
       <label>{move||tr("连接模式")}<select class="connection-mode" disabled=move||working.get()||active()||draft.get()!=snapshot.get().network||!crate::desktop(&snapshot.get())||snapshot.get().platform.is_empty() prop:value=move||{let _=working.get();snapshot.get().mode} on:change=move|e|{
@@ -231,13 +234,104 @@ pub fn NetworkPane(
       <Show when=move||!snapshot.get().platform.starts_with("android")><div class="feature-card"><label class="check-row"><input type="checkbox" prop:checked=move||draft.get().exclude_apns on:change=move|e|draft.update(|s|s.exclude_apns=event_target_checked(&e))/><span>{move||tr("Apple 推送直连规则")}</span></label></div></Show>
       <div class="feature-card"><h4>{move || tr("规则顺序")}</h4><p class="field-help">{move || tr("从上向下匹配，第一条命中生效。规则修改后点击保存。")}</p>{move||draft.get().rules.into_iter().enumerate().map(|(index,r)|{
         let title=if r.name.is_empty(){tf("规则 {}",&[(index+1).to_string()])}else{r.name.clone()};let items=r.domains.iter().chain(r.ips.iter()).cloned().chain([r.port.clone(),r.network.clone()]).filter(|v|!v.is_empty()).collect::<Vec<_>>();let mut values=items.iter().take(4).cloned().collect::<Vec<_>>().join(", ");if items.len()>4{values.push_str(&format!(" … (+{})",items.len()-4));}
-        view!{<div class="route-row"><label class="check-row"><input type="checkbox" prop:checked=r.enabled on:change=move|e|draft.update(|s|if let Some(r)=s.rules.get_mut(index){r.enabled=event_target_checked(&e)})/><span>{title}{r.team_revision.as_ref().map(|v|format!(" · {v}"))}</span></label><code>{values}</code><span class="value-tag">{match r.action.as_str(){"direct"=>tr("直连"),"block"=>tr("阻断"),_=>tr("代理")}}</span><div class="row-actions"><button title=move || tr("上移") disabled=index==0 on:click=move |_|draft.update(|s|{if index>0{s.rules.swap(index,index-1)}})>"↑"</button><button title=move || tr("下移") on:click=move |_|draft.update(|s|{if index+1<s.rules.len(){s.rules.swap(index,index+1)}})>"↓"</button><button class="danger-button" on:click=move |_|draft.update(|s|{s.rules.remove(index);})>{move || tr("删除")}</button></div></div>}
+        view!{<div class="route-row"><label class="check-row"><input type="checkbox" prop:checked=r.enabled on:change=move|e|draft.update(|s|if let Some(r)=s.rules.get_mut(index){r.enabled=event_target_checked(&e)})/><span>{title}{r.team_revision.as_ref().map(|v|format!(" · {v}"))}</span></label><code>{values}</code><span class="value-tag">{match r.action.as_str(){"direct"=>tr("直连"),"block"=>tr("阻断"),_=>tr("代理")}}</span><div class="row-actions"><button on:click=move |_|editing_rule.set(Some(index))>{move||tr("编辑")}</button><button on:click=move |_|draft.update(|s|{
+            if let Some(mut copy)=s.rules.get(index).cloned(){copy.team_revision=None;s.rules.insert(index+1,copy);}
+        })>{move||tr("复制规则")}</button><button title=move || tr("上移") disabled=index==0 on:click=move |_|draft.update(|s|{if index>0{s.rules.swap(index,index-1)}})>"↑"</button><button title=move || tr("下移") on:click=move |_|draft.update(|s|{if index+1<s.rules.len(){s.rules.swap(index,index+1)}})>"↓"</button><button class="danger-button" on:click=move |_|draft.update(|s|{s.rules.remove(index);})>{move || tr("删除")}</button></div></div>}
       }).collect_view()}</div><details class="disclosure"><summary>{move || tr("添加规则")}</summary><div class="form-grid"><label>{move || tr("规则名称")}<input placeholder=move || tr("可选") prop:value=move||rule_name.get() on:input=move|e|rule_name.set(event_target_value(&e))/></label><label>{move || tr("匹配类型")}<select prop:value=move||rule_kind.get() on:change=move|e|rule_kind.set(event_target_value(&e))><option value="domain">{move || tr("域名")}</option><option value="ip">"IP / CIDR"</option><option value="port">{move || tr("端口")}</option><option value="network">{move || tr("网络类型")}</option></select></label><label>{move || tr("匹配值")}<textarea class="short-textarea" placeholder=move || tr("域名/IP 每行一项；端口如 80,443；网络 tcp 或 udp") prop:value=move||rule_values.get() on:input=move|e|rule_values.set(event_target_value(&e))/></label><label>{move || tr("动作")}<select prop:value=move||rule_action.get() on:change=move|e|rule_action.set(event_target_value(&e))><option value="proxy">{move || tr("代理")}</option><option value="direct">{move || tr("直连")}</option><option value="block">{move || tr("阻断")}</option></select></label></div><button class="secondary-button" disabled=move||rule_values.get().trim().is_empty() on:click=move |_|{
         let values=rule_values.get();let entries=values.lines().map(str::trim).filter(|s|!s.is_empty()).map(str::to_owned).collect();
         let mut rule=RouteRule{name:rule_name.get(),action:rule_action.get(),..Default::default()};match rule_kind.get().as_str(){"domain"=>rule.domains=entries,"ip"=>rule.ips=entries,"port"=>rule.port=values.trim().into(),_=>rule.network=values.trim().into()};draft.update(|s|s.rules.push(rule));rule_values.set(String::new());rule_name.set(String::new());message.set(tr("规则已加入草稿，请保存应用").into());
       }>{move || tr("加入规则")}</button></details><details class="disclosure"><summary>{move || tr("路由预设与剪贴板")}</summary><RoutePresets snapshot=snapshot draft=draft error=error working=working/></details></Show>
       <Show when=move||!message.get().is_empty()><p class="success-message">{move||crate::i18n::status(&message.get())}</p></Show><div class="sticky-actions"><button class="secondary-button" disabled=move||working.get()||(draft.get()==snapshot.get().network&&rule_values.get().is_empty()&&rule_name.get().is_empty()) on:click=move |_|{draft.set(snapshot.get().network);rule_values.set(String::new());rule_name.set(String::new());message.set(String::new());}>{move || tr("撤销修改")}</button><button class="primary-button" disabled=move||working.get()||active()||draft.get()==snapshot.get().network on:click=save>{move||if working.get(){tr("正在校验…")}else{tr("保存设置")}}</button></div>
-    </fieldset></section>}
+    </fieldset>{move || editing_rule.get().and_then(|index| draft.get_untracked().rules.get(index).cloned().map(|original|view! {
+        <RouteEditor original=original index=index draft=draft editing=editing_rule/>
+    }))}</section>}
+}
+
+fn replace_edited_rule(
+    rules: &mut [RouteRule],
+    index: usize,
+    original: &RouteRule,
+    mut updated: RouteRule,
+) {
+    if updated != *original && rules.get(index) == Some(original) {
+        updated.team_revision = None;
+        rules[index] = updated;
+    }
+}
+
+#[cfg(test)]
+mod route_edit_tests {
+    use super::*;
+
+    #[test]
+    fn edit_keeps_position_and_detaches_only_changed_team_rules() {
+        let managed = RouteRule {
+            team_revision: Some("bf0e252".into()),
+            enabled: false,
+            domains: vec!["domain:example.org".into()],
+            port: "443".into(),
+            network: "tcp".into(),
+            ..Default::default()
+        };
+        let mut rules = vec![RouteRule::default(), managed.clone()];
+        replace_edited_rule(&mut rules, 1, &managed, managed.clone());
+        assert_eq!(rules[1], managed);
+        let mut edit = managed.clone();
+        edit.action = "block".into();
+        replace_edited_rule(&mut rules, 0, &managed, edit.clone());
+        assert_eq!(rules[0], RouteRule::default());
+        replace_edited_rule(&mut rules, 1, &managed, edit.clone());
+        edit.team_revision = None;
+        assert_eq!(rules[1], edit);
+    }
+}
+
+#[component]
+fn RouteEditor(
+    original: RouteRule,
+    index: usize,
+    draft: RwSignal<NetworkSettings>,
+    editing: RwSignal<Option<usize>>,
+) -> impl IntoView {
+    let name = RwSignal::new(original.name.clone());
+    let domains = RwSignal::new(original.domains.join("\n"));
+    let ips = RwSignal::new(original.ips.join("\n"));
+    let port = RwSignal::new(original.port.clone());
+    let network = RwSignal::new(original.network.clone());
+    let action = RwSignal::new(original.action.clone());
+    let apply = move |_| {
+        let mut updated = original.clone();
+        updated.name = name.get_untracked().trim().to_owned();
+        updated.domains = domains
+            .get_untracked()
+            .split_whitespace()
+            .map(str::to_owned)
+            .collect();
+        updated.ips = ips
+            .get_untracked()
+            .split_whitespace()
+            .map(str::to_owned)
+            .collect();
+        updated.port = port.get_untracked().trim().to_owned();
+        updated.network = network.get_untracked();
+        updated.action = action.get_untracked();
+        draft.update(|s| replace_edited_rule(&mut s.rules, index, &original, updated));
+        editing.set(None);
+    };
+    view! {<div class="feature-card"><h4>{move||tr("编辑规则")}</h4><div class="form-grid">
+    <label>{move||tr("规则名称")}<input autofocus prop:value=name on:input=move|e|name.set(event_target_value(&e))/></label>
+    <label>{move||tr("域名")}<textarea prop:value=domains on:input=move|e|domains.set(event_target_value(&e))/></label>
+    <label>"IP / CIDR"<textarea prop:value=ips on:input=move|e|ips.set(event_target_value(&e))/></label>
+    <label>{move||tr("端口")}<input prop:value=port on:input=move|e|port.set(event_target_value(&e))/></label>
+    <label>{move||tr("网络类型")}<select prop:value=network on:change=move|e|network.set(event_target_value(&e))>
+        <option value="">"—"</option><option value="tcp">"TCP"</option><option value="udp">"UDP"</option><option value="tcp,udp">"TCP + UDP"</option>
+    </select></label>
+    <label>{move||tr("动作")}<select prop:value=action on:change=move|e|action.set(event_target_value(&e))>
+        <option value="proxy">{move||tr("代理")}</option><option value="direct">{move||tr("直连")}</option><option value="block">{move||tr("阻断")}</option>
+    </select></label></div><div class="card-actions">
+    <button class="secondary-button" on:click=move |_|editing.set(None)>{move||tr("取消")}</button>
+    <button class="primary-button" on:click=apply>{move||tr("应用到草稿")}</button>
+    </div></div>}
 }
 
 #[component]

@@ -7621,5 +7621,38 @@
     "Ver paquetes excluidos de esta sesión",
     "Đọc các gói trực tiếp của phiên hiện tại",
     "현재 세션의 직접 연결 패키지 읽기"
+  ],
+  [
+    "编辑规则",
+    "編輯規則",
+    "Edit rule",
+    "Modifier la règle",
+    "Regel bearbeiten",
+    "Regel bewerken",
+    "Editar regla",
+    "Sửa quy tắc",
+    "규칙 편집"
+  ],
+  [
+    "复制规则",
+    "複製規則",
+    "Duplicate rule",
+    "Dupliquer la règle",
+    "Regel duplizieren",
+    "Regel dupliceren",
+    "Duplicar regla",
+    "Nhân đôi quy tắc",
+    "규칙 복제"
+  ],
+  [
+    "应用到草稿",
+    "套用至草稿",
+    "Apply to draft",
+    "Appliquer au brouillon",
+    "Auf Entwurf anwenden",
+    "Toepassen op concept",
+    "Aplicar al borrador",
+    "Áp dụng vào bản nháp",
+    "초안에 적용"
   ]
 ]
