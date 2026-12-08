@@ -33,7 +33,7 @@ case "${1:-fixtures}" in
     methods="$class#releasePrivateEngineProcessAndLargeRequestCancellation,$class#releaseEngineDeathClearsConnectionWithoutLosingUi,$class#releaseVpnConsentTunnelStatisticsAndDisconnect"
     ;;
   fixtures)
-    methods="$class#releaseCoreClipboardConfigPersistenceAndLayout,$class#releaseNoAiSurfacesOrCommands,$class#releaseVpnConsentTunnelStatisticsAndDisconnect,$class#releaseSystemFileGalleryQrCameraCancelAndNineLanguages,$class#releaseVisibleImportButtons,$class#releaseHomeMetricsAndCenteredImportFailure,$class#releaseNoBundledTor,$class#releaseDoveIconResources,$class#releasePhoneHierarchyAndNavigation,$class#releaseSemanticPhoneDesign"
+    methods="$class#releaseCoreClipboardConfigPersistenceAndLayout,$class#releaseNoAiSurfacesOrCommands,$class#releaseVpnConsentTunnelStatisticsAndDisconnect,$class#releaseManagedDnsRejectsAdsAtTunnelResolver,$class#releaseSystemFileGalleryQrCameraCancelAndNineLanguages,$class#releaseVisibleImportButtons,$class#releaseHomeMetricsAndCenteredImportFailure,$class#releaseNoBundledTor,$class#releaseDoveIconResources,$class#releasePhoneHierarchyAndNavigation,$class#releaseSemanticPhoneDesign"
     ;;
   camera-fixture)
     # Launch with -camera-back imagefile:<absolute native/android/tests/assets/camera-feed.png>.

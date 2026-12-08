@@ -96,6 +96,9 @@ pub fn validate(settings: &NetworkSettings) -> Result<(), String> {
             if domain.is_empty() || domain.len() > 512 || domain.chars().any(char::is_whitespace) {
                 return Err("域名规则不能为空或包含空格".into());
             }
+            if !valid_domain_rule(domain) {
+                return Err("E_ROUTE_DOMAIN_FORMAT".into());
+            }
         }
         for ip in &rule.ips {
             if ip.starts_with("ext:") {
@@ -145,6 +148,55 @@ pub fn validate(settings: &NetworkSettings) -> Result<(), String> {
     }
     Ok(())
 }
+
+fn valid_domain_rule(value: &str) -> bool {
+    if value.starts_with("regexp:") {
+        // Commas and punctuation can be meaningful within a regular expression.
+        return true;
+    }
+    if value.contains([',', '，'])
+        || [
+            "full：",
+            "domain：",
+            "geosite：",
+            "regexp：",
+            "keyword：",
+            "dotless：",
+            "ext：",
+        ]
+        .iter()
+        .any(|prefix| value.starts_with(prefix))
+    {
+        return false;
+    }
+    let Some(host) = value
+        .strip_prefix("full:")
+        .or_else(|| value.strip_prefix("domain:"))
+    else {
+        return true;
+    };
+    // Exact and suffix matches accept a hostname, including IDNs, not a URL,
+    // port, wildcard or a pasted list of several hostnames.
+    if host.contains(['/', '\\', ':', '?', '#', '@', '%', '*', '：']) {
+        return false;
+    }
+    let Ok(parsed) = url::Host::parse(host) else {
+        return false;
+    };
+    let normalized = parsed.to_string();
+    let normalized = normalized.strip_suffix('.').unwrap_or(&normalized);
+    normalized.len() <= 253
+        && normalized.split('.').all(|label| {
+            !label.is_empty()
+                && label.len() <= 63
+                && !label.starts_with('-')
+                && !label.ends_with('-')
+                && label
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+        })
+}
+
 fn managed_reference(value: &str, settings: &NetworkSettings) -> bool {
     crate::routing_assets::reference_name(value)
         .is_some_and(|name| settings.routing_assets.iter().any(|a| a.file == name))
@@ -168,6 +220,36 @@ pub fn apply(config: &mut Value, settings: &NetworkSettings) {
         config["inbounds"].as_array_mut().unwrap().push(json!({"tag":"proxy-in","listen":"127.0.0.1","port":settings.socks_port,"protocol":"socks","settings":{"auth":"noauth","udp":true},"sniffing":{"enabled":settings.sniffing,"destOverride":["http","tls","quic"],"routeOnly":true}}));
     }
     config["dns"]["servers"] = json!([settings.dns_server]);
+    // DNS refusal is opt-in. Only the initial unconditional domain-block
+    // rules can be applied before an address or connection metadata is known.
+    // Earlier user allow rules, mixed conditions and Apple push exceptions
+    // must retain their connection-level semantics.
+    if settings.dns_blocking && !settings.exclude_apns {
+        let mut hosts = serde_json::Map::new();
+        for rule in settings.rules.iter().filter(|rule| rule.enabled) {
+            if rule.action != "block"
+                || rule.domains.is_empty()
+                || !rule.ips.is_empty()
+                || !rule.port.is_empty()
+                || !rule.network.is_empty()
+            {
+                break;
+            }
+            for domain in &rule.domains {
+                // Routing's unprefixed matcher is a substring, whereas
+                // DNS hosts defaults to an exact match.
+                let key = if domain.contains(':') {
+                    domain.clone()
+                } else {
+                    format!("keyword:{domain}")
+                };
+                hosts.insert(key, json!("#3"));
+            }
+        }
+        if !hosts.is_empty() {
+            config["dns"]["hosts"] = Value::Object(hosts);
+        }
+    }
     // Local DNS is scoped to explicit direct-domain rules, never a catch-all
     // fallback. IP/port/network conditions cannot choose a domain resolver.
     if let Some(server) = &settings.direct_dns_server {
@@ -321,11 +403,233 @@ mod tests {
         assert!(validate(&s).is_err());
     }
     #[test]
+    fn invalid_literal_domains_cannot_be_saved_as_inactive_block_rules() {
+        let mut s = NetworkSettings::default();
+        s.rules.push(ai_free_vpn_model::RouteRule {
+            action: "block".into(),
+            ..Default::default()
+        });
+        for invalid in [
+            "full:ad.example,full:ads.example",
+            "full：广告.example",
+            "domain:",
+            "full:https://ad.example",
+            "domain:*.example.com",
+            "full:ad..example",
+            "full:ad.example/path",
+            "full:ad.example:443",
+        ] {
+            s.rules[0].domains = vec![invalid.into()];
+            assert_eq!(
+                validate(&s),
+                Err("E_ROUTE_DOMAIN_FORMAT".into()),
+                "{invalid}"
+            );
+        }
+        s.rules[0].domains = [
+            "full:ads.example",
+            "domain:example.cn",
+            "full:localhost",
+            "full:xn--fiqs8s.example",
+            "domain:example.com.",
+            "full:_service._tcp.example",
+            "geosite:category-ads-all",
+            "geosite:google@cn",
+            "regexp:^ad[0-9]{1,3}\\.example$",
+            "keyword:advert",
+            "dotless:pc-",
+        ]
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+        assert!(validate(&s).is_ok());
+    }
+    #[test]
     fn dns_keeps_proxy_default_and_user_rule_order() {
         let mut c = crate::engine::build_config(json!({"tag":"proxy","protocol":"vless"}), true);
         apply(&mut c, &NetworkSettings::default());
         let r = c["routing"]["rules"].as_array().unwrap();
         assert_eq!(r[0]["outboundTag"], "dns-out");
         assert_eq!(r.last().unwrap()["outboundTag"], "proxy");
+    }
+
+    #[test]
+    fn dns_blocking_only_applies_the_leading_enabled_domain_blocks() {
+        use ai_free_vpn_model::RouteRule;
+        let block = |domains: &[&str]| RouteRule {
+            action: "block".into(),
+            domains: domains.iter().map(|s| (*s).to_owned()).collect(),
+            ..Default::default()
+        };
+        let mut disabled = block(&["full:disabled.example"]);
+        disabled.enabled = false;
+        let mut direct = block(&["full:allowed.example"]);
+        direct.action = "direct".into();
+        let mut conditional = block(&["full:conditional.example"]);
+        conditional.port = "443".into();
+        let mut settings = NetworkSettings {
+            dns_blocking: true,
+            rules: vec![
+                disabled,
+                block(&["full:ads.example", "geosite:category-ads-all", "advert"]),
+                block(&["domain:ads2.example"]),
+                direct.clone(),
+                block(&["full:later.example"]),
+            ],
+            ..Default::default()
+        };
+        let build = |s: &NetworkSettings| {
+            let mut c =
+                crate::engine::build_config(json!({"tag":"proxy","protocol":"freedom"}), false);
+            apply(&mut c, s);
+            c
+        };
+        let config = build(&settings);
+        assert_eq!(
+            config["dns"]["hosts"],
+            json!({
+                "full:ads.example":"#3",
+                "geosite:category-ads-all":"#3",
+                "keyword:advert":"#3",
+                "domain:ads2.example":"#3"
+            })
+        );
+        assert_eq!(
+            config["routing"]["rules"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|r| r["outboundTag"] == "block")
+                .count(),
+            3
+        );
+        settings.dns_blocking = false;
+        assert!(build(&settings)["dns"].get("hosts").is_none());
+        settings.dns_blocking = true;
+        settings.exclude_apns = true;
+        assert!(build(&settings)["dns"].get("hosts").is_none());
+        settings.exclude_apns = false;
+        settings.rules.insert(0, conditional);
+        assert!(build(&settings)["dns"].get("hosts").is_none());
+        settings.rules.remove(0);
+        settings.rules.insert(0, direct);
+        assert!(build(&settings)["dns"].get("hosts").is_none());
+    }
+
+    #[test]
+    #[ignore = "Requires the official Xray binary and bundled GeoSite data; loopback only"]
+    fn official_core_rejects_ad_dns_without_querying_upstream() {
+        use ai_free_vpn_model::RouteRule;
+        use std::{
+            net::UdpSocket,
+            process::{Child, Command, Stdio},
+            time::Duration,
+        };
+        struct Process(Child);
+        impl Drop for Process {
+            fn drop(&mut self) {
+                let _ = self.0.kill();
+                let _ = self.0.wait();
+            }
+        }
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap();
+        let core = root.join(if cfg!(windows) {
+            "artifacts/core/xray.exe"
+        } else {
+            "artifacts/core/xray"
+        });
+        assert!(core.is_file(), "official Xray artifact required");
+        let upstream = UdpSocket::bind("127.0.0.1:0").unwrap();
+        upstream
+            .set_read_timeout(Some(Duration::from_secs(4)))
+            .unwrap();
+        let upstream_port = upstream.local_addr().unwrap().port();
+        let incoming = UdpSocket::bind("127.0.0.1:0").unwrap();
+        let inbound_port = incoming.local_addr().unwrap().port();
+        drop(incoming);
+        let settings = NetworkSettings {
+            dns_blocking: true,
+            rules: vec![RouteRule {
+                domains: vec![
+                    "full:ads.example.invalid".into(),
+                    "geosite:category-ads-all".into(),
+                ],
+                action: "block".into(),
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let mut config =
+            crate::engine::build_config(json!({"tag":"proxy","protocol":"freedom"}), false);
+        apply(&mut config, &settings);
+        config["dns"]["servers"] = json!([{"address":"127.0.0.1","port":upstream_port}]);
+        // Keep the generated DNS/routing graph, replacing only the ingress
+        // listener with a loopback DNS fixture rather than a privileged TUN.
+        config["inbounds"] = json!([{"tag":"vpn-in","protocol":"dokodemo-door","listen":"127.0.0.1",
+            "port":inbound_port,"settings":{"address":"127.0.0.1","port":53,"network":"udp"}}]);
+        let path = std::env::temp_dir().join(format!(
+            "freevpn-dns-fixture-{}-{}.json",
+            std::process::id(),
+            crate::http_latency::now_ms()
+        ));
+        std::fs::write(&path, config.to_string()).unwrap();
+        let process = Command::new(&core)
+            .args(["run", "-c"])
+            .arg(&path)
+            .env("XRAY_LOCATION_ASSET", core.parent().unwrap())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let _process = Process(process);
+        std::thread::sleep(Duration::from_millis(500));
+        let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+        client
+            .set_read_timeout(Some(Duration::from_secs(3)))
+            .unwrap();
+        client.connect(("127.0.0.1", inbound_port)).unwrap();
+        let query = |host: &str, kind: u16| {
+            let mut bytes = vec![0x12, 0x34, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0];
+            for label in host.split('.') {
+                bytes.push(label.len() as u8);
+                bytes.extend_from_slice(label.as_bytes());
+            }
+            bytes.push(0);
+            bytes.extend_from_slice(&kind.to_be_bytes());
+            bytes.extend_from_slice(&[0, 1]);
+            client.send(&bytes).unwrap();
+        };
+        let mut packet = [0u8; 1500];
+        for (host, kind) in [
+            ("ads.example.invalid", 1),
+            ("ads.example.invalid", 28),
+            ("ad.weixin.qq.com", 1),
+        ] {
+            query(host, kind);
+            let size = client.recv(&mut packet).unwrap();
+            assert!(size >= 12);
+            assert_eq!(packet[3] & 0x0f, 3, "{host}, type {kind}");
+        }
+        upstream.set_nonblocking(true).unwrap();
+        assert_eq!(
+            upstream.recv(&mut packet).unwrap_err().kind(),
+            std::io::ErrorKind::WouldBlock
+        );
+        upstream.set_nonblocking(false).unwrap();
+        query("normal.example.invalid", 1);
+        let (size, peer) = upstream.recv_from(&mut packet).unwrap();
+        let end = 12 + packet[12..size].iter().position(|&b| b == 0).unwrap() + 5;
+        let mut response = packet[..end].to_vec();
+        response[2..4].copy_from_slice(&[0x81, 0x80]);
+        response[6..8].copy_from_slice(&[0, 1]);
+        response[8..12].fill(0);
+        response.extend_from_slice(&[0xc0, 0x0c, 0, 1, 0, 1, 0, 0, 0, 60, 0, 4, 192, 0, 2, 1]);
+        upstream.send_to(&response, peer).unwrap();
+        let size = client.recv(&mut packet).unwrap();
+        assert_eq!(packet[3] & 0x0f, 0);
+        assert_eq!(&packet[size - 4..size], &[192, 0, 2, 1]);
+        let _ = std::fs::remove_file(path);
     }
 }

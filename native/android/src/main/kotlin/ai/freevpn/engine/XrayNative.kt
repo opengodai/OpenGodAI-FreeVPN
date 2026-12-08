@@ -94,8 +94,39 @@ internal object XrayNative {
         return directory.path
     }
 
+    // Addresses owned by the VPN's existing /30 and /126 link networks.
+    const val MANAGED_DNS_V4 = "172.19.0.2"
+    const val MANAGED_DNS_V6 = "fd66:6169:6672::2"
+
+    fun usesManagedDns(root: JSONObject, options: JSONObject): Boolean {
+        if (!options.optBoolean("dnsBlocking", false)) return false
+        val hosts = root.optJSONObject("dns")?.optJSONObject("hosts") ?: return false
+        if (hosts.length() == 0 || !hosts.keys().asSequence().all { hosts.optString(it) == "#3" }) return false
+        val outbounds = root.optJSONArray("outbounds") ?: return false
+        fun hasOutbound(tag: String, protocol: String) = (0 until outbounds.length()).any {
+            val outbound = outbounds.optJSONObject(it)
+            outbound != null && outbound.optString("tag") == tag && outbound.optString("protocol") == protocol
+        }
+        if (!hasOutbound("dns-out", "dns") || !hasOutbound("block", "blackhole")) return false
+        val rules = root.optJSONObject("routing")?.optJSONArray("rules") ?: return false
+        // The Rust runtime inserts the private statistics route before the
+        // generated application routes. It cannot match tunnel traffic.
+        val first = (0 until rules.length()).asSequence().mapNotNull { rules.optJSONObject(it) }
+            .firstOrNull { rule ->
+                val tags = rule.optJSONArray("inboundTag")
+                tags == null || tags.length() != 1 || tags.optString(0) != "ai-free-vpn-stats-in"
+            } ?: return false
+        val tags = first.optJSONArray("inboundTag") ?: return false
+        val appTags = (0 until tags.length()).map { tags.optString(it) }.toSet()
+        return first.optString("type") == "field" &&
+            first.keys().asSequence().all { it in setOf("type", "inboundTag", "port", "outboundTag") } &&
+            first.optString("port") == "53" && first.optString("outboundTag") == "dns-out" &&
+            appTags == setOf("vpn-in", "proxy-in")
+    }
+
     fun configForTunnel(config: String, fd: Int, assetDir: String, options: JSONObject): String {
         val root = JSONObject(config)
+        val managedDns = usesManagedDns(root, options)
         root.put("log", JSONObject().put("loglevel", "none"))
         require(root.optJSONArray("outbounds")?.length()?.let { it > 0 } == true) {
             "The profile has no Xray outbound."
@@ -106,7 +137,8 @@ internal object XrayNative {
         val tun = JSONObject().put("tag", "vpn-in").put("protocol", "tun").put("port", 0)
             .put("settings", JSONObject().put("name", "ai-free-vpn").put("mtu", options.optInt("mtu",1500)))
             .put("sniffing", JSONObject().put("enabled", options.optBoolean("sniffing", true))
-                .put("destOverride", JSONArray(listOf("http", "tls", "quic"))))
+                .put("destOverride", JSONArray(listOf("http", "tls", "quic")))
+                .put("routeOnly", true))
         val owned = root.optJSONArray("inbounds") ?: JSONArray()
         val inbounds = JSONArray().put(tun)
         var hasProxy = false
@@ -128,6 +160,21 @@ internal object XrayNative {
                 val values = (0 until tags.length()).map { tags.optString(it) }
                 if ("vpn-in" in values && "proxy-in" !in values) tags.put("proxy-in")
             }
+        }
+        if (managedDns) {
+            // Android's automatic Private DNS can probe the VPN's advertised
+            // resolver using DoT. The loopback-style tunnel resolver has no
+            // TLS listener; fail that probe locally, while leaving arbitrary
+            // external DoT endpoints and strict system mode untouched.
+            val routing = root.getJSONObject("routing")
+            val existing = routing.getJSONArray("rules")
+            val rules = JSONArray().put(JSONObject()
+                .put("type", "field")
+                .put("inboundTag", JSONArray(listOf("vpn-in", "proxy-in")))
+                .put("ip", JSONArray(listOf(MANAGED_DNS_V4, MANAGED_DNS_V6)))
+                .put("network", "tcp").put("port", "853").put("outboundTag", "block"))
+            for (i in 0 until existing.length()) rules.put(existing.get(i))
+            routing.put("rules", rules)
         }
 
         return root.toString()

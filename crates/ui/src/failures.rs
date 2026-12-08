@@ -85,6 +85,7 @@ pub(crate) fn display_for(operation: &str, cause: &str) -> String {
         return String::new();
     }
     let message = match cause {
+        "E_ROUTE_DOMAIN_FORMAT" => Some("域名规则格式无效。请检查域名及前缀，每行填写一项。"),
         "E_ROUTE_ASSET_QUOTA" => Some("规则缓存已满，请删除不再使用的预设后重试。"),
         "E_ROUTE_ASSET_DOWNLOAD" | "E_ROUTE_ASSET_HTTP" => Some("规则数据下载失败，原配置未修改。"),
         "E_ROUTE_ASSET_DIGEST" | "E_ROUTE_ASSET_MISSING" => Some("规则数据校验失败，请重新导入。"),

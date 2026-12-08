@@ -706,6 +706,7 @@ impl Engine {
         {
             if let Some(source) = &p.full_config {
                 if settings.dns_server != self.network.dns_server
+                    || settings.dns_blocking != self.network.dns_blocking
                     || settings.direct_dns_server != self.network.direct_dns_server
                     || settings.routing_assets != self.network.routing_assets
                     || settings.dns_strategy != self.network.dns_strategy

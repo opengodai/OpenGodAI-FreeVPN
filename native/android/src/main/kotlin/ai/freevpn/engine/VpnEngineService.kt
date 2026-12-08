@@ -104,11 +104,13 @@ class VpnEngineService : VpnService() {
 
             // The platform owns routes and DNS. Core receives a borrowed fd and duplicates it.
             stage="TUN"
+            val managedDns = XrayNative.usesManagedDns(JSONObject(request.configJson), request.options)
             val builder = Builder().setSession("OpenGodAI FreeVPN — ${request.profileName}")
                 .setMtu(request.options.optInt("mtu",1500)).addAddress("172.19.0.1", 30)
                 .addAddress("fd66:6169:6672::1", 126)
                 .addRoute("0.0.0.0", 0).addRoute("::", 0)
-                .addDnsServer("1.1.1.1").addDnsServer("2606:4700:4700::1111")
+                .addDnsServer(if (managedDns) XrayNative.MANAGED_DNS_V4 else "1.1.1.1")
+                .addDnsServer(if (managedDns) XrayNative.MANAGED_DNS_V6 else "2606:4700:4700::1111")
             val accepted = mutableListOf<String>()
             if (request.options.optBoolean("financeBypass", false)) {
                 fun packages(key: String): Set<String> {

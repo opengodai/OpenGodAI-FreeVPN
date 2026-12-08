@@ -752,6 +752,76 @@ class AndroidAcceptanceTest {
     private fun begin(command:String,args:JSONObject=JSONObject()) {
         eval("window.__acceptanceResult=null;window.__TAURI_INTERNALS__.invoke(${JSONObject.quote(command)},$args).then(v=>window.__acceptanceResult={ok:true,value:v},e=>window.__acceptanceResult={ok:false,error:String(e)});true")
     }
+    @Test fun releaseManagedDnsRejectsAdsAtTunnelResolver() {
+        val context = instrument.targetContext
+        context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!)
+        Thread.sleep(3000)
+        val before = rpc("get_snapshot").getJSONObject("value")
+        assertEquals("disconnected", before.getString("state"))
+        val previous = before.getJSONObject("network")
+        val old = before.optString("selectedId", "")
+        var id: String? = null
+        try {
+            val fixture = """{"protocol":"socks","settings":{"servers":[{"address":"192.0.2.21","port":1080}]}}"""
+            val imported = rpc("import_config", JSONObject().put("configJson", fixture).put("name", "ManagedDnsFixture"))
+            assertTrue(imported.toString(), imported.optBoolean("ok"))
+            val profiles = imported.getJSONObject("value").getJSONArray("profiles")
+            id = profiles.getJSONObject(profiles.length()-1).getString("id")
+            assertTrue(rpc("select_profile", JSONObject().put("id", id)).optBoolean("ok"))
+            val settings = JSONObject(previous.toString())
+                .put("dnsBlocking", true).put("excludeApns", false).put("routingMode", "custom")
+                .put("autoReconnect", false).put("ipv6", true).put("dnsStrategy", "UseIP")
+                .put("rules", org.json.JSONArray().put(JSONObject().put("name", "DNS fixture")
+                    .put("domains", org.json.JSONArray().put("full:ads.example.invalid"))
+                    .put("action", "block").put("enabled", true)))
+            assertTrue(rpc("save_network", JSONObject().put("settings", settings)).optBoolean("ok"))
+            begin("connect")
+            val device = androidx.test.uiautomator.UiDevice.getInstance(instrument)
+            device.wait(androidx.test.uiautomator.Until.findObject(androidx.test.uiautomator.By.res("android","button1")),6000)?.click()
+            assertTrue(result("connect").optBoolean("ok"))
+            var state = JSONObject()
+            for (attempt in 0 until 30) {
+                state = rpc("get_snapshot").getJSONObject("value")
+                if (state.optString("state") == "connected") break
+                Thread.sleep(200)
+            }
+            assertEquals("connected", state.optString("state"))
+            val manager = context.getSystemService(android.net.ConnectivityManager::class.java)
+            val vpn = manager.allNetworks.first { manager.getNetworkCapabilities(it)
+                ?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) == true }
+            val properties = manager.getLinkProperties(vpn)!!
+            val resolver = java.net.InetAddress.getByName("172.19.0.2")
+            assertTrue(properties.dnsServers.contains(resolver))
+            assertTrue(properties.dnsServers.contains(java.net.InetAddress.getByName("fd66:6169:6672::2")))
+            val query = java.io.ByteArrayOutputStream().apply {
+                write(byteArrayOf(0x12,0x34,1,0,0,1,0,0,0,0,0,0))
+                for (label in "ads.example.invalid".split('.')) {
+                    write(label.length)
+                    write(label.toByteArray(Charsets.US_ASCII))
+                }
+                write(byteArrayOf(0,0,1,0,1))
+            }.toByteArray()
+            java.net.DatagramSocket().use { socket ->
+                vpn.bindSocket(socket)
+                socket.soTimeout = 3000
+                socket.connect(resolver, 53)
+                socket.send(java.net.DatagramPacket(query, query.size))
+                val reply = java.net.DatagramPacket(ByteArray(512), 512)
+                socket.receive(reply)
+                assertTrue(reply.length >= 12)
+                assertEquals(3, reply.data[3].toInt() and 0x0f)
+            }
+        } finally {
+            rpc("disconnect")
+            for (attempt in 0 until 20) {
+                if (rpc("get_snapshot").getJSONObject("value").optString("state") == "disconnected") break
+                Thread.sleep(150)
+            }
+            if (id != null) rpc("remove_profile", JSONObject().put("id", id))
+            if (old.isNotEmpty() && old != "null") rpc("select_profile", JSONObject().put("id", old))
+            rpc("save_network", JSONObject().put("settings", previous))
+        }
+    }
     private fun tap(selector:androidx.test.uiautomator.BySelector):Boolean {
         val device=androidx.test.uiautomator.UiDevice.getInstance(instrument)
         repeat(10){

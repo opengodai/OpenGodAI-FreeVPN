@@ -7601,6 +7601,39 @@
     "규칙 데이터 검증에 실패했습니다. 다시 가져오세요."
   ],
   [
+    "DNS 提前阻断",
+    "DNS 提前阻斷",
+    "Early DNS blocking",
+    "Blocage DNS anticipé",
+    "Frühzeitige DNS-Sperre",
+    "Vroege DNS-blokkering",
+    "Bloqueo DNS anticipado",
+    "Chặn DNS sớm",
+    "DNS 사전 차단"
+  ],
+  [
+    "对最前面的纯域名阻断规则提前拒绝 DNS 查询，优先于 IP 直连；启用 Apple 推送直连时不应用。应用自带加密 DNS 或系统严格私人 DNS 可能绕过此过滤。",
+    "對最前面的純域名阻斷規則提前拒絕 DNS 查詢，優先於 IP 直連；啟用 Apple 推送直連時不套用。應用自帶加密 DNS 或系統嚴格私人 DNS 可能繞過此過濾。",
+    "Reject DNS queries for leading domain-only block rules before IP bypass rules. Disabled when direct Apple push routing is enabled. App-specific encrypted DNS or strict system Private DNS may bypass this filter.",
+    "Refuse les requêtes DNS des premières règles de blocage par domaine avant les exceptions IP. Désactivé si les notifications Apple passent en direct. Le DNS chiffré des applications ou le DNS privé strict du système peut contourner ce filtre.",
+    "DNS-Anfragen für führende reine Domain-Sperrregeln vor IP-Direktregeln ablehnen. Deaktiviert bei direkter Apple-Push-Verbindung. Anwendungsinternes verschlüsseltes DNS oder striktes privates System-DNS kann diesen Filter umgehen.",
+    "Weiger DNS-query’s voor de eerste regels die uitsluitend domeinen blokkeren, vóór directe IP-regels. Uitgeschakeld bij directe Apple-pushroutering. Versleutelde DNS van apps of strikte privé-DNS van het systeem kan dit filter omzeilen.",
+    "Rechaza consultas DNS de las primeras reglas de bloqueo solo por dominio antes de las excepciones IP. Desactivado si se permite la conexión directa de Apple Push. El DNS cifrado de una aplicación o el DNS privado estricto del sistema pueden eludir este filtro.",
+    "Từ chối truy vấn DNS cho các quy tắc chặn chỉ theo tên miền ở đầu danh sách trước quy tắc IP trực tiếp. Tắt khi bật định tuyến trực tiếp Apple Push. DNS mã hóa của ứng dụng hoặc DNS riêng tư nghiêm ngặt của hệ thống có thể bỏ qua bộ lọc này.",
+    "맨 앞의 도메인 전용 차단 규칙에 대해 IP 직접 연결 규칙보다 먼저 DNS 쿼리를 거부합니다. Apple 푸시 직접 연결이 켜져 있으면 적용하지 않습니다. 앱 자체 암호화 DNS 또는 시스템의 엄격한 비공개 DNS는 이 필터를 우회할 수 있습니다."
+  ],
+  [
+    "域名规则格式无效。请检查域名及前缀，每行填写一项。",
+    "域名規則格式無效。請檢查域名及前綴，每行填寫一項。",
+    "Invalid domain rule. Check the hostname and prefix, with one entry per line.",
+    "Règle de domaine invalide. Vérifiez le nom d’hôte et le préfixe, une entrée par ligne.",
+    "Ungültige Domainregel. Prüfen Sie Hostname und Präfix, ein Eintrag pro Zeile.",
+    "Ongeldige domeinregel. Controleer de hostnaam en het voorvoegsel, één item per regel.",
+    "Regla de dominio no válida. Comprueba el nombre de host y el prefijo, una entrada por línea.",
+    "Quy tắc tên miền không hợp lệ. Kiểm tra tên máy chủ và tiền tố, mỗi dòng một mục.",
+    "도메인 규칙 형식이 잘못되었습니다. 호스트 이름과 접두사를 확인하고 한 줄에 하나씩 입력하세요."
+  ],
+  [
     "路由配置未应用，请检查格式、数据源或网络后重试。",
     "路由設定未套用，請檢查格式、資料來源或網路後重試。",
     "Routing settings were not applied. Check the format, data source or network and try again.",

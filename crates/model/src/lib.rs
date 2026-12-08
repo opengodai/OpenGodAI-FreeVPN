@@ -128,6 +128,8 @@ pub struct NetworkSettings {
     pub exclude_apns: bool,
     pub routing_mode: String,
     pub bypass_lan: bool,
+    /// Reject DNS lookups for the initial unconditional domain-block rules.
+    pub dns_blocking: bool,
     pub dns_server: String,
     pub direct_dns_server: Option<String>,
     pub routing_assets: Vec<RoutingAsset>,
@@ -154,6 +156,7 @@ impl Default for NetworkSettings {
             exclude_apns: false,
             routing_mode: "global".into(),
             bypass_lan: true,
+            dns_blocking: false,
             dns_server: "https://1.1.1.1/dns-query".into(),
             direct_dns_server: None,
             routing_assets: vec![],

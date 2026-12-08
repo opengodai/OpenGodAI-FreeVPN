@@ -13,6 +13,8 @@ pub struct Preset {
     pub built_in: bool,
     pub routing_mode: String,
     pub bypass_lan: bool,
+    #[serde(default)]
+    pub dns_blocking: bool,
     pub domain_strategy: String,
     pub rules: Vec<RouteRule>,
     #[serde(default)]
@@ -27,6 +29,7 @@ fn builtins() -> Vec<Preset> {
         built_in: true,
         routing_mode: "custom".into(),
         bypass_lan: true,
+        dns_blocking: false,
         domain_strategy: "IPIfNonMatch".into(),
         direct_dns_server: None,
         routing_assets: vec![],
@@ -111,6 +114,7 @@ pub fn save_route_preset(
         built_in: false,
         routing_mode: s.routing_mode,
         bypass_lan: s.bypass_lan,
+        dns_blocking: s.dns_blocking,
         domain_strategy: s.domain_strategy,
         rules: s.rules,
         direct_dns_server: s.direct_dns_server,
@@ -151,6 +155,7 @@ pub async fn apply_route_preset(
         n.routing_mode = preset.routing_mode;
         n.domain_strategy = preset.domain_strategy;
         n.bypass_lan = preset.bypass_lan;
+        n.dns_blocking = preset.dns_blocking;
         n.rules = preset.rules;
         n.direct_dns_server = preset.direct_dns_server;
         n.routing_assets = preset.routing_assets;
@@ -175,6 +180,7 @@ fn parse(text: &str, mut network: NetworkSettings) -> Result<NetworkSettings, St
         let preset: Preset = serde_json::from_value(value).map_err(|_| "路由预设格式无效")?;
         network.routing_mode = preset.routing_mode;
         network.bypass_lan = preset.bypass_lan;
+        network.dns_blocking = preset.dns_blocking;
         network.domain_strategy = preset.domain_strategy;
         network.rules = preset.rules;
         network.direct_dns_server = preset.direct_dns_server;
@@ -369,6 +375,8 @@ fn merge_route_qr(text: &str, network: NetworkSettings) -> Result<NetworkSetting
         .iter()
         .find(|(_, payload)| serde_json::from_str::<Value>(payload).ok().as_ref() == Some(&value))
     {
+        // Applying the reviewed team ad policy also enables early DNS refusal.
+        merged.dns_blocking = true;
         // Before ownership metadata existed the stock rules were inserted as a
         // contiguous prefix. Migrate only a complete, unchanged known prefix.
         for (_, payload) in releases {
@@ -508,7 +516,7 @@ pub async fn export_routes_clipboard(
         .map_err(|_| "状态锁不可用")?
         .snapshot()
         .network;
-    let value = json!({"schema":"ai-free-vpn.routing.v1","name":"Shared routing","routingMode":n.routing_mode,"domainStrategy":n.domain_strategy,"bypassLan":n.bypass_lan,"rules":n.rules,"directDnsServer":n.direct_dns_server,"routingAssets":n.routing_assets});
+    let value = json!({"schema":"ai-free-vpn.routing.v1","name":"Shared routing","routingMode":n.routing_mode,"domainStrategy":n.domain_strategy,"bypassLan":n.bypass_lan,"dnsBlocking":n.dns_blocking,"rules":n.rules,"directDnsServer":n.direct_dns_server,"routingAssets":n.routing_assets});
     let text = serde_json::to_string_pretty(&value).map_err(|_| "路由编码失败")?;
     #[cfg(target_os = "android")]
     {
@@ -575,6 +583,7 @@ mod tests {
     #[test]
     fn bundled_team_routes_match_the_reviewed_policy() {
         let network = merge_route_qr(TEAM_ROUTING, NetworkSettings::default()).unwrap();
+        assert!(network.dns_blocking);
         assert_eq!(network.domain_strategy, "IPIfNonMatch");
         assert_eq!(network.rules.len(), 4);
         let ad = &network.rules[0];
@@ -598,11 +607,36 @@ mod tests {
         original.rules = builtins().remove(0).rules;
         let qr = r#"[{"remarks":"AdBlock","domain":["full:ad.example.org"],"outboundTag":"block","enabled":true}]"#;
         let result = merge_route_qr(qr, original.clone()).unwrap();
+        assert!(!result.dns_blocking);
         assert_eq!(result.rules[1..], original.rules);
         assert_eq!(result.rules[0].action, "block");
         assert_eq!(merge_route_qr(qr, result.clone()).unwrap(), result);
         assert!(merge_route_qr("https://example.org", original.clone()).is_err());
         assert!(merge_route_qr("[]", original).is_err());
+    }
+
+    #[test]
+    fn shared_route_dns_blocking_is_backward_compatible() {
+        let old = json!({
+            "schema":"ai-free-vpn.routing.v1",
+            "name":"fixture",
+            "routingMode":"custom",
+            "domainStrategy":"IPIfNonMatch",
+            "bypassLan":true,
+            "rules":[{"action":"block","domains":["full:ads.example"]}]
+        });
+        assert!(
+            !parse(&old.to_string(), NetworkSettings::default())
+                .unwrap()
+                .dns_blocking
+        );
+        let mut shared = old;
+        shared["dnsBlocking"] = json!(true);
+        assert!(
+            parse(&shared.to_string(), NetworkSettings::default())
+                .unwrap()
+                .dns_blocking
+        );
     }
 
     #[test]
