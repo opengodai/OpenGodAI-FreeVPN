@@ -147,7 +147,6 @@ pub fn ensure(
     assets: &[RoutingAsset],
     fetch: &dyn Fn(&str) -> Result<Vec<u8>, String>,
 ) -> Result<(), String> {
-    let _guard = CACHE.lock().map_err(|_| "E_STATE_BUSY")?;
     let cache = root.join("routing-data");
     directory(&cache)?;
     for asset in assets {
@@ -165,6 +164,8 @@ pub fn ensure(
         }
         let bytes = fetch(&asset.url)?;
         verify(&asset.file, &bytes)?;
+        // Serialize cache mutations only after the network transfer completes.
+        let _guard = CACHE.lock().map_err(|_| "E_STATE_BUSY")?;
         quota(&cache, &asset.file, bytes.len())?;
         crate::private_fs::private_write(&file, &bytes).map_err(|_| "E_ROUTE_ASSET_STORAGE")?;
     }
