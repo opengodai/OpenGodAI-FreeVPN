@@ -5,14 +5,21 @@ ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$ROOT"
 PATH="$HOME/.cargo/bin:$HOME/go/bin:$HOME/.local/bin:$PATH"
 export PATH
-PYTHON="python3"
-if [[ -n "${AGENT_OS_ROOT:-}" && -x "$AGENT_OS_ROOT/.venv/bin/python" ]]; then
-  PYTHON="$AGENT_OS_ROOT/.venv/bin/python"
-elif [[ -x "$ROOT/.venv/bin/python" ]]; then
-  PYTHON="$ROOT/.venv/bin/python"
-elif command -v python3.11 >/dev/null 2>&1; then
-  PYTHON="python3.11"
-fi
+PYTHON=""
+for candidate in \
+  "${AGENT_OS_ROOT:+$AGENT_OS_ROOT/.venv/bin/python}" \
+  "$ROOT/.venv/bin/python" \
+  python3.14 \
+  python3 \
+  python3.11; do
+  [[ -n "$candidate" ]] || continue
+  if command -v "$candidate" >/dev/null 2>&1 &&
+    "$candidate" -m pip_audit --version >/dev/null 2>&1; then
+    PYTHON="$candidate"
+    break
+  fi
+done
+PYTHON="${PYTHON:-python3}"
 FAILED=0
 
 fail() {
