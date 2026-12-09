@@ -19,9 +19,9 @@ jobs:
       - name: Scan checked-out tree for secrets
         shell: bash
         run: |
-          docker run --rm -v "$PWD:/repo" \
+          docker run --rm -v "$PWD:/repo" -w /repo \
             ghcr.io/gitleaks/gitleaks:v8.30.1 \
-            dir /repo --redact --no-banner --exit-code 1
+            dir . --redact --no-banner --exit-code 1
 
   dependencies:
     runs-on: ubuntu-latest
