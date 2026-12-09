@@ -1,0 +1,48 @@
+name: Nightly heavy gate
+
+on:
+  schedule:
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  nightly:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: 'rust-full'
+            runner_labels: '["self-hosted", "macOS", "ARM64"]'
+            workdir: '.'
+            setup: ''
+            verify: |
+              cargo test --workspace
+          - name: 'go-full'
+            runner_labels: '["self-hosted", "macOS", "ARM64"]'
+            workdir: 'tools'
+            setup: ''
+            verify: |
+              test -z "$(gofmt -l .)" && go test ./...
+    uses: ./.github/workflows/stack-ci.yml
+    with:
+      name: ${{ matrix.name }}
+      runner_labels: ${{ matrix.runner_labels }}
+      workdir: ${{ matrix.workdir }}
+      setup: ${{ matrix.setup }}
+      verify: ${{ matrix.verify }}
+      timeout_minutes: 240
+
+  gate:
+    if: always()
+    needs: nightly
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require nightly gate
+        shell: bash
+        run: |
+          if [ "${{ needs.nightly.result }}" != "success" ]; then
+            exit 1
+          fi

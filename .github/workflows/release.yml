@@ -1,0 +1,51 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Prepare artifact directory
+        run: mkdir -p dist
+      - name: Generate SBOM
+        uses: anchore/sbom-action@v0.24.4
+        with:
+          format: spdx-json
+          output-file: dist/sbom.spdx.json
+          upload-artifact: false
+      - name: Build source archive
+        shell: bash
+        run: |
+          git archive --format=tar.gz --prefix="${GITHUB_REPOSITORY##*/}-${GITHUB_REF_NAME}/" \
+            -o "dist/${GITHUB_REPOSITORY##*/}-${GITHUB_REF_NAME}.tar.gz" HEAD
+          (cd dist && sha256sum * > SHA256SUMS)
+      - name: Attest release artifacts
+        if: github.event.repository.private == false
+        uses: actions/attest-build-provenance@v4.2.2
+        with:
+          subject-path: dist/*
+      - name: Preserve release artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-${{ github.ref_name }}
+          path: dist/*
+          if-no-files-found: error
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes
