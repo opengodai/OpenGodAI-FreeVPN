@@ -117,8 +117,8 @@ func main() {
 	}{{"mdpi", 1}, {"hdpi", 1.5}, {"xhdpi", 2}, {"xxhdpi", 3}, {"xxxhdpi", 4}}
 	if *res != "" {
 		// Adaptive launchers otherwise replace a transparent backplate with black.
-		write(filepath.Join(*res,"values/dove_launcher.xml"),[]byte(`<resources><color name="dove_launcher_surface">#EBECF2</color></resources>`))
-		write(filepath.Join(*res,"values-night/dove_launcher.xml"),[]byte(`<resources><color name="dove_launcher_surface">#24252A</color></resources>`))
+		write(filepath.Join(*res, "values/dove_launcher.xml"), []byte(`<resources><color name="dove_launcher_surface">#EBECF2</color></resources>`))
+		write(filepath.Join(*res, "values-night/dove_launcher.xml"), []byte(`<resources><color name="dove_launcher_surface">#24252A</color></resources>`))
 		for _, d := range densities {
 			folder := filepath.Join(*res, "mipmap-"+d.name)
 			legacy := render(int(48*d.scale), int(48*d.scale), false, true)
