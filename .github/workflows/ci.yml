@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  stack:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: 'rust'
+            runner_labels: '["macos-latest"]'
+            node_version: ''
+            workdir: '.'
+            setup: |
+              rustup component add rustfmt
+            verify: |
+              cargo fmt --all -- --check && cargo test --workspace
+          - name: 'go'
+            runner_labels: '["macos-latest"]'
+            node_version: ''
+            workdir: 'tools'
+            setup: |
+              go mod download
+            verify: |
+              test -z "$(gofmt -l .)" && go test ./...
+    uses: ./.github/workflows/stack-ci.yml
+    with:
+      name: ${{ matrix.name }}
+      runner_labels: ${{ matrix.runner_labels }}
+      node_version: ${{ matrix.node_version }}
+      workdir: ${{ matrix.workdir }}
+      setup: ${{ matrix.setup }}
+      verify: ${{ matrix.verify }}
+
+  gate:
+    if: always()
+    needs: stack
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require stack CI
+        shell: bash
+        run: |
+          if [ "${{ needs.stack.result }}" != "success" ]; then
+            exit 1
+          fi

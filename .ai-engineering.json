@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "project": {
+    "name": "AI-Free-VPN",
+    "owner": "opengodai",
+    "remote": "https://github.com/opengodai/OpenGodAI-FreeVPN.git"
+  },
+  "stacks": [
+    {
+      "id": "rust",
+      "runner_labels": "[\"macos-latest\"]",
+      "node_version": "",
+      "workdir": ".",
+      "setup": "rustup component add rustfmt",
+      "verify": "cargo fmt --all -- --check && cargo test --workspace"
+    },
+    {
+      "id": "go",
+      "runner_labels": "[\"macos-latest\"]",
+      "node_version": "",
+      "workdir": "tools",
+      "setup": "go mod download",
+      "verify": "test -z \"$(gofmt -l .)\" && go test ./..."
+    }
+  ]
+}

@@ -96,21 +96,12 @@ impl Default for RouteRule {
     }
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct RoutingAsset {
     pub file: String,
     pub sha256: String,
     pub url: String,
-}
-impl Default for RoutingAsset {
-    fn default() -> Self {
-        Self {
-            file: String::new(),
-            sha256: String::new(),
-            url: String::new(),
-        }
-    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]

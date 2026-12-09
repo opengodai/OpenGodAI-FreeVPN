@@ -1,0 +1,60 @@
+name: Stack CI
+
+on:
+  workflow_call:
+    inputs:
+      name:
+        type: string
+        required: true
+      runner_labels:
+        type: string
+        default: '["ubuntu-latest"]'
+      node_version:
+        type: string
+        default: ""
+      workdir:
+        type: string
+        default: "."
+      setup:
+        type: string
+        default: ""
+      verify:
+        type: string
+        required: true
+      artifacts:
+        type: string
+        default: ""
+      timeout_minutes:
+        type: number
+        default: 30
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ${{ fromJSON(inputs.runner_labels) }}
+    timeout-minutes: ${{ inputs.timeout_minutes }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.workdir }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        if: inputs.node_version != ''
+        with:
+          node-version: ${{ inputs.node_version }}
+      - name: Setup
+        if: inputs.setup != ''
+        shell: bash
+        run: ${{ inputs.setup }}
+      - name: Verify
+        shell: bash
+        run: ${{ inputs.verify }}
+      - name: Upload artifacts
+        if: inputs.artifacts != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.name }}
+          path: ${{ inputs.artifacts }}
+          if-no-files-found: error
