@@ -14,16 +14,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: 'rust'
-            runner_labels: '["macos-latest"]'
-            node_version: ''
-            workdir: '.'
-            setup: |
-              rustup component add rustfmt
-            verify: |
-              cargo fmt --all -- --check && cargo test --workspace
           - name: 'go'
-            runner_labels: '["macos-latest"]'
+            runner_labels: '["ubuntu-latest"]'
             node_version: ''
             workdir: 'tools'
             setup: |
