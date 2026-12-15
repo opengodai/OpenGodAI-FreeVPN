@@ -10,6 +10,7 @@ use std::{
 };
 
 mod profiles;
+mod proxy;
 use profiles::{Profile, Store, full_profile, profile};
 pub struct Engine {
     #[cfg(target_os = "android")]
@@ -1752,6 +1753,11 @@ fn run_proxy(
     if stopping() {
         return Ok(());
     }
+    let (input, port) = proxy::input(io::stdin().lock())?;
+    if stopping() {
+        return Ok(());
+    }
+    proxy::ensure_vacant(port)?;
     let mut child = Command::new(core)
         .args(["run", "-config", "stdin:"])
         .env(
@@ -1762,32 +1768,52 @@ fn run_proxy(
                 core.parent().unwrap_or(Path::new(".")).to_path_buf()
             },
         )
-        .stdin(Stdio::inherit())
+        .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()?;
     let result = (|| {
-        std::thread::sleep(std::time::Duration::from_millis(500));
-        let mut reported = false;
-        loop {
+        // Keep cancellation responsive even if Xray takes time to read stdin.
+        let mut pipe = child
+            .stdin
+            .take()
+            .ok_or_else(|| io::Error::other("E_PROXY_INPUT"))?;
+        let writer = std::thread::Builder::new().spawn(move || {
+            use std::io::Write;
+            pipe.write_all(&input)
+        })?;
+        let active = |child: &mut Child| -> io::Result<bool> {
             if stopping() {
-                return Ok(());
+                return Ok(false);
             }
             if child.try_wait()?.is_some() {
                 return Err(io::Error::other("E_CORE_EXIT"));
             }
-            if !reported {
-                private_write(
-                    ready,
-                    serde_json::to_string(
-                        &json!({"ready":true,"state":"connected","corePid":child.id()}),
-                    )?
-                    .as_bytes(),
-                )?;
-                reported = true;
-            }
+            Ok(true)
+        };
+        if !proxy::wait_ready(
+            port,
+            std::time::Duration::from_secs(15),
+            || writer.is_finished(),
+            || active(&mut child),
+        )? {
+            return Ok(());
+        }
+        writer
+            .join()
+            .map_err(|_| io::Error::other("E_PROXY_INPUT"))??;
+        if !active(&mut child)? {
+            return Ok(());
+        }
+        private_write(
+            ready,
+            serde_json::to_string(&json!({"ready":true,"state":"connected","corePid":child.id()}))?
+                .as_bytes(),
+        )?;
+        while active(&mut child)? {
             std::thread::sleep(std::time::Duration::from_millis(250));
         }
+        Ok(())
     })();
     // Never signal a PID after try_wait has already reaped it.
     if child.try_wait()?.is_none() {
