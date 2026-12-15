@@ -84,7 +84,11 @@ impl Controller {
             value.error = None;
         }
         if let Some(code) = &value.operation.error_code {
-            value.error = Some(code.clone());
+            // A failed probe describes the previous operation. A subsequent
+            // core exit describes the current connection and takes priority.
+            if value.error.as_deref() != Some("E_CORE_EXIT") {
+                value.error = Some(code.clone());
+            }
         }
         if value.state != "connected" || value.selected_id != value.operation.target_id {
             value.operation.verified = false;
@@ -616,6 +620,25 @@ mod tests {
         c.stop_and_wait(Duration::from_secs(2)).unwrap();
         c.verify_recovered(&recovered);
         assert_eq!(c.snapshot().state, "disconnected");
+    }
+
+    #[test]
+    fn a_later_core_exit_supersedes_the_failed_probe_in_the_status_banner() {
+        let fake = Fake::new();
+        fake.fail_verify.store(true, Ordering::Release);
+        let c = Controller::with_driver(fake.clone());
+        c.submit(Desired::Connect(None)).unwrap();
+        until(|| c.snapshot().operation.phase == "failed");
+        assert_eq!(c.snapshot().error.as_deref(), Some("E_TIMEOUT"));
+        {
+            let mut state = fake.value.lock().unwrap();
+            state.state = "disconnected".into();
+            state.error = Some("E_CORE_EXIT".into());
+        }
+        let current = c.snapshot();
+        assert_eq!(current.error.as_deref(), Some("E_CORE_EXIT"));
+        assert_eq!(current.operation.error_code.as_deref(), Some("E_TIMEOUT"));
+        assert!(!current.operation.verified);
     }
 
     #[test]

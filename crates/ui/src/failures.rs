@@ -84,6 +84,16 @@ pub(crate) fn display_for(operation: &str, cause: &str) -> String {
     if cause.is_empty() {
         return String::new();
     }
+    // A running listener can still fail the external reachability check.
+    // Only append known, application-owned codes to translated messages.
+    let connection = match cause {
+        "E_CONNECT" | "E_CONNECT_TIMEOUT" => Some(crate::i18n::tr("连接尚未验证")),
+        "E_CORE_EXIT" => Some(crate::i18n::tr("内核进程已退出")),
+        _ => None,
+    };
+    if let Some(message) = connection {
+        return format!("{message} ({cause})");
+    }
     let message = match cause {
         "E_ROUTE_DOMAIN_FORMAT" => Some("域名规则格式无效。请检查域名及前缀，每行填写一项。"),
         "E_ROUTE_ASSET_QUOTA" => Some("规则缓存已满，请删除不再使用的预设后重试。"),
@@ -109,6 +119,12 @@ pub(crate) fn display_for(operation: &str, cause: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn connection_feedback_keeps_safe_support_codes() {
+        assert_eq!(display("E_CONNECT"), "连接尚未验证 (E_CONNECT)");
+        assert_eq!(display("E_CORE_EXIT"), "内核进程已退出 (E_CORE_EXIT)");
+        assert!(!display("E_CONNECT provider text").contains("provider"));
+    }
     #[test]
     fn codes_are_stable_and_preserve_explicit_codes() {
         assert_eq!(code("connect", "timeout"), code("connect", "timeout"));

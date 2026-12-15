@@ -506,12 +506,23 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         ),
         true
     );
+    // A failed reachability check must stay readable when the language changes.
+    eval(&mut c, session, "fixture.snapshot.error='E_CONNECT'");
+    std::thread::sleep(Duration::from_millis(1650));
     // Real three-destination navigation, with no AI menu or input surface.
     for (index, locale) in locales.iter().enumerate() {
         language(&mut c, session, locale);
         for root in ["连接", "工作台", "设置"] {
             click(&mut c, session, &label(root, index));
             if root == "连接" {
+                assert_eq!(
+                    eval(
+                        &mut c,
+                        session,
+                        "document.querySelector('.error-banner')?.textContent"
+                    ),
+                    format!("{} (E_CONNECT)", label("连接尚未验证", index))
+                );
                 assert_eq!(
                     eval(
                         &mut c,
@@ -702,9 +713,15 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
             }
         }
     }
+    eval(&mut c, session, "fixture.snapshot.error=null");
     language(&mut c, session, "zh-CN");
 
     click(&mut c, session, "连接");
+    std::thread::sleep(Duration::from_millis(1650));
+    assert_eq!(
+        eval(&mut c, session, "!document.querySelector('.error-banner')"),
+        true
+    );
     click(&mut c, session, "节点与订阅");
     click(&mut c, session, "订阅");
     eval(
