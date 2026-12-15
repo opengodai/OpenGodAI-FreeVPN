@@ -131,6 +131,17 @@ cargo test --locked -p ai-free-vpn --lib -- --ignored --test-threads=1 real_chro
 
 For Android, select a dedicated disposable ARM64 emulator via `ANDROID_SERIAL`, verify its AVD identity and build the development APK. Run `./scripts/project android-acceptance` separately with `dns`, `signing`, `alignment`, `isolation` and `fixtures`. Verify that the APK digest remains fixed. The signing fixture checks the certificate and application contract. The build profile and physical-device qualification remain separate.
 
+### Encrypted Android upgrade
+
+Use a disposable AVD named `AI_Free_VPN_Android17_ARM64`. The fixture uninstalls the existing app and clears its data on that emulator. Prepare the test APK with `./scripts/project android-acceptance signing`. Confirm the prior APK against its official release digest and the candidate against its build receipt. Set `OLD_APK` and `NEW_APK` to their absolute paths.
+
+```sh
+OPENGODAI_ANDROID_STORAGE_FIXTURE=isolated sh scripts/mobile/android_storage_acceptance.sh \
+  --encrypted "$ANDROID_SERIAL" "$OLD_APK" "$NEW_APK"
+```
+
+The preflight checks both packages against the current Android signing identity before altering the guest. The fixture seeds synthetic settings in the prior encrypted store, replaces the application, checks the node, DNS, encrypted files and platform capabilities, then force-stops and reopens the app for a second check. Record same-version replacement separately from a version increase. The plaintext fixture requires a compatible original signer. The public v0.1.13 APK has the retired identity and cannot serve as an in-place update source.
+
 ## Performance and power baselines
 
 ```sh

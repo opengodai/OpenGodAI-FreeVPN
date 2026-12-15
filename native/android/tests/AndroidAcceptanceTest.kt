@@ -207,20 +207,37 @@ class AndroidAcceptanceTest {
         .walkTopDown().maxDepth(5).filter { it.isFile && it.name in setOf("profiles.json","network.json") }
         .associateBy { it.name }
 
-    @Test fun releaseSeedCredentialUpgradeFixture() {
+    @Test fun releaseSeedCredentialUpgradeFixture() = seedCredentialUpgrade(false)
+    @Test fun releaseSeedEncryptedUpgradeFixture() = seedCredentialUpgrade(true)
+
+    private fun seedCredentialUpgrade(encrypted: Boolean) {
         val context=instrument.targetContext
         context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!)
         Thread.sleep(4000)
+        if (encrypted) {
+            assertTrue(rpc("set_app_language",JSONObject().put("language","zh-CN")).optBoolean("ok"))
+        }
         val config="""{"protocol":"vless","settings":{"vnext":[{"address":"192.0.2.1","port":443,"users":[{"id":"00000000-0000-4000-8000-000000000001","encryption":"none"}]}]},"streamSettings":{"security":"tls","tlsSettings":{"serverName":"example.invalid"}}}"""
         assertTrue(rpc("import_config",JSONObject().put("configJson",config).put("name","CredentialUpgradeFixture")).optBoolean("ok"))
         val network=rpc("get_snapshot").getJSONObject("value").getJSONObject("network")
         network.put("dnsServer","https://dns.invalid/query?token=synthetic-android-storage-token")
         assertTrue(rpc("save_network",JSONObject().put("settings",network)).optBoolean("ok"))
-        for(name in setOf("profiles.json","network.json")) {
+        if (encrypted) {
+            assertEncryptedFixture()
+        } else for(name in setOf("profiles.json","network.json")) {
             val file=credentialFiles()[name] ?: error("Missing legacy fixture file")
             assertEquals("Seed requires the original plaintext release",'{'.code.toByte(),file.readBytes().first())
         }
         assertEquals("disconnected",rpc("get_snapshot").getJSONObject("value").getString("state"))
+    }
+
+    private fun assertEncryptedFixture() {
+        for(name in setOf("profiles.json","network.json")) {
+            val bytes=(credentialFiles()[name] ?: error("Missing encrypted fixture file")).readBytes()
+            assertArrayEquals("Encrypted format required",byteArrayOf(79,71,86,80,78,0,1,0),bytes.copyOfRange(0,8))
+            assertFalse(String(bytes,Charsets.ISO_8859_1).contains("synthetic-android-storage-token"))
+            assertFalse(String(bytes,Charsets.ISO_8859_1).contains("00000000-0000-4000-8000-000000000001"))
+        }
     }
 
     @Test fun releaseVerifyCredentialUpgradeAndCapabilities() {
@@ -235,12 +252,7 @@ class AndroidAcceptanceTest {
         assertTrue(caps.getBoolean("supportsTun"));assertTrue(caps.getBoolean("supportsAlwaysOn"))
         assertFalse(caps.getBoolean("supportsKillSwitch"));assertFalse(caps.getBoolean("supportsComponentUpdate"))
         assertTrue(caps.getBoolean("supportsAppUpdate"));assertFalse(caps.getBoolean("supportsStartAtLogin"))
-        for(name in setOf("profiles.json","network.json")) {
-            val bytes=(credentialFiles()[name] ?: error("Missing encrypted fixture file")).readBytes()
-            assertArrayEquals("Encrypted format required",byteArrayOf(79,71,86,80,78,0,1,0),bytes.copyOfRange(0,8))
-            assertFalse(String(bytes,Charsets.ISO_8859_1).contains("synthetic-android-storage-token"))
-            assertFalse(String(bytes,Charsets.ISO_8859_1).contains("00000000-0000-4000-8000-000000000001"))
-        }
+        assertEncryptedFixture()
         navigate("连接行为")
         assertEquals("false",eval("[...document.querySelectorAll('.check-row span')].some(e=>e.textContent==='系统断网保护（macOS TUN）')"))
         assertEquals("true",eval("[...document.querySelectorAll('button')].some(e=>e.textContent==='打开系统 VPN 设置')"))
