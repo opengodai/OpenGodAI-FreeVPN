@@ -18,11 +18,9 @@ Run commands from the repository root. The entry point uses the existing Go tool
 ./scripts/project collect -dir artifacts/downloaded-builds
 ./scripts/project stage -dir deliverables/new-build -profile development -platform android
 ./scripts/project verify -dir deliverables/new-build
-./scripts/project sign -dir deliverables/new-build
-./scripts/project publish -dir deliverables/new-build
 ```
 
-`publish` accepts only a complete formal delivery, so the development example above intentionally cannot be published. Formal staging requires all nine installer outputs and matching formal build receipts. Each builder must use the same committed, clean source. Export each builder's normalized installers and sanitized receipt, transfer/download the exported folders, then run `collect` on the staging host. Collection rechecks every digest and source identity and rejects duplicate builders or mixed commits; it does not trust the original builder's absolute paths.
+The development example ends at verification. Formal staging requires all nine installers from six builders on the same committed, clean source. Export each builder's installers and sanitized receipt into separate directories. Transfer those directories to an isolated inbox, then run `collect` on the staging host. Collection checks the complete batch before writing receipts. Each receipt filename, platform, architecture, source epoch, build ID and installer set must agree. Every installer is hashed on the receiving host. Keep unrelated files out of the inbox.
 
 Supported build targets are `darwin/arm64`, `android/arm64`, `windows/amd64`, `windows/arm64`, `linux/amd64`, and `linux/arm64`. Linux builders must match the requested architecture. Formal Windows signing runs on the Windows builder; development cross-compilation remains available on the configured Mac.
 
@@ -32,9 +30,32 @@ A clean build ID has the form `0.1.17+<commit-prefix>`. Development source chang
 
 Build receipts are written only after successful packaging, native identity inspection and applicable signature verification. A source change during a build rejects the receipt. Receipts live under `audit/engineering/builds/<build-id>/`. Installer digests are rechecked during staging. Corresponding source is archived from the exact commit, and distributed document links point to that immutable commit.
 
-The delivery contains `provenance.json`, sanitized build records, corresponding source, project and third-party notices, public verification material and signed checksums. Formal delivery allows only expected filenames, rejects symlinks/traversal, checks duplicate files and mixed build identities, and requires all nine installer receipts. Private keys, keystores, local profiles and environment files are not allowed release payloads.
+A formal delivery has 25 payload files, including all nine installers, corresponding source, sanitized receipts, public verification files, notices and release notes. The manifest and checksum list each receive a detached signature. Staging rejects unexpected files and symlinks. A successful `verify` on an unsigned candidate confirms its payload hashes. Signing and publication have additional checks.
 
-The protected release signer signs provenance and SHA-256 checksums. Publication verifies both detached signatures against the repository's pinned public key, recomputes the complete checksum list, reruns source/IPC checks and the full dependency audit, requires the version tag to point to the source commit, uploads to an unpublished draft, and compares every remote asset's digest before publishing. Published releases and existing version tags are not overwritten by this entry point. A version tag archives the source and SBOM in Actions. Only the formal delivery tool publishes installers. Keep the existing 0.1.17 artifacts immutable.
+### Device evidence and release approval
+
+Only after all six formal receipts are available, use a new empty staging directory on the signing host.
+
+```sh
+./scripts/project stage -profile formal -dir deliverables/candidate
+./scripts/project verify -dir deliverables/candidate
+./scripts/project review-template -dir deliverables/candidate
+```
+
+Keep `audit/engineering/reviews/<build-id>/` private. The template command creates `review.json` once, bound to the exact provenance digest, commit, destination and proposed version tag. It leaves all checks and approval unset. Preserve earlier evidence separately when restarting a failed review.
+
+1. Follow the [device matrix](../PLANS.md) on isolated physical hardware. For each installer retain a redacted, nonempty report named after the full installer filename with `.report` appended, next to `review.json`. Include the package hash, OS version, architecture, date, measured outcomes, same-device baseline, duration, cycle count and any limitations. Exclude device identifiers, credentials, traffic and DNS history.
+2. Enter the report's lowercase SHA-256, OS version, `physical` device type and RFC 3339 test time in that installer's entry. Mark a check true only when the report supports it. Include platform signing evidence where applicable. A cross-build, VM or emulator leaves the physical row open.
+3. An authorized reviewer must inspect the actual reports, confirm the security assessment and rollback plan, and explicitly approve this exact candidate. Record their reviewer identifier, RFC 3339 approval time and publication decision. The tool validates coverage, dates and hashes. Human review establishes what happened on each device.
+4. Run `./scripts/project review -dir deliverables/candidate`. Keep the reports and private review outside the upload directory. Never supply invented results to satisfy a check.
+
+### Signing and publication order
+
+After approval and before creating a new tag, the authorized signing operator can use `./scripts/project sign -dir deliverables/candidate`. The command requires the portfolio release check with CI enabled, regenerates the source archive and public documents for comparison, checks the pinned public verification material, runs the project checks and performs the full dependency audit. It signs the private review, public provenance and checksums using the existing protected release identity. Retain the private signature beside the review. Preserve any partial signature set for investigation before retrying.
+
+Only after verifying the signatures and obtaining authorization for a new tag, create the exact version tag at the reviewed commit and push it through the approved repository workflow. Once CI succeeds, the authorized publisher can run `./scripts/project publish -dir deliverables/candidate`. Publication repeats the checks, verifies all three signatures and checks local and remote tag commits, including annotated tags. It permits the already verified version tag in the portfolio check. Existing published versions remain immutable. Preserve v0.1.17.
+
+The publisher compares draft notes and every uploaded asset by name, state, size and SHA-256. A retry may upload missing files. Conflicts, duplicate releases, failed lookups and incomplete uploads stop publication. The private review and device reports stay on the signing host. Tag automation archives source and the SBOM in Actions.
 
 ## Formal signing configuration
 

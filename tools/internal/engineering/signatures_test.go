@@ -41,3 +41,23 @@ func TestDeveloperIdentityRequiresExactMatchOnSameLine(t *testing.T) {
 		}
 	}
 }
+
+func TestManifestLeavesEarlierSignaturesIntact(t *testing.T) {
+	root, _ := fixtureRepository(t)
+	for _, name := range []string{"provenance.json.asc", "SHA256SUMS.txt.asc"} {
+		dir, _ := fixtureManifest(t)
+		manifest := filepath.Join(dir, "provenance.json")
+		for _, p := range []string{manifest, filepath.Join(dir, name)} {
+			if err := os.WriteFile(p, []byte("original"), 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := Run(root, []string{"manifest", "-dir", dir}); err == nil {
+			t.Fatal("overwrote a delivery with existing signatures")
+		}
+		b, err := read(manifest)
+		if err != nil || string(b) != "original" {
+			t.Fatal("changed manifest before rejecting the signature set")
+		}
+	}
+}

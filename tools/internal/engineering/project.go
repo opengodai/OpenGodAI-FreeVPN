@@ -144,7 +144,7 @@ func Run(root string, args []string) error {
 	}
 	root = absolute
 	if len(args) == 0 {
-		return errors.New("usage: scripts/project provision-signing|sign-android|android-acceptance|identity|doctor|check|build|export|collect|stage|manifest|sign|verify|publish|audit|audit-go|audit-go-tools|audit-android|audit-rust|fuzz|bench|observe|energy")
+		return errors.New("usage: scripts/project provision-signing|sign-android|android-acceptance|identity|doctor|check|build|export|collect|stage|manifest|verify|review-template|review|sign|publish|audit|audit-go|audit-go-tools|audit-android|audit-rust|fuzz|bench|observe|energy")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Minute)
 	defer cancel()
@@ -179,6 +179,8 @@ func Run(root string, args []string) error {
 		return build(ctx, root, args[0], args[1:])
 	case "check":
 		return checks(ctx, root)
+	case "review-template", "review":
+		return reviewCommand(root, args[0], args[1:])
 	case "manifest", "verify", "publish":
 		return delivery(ctx, root, args[0], args[1:])
 	case "export", "collect":
@@ -342,7 +344,7 @@ func build(ctx context.Context, root, action string, args []string) error {
 	if *profile != "formal" && *profile != "development" {
 		return errors.New("invalid profile")
 	}
-	if *arch != "arm64" && *arch != "amd64" {
+	if _, ok := targets[builder{*platform, *arch}]; !ok {
 		return errors.New("unsupported architecture")
 	}
 	i, e := identity(root)
@@ -464,7 +466,7 @@ func safeArtifact(dir, name string) (string, error) {
 	return p, nil
 }
 func verify(dir string, m Manifest) error {
-	if m.SchemaVersion != 1 || m.BuildID == "" || !regexp.MustCompile(`^[a-f0-9]{40}$`).MatchString(m.Commit) || len(m.Artifacts) == 0 {
+	if (m.Profile != "formal" && m.Profile != "development") || m.SchemaVersion != 1 || m.BuildID == "" || !regexp.MustCompile(`^[a-f0-9]{40}$`).MatchString(m.Commit) || len(m.Artifacts) == 0 {
 		return errors.New("invalid provenance manifest")
 	}
 	seen := map[string]bool{}
@@ -506,6 +508,11 @@ func delivery(ctx context.Context, root, action string, args []string) error {
 	path := filepath.Join(*dir, "provenance.json")
 	var m Manifest
 	if action == "manifest" {
+		for _, signature := range []string{"provenance.json.asc", "SHA256SUMS.txt.asc"} {
+			if _, err := os.Lstat(filepath.Join(*dir, signature)); !os.IsNotExist(err) {
+				return errors.New("refusing to rewrite a signed or partially signed delivery")
+			}
+		}
 		i, e := identity(root)
 		if e != nil {
 			return e
@@ -547,20 +554,10 @@ func delivery(ctx context.Context, root, action string, args []string) error {
 			return e
 		}
 	} else {
-		b, e := read(path)
-		if e != nil {
-			return e
-		}
-		if e = json.Unmarshal(b, &m); e != nil {
-			return e
-		}
-		if e = verify(*dir, m); e != nil {
-			return e
-		}
-	}
-	if m.Profile == "formal" {
-		if e := formalRecords(*dir, m); e != nil {
-			return e
+		var err error
+		m, err = readDelivery(*dir)
+		if err != nil {
+			return err
 		}
 	}
 	if action != "publish" {
@@ -570,63 +567,8 @@ func delivery(ctx context.Context, root, action string, args []string) error {
 		fmt.Printf("Verified %d artifacts for %s\n", len(m.Artifacts), m.BuildID)
 		return nil
 	}
-	if m.Profile != "formal" || m.Dirty {
-		return errors.New("publish refuses development or dirty-source artifacts")
+	if err := releaseGate(ctx, root, *dir, m, true); err != nil {
+		return err
 	}
-	i, e := identity(root)
-	if e != nil {
-		return e
-	}
-	if i.Dirty || i.Commit != m.Commit || i.BuildID != m.BuildID || i.Version != m.Version {
-		return errors.New("publication source differs from artifact provenance")
-	}
-	// Publication requires a signed manifest, successful checks and an immutable tag match.
-	if e = verifySignatures(ctx, root, *dir, true); e != nil {
-		return e
-	}
-	tag := "v" + m.Version
-	b, e := output(root, "git", "rev-parse", tag+"^{commit}")
-	if e != nil || strings.TrimSpace(string(b)) != m.Commit {
-		return errors.New("version tag differs from provenance; existing tags are never moved by this tool")
-	}
-	if e = checks(ctx, root); e != nil {
-		return e
-	}
-	if e = audit(ctx, root); e != nil {
-		return e
-	}
-	var p struct{ Repository string }
-	b, e = read(filepath.Join(root, "docs/product.json"))
-	if e != nil {
-		return e
-	}
-	if e = json.Unmarshal(b, &p); e != nil {
-		return e
-	}
-	// Only a draft can receive uploads. Never overwrite published release assets.
-	details, viewErr := output(root, "gh", "release", "view", tag, "--repo", p.Repository, "--json", "isDraft")
-	if viewErr == nil {
-		var status struct{ IsDraft bool }
-		if e = json.Unmarshal(details, &status); e != nil {
-			return e
-		}
-		if !status.IsDraft {
-			return errors.New("published releases are immutable in the unified pipeline")
-		}
-	} else {
-		if e = command(ctx, root, nil, "gh", "release", "create", tag, "--repo", p.Repository, "--draft", "--verify-tag", "--title", "OpenGodAI FreeVPN "+m.Version, "--notes-file", filepath.Join(*dir, "RELEASE-NOTES.md")); e != nil {
-			return e
-		}
-	}
-	upload := []string{"release", "upload", tag, "--repo", p.Repository, "--clobber", path, path + ".asc", filepath.Join(*dir, "SHA256SUMS.txt"), filepath.Join(*dir, "SHA256SUMS.txt.asc")}
-	for _, a := range m.Artifacts {
-		upload = append(upload, filepath.Join(*dir, a.File))
-	}
-	if e = command(ctx, root, nil, "gh", upload...); e != nil {
-		return e
-	}
-	if e = verifyRemote(root, *dir, tag, p.Repository); e != nil {
-		return e
-	}
-	return command(ctx, root, nil, "gh", "release", "edit", tag, "--repo", p.Repository, "--draft=false", "--latest")
+	return publishDraft(ctx, root, *dir, m)
 }
