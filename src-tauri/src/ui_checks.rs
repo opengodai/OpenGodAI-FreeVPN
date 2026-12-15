@@ -21,7 +21,7 @@ impl Drop for Fixture {
 fn built_ui_all_panels_and_languages_offline() {
     let source = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
     let dist = source.join("dist");
-    let output = source.join("audit/ui-no-ai-2026-11-19");
+    let output = source.join(format!("audit/ui-offline-{}", std::process::id()));
     fs::create_dir_all(&output).unwrap();
     let catalog: Vec<[String; 9]> =
         serde_json::from_str(include_str!("../../crates/ui/src/translations.json")).unwrap();
@@ -86,7 +86,30 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
     listener.set_nonblocking(true).unwrap();
     let stop = Arc::new(AtomicBool::new(false));
     let server_stop = stop.clone();
-    let empty_bridge = fs::read_to_string(source.join("audit/intent-preview/bridge.js")).unwrap();
+    // A second, independent first-run page must also work on a clean checkout.
+    let mut empty = fixture_snapshot.clone();
+    empty.selected_id = None;
+    empty.profiles.clear();
+    let empty = serde_json::to_string(&empty).unwrap();
+    let empty_bridge = format!(
+        r#"
+        window.__TAURI_INTERNALS__ = {{
+            transformCallback: () => 0,
+            unregisterCallback: () => {{}},
+            invoke: async (cmd) => {{
+                switch (cmd) {{
+                    case 'get_snapshot': return {empty};
+                    case 'get_app_language': return 'zh-CN';
+                    case 'get_subscriptions': case 'get_route_presets': return [];
+                    case 'get_virtual_profile': return {virtual_profile};
+                    case 'get_latency': return {{latencyMs:null,measuredAtMs:0}};
+                    case 'import_clipboard': throw new Error('E_IMPORT_EMPTY');
+                    default: throw new Error('E_UNSUPPORTED');
+                }}
+            }}
+        }};
+    "#
+    );
     let server = std::thread::spawn(move || {
         while !server_stop.load(Ordering::Relaxed) {
             if let Ok((mut stream, _)) = listener.accept() {
@@ -2217,7 +2240,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         true
     );
     assert_eq!(eval(&mut c, session, "fixture.errors"), json!([]));
-    // The user-facing preview adapter itself starts empty, independently of test fixtures.
+    // A clean first-run snapshot has no subscriptions, measurements or selected node.
     c.call(
         "Page.navigate",
         json!({"url":format!("http://127.0.0.1:{http_port}/empty-preview.html")}),

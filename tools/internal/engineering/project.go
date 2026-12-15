@@ -144,7 +144,7 @@ func Run(root string, args []string) error {
 	}
 	root = absolute
 	if len(args) == 0 {
-		return errors.New("usage: scripts/project provision-signing|sign-android|android-acceptance|identity|doctor|check|build|export|collect|stage|manifest|sign|verify|publish|audit|audit-rust|fuzz|bench|observe|energy")
+		return errors.New("usage: scripts/project provision-signing|sign-android|android-acceptance|identity|doctor|check|build|export|collect|stage|manifest|sign|verify|publish|audit|audit-go|audit-go-tools|audit-android|audit-rust|fuzz|bench|observe|energy")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Minute)
 	defer cancel()
@@ -157,6 +157,10 @@ func Run(root string, args []string) error {
 			return e
 		}
 		return command(ctx, root, nil, "sh", append([]string{"scripts/mobile/android_acceptance.sh"}, args[1:]...)...)
+	case "audit-go", "audit-go-tools":
+		return auditGoOnly(ctx, root, args[0] == "audit-go")
+	case "audit-android":
+		return auditAndroidOnly(ctx, root)
 	case "audit-rust":
 		return auditRustOnly(ctx, root)
 	case "provision-signing":
@@ -234,6 +238,7 @@ func checks(ctx context.Context, root string) error {
 		{root, "cargo", []string{"test", "--locked", "-p", "ai-free-vpn", "-p", "ai-free-vpn-model", "-p", "ai-free-vpn-parser", "-p", "ai-free-vpn-platform-checks", "--lib"}},
 		{root, "perl", []string{"scripts/i18n/audit.pl"}},
 		{filepath.Join(root, "tools"), "go", []string{"test", "./..."}},
+		{filepath.Join(root, "tools", "torbundle"), "go", []string{"test", "./..."}},
 		{filepath.Join(root, "tools"), "go", []string{"run", "./cmd/docs", "-root", root, "-check"}},
 		{filepath.Join(root, "tools"), "go", []string{"run", "./cmd/presentation-check", "-root", root}},
 	}
@@ -415,7 +420,7 @@ func signingDoctor(root, platform string) error {
 		if e != nil {
 			return e
 		}
-		if !strings.Contains(string(b), os.Getenv("OPENGODAI_MAC_SIGNING_IDENTITY")) || !strings.Contains(string(b), "Developer ID Application") {
+		if !validDeveloperIdentity(string(b), os.Getenv("OPENGODAI_MAC_SIGNING_IDENTITY")) {
 			return errors.New("valid Developer ID Application identity not found")
 		}
 	}
@@ -558,7 +563,7 @@ func delivery(ctx context.Context, root, action string, args []string) error {
 		}
 	}
 	if action != "publish" {
-		if e := verifySignedIfPresent(ctx, root, *dir); e != nil {
+		if e := verifySignatures(ctx, root, *dir, false); e != nil {
 			return e
 		}
 		fmt.Printf("Verified %d artifacts for %s\n", len(m.Artifacts), m.BuildID)
@@ -575,17 +580,8 @@ func delivery(ctx context.Context, root, action string, args []string) error {
 		return errors.New("publication source differs from artifact provenance")
 	}
 	// Publication requires a signed manifest, successful checks and an immutable tag match.
-	keyDir, e := os.MkdirTemp("", "opengodai-release-trust-")
-	if e != nil {
+	if e = verifySignatures(ctx, root, *dir, true); e != nil {
 		return e
-	}
-	defer os.RemoveAll(keyDir)
-	keyring := filepath.Join(keyDir, "verification.gpg")
-	if e = command(ctx, root, nil, "gpg", "--batch", "--dearmor", "--output", keyring, filepath.Join(root, "legal/signing/release-key.asc")); e != nil {
-		return e
-	}
-	if e = command(ctx, root, nil, "gpgv", "--keyring", keyring, path+".asc", path); e != nil {
-		return fmt.Errorf("signed provenance required: %w", e)
 	}
 	tag := "v" + m.Version
 	b, e := output(root, "git", "rev-parse", tag+"^{commit}")

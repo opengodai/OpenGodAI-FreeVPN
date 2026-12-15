@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$ROOT"
-PATH="$HOME/.cargo/bin:$HOME/go/bin:$HOME/.local/bin:$PATH"
+PATH="$PATH:$HOME/.cargo/bin:$HOME/go/bin:$HOME/.local/bin"
 export PATH
 PYTHON=""
 for candidate in \
@@ -28,39 +28,34 @@ fail() {
 }
 
 SECRET_RE='(sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16})'
-SECRET_HITS="$(git grep -n -I -E -e "$SECRET_RE" -- . 2>/dev/null || true)"
-if [[ -n "$SECRET_HITS" ]]; then
-  printf '%s\n' "$SECRET_HITS" >&2
+# Report file names only. A matching credential must never be written to CI logs.
+if git grep -l -I -E -e "$SECRET_RE" -- . >&2; then
   fail "credential-like material found in tracked workspace files"
+elif [[ "$?" -ne 1 ]]; then
+  fail "cannot inspect tracked workspace files"
 fi
 
-if command -v cargo-audit >/dev/null 2>&1; then
-  while IFS= read -r lock; do
-    dir="$(dirname "$lock")"
-    case "$dir" in
-      *vendor*|*third_party*|*target*|*/source/package|*/source/package/*)
-        continue
-        ;;
-    esac
-    (cd "$dir" && cargo audit) \
-      || fail "cargo audit reported advisories in $dir"
-  done < <(git ls-files | grep -E '(^|/)Cargo\.lock$' || true)
-elif git ls-files | grep -q -E '(^|/)Cargo\.lock$'; then
-  fail "cargo-audit is required for Rust dependency auditing"
-fi
+./scripts/project audit-rust || fail "Rust audit incomplete or unresolved advisories"
+./scripts/project audit-go-tools || fail "Go audit incomplete or unresolved advisories"
 
-if command -v govulncheck >/dev/null 2>&1; then
-  while IFS= read -r modfile; do
-    dir="$(dirname "$modfile")"
-    case "$dir" in
-      *vendor*|*third_party*|*/source/package|*/source/package/*) continue ;;
-    esac
-    (cd "$dir" && govulncheck ./...) \
-      || fail "govulncheck reported vulnerabilities in $dir"
-  done < <(git ls-files | grep -E '(^|/)go\.mod$' || true)
-elif git ls-files | grep -q -E '(^|/)go\.mod$'; then
-  fail "govulncheck is required for Go dependency auditing"
-fi
+# The project audit projects vendor identities for the application. Keep the
+# independent fuzz harness and any future non-vendored modules in scope.
+while IFS= read -r lock; do
+  case "$lock" in
+    Cargo.lock|*vendor*|*third_party*|*target*|*/source/package/*) continue ;;
+  esac
+  if ! result="$(cargo audit --file "$lock" 2>&1)" || [[ "$result" == *error:* ]]; then
+    printf '%s\n' "$result" >&2
+    fail "cargo audit incomplete or advisories reported in $lock"
+  fi
+done < <(git ls-files '*Cargo.lock')
+
+while IFS= read -r modfile; do
+  case "$modfile" in
+    tools/go.mod|tools/torbundle/go.mod|*vendor*|*third_party*|*/source/package/*) continue ;;
+  esac
+  (cd "$(dirname "$modfile")" && govulncheck ./...) || fail "Go audit failed in $modfile"
+done < <(git ls-files '*go.mod')
 
 while IFS= read -r lock; do
   dir="$(dirname "$lock")"

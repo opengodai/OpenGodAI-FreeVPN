@@ -32,6 +32,9 @@ case "${1:-fixtures}" in
     "$adb_bin" -s "$serial" shell pm grant ai.opengod.freevpn android.permission.POST_NOTIFICATIONS
     methods="$class#releasePrivateEngineProcessAndLargeRequestCancellation,$class#releaseEngineDeathClearsConnectionWithoutLosingUi,$class#releaseVpnConsentTunnelStatisticsAndDisconnect"
     ;;
+  dns)
+    methods="$class#releaseManagedDnsRejectsAdsAtTunnelResolver"
+    ;;
   fixtures)
     methods="$class#releaseCoreClipboardConfigPersistenceAndLayout,$class#releaseNoAiSurfacesOrCommands,$class#releaseVpnConsentTunnelStatisticsAndDisconnect,$class#releaseManagedDnsRejectsAdsAtTunnelResolver,$class#releaseSystemFileGalleryQrCameraCancelAndNineLanguages,$class#releaseVisibleImportButtons,$class#releaseHomeMetricsAndCenteredImportFailure,$class#releaseNoBundledTor,$class#releaseDoveIconResources,$class#releasePhoneHierarchyAndNavigation,$class#releaseSemanticPhoneDesign"
     ;;
@@ -65,7 +68,7 @@ case "${1:-fixtures}" in
     "$adb_bin" -s "$serial" shell test -s /data/local/tmp/ai-free-vpn-nodecheck.json
     methods="$class#releaseOnlyAklAndIadLiveNodeAcceptance"
     ;;
-  *) echo 'Usage: android_acceptance.sh [fixtures|visual-state|navigation|alignment|parity|legal|showcase|isolation|icon|camera-fixture|akl-iad]' >&2; exit 1 ;;
+  *) echo 'Usage: android_acceptance.sh [dns|fixtures|visual-state|navigation|alignment|parity|legal|showcase|isolation|icon|camera-fixture|akl-iad]' >&2; exit 1 ;;
 esac
 result_file=$(mktemp)
 trap 'unlink "$result_file"' EXIT HUP INT TERM

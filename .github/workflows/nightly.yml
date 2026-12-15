@@ -19,13 +19,13 @@ jobs:
             workdir: '.'
             setup: ''
             verify: |
-              cargo test --workspace
+              cargo test --locked --workspace && sh scripts/check_core.sh
           - name: 'go-full'
             runner_labels: '["self-hosted", "macOS", "ARM64"]'
             workdir: 'tools'
             setup: ''
             verify: |
-              test -z "$(gofmt -l .)" && go test ./...
+              test -z "$(gofmt -l .)" && go test ./... && (cd torbundle && go test ./...)
     uses: ./.github/workflows/stack-ci.yml
     with:
       name: ${{ matrix.name }}

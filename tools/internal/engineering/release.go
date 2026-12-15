@@ -124,8 +124,14 @@ func recordBuild(ctx context.Context, root string, i Identity, platform, arch, p
 			if sdk == "" {
 				return errors.New("ANDROID_HOME required for APK signature verification")
 			}
-			if e := command(ctx, root, nil, filepath.Join(sdk, "build-tools", androidBuildToolsVersion, "apksigner"), "verify", "--verbose", path); e != nil {
+			buildTools := filepath.Join(sdk, "build-tools", androidBuildToolsVersion)
+			if e := command(ctx, root, nil, filepath.Join(buildTools, "apksigner"), "verify", "--verbose", path); e != nil {
 				return e
+			}
+			if profile == "formal" {
+				if e := verifyAndroidSigner(ctx, root, buildTools, path); e != nil {
+					return e
+				}
 			}
 		}
 		hash, size, e := digest(path)
@@ -267,10 +273,10 @@ func stage(ctx context.Context, root string, args []string) error {
 	}
 	return checksums(*dir)
 }
-func checksums(dir string) error {
+func checksumContents(dir string) ([]byte, error) {
 	entries, e := os.ReadDir(dir)
 	if e != nil {
-		return e
+		return nil, e
 	}
 	var lines []string
 	for _, entry := range entries {
@@ -280,16 +286,24 @@ func checksums(dir string) error {
 		}
 		p, e := safeArtifact(dir, n)
 		if e != nil {
-			return e
+			return nil, e
 		}
 		h, _, e := digest(p)
 		if e != nil {
-			return e
+			return nil, e
 		}
 		lines = append(lines, h+"  "+n)
 	}
 	sort.Strings(lines)
-	return os.WriteFile(filepath.Join(dir, "SHA256SUMS.txt"), []byte(strings.Join(lines, "\n")+"\n"), 0644)
+	return []byte(strings.Join(lines, "\n") + "\n"), nil
+}
+
+func checksums(dir string) error {
+	data, err := checksumContents(dir)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, "SHA256SUMS.txt"), data, 0644)
 }
 func signDelivery(ctx context.Context, root string, args []string) error {
 	f := flag.NewFlagSet("sign", flag.ContinueOnError)
@@ -606,12 +620,17 @@ func exchangeBuilds(root, action string, args []string) error {
 	return nil
 }
 
-func verifySignedIfPresent(ctx context.Context, root, dir string) error {
-	if _, e := os.Stat(filepath.Join(dir, "provenance.json.asc")); os.IsNotExist(e) {
-		fmt.Println("Payload hashes verified; provenance is not signed yet")
+func verifySignatures(ctx context.Context, root, dir string, required bool) error {
+	_, provenanceErr := os.Lstat(filepath.Join(dir, "provenance.json.asc"))
+	_, sumsErr := os.Lstat(filepath.Join(dir, "SHA256SUMS.txt.asc"))
+	if !required && os.IsNotExist(provenanceErr) && os.IsNotExist(sumsErr) {
+		fmt.Println("Payload hashes verified. Provenance is not signed yet.")
 		return nil
-	} else if e != nil {
-		return e
+	}
+	for _, name := range []string{"provenance.json", "provenance.json.asc", "SHA256SUMS.txt", "SHA256SUMS.txt.asc"} {
+		if _, e := safeArtifact(dir, name); e != nil {
+			return fmt.Errorf("missing or invalid signed release file %s: %w", name, e)
+		}
 	}
 	temp, e := os.MkdirTemp("", "opengodai-verify-")
 	if e != nil {
@@ -626,6 +645,14 @@ func verifySignedIfPresent(ctx context.Context, root, dir string) error {
 		if e = command(ctx, root, nil, "gpgv", "--keyring", keyring, filepath.Join(dir, name+".asc"), filepath.Join(dir, name)); e != nil {
 			return fmt.Errorf("invalid release signature for %s: %w", name, e)
 		}
+	}
+	want, err := checksumContents(dir)
+	if err != nil {
+		return err
+	}
+	got, err := read(filepath.Join(dir, "SHA256SUMS.txt"))
+	if err != nil || !bytes.Equal(got, want) {
+		return errors.New("signed checksums do not describe the staged payload")
 	}
 	return nil
 }

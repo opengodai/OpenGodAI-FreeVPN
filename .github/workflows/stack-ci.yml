@@ -40,6 +40,18 @@ jobs:
         working-directory: ${{ inputs.workdir }}
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        if: inputs.workdir == 'tools' || inputs.name == 'rust-full'
+        with:
+          go-version-file: tools/go.mod
+          cache: false
+      - name: Prepare the pinned Mac core and UI for the nightly checkout
+        if: inputs.name == 'rust-full'
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd tools && go run ./cmd/upstream -os darwin -arch arm64 -version v26.11.9 -out ../artifacts/core)
+          perl scripts/build_ui.pl
       - uses: actions/setup-node@v7
         if: inputs.node_version != ''
         with:
@@ -51,6 +63,12 @@ jobs:
       - name: Verify
         shell: bash
         run: ${{ inputs.verify }}
+      - name: Exercise the built UI with isolated browser fixtures
+        if: inputs.name == 'rust-full'
+        shell: bash
+        run: |
+          cargo test --locked -p ai-free-vpn --lib -- --ignored --test-threads=1 \
+            real_chromium_emulation_offline built_ui_all_panels_and_languages_offline
       - name: Upload artifacts
         if: inputs.artifacts != ''
         uses: actions/upload-artifact@v7
