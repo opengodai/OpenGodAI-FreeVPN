@@ -10,7 +10,7 @@ Desarrollado y mantenido de forma independiente por una sola persona: **[OpenGod
 
 Las funciones dependen de la versión instalada y del sistema.
 
-- Conexión: gestiona nodos y suscripciones juntos, con importación, búsqueda, grupos y medición de latencia de todos los nodos con un clic.
+- Conexión: gestiona nodos y suscripciones juntos, con importación, búsqueda y grupos. En la versión de escritorio puedes medir la latencia de todos los nodos con un clic.
 - Panel de trabajo: diagnóstico de red, tráfico en directo y navegador virtual.
 - Ajustes: red, DNS, enrutamiento, temas y nueve idiomas; información, actualizaciones y privacidad agrupadas.
 - Las banderas de países y regiones conservan sus proporciones originales. Arrastra el huevo o la paloma sin activar una conexión.

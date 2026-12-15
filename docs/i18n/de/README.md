@@ -16,7 +16,7 @@ Repository und GitHub-Veröffentlichungen sind privat. Downloads erfordern ein b
 
 Funktionen hängen von installierter Version und Systemunterstützung ab.
 
-- Verbindung: Knoten und Abonnements gemeinsam verwalten, mit Import, Suche, Gruppen und Latenzprüfung aller Knoten per Klick.
+- Verbindung: Knoten und Abonnements gemeinsam verwalten, mit Import, Suche und Gruppen. Am Desktop können Sie die Latenz aller Knoten mit einem Klick prüfen.
 - Arbeitsbereich: Netzwerkdiagnose, aktueller Datenverkehr und virtueller Browser.
 - Einstellungen: Netzwerk, DNS, Routing, Designs und neun Sprachen; Produktinformationen, Updates und Datenschutz sind zusammengefasst.
 - Länder- und Regionsflaggen behalten ihre Originalproportionen. Ei und Taube lassen sich ohne Verbindungsaktion verschieben.

@@ -1,21 +1,49 @@
-# Task plan
+# FreeVPN delivery plan
 
-## Outcome
+## Target and constraints
 
-## Scope
+Maintain the four-platform client on Rust, Leptos, Tauri, official Xray and native services. Preserve encrypted configuration, zero VPN history, no advertising or telemetry, nine languages and the approved dove. Defer iOS. Never touch the installed Mac app, helper or active connection during development.
 
-## Constraints
+The published baseline is v0.1.17 (57039fd844aa). The starting main revision is 57170477a3e9. Keep the published version and download links until an authorized release. Use one committed source per candidate. Do not update old artifacts in place.
 
-## Research evidence
+## Decisions and gates
 
-## Steps and checkpoints
+1. Protect distribution. A tag must not publish the source archive independently of signed installers. Parse the official Go scanner event stream, verify core pins and fail on findings or incomplete scans. Distinguish upstream matches from confirmed runtime impact. Keep dependency evidence in the ignored audit tree.
+2. Restore dependable checks. Run fast Go checks and impacted suites locally. Ensure CI inspects nested modules, tests the UI, and keeps diagnostics when a dependency check fails. Remote billing and runner availability are separate from test results.
+3. Improve connection reliability. Reuse the desktop controller, reject stale startup and recovery requests, preserve explicit disconnect and expose only implemented capabilities. Use isolated tests with synthetic data. Keep native permission prompts and protection boundaries.
+4. Verify DNS, routing, encrypted state, interface translations, network recovery and installer contents. Check the actual toolchain and record skipped checks. Keep customer guides aligned with shipped capabilities.
+5. Sign and distribute only after complete security review, trusted platform signing, the device matrix below, verified provenance, release authorization and the portfolio release check. Never use a development build to satisfy a formal gate.
 
-## Verification
+## Acceptance matrix
 
-- Portfolio CI: Go tools tests on Ubuntu.
-- Rust workspace remains covered by the existing Engineering checks workflow;
-  do not duplicate the macOS build in the new fast CI.
+Record build ID, source SHA, package SHA-256, OS/architecture, device type, date, and outcome separately per target. Never record real credentials, browsing or DNS history. An emulator, cross-build or container cannot close a physical-device row.
 
-## Risks and rollback
+| Target | Package | Evidence required before stable release |
+| --- | --- | --- |
+| macOS ARM64 | DMG and ZIP | Developer ID, notarization and a separate test Mac |
+| Android ARM64 | APK | Distribution certificate, physical device, consent, network changes, background and energy |
+| Windows x64 and ARM64 | EXE per architecture | Trusted signing, native install, service and recovery on each |
+| Linux x64 and ARM64 | DEB and RPM per architecture | Native install, keyring, privileges and cleanup on each |
 
-## Decision log
+For every row verify fresh install, existing encrypted data upgrade and recovery, signed update, node import, subscriptions, connect, switch, failure, cancel, reconnect, sleep/wake, DNS and dual-stack routing, return to the original network, uninstall and rollback. The proposed endurance targets are 100 cycles and a 72-hour soak on isolated devices. Compare startup, memory, CPU and battery with a same-device baseline. Verify all languages and keyboard/touch paths.
+
+## Isolation and rollback
+
+Use test-only roots, loopback fixtures and disposable emulators. Stop each failed gate and preserve its evidence. Correct and repeat the affected check before advancing. Revert scoped source commits if necessary. Retain the previous signed package and a tested encrypted configuration recovery path. Never force-push, replace an existing tag or change production credentials.
+
+## Evidence ledger
+
+- 2026-12-15 intake. GitHub main matched the clean local checkout. The release assessment covers nine packages and reports incomplete formal audit and device acceptance. The local nightly recorded 145 passing and 11 ignored Rust tests. Cloud jobs are not available as fresh passing evidence.
+- Go scanner JSON mode can return success with findings, per [official documentation](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck). The previous release tag job also published independently of the formal release tool. The tag job now archives source and the SBOM only. The formal publication command checks signatures, checksums and scan results.
+
+### 2026-12-15 stabilization
+
+- Startup and recovery use the desktop connection controller. Legacy settings on Linux and Windows cannot silently enable new behavior. The Windows supervisor checks adapter ownership, limits crash retries and keeps the recovery record until cleanup succeeds. Test the elevated recovery path, interrupted cleanup and consent cancellation on both native Windows architectures.
+- The fast check includes the nested Go module. Local nightly passed 149 regular Rust tests with 11 initially ignored, then ran the four isolated core tests. Both offline browser tests passed separately. The offline first-run page now uses a checked-in synthetic fixture. The unified check passed, including 702 entries in each of nine languages and the approved presentation resources.
+- The three parser and routing fuzz targets ran for 31 seconds each, with 5,229,792 total executions and no crash. These are bounded smoke tests.
+- The development APK `0.1.17+57170477a3e9.dirty.76572416cf91` (SHA-256 `57a96c3121160022de02a6b9c34ce2a13ef158459f832f9fadd6e15b4b2f2adc`) passed six groups on an isolated Android API 37 ARM64 emulator. The 26 test invocations include repeated checks. Camera input was a synthetic frame. The API 26–37 signer check is static. The APK predates subsequent desktop and tooling edits and cannot represent the eventual release candidate.
+- Windows x64 and ARM64 passed locked library checks via cargo-xwin. Linux x64 and ARM64 passed locked offline library checks, synthetic Secret Service credential migration and the optimized glib regression in disposable containers. The x64 builder used emulation. No native install or full network acceptance is implied.
+- The previous signed delivery passed the updated verifier with 29 payload files, the exact checksum list and both detached signatures. Tag automation archives an SBOM and source. macOS formal preflight still lacks Developer ID and notarization configuration. Windows lacks signing certificate and timestamp configuration on this host. Android and Linux preflight passed. No formal build or release was attempted.
+- The local security job passed for tracked files and source dependencies. RustSec reported zero vulnerabilities and two assessed warnings. The inactive chrono entry and verified glib backport remain visible. Both Go tool modules passed with Go 1.27.5. Module verification, vet and the engineering race test passed.
+- The six pinned official Go binaries still require review. The 2026-12-11 Go database reported 15 advisory identifiers with symbol matches in each desktop binary and 8 in the Android library. Keep distribution blocked until the official core inputs pass the full scan. Do not substitute a third-party build. The separate Android Maven scan reported zero matches for 88 modules.
+- Keep the ignored evidence in `audit/completion-5717047/`. Preserve failures alongside corrected runs. Cloud CI still needs available billing capacity and an eligible self-hosted runner. Validate every row above on a common clean source before final acceptance.

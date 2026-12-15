@@ -16,7 +16,7 @@ The repository and GitHub releases are private. Downloads require an authorized 
 
 Features depend on the installed version and platform support.
 
-- Connection: manage nodes and subscriptions together, with import, search, groups and one-click latency checks for all nodes.
+- Connection: manage nodes and subscriptions together, with import, search and groups. On desktop, check latency for all nodes in one click.
 - Workbench: network diagnostics, live traffic and a virtual browser.
 - Settings: network, DNS, routing, themes and nine languages; product information, updates and privacy are grouped together.
 - Country and region flags retain their original proportions. Drag the egg or dove without triggering a connection.

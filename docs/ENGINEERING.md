@@ -34,7 +34,7 @@ Build receipts are written only after successful packaging, native identity insp
 
 The delivery contains `provenance.json`, sanitized build records, corresponding source, project and third-party notices, public verification material and signed checksums. Formal delivery allows only expected filenames, rejects symlinks/traversal, checks duplicate files and mixed build identities, and requires all nine installer receipts. Private keys, keystores, local profiles and environment files are not allowed release payloads.
 
-The protected release signer signs provenance and SHA-256 checksums. Publication verifies provenance against the repository's pinned public key, reruns source/IPC checks and full dependency audit, requires the version tag to point to the source commit, uploads to an unpublished draft, and compares every remote asset's digest before publishing. Published releases and existing version tags are not overwritten by this entry point. The currently published 0.1.15 artifacts are unchanged by this engineering work.
+The protected release signer signs provenance and SHA-256 checksums. Publication verifies both detached signatures against the repository's pinned public key, recomputes the complete checksum list, reruns source/IPC checks and the full dependency audit, requires the version tag to point to the source commit, uploads to an unpublished draft, and compares every remote asset's digest before publishing. Published releases and existing version tags are not overwritten by this entry point. A version tag archives the source and SBOM in Actions. Only the formal delivery tool publishes installers. Keep the existing 0.1.17 artifacts immutable.
 
 ## Formal signing configuration
 
@@ -42,7 +42,7 @@ A formal profile fails when required configuration is absent. It never falls bac
 
 | Platform | Required configuration | Verification |
 | --- | --- | --- |
-| macOS | `OPENGODAI_MAC_SIGNING_IDENTITY`, `OPENGODAI_NOTARY_PROFILE` | Developer ID identity in Keychain; hardened-runtime signing, notarization, stapling and Gatekeeper assessment |
+| macOS | `OPENGODAI_MAC_SIGNING_IDENTITY`, `OPENGODAI_NOTARY_PROFILE` | Exact Developer ID Application name or 40-digit identity hash in Keychain, hardened-runtime signing, notarization, stapling and Gatekeeper assessment |
 | Android | `OPENGODAI_ANDROID_KEYSTORE`, `OPENGODAI_ANDROID_KEY_ALIAS`, `OPENGODAI_ANDROID_STORE_PASSWORD`, `OPENGODAI_ANDROID_KEY_PASSWORD` | Explicit distribution alias, APK signature verification; debug certificate rejected for formal builds |
 | Windows | `OPENGODAI_WINDOWS_CERT_SHA1`, `OPENGODAI_WINDOWS_TIMESTAMP_URL` | Certificate-store signing using SignTool, SHA-256 and RFC 3161 timestamp; Windows trust verification |
 | Linux | Protected release signing key on the signing host | Detached signed provenance/checksums cover DEB and RPM payloads |
@@ -75,12 +75,20 @@ rustup toolchain install nightly-2026-11-21 --profile minimal
 
 cargo install cargo-audit --version 0.23.0 --locked
 go install golang.org/x/vuln/cmd/govulncheck@v1.9.0
+./scripts/project audit-rust
+./scripts/project audit-go-tools
+./scripts/project audit-go
+./scripts/project audit-android
 ./scripts/project audit
 ```
 
 The three libFuzzer targets exercise offline import, lossless JSON export/reparse and routing-template/GeoData boundaries. Seed files use reserved fixture hosts and contain no real node credentials. Generated corpus growth is ignored by Git; crash reproducers remain in `fuzz/artifacts/`. Initial runs completed 1,777,270 and 1,818,598 executions without a crash. Boundary unit tests also exercise oversized inputs, nested JSON and refusal to follow a subscription returned by another subscription.
 
-The audit covers RustSec/Cargo.lock, Go tool code, the bundled official Go core binary and resolved Android runtime Maven modules queried against OSV. Tool failures, unavailable services, maintenance/unsound warnings and advisories are reported separately and block formal publication. No advisory is silently ignored.
+Use Go 1.27.5 for both Go modules. The source-only scan covers tools and its nested torbundle module. The full Go scan also checks five desktop Xray binaries against `upstream/core-pins.json` and extracts the Android ARM64 library from the archive pinned in `native/toolchain-lock.json`. Prepare the exact inputs in the paths listed in `tools/internal/engineering/goaudit.go` on the audit host. Missing files, pin changes, scanner errors, incomplete inventories and advisory matches block publication. A [govulncheck JSON stream](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck) can contain findings even when the process exits successfully. Preserve symbol matches separately from module matches. Neither establishes exploitability on a particular device.
+
+Cargo may report a failed yank lookup on stderr while returning success. In that specific case, verify every registry version and checksum against the [crates.io sparse index](https://doc.rust-lang.org/cargo/reference/registry-index.html). A failed index download is retried, then checked against the official crates.io per-version API at most once per second. A mismatched index record fails immediately. Retain the original diagnostics and count rechecked entries. Unknown errors, missing records, withdrawn versions and changed checksums fail the audit.
+
+The Android check resolves the application runtime graph and submits Maven coordinates to OSV. The individual commands isolate failures. Only the combined `audit` command covers all three ecosystems in one run. Reports stay in the ignored audit directory. A passing source scan alone cannot authorize distribution.
 
 In a disposable Linux builder with `dbus-run-session` and `gnome-keyring-daemon`, run `OPENGODAI_KEYRING_FIXTURE=isolated scripts/check_linux_secret_service.sh`. It creates fresh temporary XDG data/config/runtime directories and a D-Bus session, seeds a synthetic credential using the previously shipped registry backend, reads/updates it through the patched backend, then verifies/deletes it through the old backend. It never opens a desktop user's credential store. Temporary old-backend sources and outputs are deleted after the fixture; they are not product dependencies.
 
@@ -89,6 +97,18 @@ The initial audit found zero Rust vulnerability entries, seven Rust maintenance/
 The user explicitly dropped Android 7 support: minimum SDK is now 26 (Android 8), with Jackson BOM 2.23.0 enforced across the application and Android library modules, including Tauri's bridge. Re-scanning 88 resolved Maven modules found zero OSV matches. The audit submits all local patches under their original registry identities using a separate scan-only lockfile; the build lock is unchanged. The Rust raw report retains the known glib backport warning and one chrono warning for an upstream optional lock entry. The former requires the verified source patch; the latter requires both feature-aware graph traversal and Cargo's all-target/all-feature inverse tree to prove it absent from actual builds. Unknown warnings, active advisories, altered local patches and unavailable scanners still fail. `./scripts/project audit-rust` provides the same assessment in CI without an Android SDK. Raw and assessed reports are kept separately under `audit/engineering/dependencies/`. See [Jackson compatibility](https://github.com/FasterXML/jackson/wiki/Jackson-Release-2.23) and [RustSec](https://rustsec.org/advisories/).
 
 `.github/workflows/quality.yml` adds push/PR/manual/scheduled checks, isolated fuzzing and automatic Rust/Go advisory checks. Full Android resolution/OSV auditing runs through the unified command in an Android-configured builder. Workflow configuration is not evidence that a remote runner or account billing is available; local verification is recorded separately.
+
+## Recovery and isolated tests
+
+Desktop startup uses the same request queue as the UI and tray. Only an untouched launch with an explicitly enabled setting and a selected profile can connect. A newer request or pending cleanup takes priority. Legacy Windows and Linux preferences cannot enable newly added automatic behavior. On Windows the privileged supervisor can restart a previously healthy TUN after a crash with the original verified private snapshot. Retries are bounded, stop requests cancel the delay, and failed cleanup retains the recovery marker. Recovery uses the protected Windows record under an exclusive lock and may require another system consent prompt. Never infer Internet access from adapter readiness.
+
+Run `sh scripts/check_core.sh` after preparing the pinned host Xray and GeoData. Run `perl scripts/build_ui.pl` before the following offline browser checks. Both tests require local Chromium and use synthetic data.
+
+```sh
+cargo test --locked -p ai-free-vpn --lib -- --ignored --test-threads=1 real_chromium_emulation_offline built_ui_all_panels_and_languages_offline
+```
+
+For Android, select a dedicated disposable ARM64 emulator via `ANDROID_SERIAL`, verify its AVD identity and build the development APK. Run `./scripts/project android-acceptance` separately with `dns`, `signing`, `alignment`, `isolation` and `fixtures`. Verify that the APK digest remains fixed. The signing fixture checks the certificate and application contract. The build profile and physical-device qualification remain separate.
 
 ## Performance and power baselines
 

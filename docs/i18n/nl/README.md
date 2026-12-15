@@ -16,7 +16,7 @@ De repository en GitHub-releases zijn privé. Downloaden vereist een gemachtigd 
 
 Functies hangen af van de geïnstalleerde versie en platformondersteuning.
 
-- Verbinding: nodes en abonnementen samen beheren, met importeren, zoeken, groepen en latentiecontrole van alle nodes met één klik.
+- Verbinding: nodes en abonnementen samen beheren, met importeren, zoeken en groepen. Op de desktop controleer je met één klik de latentie van alle nodes.
 - Werkruimte: netwerkdiagnose, live verkeer en een virtuele browser.
 - Instellingen: netwerk, DNS, routering, thema’s en negen talen; productinformatie, updates en privacy staan bij elkaar.
 - Land- en regiovlaggen behouden hun oorspronkelijke verhoudingen. Sleep het ei of de duif zonder een verbinding te starten.

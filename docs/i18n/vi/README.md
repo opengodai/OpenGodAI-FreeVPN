@@ -16,7 +16,7 @@ Kho mã và bản phát hành GitHub hiện ở chế độ riêng tư. Cần t�
 
 Tính năng phụ thuộc vào phiên bản đã cài và khả năng hỗ trợ của hệ thống.
 
-- Kết nối: quản lý nút và đăng ký cùng nơi, hỗ trợ nhập, tìm kiếm, nhóm và kiểm tra độ trễ toàn bộ nút bằng một lần nhấn.
+- Kết nối: quản lý nút và đăng ký cùng nơi, hỗ trợ nhập, tìm kiếm và nhóm các nút. Trên máy tính, bạn có thể kiểm tra độ trễ của tất cả các nút bằng một lần nhấp.
 - Bàn làm việc: chẩn đoán mạng, lưu lượng trực tiếp và trình duyệt ảo.
 - Cài đặt: mạng, DNS, định tuyến, giao diện và chín ngôn ngữ; thông tin ứng dụng, cập nhật và quyền riêng tư được nhóm chung.
 - Cờ quốc gia và khu vực giữ nguyên tỷ lệ gốc. Kéo trứng hoặc chim bồ câu mà không kích hoạt kết nối.

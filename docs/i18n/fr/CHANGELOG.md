@@ -10,7 +10,7 @@ Développé et maintenu de manière indépendante par une seule personne, **[Ope
 
 Les fonctionnalités dépendent de la version installée et du système.
 
-- Connexion : gestion commune des nœuds et abonnements, importation, recherche, groupes et mesure de latence de tous les nœuds en un clic.
+- Connexion : gestion commune des nœuds et abonnements, importation, recherche et groupes. Sur ordinateur, mesurez la latence de tous les nœuds en un clic.
 - Espace de travail : diagnostics réseau, trafic en direct et navigateur virtuel.
 - Paramètres : réseau, DNS, routage, thèmes et neuf langues ; informations, mises à jour et confidentialité regroupées.
 - Les drapeaux nationaux et régionaux gardent leurs proportions originales. Déplacez l’œuf ou la colombe sans déclencher de connexion.
