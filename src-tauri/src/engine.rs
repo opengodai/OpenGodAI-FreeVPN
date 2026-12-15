@@ -1182,9 +1182,12 @@ impl Engine {
             self.child = Some(
                 Command::new(std::env::current_exe().map_err(|_| "无法定位应用")?)
                     .arg("--proxy-helper")
-                    .arg(&path)
+                    .arg(&runtime)
                     .arg(&self.core)
                     .arg(std::process::id().to_string())
+                    .stdin(Stdio::from(
+                        crate::privacy::take_input(&path).map_err(|_| "E_PRIVACY_RUNTIME")?,
+                    ))
                     .stdout(Stdio::null())
                     .stderr(Stdio::null())
                     .spawn()
@@ -1440,18 +1443,66 @@ pub fn proxy_helper_entry() -> bool {
     if args.len() != 5 {
         std::process::exit(64)
     }
-    let config = Path::new(&args[2]);
+    let runtime = Path::new(&args[2]);
     let core = Path::new(&args[3]);
-    let Some(runtime) = config.parent() else {
-        std::process::exit(64)
-    };
     let parent = args[4].parse::<u32>().unwrap_or(0);
-    if parent < 2 {
+    if parent < 2 || !runtime.is_dir() {
         std::process::exit(64)
     }
-    let mut child = match Command::new(core)
-        .args(["run", "-config"])
-        .arg(config)
+    let ready = runtime.join("ready.json");
+    #[cfg(windows)]
+    let parent_handle = {
+        use std::os::windows::io::{FromRawHandle, OwnedHandle};
+        use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE};
+        let handle = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, 0, parent) };
+        if handle.is_null() {
+            std::process::exit(1)
+        }
+        // A process handle remains bound to the original GUI even after PID reuse.
+        unsafe { OwnedHandle::from_raw_handle(handle) }
+    };
+    let stop = runtime.join("stop");
+    let stopping = || {
+        if stop.exists() {
+            return true;
+        }
+        #[cfg(unix)]
+        {
+            // The GUI starts its own local proxy supervisor directly.
+            unsafe { libc::getppid() as u32 != parent }
+        }
+        #[cfg(windows)]
+        {
+            use std::os::windows::io::AsRawHandle;
+            use windows_sys::Win32::{
+                Foundation::WAIT_TIMEOUT, System::Threading::WaitForSingleObject,
+            };
+            unsafe { WaitForSingleObject(parent_handle.as_raw_handle(), 0) != WAIT_TIMEOUT }
+        }
+    };
+    let result = run_proxy(core, runtime, &ready, stopping);
+    let status = if result.is_ok() {
+        br#"{"ready":false,"state":"disconnected"}"#.as_slice()
+    } else {
+        br#"{"ready":false,"state":"error","error":"E_CORE_EXIT"}"#.as_slice()
+    };
+    if private_write(&ready, status).is_err() || result.is_err() {
+        std::process::exit(1);
+    }
+    true
+}
+
+fn run_proxy(
+    core: &Path,
+    runtime: &Path,
+    ready: &Path,
+    stopping: impl Fn() -> bool,
+) -> io::Result<()> {
+    if stopping() {
+        return Ok(());
+    }
+    let mut child = Command::new(core)
+        .args(["run", "-config", "stdin:"])
         .env(
             "XRAY_LOCATION_ASSET",
             if runtime.join("routing-data").is_dir() {
@@ -1460,60 +1511,51 @@ pub fn proxy_helper_entry() -> bool {
                 core.parent().unwrap_or(Path::new(".")).to_path_buf()
             },
         )
-        .stdin(Stdio::null())
+        .stdin(Stdio::inherit())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
-        .spawn()
-    {
-        Ok(child) => child,
-        Err(_) => std::process::exit(1),
-    };
-
-    std::thread::sleep(std::time::Duration::from_millis(500));
-    if child.try_wait().ok().flatten().is_some() {
-        std::process::exit(1)
-    }
-    let _ = private_write(
-        &runtime.join("ready.json"),
-        format!(
-            "{{\"ready\":true,\"state\":\"connected\",\"corePid\":{}}}",
-            child.id()
-        )
-        .as_bytes(),
-    );
-    loop {
+        .spawn()?;
+    let result = (|| {
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        let mut reported = false;
+        loop {
+            if stopping() {
+                return Ok(());
+            }
+            if child.try_wait()?.is_some() {
+                return Err(io::Error::other("E_CORE_EXIT"));
+            }
+            if !reported {
+                private_write(
+                    ready,
+                    serde_json::to_string(
+                        &json!({"ready":true,"state":"connected","corePid":child.id()}),
+                    )?
+                    .as_bytes(),
+                )?;
+                reported = true;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(250));
+        }
+    })();
+    // Never signal a PID after try_wait has already reaped it.
+    if child.try_wait()?.is_none() {
         #[cfg(unix)]
-        let alive = unsafe { libc::kill(parent as i32, 0) == 0 };
+        unsafe {
+            libc::kill(child.id() as i32, libc::SIGINT);
+        }
         #[cfg(windows)]
-        let alive = Command::new("tasklist.exe")
-            .args(["/FI", &format!("PID eq {parent}"), "/NH"])
-            .output()
-            .is_ok_and(|out| String::from_utf8_lossy(&out.stdout).contains(&parent.to_string()));
-        if !alive || runtime.join("stop").exists() || child.try_wait().ok().flatten().is_some() {
-            break;
+        child.kill()?;
+        for _ in 0..20 {
+            if child.try_wait()?.is_some() {
+                return result;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
         }
-        std::thread::sleep(std::time::Duration::from_millis(250));
+        child.kill()?;
+        child.wait()?;
     }
-    #[cfg(unix)]
-    unsafe {
-        libc::kill(child.id() as i32, libc::SIGINT);
-    }
-    #[cfg(windows)]
-    {
-        let _ = child.kill();
-    }
-    for _ in 0..20 {
-        if child.try_wait().ok().flatten().is_some() {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(100));
-    }
-    if child.try_wait().ok().flatten().is_none() {
-        let _ = child.kill();
-    }
-    let _ = child.wait();
-    let _ = private_write(&runtime.join("ready.json"), b"{\"ready\":false}");
-    true
+    result
 }
 
 mod runtime_config;

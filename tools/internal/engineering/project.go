@@ -391,7 +391,8 @@ func build(ctx context.Context, root, action string, args []string) error {
 		if e = command(ctx, root, env, "perl", "scripts/build_ui.pl"); e != nil {
 			return e
 		}
-		e = command(ctx, root, env, "cargo-tauri", "build", "--bundles", "deb,rpm", "--config", "src-tauri/tauri.linux.conf.json", "--", "--locked")
+		// RPM preserves the source file modes. Limit the mask to the builder subprocess.
+		e = command(ctx, root, env, "sh", "-c", `umask 022 && exec cargo-tauri build --bundles deb,rpm --config src-tauri/tauri.linux.conf.json -- --locked`)
 	default:
 		return errors.New("unsupported platform")
 	}

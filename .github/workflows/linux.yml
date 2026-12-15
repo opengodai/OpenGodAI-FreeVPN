@@ -59,24 +59,23 @@ jobs:
             cp "$p" 'linux-delivery/OpenGodAI-FreeVPN-Linux-${{ matrix.label }}.rpm'
           done
           sha256sum linux-delivery/*.deb linux-delivery/*.rpm > linux-delivery/SHA256SUMS.txt
-      - name: Native Linux startup smoke check
+      - name: Install the verified DEB and exercise encrypted state across restarts
         env:
-          WEBKIT_DISABLE_COMPOSITING_MODE: '1'
+          OPENGODAI_PACKAGE_FIXTURE: isolated
         run: |
-          dbus-run-session -- xvfb-run -a sh -c '
-            export XDG_DATA_HOME=$(mktemp -d)
-            export XDG_CONFIG_HOME=$(mktemp -d)
-            export XDG_RUNTIME_DIR=$(mktemp -d)
-            chmod 700 "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_RUNTIME_DIR"
-            printf "%s" "isolated-ci-fixture" | gnome-keyring-daemon --unlock --components=secrets
-            ./target/release/ai-free-vpn > linux-delivery/startup.log 2>&1 &
-            app_pid=$!
-            sleep 12
-            kill -0 "$app_pid"
-            import -window root linux-delivery/native-window.png
-            kill "$app_pid"
-            wait "$app_pid" || true
-          '
+          set -euo pipefail
+          test ! -e /usr/bin/ai-free-vpn
+          sudo apt-get install -y ./linux-delivery/OpenGodAI-FreeVPN-Linux-${{ matrix.label }}.deb
+          dpkg-query -W open-god-ai-free-vpn
+          changes=$(dpkg --verify open-god-ai-free-vpn)
+          test -z "$changes"
+          (cd tools && go test -count=1 -v ./internal/engineering -run '^TestInstalledLinuxProxy$')
+          bash scripts/check_linux_startup.sh linux-delivery/startup
+          sudo dpkg --purge open-god-ai-free-vpn
+          test ! -e /usr/bin/ai-free-vpn
+          test ! -e '/usr/lib/OpenGodAI FreeVPN'
+          test ! -e '/usr/share/applications/OpenGodAI FreeVPN.desktop'
+          test ! -e /usr/share/icons/hicolor/32x32/apps/ai-free-vpn.png
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

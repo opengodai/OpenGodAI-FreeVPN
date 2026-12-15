@@ -150,3 +150,17 @@ The client policy forbids advertisements, runtime logging, telemetry reporting a
 The user requested all four platforms in v0.1.16. All nine installers identify the same clean product source ec2ddb697ba925720f980795c197d1aa8dcb0614. Android and Linux use formal build receipts. macOS uses ad-hoc signing without Developer ID/notarization; Windows uses the existing local self-signed identity, not publicly trusted Authenticode. They are explicitly identified as local-distribution builds, never represented as complete formal signing. The full formal-delivery gate above remains unchanged. Subsequent test-only and download-document updates do not change these installers.
 
 Release provenance records each builder profile and signing state, including hashes before and after local Windows signing. The source archive identifies the exact product build. A draft receives all installers, corresponding source, legal documents, public verification material and signed provenance/checksums. Every remote asset digest and size is compared before publication. Existing published releases and tags are not replaced. Android acceptance is emulator-only; Linux DEB installation/GUI covers ARM64 natively and x64 through Rosetta, with RPM metadata-only checks. Windows cross-compilation/package verification does not establish Windows runtime acceptance.
+
+### Installed Linux package checks
+
+Use a clean checkout with umask 0022 and the pinned tools. The Linux build reads DEB and RPM payloads with dpkg-deb, rpm and rpm2archive before issuing a receipt. Tauri replaces the bundle marker in each packaged executable. The verifier allows exactly that change and compares the other packaged resources with their pins or tracked source files. A group-writable checkout or cached executable can fail this check. Rebuild in a fresh workspace and keep the rejected receipt or diagnostics.
+
+Use disposable guests with only loopback available for runtime checks. Compare the installer SHA-256 with the development receipt before installation. Verify the installed package with dpkg or rpm. As an ordinary guest user run the following with a local Go cache or a test binary built from the same revision.
+
+```sh
+export OPENGODAI_PACKAGE_FIXTURE=isolated
+(cd tools && go test -count=1 -v ./internal/engineering -run '^TestInstalledLinuxProxy$')
+bash scripts/check_linux_startup.sh /tmp/freevpn-startup
+```
+
+The first check exercises the installed supervisor with a synthetic SOCKS listener and a blackhole outbound. It covers cancellation, unexpected core exit, parent loss and 100 start/handshake/stop cycles. The second requires Xvfb, ImageMagick, D-Bus and GNOME Keyring. It checks encrypted migration and reopen in private XDG directories. Inspect both screenshots. Remove the package, verify the program, resources, launcher and icons are gone, then repeat RPM removal with an unrelated sentinel in a resource directory. Verify that the sentinel survives. Keep these results separate from GUI-driven TUN, device and Internet acceptance.

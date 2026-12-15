@@ -267,18 +267,22 @@ async fn sample(
     let mut command = if managed {
         let mut cmd = Command::new(std::env::current_exe().map_err(|_| "E_CORE")?);
         cmd.arg("--proxy-helper")
-            .arg(&path)
+            .arg(&directory)
             .arg(&core)
             .arg(std::process::id().to_string());
         cmd
     } else {
         let mut cmd = Command::new(&core);
-        cmd.args(["run", "-config"]).arg(&path);
+        cmd.args(["run", "-config", "stdin:"]);
         cmd
     };
+    let input = crate::privacy::take_input(&path).map_err(|_| {
+        let _ = std::fs::remove_dir_all(&directory);
+        "E_PROBE_STORAGE"
+    })?;
     let child = command
         .env("XRAY_LOCATION_ASSET", assets)
-        .stdin(Stdio::null())
+        .stdin(Stdio::from(input))
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn();

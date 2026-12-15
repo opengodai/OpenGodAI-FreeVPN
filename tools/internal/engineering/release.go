@@ -104,6 +104,17 @@ func recordBuild(ctx context.Context, root string, i Identity, platform, arch, p
 	if e = verifyEmbeddedIdentity(root, platform, arch, i); e != nil {
 		return e
 	}
+	if platform == "linux" {
+		for name, file := range paths {
+			want, err := linuxPayload(root, arch, strings.TrimPrefix(filepath.Ext(file), "."))
+			if err != nil {
+				return err
+			}
+			if err := inspectLinuxInstaller(ctx, root, file, i.Version, arch, want); err != nil {
+				return fmt.Errorf("cannot issue receipt for %s: %w", name, err)
+			}
+		}
+	}
 	receipt := Receipt{Identity: i, Profile: profile, Platform: platform, Arch: arch, Paths: paths}
 	var names []string
 	for n := range paths {
