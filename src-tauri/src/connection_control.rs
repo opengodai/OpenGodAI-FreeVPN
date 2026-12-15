@@ -18,11 +18,19 @@ pub(crate) trait Driver: Send + Sync {
     fn preflight(&self) -> Result<(), String> {
         Ok(())
     }
-    fn snapshot(&self) -> Result<Snapshot, String>;
+    fn snapshot(&self) -> Result<(Snapshot, u64), String>;
     fn stop(&self) -> Result<(), String>;
     fn select(&self, id: &str) -> Result<(), String>;
     fn start(&self) -> Result<(), String>;
     fn verify(&self, cancelled: &dyn Fn() -> bool) -> Result<(), String>;
+}
+
+#[derive(Default)]
+struct Observation {
+    value: Snapshot,
+    core: u64,
+    // The helper can replace a core without changing the UI request ID.
+    probe: Option<(u64, u64)>,
 }
 
 pub struct Controller {
@@ -31,44 +39,56 @@ pub struct Controller {
     running: AtomicBool,
     generation: AtomicU64,
     operation: Mutex<Operation>,
-    cached: Mutex<Snapshot>,
+    cached: Mutex<Observation>,
 }
 impl Controller {
     pub fn new(engine: Arc<Mutex<Engine>>) -> Arc<Self> {
         Self::with_driver(Arc::new(EngineDriver(engine)))
     }
     fn with_driver(driver: Arc<dyn Driver>) -> Arc<Self> {
-        let cached = driver.snapshot().unwrap_or_default();
+        let (value, core) = driver.snapshot().unwrap_or_default();
         Arc::new(Self {
             driver,
             pending: Mutex::new(None),
             running: AtomicBool::new(false),
             generation: AtomicU64::new(0),
             operation: Mutex::new(Operation::default()),
-            cached: Mutex::new(cached),
+            cached: Mutex::new(Observation {
+                value,
+                core,
+                probe: None,
+            }),
         })
     }
+    // Serialize sampling with publication so an old read cannot replace a
+    // newer cache entry. EngineDriver only tries the engine lock here.
+    fn refresh(&self, cached: &mut Observation) -> Result<(), String> {
+        (cached.value, cached.core) = self.driver.snapshot()?;
+        Ok(())
+    }
+
     pub fn snapshot(&self) -> Snapshot {
-        if let Ok(value) = self.driver.snapshot() {
-            *self.cached.lock().unwrap() = value;
-        }
-        let mut value = self.cached.lock().unwrap().clone();
+        let mut cached = self.cached.lock().unwrap();
+        let _ = self.refresh(&mut cached);
+        let mut value = cached.value.clone();
         {
             let mut op = self.operation.lock().unwrap();
-            // A supervisor can restart the core without a new UI request.
-            // Never carry the previous tunnel's green indicator across a restart.
-            if op.phase == "ready"
-                && (value.state != "connected"
-                    || value.selected_id != op.target_id
-                    || value.error.is_some())
+            let same_target = value.selected_id == op.target_id;
+            let probed = cached.probe.filter(|(id, _)| *id == op.request_id);
+            let replaced = probed.is_some_and(|(_, core)| core != cached.core);
+            if matches!(op.phase.as_str(), "ready" | "failed")
+                && probed.is_some()
+                && same_target
+                && (value.state == "reconnecting" || (value.state == "connected" && replaced))
             {
                 op.verified = false;
-                op.phase = if value.state == "reconnecting" {
-                    "recovering"
-                } else {
-                    "idle"
-                }
-                .into();
+                op.error_code = None;
+                op.phase = "recovering".into();
+            } else if op.phase == "ready"
+                && (value.state != "connected" || !same_target || value.error.is_some())
+            {
+                op.verified = false;
+                op.phase = "idle".into();
             }
             value.operation = op.clone();
         }
@@ -95,13 +115,15 @@ impl Controller {
         }
         value
     }
-    fn fresh(&self) -> Result<Snapshot, String> {
+    fn fresh(&self) -> Result<(Snapshot, u64), String> {
         for _ in 0..100 {
-            match self.driver.snapshot() {
-                Ok(value) => {
-                    *self.cached.lock().unwrap() = value.clone();
-                    return Ok(value);
-                }
+            let result = {
+                let mut cached = self.cached.lock().unwrap();
+                self.refresh(&mut cached)
+                    .map(|_| (cached.value.clone(), cached.core))
+            };
+            match result {
+                Ok(sample) => return Ok(sample),
                 Err(e) if e == "E_STATE_BUSY" => std::thread::sleep(Duration::from_millis(5)),
                 Err(e) => return Err(e),
             }
@@ -111,7 +133,7 @@ impl Controller {
     // Only the untouched initial generation is eligible. A rapid disconnect
     // during startup is authoritative even if this task has not started yet.
     pub fn startup(self: &Arc<Self>) -> Result<(), String> {
-        let s = self.fresh()?;
+        let (s, _) = self.fresh()?;
         if !s.network.auto_connect
             || !s.capabilities.supports_auto_connect
             || s.state != "disconnected"
@@ -126,6 +148,22 @@ impl Controller {
             .map(|_| ())
     }
 
+    #[cfg(target_os = "macos")]
+    pub(crate) fn recheck_guarded(&self, id: u64) {
+        let cached = self.cached.lock().unwrap();
+        let mut op = self.operation.lock().unwrap();
+        if op.request_id == id
+            && matches!(op.phase.as_str(), "ready" | "failed")
+            && cached.probe.is_some_and(|(request, _)| request == id)
+            && cached.value.state == "connected"
+            && op.target_id == cached.value.selected_id
+        {
+            op.phase = "recovering".into();
+            op.error_code = None;
+            op.verified = false;
+        }
+    }
+
     pub fn verify_recovered(self: &Arc<Self>, s: &Snapshot) {
         if s.operation.phase != "recovering"
             || s.state != "connected"
@@ -137,10 +175,17 @@ impl Controller {
         }
         let id = s.operation.request_id;
         {
+            let mut cached = self.cached.lock().unwrap();
             let mut op = self.operation.lock().unwrap();
-            if op.request_id != id || op.phase != "recovering" {
+            if op.request_id != id
+                || op.phase != "recovering"
+                || cached.value.state != "connected"
+                || cached.value.selected_id != op.target_id
+                || cached.value.error.is_some()
+            {
                 return;
             }
+            cached.probe = Some((id, cached.core));
             op.phase = "verifying".into();
         }
         let this = self.clone();
@@ -287,13 +332,31 @@ impl Controller {
         if !self.current(id) {
             return Ok(());
         }
-        let initial = self.fresh()?;
+        let (initial, mut core) = self.fresh()?;
         // Check conflicts before restoring DNS/routes or changing the selected node.
         if !matches!(desired, Desired::Disconnect) {
             self.driver.preflight()?;
         }
+        if !self.current(id) {
+            return Ok(());
+        }
         let same = matches!(&desired,Desired::Connect(Some(target)) if initial.selected_id.as_ref()==Some(target)&&initial.state=="connected");
-        let retry = matches!(&desired,Desired::Connect(Some(target))|Desired::Reconnect(Some(target)) if initial.selected_id.as_ref()==Some(target)&&initial.state=="blocked");
+        // For an interrupted guarded session, the supervisor restores its own
+        // recovery record before enabling the tunnel. A stop would release the guard.
+        let guarded_restart = initial.mode == "tun"
+            && initial.network.kill_switch
+            && initial.recovery_pending
+            && matches!(initial.state.as_str(), "disconnected" | "error");
+        let retry = matches!(&desired,Desired::Connect(Some(target))|Desired::Reconnect(Some(target))
+            if initial.selected_id.as_ref()==Some(target) && (initial.state=="blocked" || guarded_restart));
+        if !matches!(desired, Desired::Disconnect)
+            && !retry
+            && (guarded_restart
+                || ((initial.guard_active || initial.network.kill_switch)
+                    && matches!(initial.state.as_str(), "blocked" | "reconnecting")))
+        {
+            return Err("E_GUARD_ACTIVE".into());
+        }
         if !same
             && !retry
             && (!matches!(initial.state.as_str(), "disconnected" | "error")
@@ -328,8 +391,9 @@ impl Controller {
                 if !self.current(id) {
                     return Ok(());
                 }
-                let s = self.fresh()?;
+                let (s, generation) = self.fresh()?;
                 if s.state == "connected" {
+                    core = generation;
                     break;
                 }
                 if let Some(e) = s.error {
@@ -347,6 +411,7 @@ impl Controller {
         if !self.current(id) {
             return Ok(());
         }
+        self.cached.lock().unwrap().probe = Some((id, core));
         self.update(id, "verifying", None, false);
         self.driver.verify(&|| !self.current(id))?;
         self.update(id, "ready", None, true);
@@ -375,10 +440,10 @@ impl Driver for EngineDriver {
             .map_err(|_| "E_STATE_BUSY")?
             .check_system_vpn()
     }
-    fn snapshot(&self) -> Result<Snapshot, String> {
+    fn snapshot(&self) -> Result<(Snapshot, u64), String> {
         self.0
             .try_lock()
-            .map(|mut e| e.snapshot())
+            .map(|mut e| e.snapshot_with_generation())
             .map_err(|_| "E_STATE_BUSY".into())
     }
     fn stop(&self) -> Result<(), String> {
@@ -409,6 +474,7 @@ mod tests {
     use super::*;
     struct Fake {
         value: Mutex<Snapshot>,
+        core: AtomicU64,
         trace: Mutex<Vec<String>>,
         stop_entered: AtomicBool,
         hold_stop: AtomicBool,
@@ -435,6 +501,7 @@ mod tests {
             }
             Arc::new(Self {
                 value: Mutex::new(value),
+                core: AtomicU64::new(1),
                 trace: Mutex::new(vec![]),
                 stop_entered: AtomicBool::new(false),
                 hold_stop: AtomicBool::new(false),
@@ -452,10 +519,10 @@ mod tests {
                 Ok(())
             }
         }
-        fn snapshot(&self) -> Result<Snapshot, String> {
+        fn snapshot(&self) -> Result<(Snapshot, u64), String> {
             self.value
                 .try_lock()
-                .map(|v| v.clone())
+                .map(|v| (v.clone(), self.core.load(Ordering::Acquire)))
                 .map_err(|_| "E_STATE_BUSY".into())
         }
         fn stop(&self) -> Result<(), String> {
@@ -465,6 +532,8 @@ mod tests {
                 std::thread::sleep(Duration::from_millis(2));
             }
             value.state = "disconnected".into();
+            value.guard_active = false;
+            value.recovery_pending = false;
             self.trace.lock().unwrap().push("stop".into());
             Ok(())
         }
@@ -599,6 +668,102 @@ mod tests {
         c.stop_and_wait(Duration::from_secs(2)).unwrap();
         assert_eq!(c.startup().unwrap_err(), "E_SUPERSEDED");
         assert_eq!(c.snapshot().state, "disconnected");
+    }
+
+    #[test]
+    fn a_replacement_core_cannot_reuse_green_status_between_polls() {
+        let fake = Fake::new();
+        let c = Controller::with_driver(fake.clone());
+        c.submit(Desired::Connect(None)).unwrap();
+        until(|| c.snapshot().operation.verified);
+        fake.core.store(2, Ordering::Release);
+        let s = c.snapshot();
+        assert_eq!(s.state, "connected");
+        assert_eq!(s.operation.phase, "recovering");
+        assert!(!s.operation.verified);
+        c.verify_recovered(&s);
+        until(|| c.snapshot().operation.verified);
+        assert!(fake.trace.lock().unwrap().is_empty());
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn guarded_network_recheck_keeps_the_supervisor_and_respects_stop() {
+        let fake = Fake::new();
+        fake.value.lock().unwrap().guard_active = true;
+        let c = Controller::with_driver(fake.clone());
+        let id = c
+            .submit(Desired::Connect(None))
+            .unwrap()
+            .operation
+            .request_id;
+        until(|| c.snapshot().operation.verified);
+        c.recheck_guarded(id);
+        let s = c.snapshot();
+        assert!(!s.operation.verified);
+        c.verify_recovered(&s);
+        until(|| c.snapshot().operation.verified);
+        assert!(fake.trace.lock().unwrap().is_empty());
+        c.stop_and_wait(Duration::from_secs(2)).unwrap();
+        c.recheck_guarded(id);
+        c.verify_recovered(&s);
+        assert_eq!(c.snapshot().state, "disconnected");
+        assert_eq!(*fake.trace.lock().unwrap(), vec!["stop"]);
+    }
+
+    #[test]
+    fn a_failed_probe_is_not_inherited_by_the_recovered_tunnel() {
+        let fake = Fake::new();
+        fake.fail_verify.store(true, Ordering::Release);
+        let c = Controller::with_driver(fake.clone());
+        c.submit(Desired::Connect(None)).unwrap();
+        until(|| c.snapshot().operation.phase == "failed");
+        fake.value.lock().unwrap().state = "reconnecting".into();
+        let retry = c.snapshot();
+        assert_eq!(retry.operation.phase, "recovering");
+        assert!(retry.error.is_none());
+        fake.fail_verify.store(false, Ordering::Release);
+        fake.value.lock().unwrap().state = "connected".into();
+        c.verify_recovered(&c.snapshot());
+        until(|| c.snapshot().operation.verified);
+        assert!(fake.trace.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn protected_crash_cannot_implicitly_release_the_guard_on_switch() {
+        let fake = Fake::new();
+        {
+            let mut s = fake.value.lock().unwrap();
+            s.state = "blocked".into();
+            s.guard_active = true;
+            s.network.kill_switch = true;
+        }
+        let c = Controller::with_driver(fake.clone());
+        c.submit(Desired::Connect(Some("b".into()))).unwrap();
+        until(|| c.snapshot().operation.phase == "failed");
+        assert_eq!(c.snapshot().error.as_deref(), Some("E_GUARD_ACTIVE"));
+        assert!(fake.trace.lock().unwrap().is_empty());
+        c.submit(Desired::Connect(None)).unwrap();
+        until(|| c.snapshot().operation.verified);
+        assert_eq!(*fake.trace.lock().unwrap(), vec!["start:a"]);
+    }
+
+    #[test]
+    fn guarded_recovery_does_not_request_a_release_before_retrying() {
+        let fake = Fake::new();
+        {
+            let mut s = fake.value.lock().unwrap();
+            s.state = "disconnected".into();
+            s.recovery_pending = true;
+            s.network.kill_switch = true;
+            s.mode = "tun".into();
+        }
+        let c = Controller::with_driver(fake.clone());
+        c.submit(Desired::Connect(None)).unwrap();
+        until(|| c.snapshot().operation.verified);
+        assert_eq!(*fake.trace.lock().unwrap(), vec!["start:a"]);
+        c.stop_and_wait(Duration::from_secs(2)).unwrap();
+        assert!(fake.stop_entered.load(Ordering::Acquire));
     }
 
     #[test]

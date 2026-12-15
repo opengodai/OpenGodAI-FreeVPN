@@ -100,6 +100,13 @@ pub fn install(app: tauri::AppHandle) {
                     if network.observe(physical_signature(), &s, Instant::now())
                         && crate::desktop::allow_connect(&watch_app).is_ok()
                     {
+                        // A full stop explicitly releases the firewall guard.
+                        // Keep the protected helper alive and recheck its path.
+                        if s.guard_active || s.network.kill_switch {
+                            c.recheck_guarded(s.operation.request_id);
+                            network.pending = false;
+                            continue;
+                        }
                         match c
                             .inner()
                             .submit_if_current(s.operation.request_id, Desired::Reconnect(None))
@@ -130,7 +137,7 @@ enum PowerEvent {
 #[derive(Default)]
 struct PowerState {
     asleep: bool,
-    resume: Option<u64>,
+    resume: Option<(u64, Option<String>)>,
 }
 impl PowerState {
     fn event(
@@ -143,17 +150,19 @@ impl PowerState {
                 self.asleep = true;
                 self.resume = None;
                 (s.network.disconnect_on_sleep
-                    && matches!(
+                    && (matches!(
                         s.state.as_str(),
                         "connected" | "connecting" | "reconnecting"
-                    ))
+                    ) || (s.operation.active() && s.operation.target_id.is_some())))
                 .then_some((s.operation.request_id, Desired::Disconnect))
             }
             PowerEvent::Wake if self.asleep => {
                 self.asleep = false;
-                let ticket = self.resume.take()?;
-                (ticket == s.operation.request_id && s.network.auto_reconnect)
-                    .then_some((ticket, Desired::Reconnect(None)))
+                let (ticket, target) = self.resume.take()?;
+                (ticket == s.operation.request_id
+                    && s.network.auto_reconnect
+                    && s.operation.error_code.is_none())
+                .then_some((ticket, Desired::Reconnect(target)))
             }
             _ => None,
         }
@@ -165,7 +174,12 @@ impl PowerState {
         after: &ai_free_vpn_model::Snapshot,
     ) {
         if matches!(event, PowerEvent::Sleep) && before.network.auto_reconnect {
-            self.resume = Some(after.operation.request_id);
+            let target = if before.operation.active() {
+                before.operation.target_id.clone()
+            } else {
+                before.selected_id.clone()
+            };
+            self.resume = Some((after.operation.request_id, target));
         }
     }
 }
@@ -198,7 +212,10 @@ impl NetworkChanges {
         }
         if !s.network.auto_reconnect
             || self.request_id != s.operation.request_id
-            || matches!(s.state.as_str(), "disconnected" | "error")
+            || matches!(
+                s.state.as_str(),
+                "disconnected" | "error" | "blocked" | "reconnecting"
+            )
         {
             self.pending = false;
         }
@@ -208,7 +225,7 @@ impl NetworkChanges {
             && !self.observed.is_empty()
             && now.duration_since(self.changed_at) >= Duration::from_secs(2)
             && !s.operation.active()
-            && matches!(s.state.as_str(), "connected" | "blocked" | "reconnecting")
+            && s.state == "connected"
     }
 }
 fn physical_signature() -> Vec<String> {
@@ -278,6 +295,47 @@ mod tests {
         s.operation.request_id += 1; // User intent invalidates the deferred reconnect.
         assert!(!network.observe(b, &s, later + Duration::from_secs(5)));
     }
+    #[test]
+    fn sleep_during_a_switch_resumes_the_requested_node_only() {
+        let mut s = ai_free_vpn_model::Snapshot::default();
+        s.state = "disconnecting".into();
+        s.operation.phase = "disconnecting".into();
+        s.selected_id = Some("old".into());
+        s.operation.target_id = Some("new".into());
+        s.network.disconnect_on_sleep = true;
+        s.network.auto_reconnect = true;
+        let mut power = PowerState::default();
+        assert!(matches!(
+            power.event(PowerEvent::Sleep, &s),
+            Some((0, Desired::Disconnect))
+        ));
+        let mut stopped = s.clone();
+        stopped.operation = Default::default();
+        stopped.operation.request_id = 1;
+        stopped.state = "disconnected".into();
+        power.accepted(PowerEvent::Sleep, &s, &stopped);
+        assert!(
+            matches!(power.event(PowerEvent::Wake, &stopped), Some((1, Desired::Reconnect(Some(id)))) if id=="new")
+        );
+        s.operation.target_id = None;
+        assert!(power.event(PowerEvent::Sleep, &s).is_none());
+        assert!(power.event(PowerEvent::Wake, &stopped).is_none());
+    }
+
+    #[test]
+    fn network_changes_must_not_interrupt_a_supervisor_retry() {
+        let mut s = ai_free_vpn_model::Snapshot::default();
+        s.network.auto_reconnect = true;
+        s.network.kill_switch = true;
+        s.guard_active = true;
+        s.state = "reconnecting".into();
+        let mut network = NetworkChanges::new(vec![]);
+        let now = Instant::now();
+        let next = vec!["en0:new".into()];
+        assert!(!network.observe(next.clone(), &s, now));
+        assert!(!network.observe(next, &s, now + Duration::from_secs(3)));
+    }
+
     #[test]
     fn ordered_sleep_wake_resumes_once_without_overriding_user_intent() {
         let mut s = ai_free_vpn_model::Snapshot::default();

@@ -15,6 +15,8 @@ pub struct Engine {
     #[cfg(target_os = "android")]
     mobile_generation: u64,
     #[cfg(target_os = "android")]
+    mobile_publication: JournalCursor,
+    #[cfg(target_os = "android")]
     mobile_status_file: Option<PathBuf>,
     store: Store,
     committed_store: Store,
@@ -22,6 +24,7 @@ pub struct Engine {
     core: PathBuf,
     version: String,
     child: Option<Child>,
+    tun_input: Option<crate::privacy::TransientInput>,
     helper: bool,
     state: String,
     error: Option<String>,
@@ -33,6 +36,15 @@ pub struct Engine {
     log_redactions: Vec<String>,
     connect_ticket: std::sync::Arc<std::sync::atomic::AtomicU64>,
 }
+fn core_generation(ready: &Value, helper: Option<u32>) -> u64 {
+    // Older helpers report only the PID. The launch counter covers PID reuse
+    // when the UI was asleep through an entire supervisor restart.
+    let pid = ready["corePid"]
+        .as_u64()
+        .unwrap_or_else(|| u64::from(helper.unwrap_or(0)));
+    (ready["coreLaunch"].as_u64().unwrap_or(0) << 32) | pid
+}
+
 struct PreparedStart {
     tun: bool,
     runtime: PathBuf,
@@ -170,6 +182,8 @@ impl Engine {
             #[cfg(target_os = "android")]
             mobile_generation: 0,
             #[cfg(target_os = "android")]
+            mobile_publication: JournalCursor::default(),
+            #[cfg(target_os = "android")]
             mobile_status_file: None,
             committed_store: store.clone(),
             store,
@@ -177,6 +191,7 @@ impl Engine {
             core,
             version,
             child: None,
+            tun_input: None,
             helper: false,
             state: "disconnected".into(),
             error: None,
@@ -785,52 +800,61 @@ impl Engine {
         Ok(())
     }
     pub fn snapshot(&mut self) -> Snapshot {
+        self.snapshot_with_generation().0
+    }
+    pub(crate) fn snapshot_with_generation(&mut self) -> (Snapshot, u64) {
+        // State, guard flags and core identity must come from one publication.
+        let runtime = self.root.join("runtime");
+        // The supervisor publishes reconnecting before removing the retry file.
+        let retry_pending = self.state == "reconnecting" && runtime.join("retry").exists();
+        let ready = fs::read(runtime.join("ready.json"))
+            .ok()
+            .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+            .unwrap_or_default();
+        let generation = core_generation(&ready, self.child.as_ref().map(Child::id));
         if self.child.is_some() && self.helper {
-            if let Ok(bytes) = fs::read(self.root.join("runtime/ready.json")) {
-                if let Ok(value) = serde_json::from_slice::<Value>(&bytes) {
-                    if let Some(state) = value["state"].as_str() {
-                        if [
-                            "connected",
-                            "connecting",
-                            "disconnecting",
-                            "disconnected",
-                            "error",
-                            "blocked",
-                            "reconnecting",
-                        ]
-                        .contains(&state)
-                        {
-                            self.state = state.into();
-                        }
+            let state = ready["state"].as_str();
+            // A requested retry can still see the blocked record before the
+            // supervisor acknowledges it. Leave that old error behind.
+            let waiting = retry_pending && state == Some("blocked");
+            if !waiting {
+                match state {
+                    Some("connected") if ready["ready"] == true => self.state = "connected".into(),
+                    Some(
+                        next @ ("connecting" | "disconnecting" | "disconnected" | "error"
+                        | "blocked" | "reconnecting"),
+                    ) => {
+                        self.state = next.into();
                     }
-                    self.error = value["error"].as_str().map(str::to_owned);
+                    // A Windows writer can be between truncation and publication.
+                    // Never report a previous verified connection on a missing record.
+                    _ if self.state == "connected" => self.state = "reconnecting".into(),
+                    _ => {}
                 }
+                self.error = ready["error"].as_str().map(str::to_owned);
             }
         }
         if let Some(child) = self.child.as_mut() {
-            match child.try_wait() {
-                Ok(Some(exit)) => {
-                    self.child = None;
-                    self.state = "disconnected".into();
-                    if !exit.success() && self.error.is_none() {
-                        self.error =
-                            Some("内核或权限助手已退出；请检查系统 VPN 权限及内核配置".into());
-                    }
+            if let Ok(Some(exit)) = child.try_wait() {
+                self.child = None;
+                #[cfg(target_os = "linux")]
+                if self.helper
+                    && self.store.mode == "tun"
+                    && linux_authorization_refused(&runtime, exit.code())
+                {
+                    self.helper = false;
+                    self.error = Some("E_HELPER_INSTALL".into());
                 }
-                Ok(None) if self.helper && self.root.join("runtime/ready.json").exists() => {
-                    if let Ok(bytes) = fs::read(self.root.join("runtime/ready.json")) {
-                        if let Ok(value) = serde_json::from_slice::<Value>(&bytes) {
-                            if value["ready"] == true {
-                                self.state = "connected".into();
-                            }
-                            if let Some(error) = value["error"].as_str() {
-                                self.error = Some(error.into());
-                            }
-                        }
-                    }
+                self.state = "disconnected".into();
+                if !exit.success() && self.error.is_none() {
+                    self.error = Some("内核或权限助手已退出；请检查系统 VPN 权限及内核配置".into());
                 }
-                _ => {}
             }
+        }
+        // The privileged supervisor has its own private copy by the time it
+        // reports readiness. Also drop the GUI input on any launcher exit.
+        if self.child.is_none() || self.state == "connected" {
+            self.tun_input = None;
         }
         let timestamp = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -842,42 +866,37 @@ impl Engine {
         if ["disconnected", "error"].contains(&self.state.as_str()) {
             self.connected_since = None;
         }
-        Snapshot {
-            capabilities: ai_free_vpn_model::capabilities::Capabilities::for_platform(
-                std::env::consts::OS,
-            )
-            .for_mode(&self.store.mode),
-            operation: Default::default(),
-            traffic: crate::traffic_stats::snapshot(),
-            guard_active: self.helper
-                && self.child.is_some()
-                && fs::read(self.root.join("runtime/ready.json"))
-                    .ok()
-                    .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
-                    .is_some_and(|v| v["guardActive"] == true),
-            recovery_pending: self.root.join("runtime/root-session-pending").exists()
-                || fs::read(self.root.join("runtime/ready.json"))
-                    .ok()
-                    .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
-                    .is_some_and(|v| v["recoveryPending"] == true),
-            elapsed_seconds: self
-                .connected_since
-                .map(|t| timestamp.saturating_sub(t))
-                .unwrap_or(0),
-            profiles: self
-                .store
-                .profiles
-                .iter()
-                .map(|p| p.summary.clone())
-                .collect(),
-            selected_id: self.store.selected.clone(),
-            state: self.state.clone(),
-            mode: self.store.mode.clone(),
-            error: self.error.clone(),
-            core_version: self.version.clone(),
-            platform: format!("{} · {}", std::env::consts::OS, std::env::consts::ARCH),
-            network: self.network.clone(),
-        }
+        (
+            Snapshot {
+                capabilities: ai_free_vpn_model::capabilities::Capabilities::for_platform(
+                    std::env::consts::OS,
+                )
+                .for_mode(&self.store.mode),
+                operation: Default::default(),
+                traffic: crate::traffic_stats::snapshot(),
+                guard_active: self.helper && self.child.is_some() && ready["guardActive"] == true,
+                recovery_pending: runtime.join("root-session-pending").exists()
+                    || ready["recoveryPending"] == true,
+                elapsed_seconds: self
+                    .connected_since
+                    .map(|t| timestamp.saturating_sub(t))
+                    .unwrap_or(0),
+                profiles: self
+                    .store
+                    .profiles
+                    .iter()
+                    .map(|p| p.summary.clone())
+                    .collect(),
+                selected_id: self.store.selected.clone(),
+                state: self.state.clone(),
+                mode: self.store.mode.clone(),
+                error: self.error.clone(),
+                core_version: self.version.clone(),
+                platform: format!("{} · {}", std::env::consts::OS, std::env::consts::ARCH),
+                network: self.network.clone(),
+            },
+            generation,
+        )
     }
 
     pub(crate) fn check_system_vpn(&self) -> Result<(), String> {
@@ -913,6 +932,8 @@ impl Engine {
                 #[cfg(target_os = "android")]
                 mobile_generation: current.mobile_generation,
                 #[cfg(target_os = "android")]
+                mobile_publication: current.mobile_publication.clone(),
+                #[cfg(target_os = "android")]
                 mobile_status_file: current.mobile_status_file.clone(),
                 store: current.store.clone(),
                 committed_store: current.committed_store.clone(),
@@ -920,6 +941,7 @@ impl Engine {
                 core: current.core.clone(),
                 version: current.version.clone(),
                 child: None,
+                tun_input: None,
                 helper: false,
                 state: current.state.clone(),
                 error: None,
@@ -1130,10 +1152,6 @@ impl Engine {
                 }
             }
             let _ = fs::remove_file(runtime.join("stop"));
-            private_write(&runtime.join("root-session-pending"), b"pending")
-                .map_err(|_| "无法准备 VPN 助手")?;
-            private_write(&runtime.join("ready.json"), &serde_json::to_vec(&json!({"ready":false,"state":"connecting","guardActive":false,"recoveryPending":recovery_pending||guarded})).map_err(|_|"状态编码失败")?)
-                .map_err(|_| "无法准备 VPN 助手")?;
             #[cfg(not(target_os = "macos"))]
             let executable = std::env::current_exe().map_err(|_| "无法定位应用")?;
             let parent = std::process::id().to_string();
@@ -1148,7 +1166,7 @@ impl Engine {
             )?;
             #[cfg(target_os = "linux")]
             let mut command = {
-                let mut cmd = Command::new("pkexec");
+                let mut cmd = Command::new("/usr/bin/pkexec");
                 cmd.arg(executable)
                     .arg("--vpn-helper")
                     .arg(&path)
@@ -1171,7 +1189,26 @@ impl Engine {
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
             {
                 command.stdout(Stdio::null()).stderr(Stdio::null());
-                self.child = Some(command.spawn().map_err(|_| "无法启动系统 VPN 权限助手")?);
+                let marker = runtime.join("root-session-pending");
+                let prior = recovery_pending
+                    || guarded
+                    || marker.try_exists().map_err(|_| "E_RECOVERY_PENDING")?;
+                let launching = json!({"ready":false, "state":"connecting", "guardActive":false,
+                    "recoveryPending":prior, "awaitingAuthorization":true});
+                private_write(
+                    &runtime.join("ready.json"),
+                    launching.to_string().as_bytes(),
+                )
+                .map_err(|_| "无法准备 VPN 助手")?;
+                private_write(&marker, b"pending").map_err(|_| "无法准备 VPN 助手")?;
+                self.child = Some(command.spawn().map_err(|_| {
+                    // No program ran. Preserve a marker from any earlier session.
+                    if !prior {
+                        let _ = fs::remove_file(&marker);
+                    }
+                    "无法启动系统 VPN 权限助手"
+                })?);
+                self.tun_input = Some(input);
                 self.helper = true;
                 self.state = "connecting".into();
             }
@@ -1196,15 +1233,14 @@ impl Engine {
             self.helper = true;
             self.state = "connecting".into();
         }
-        input.retain();
         Ok(())
     }
     pub fn stop(&mut self) -> Result<(), String> {
         self.connect_ticket
             .fetch_add(1, std::sync::atomic::Ordering::AcqRel);
-        #[cfg(any(windows, target_os = "macos"))]
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
         let had_root_helper = self.helper && self.store.mode == "tun";
-        #[cfg(any(windows, target_os = "macos"))]
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
         let mut helper_exited_successfully = false;
         private_write(&self.root.join("runtime/stop"), b"stop")
             .map_err(|_| "无法通知 VPN 助手停止")?;
@@ -1222,9 +1258,15 @@ impl Engine {
                 let Some(_exit) = child.try_wait().map_err(|_| "无法读取进程状态")? else {
                     return Err("正在等待系统 VPN 清理，请稍后重试断开".into());
                 };
-                #[cfg(any(windows, target_os = "macos"))]
+                #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
                 {
                     helper_exited_successfully = _exit.success();
+                }
+                #[cfg(target_os = "linux")]
+                if had_root_helper
+                    && linux_authorization_refused(&self.root.join("runtime"), _exit.code())
+                {
+                    self.helper = false;
                 }
             } else {
                 #[cfg(unix)]
@@ -1239,7 +1281,17 @@ impl Engine {
             }
             self.child = None;
         }
+        self.tun_input = None;
         self.state = "disconnected".into();
+        #[cfg(target_os = "linux")]
+        if let Err(error) = linux_cleanup(
+            &self.root.join("runtime"),
+            had_root_helper && self.helper,
+            helper_exited_successfully,
+        ) {
+            self.error = Some(error.clone());
+            return Err(error);
+        }
         #[cfg(any(windows, target_os = "macos"))]
         {
             let ready_path = self.root.join("runtime/ready.json");
@@ -1314,40 +1366,32 @@ impl Engine {
         Ok(())
     }
 
-    pub fn traffic_source(&mut self) -> crate::traffic_stats::Source {
+    pub(crate) fn active_snapshot(&mut self) -> (Snapshot, u64) {
         #[cfg(target_os = "android")]
         if let Some(path) = self.mobile_status_file.clone() {
             if let Ok(bytes) = fs::read(path) {
                 if bytes.len() <= 16384 {
                     if let Ok(status) = serde_json::from_slice::<Value>(&bytes) {
-                        self.mobile_state(status);
+                        if self.mobile_publication.accept(&status, false) {
+                            self.apply_mobile_state(status);
+                        }
                     }
                 }
             }
         }
-        let state = self.snapshot().state;
-        let ready = fs::read(self.root.join("runtime/ready.json"))
-            .ok()
-            .and_then(|b| serde_json::from_slice::<Value>(&b).ok());
+        #[cfg(target_os = "android")]
+        return (self.snapshot(), self.mobile_generation);
+        #[cfg(not(target_os = "android"))]
+        self.snapshot_with_generation()
+    }
+
+    pub fn traffic_source(&mut self) -> crate::traffic_stats::Source {
+        let (snapshot, generation) = self.active_snapshot();
         crate::traffic_stats::Source {
             core: self.core.clone(),
             port: self.stats_port,
-            generation: if cfg!(target_os = "android") {
-                #[cfg(target_os = "android")]
-                {
-                    self.mobile_generation
-                }
-                #[cfg(not(target_os = "android"))]
-                {
-                    0
-                }
-            } else {
-                ready
-                    .as_ref()
-                    .and_then(|v| v["corePid"].as_u64())
-                    .unwrap_or_else(|| self.child.as_ref().map(|c| c.id() as u64).unwrap_or(0))
-            },
-            state,
+            generation,
+            state: snapshot.state,
         }
     }
     pub(crate) fn connection_revision(&self) -> u64 {
@@ -1393,9 +1437,18 @@ impl Engine {
     pub fn mobile_state(&mut self, status: Value) {
         #[cfg(target_os = "android")]
         {
-            if let Some(path) = status["statusFile"].as_str() {
-                self.mobile_status_file = Some(PathBuf::from(path));
+            if !self.mobile_publication.accept(&status, true) {
+                return;
             }
+            self.mobile_status_file = status["statusFile"].as_str().map(PathBuf::from);
+        }
+        self.apply_mobile_state(status);
+    }
+
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    fn apply_mobile_state(&mut self, status: Value) {
+        #[cfg(target_os = "android")]
+        {
             self.stats_port = status["statsPort"]
                 .as_u64()
                 .and_then(|v| u16::try_from(v).ok());
@@ -1420,6 +1473,204 @@ impl Engine {
     #[cfg(any(target_os = "android", target_os = "ios"))]
     pub fn mobile_version(&mut self, version: &str) {
         self.version = version.into();
+    }
+}
+
+// The private file is a mirror, never an authority for a new UI process.
+// Only plugin responses can establish the nonce and enrich equal publications.
+#[cfg(any(target_os = "android", test))]
+#[derive(Clone, Default)]
+struct JournalCursor {
+    nonce: String,
+    latest: u64,
+}
+
+#[cfg(any(target_os = "android", test))]
+impl JournalCursor {
+    fn accept(&mut self, status: &Value, direct: bool) -> bool {
+        let Some(order) = status["publication"].as_u64().filter(|n| *n > 0) else {
+            return false;
+        };
+        let Some(nonce) = status["nonce"].as_str().filter(|n| !n.is_empty()) else {
+            return false;
+        };
+        if self.nonce.is_empty() && direct {
+            self.nonce = nonce.into();
+        }
+        if nonce != self.nonce || order < self.latest || (order == self.latest && !direct) {
+            return false;
+        }
+        self.latest = order;
+        true
+    }
+}
+
+// pkexec returns 126 for a dismissed prompt and 127 for an authorization
+// error. The child may also return a code, so require the original GUI record
+// with no previous recovery. The privileged helper replaces it before setup.
+#[cfg(any(target_os = "linux", test))]
+fn linux_authorization_refused(runtime: &Path, code: Option<i32>) -> bool {
+    if !matches!(code, Some(126 | 127)) {
+        return false;
+    }
+    let Some(record) = fs::read(runtime.join("ready.json"))
+        .ok()
+        .and_then(|raw| serde_json::from_slice::<Value>(&raw).ok())
+    else {
+        return false;
+    };
+    record
+        == json!({"ready":false,"state":"connecting","guardActive":false,
+        "recoveryPending":false,"awaitingAuthorization":true})
+        && fs::remove_file(runtime.join("root-session-pending")).is_ok()
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn confirm_linux_cleanup(
+    had_root_helper: bool,
+    helper_exited_successfully: bool,
+    marker: bool,
+    status: &Value,
+    release: impl FnOnce() -> Result<Value, String>,
+) -> Result<(), String> {
+    let clean = |s: &Value| {
+        s["state"] == "disconnected"
+            && s["ready"] == false
+            && s["recoveryPending"] == false
+            && s.get("guardActive")
+                .is_none_or(|v| v.as_bool() == Some(false))
+            && s.get("error").is_none()
+    };
+    if !had_root_helper && !marker && status["recoveryPending"] != true {
+        return Ok(());
+    }
+    // Only a supervised clean exit can vouch for the existing status file.
+    if had_root_helper && helper_exited_successfully && clean(status) {
+        return Ok(());
+    }
+    if !clean(&release()?) {
+        return Err("E_RECOVERY_PENDING".into());
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "linux")]
+fn linux_cleanup(runtime: &Path, had_root_helper: bool, success: bool) -> Result<(), String> {
+    let marker = runtime.join("root-session-pending");
+    let ready = runtime.join("ready.json");
+    let read_status = || {
+        fs::read(&ready)
+            .ok()
+            .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+            .unwrap_or_default()
+    };
+    let pending = marker.try_exists().map_err(|_| "E_RECOVERY_PENDING")?;
+    confirm_linux_cleanup(had_root_helper, success, pending, &read_status(), || {
+        // A refusal or interrupted release must remain retryable. Invalidate
+        // stale success before requesting a fresh acknowledgment under the lock.
+        private_write(&marker, b"pending").map_err(|_| "E_RECOVERY_PENDING")?;
+        private_write(
+            &ready,
+            br#"{"ready":false,"state":"disconnecting","recoveryPending":true}"#,
+        )
+        .map_err(|_| "E_RECOVERY_PENDING")?;
+        let result = Command::new("/usr/bin/pkexec")
+            .arg(std::env::current_exe().map_err(|_| "E_RECOVERY_PENDING")?)
+            .arg("--vpn-helper-release")
+            .arg(runtime)
+            .arg(std::process::id().to_string())
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .map_err(|_| "E_RECOVERY_PENDING")?;
+        if !result.success() {
+            return Err("E_RECOVERY_PENDING".into());
+        }
+        Ok(read_status())
+    })
+}
+
+#[cfg(test)]
+mod linux_cleanup_tests {
+    use super::*;
+
+    fn clean() -> Value {
+        json!({"ready":false,"state":"disconnected","recoveryPending":false,"corePid":0})
+    }
+
+    #[test]
+    fn refused_first_authorization_does_not_require_a_second_prompt() {
+        let runtime = std::env::temp_dir().join(format!("freevpn-prompt-{}", std::process::id()));
+        private_dir(&runtime).unwrap();
+        let marker = runtime.join("root-session-pending");
+        let ready = runtime.join("ready.json");
+        let mut pending = json!({"ready":false,"state":"connecting","guardActive":false,
+            "recoveryPending":false,"awaitingAuthorization":true});
+        for code in [126, 127] {
+            private_write(&marker, b"pending").unwrap();
+            private_write(&ready, pending.to_string().as_bytes()).unwrap();
+            assert!(!linux_authorization_refused(&runtime, None));
+            assert!(!linux_authorization_refused(&runtime, Some(1)));
+            assert!(linux_authorization_refused(&runtime, Some(code)));
+            assert!(!marker.exists());
+        }
+        private_write(&marker, b"pending").unwrap();
+        pending["recoveryPending"] = json!(true);
+        private_write(&ready, pending.to_string().as_bytes()).unwrap();
+        assert!(!linux_authorization_refused(&runtime, Some(126)));
+        private_write(&ready, br#"{"state":"connecting","recoveryPending":false}"#).unwrap();
+        assert!(!linux_authorization_refused(&runtime, Some(127)));
+        assert!(marker.exists());
+        fs::remove_dir_all(runtime).unwrap();
+    }
+
+    #[test]
+    fn proxy_and_confirmed_tun_stops_do_not_request_elevation() {
+        let proxy = json!({"ready":false,"state":"disconnected"});
+        confirm_linux_cleanup(false, true, false, &proxy, || panic!("proxy")).unwrap();
+        confirm_linux_cleanup(false, false, false, &Value::Null, || panic!("unused")).unwrap();
+        confirm_linux_cleanup(true, true, true, &clean(), || panic!("clean")).unwrap();
+    }
+
+    #[test]
+    fn interrupted_or_failed_tun_cleanup_can_retry_after_refusal() {
+        for (had_helper, marker, status) in [
+            (
+                false,
+                true,
+                json!({"state":"connected","recoveryPending":true}),
+            ),
+            (
+                false,
+                false,
+                json!({"state":"error","recoveryPending":true,"error":"failed"}),
+            ),
+            (true, true, Value::Null),
+            (true, true, clean()),
+            (false, true, clean()),
+        ] {
+            let attempt = |result: Result<Value, String>| {
+                confirm_linux_cleanup(had_helper, false, marker, &status, || result)
+            };
+            assert_eq!(attempt(Err("denied".into())).unwrap_err(), "denied");
+            attempt(Ok(clean())).unwrap();
+        }
+    }
+
+    #[test]
+    fn successful_exit_alone_never_confirms_tun_cleanup() {
+        for invalid in [
+            Value::Null,
+            json!({"state":"disconnected","ready":false}),
+            json!({"state":"disconnected","ready":false,"recoveryPending":true}),
+            json!({"state":"disconnected","ready":true,"recoveryPending":false}),
+            json!({"state":"connected","ready":false,"recoveryPending":false}),
+            json!({"state":"disconnected","ready":false,"recoveryPending":false,"error":"failed"}),
+        ] {
+            let result = confirm_linux_cleanup(true, true, true, &invalid, || Ok(invalid.clone()));
+            assert_eq!(result.unwrap_err(), "E_RECOVERY_PENDING");
+        }
     }
 }
 
@@ -1564,6 +1815,89 @@ pub use runtime_config::build_config;
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
+    #[test]
+    fn protected_retry_waits_for_ack_and_never_reuses_a_broken_status() {
+        let root = std::env::temp_dir().join(format!("freevpn-retry-{}", std::process::id()));
+        let mut engine = Engine::new(root.join("no-resource"), root.clone()).unwrap();
+        let ready = root.join("runtime/ready.json");
+        let retry = root.join("runtime/retry");
+        private_write(
+            &ready,
+            br#"{"state":"blocked","guardActive":true,"error":"blocked"}"#,
+        )
+        .unwrap();
+        // The fixture child only waits for EOF, with no core, helper or network.
+        engine.child = Some(
+            Command::new("/bin/cat")
+                .stdin(Stdio::piped())
+                .spawn()
+                .unwrap(),
+        );
+        engine.helper = true;
+        let input = root.join("runtime/config-42.json");
+        private_write(&input, b"synthetic").unwrap();
+        engine.tun_input = Some(crate::privacy::TransientInput::new(&input));
+        assert_eq!(engine.snapshot().state, "blocked");
+        let shared = std::sync::Arc::new(std::sync::Mutex::new(engine));
+        let pending = Engine::start_shared(&shared).unwrap();
+        assert_eq!(pending.state, "reconnecting");
+        assert!(pending.guard_active && pending.error.is_none());
+        assert!(retry.exists());
+        let mut engine = shared.lock().unwrap();
+        private_write(&ready, br#"{"state":"reconnecting","guardActive":true}"#).unwrap();
+        fs::remove_file(retry).unwrap();
+        assert_eq!(engine.snapshot().state, "reconnecting");
+        private_write(
+            &ready,
+            br#"{"state":"connected","ready":true,"guardActive":true,"corePid":41,"coreLaunch":2}"#,
+        )
+        .unwrap();
+        let (snapshot, generation) = engine.active_snapshot();
+        assert_eq!(snapshot.state, "connected");
+        assert_eq!(generation, (2u64 << 32) + 41);
+        assert!(!input.exists());
+        private_write(&ready, b"{").unwrap();
+        assert_eq!(engine.snapshot().state, "reconnecting");
+        assert!(engine.child.take().unwrap().wait().unwrap().success());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn android_state_rejects_older_rpc_and_journal_results() {
+        let mut cursor = JournalCursor::default();
+        let prior = json!({"nonce":"previous","publication":50,"state":"connected"});
+        let old = json!({"nonce":"current","publication":1,"state":"connected"});
+        let stopped = json!({"nonce":"current","publication":2,"state":"disconnected"});
+        assert!(!cursor.accept(&prior, false));
+        assert!(!cursor.accept(&json!({"state":"connected"}), true));
+        assert!(cursor.accept(&old, true));
+        assert!(!cursor.accept(&prior, false));
+        assert!(cursor.accept(&stopped, false));
+        assert!(!cursor.accept(&old, true));
+        assert!(cursor.accept(&stopped, true));
+        assert!(!cursor.accept(&stopped, false));
+        assert!(cursor.accept(
+            &json!({"nonce":"current","publication":3,"generation":0,"state":"error"}),
+            false
+        ));
+        assert!(!cursor.accept(&stopped, true));
+        assert_eq!(cursor.latest, 3);
+    }
+
+    #[test]
+    fn core_launch_distinguishes_pid_reuse_and_accepts_previous_helper_status() {
+        let old = json!({"corePid":40});
+        let first = json!({"corePid":40, "coreLaunch":1});
+        let next = json!({"corePid":40, "coreLaunch":2});
+        assert_eq!(core_generation(&Value::Null, Some(81)), 81);
+        assert_eq!(core_generation(&old, Some(81)), 40);
+        assert_ne!(
+            core_generation(&first, Some(81)),
+            core_generation(&next, Some(81))
+        );
+    }
+
     #[test]
     fn dormant_desktop_preferences_never_grant_startup_consent() {
         let settings = NetworkSettings {

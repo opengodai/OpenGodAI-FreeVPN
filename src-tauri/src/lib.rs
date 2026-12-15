@@ -85,8 +85,26 @@ async fn get_snapshot(
     #[cfg(target_os = "android")]
     android::set_active(true);
     let status = mobile_call(app.clone(), "status", serde_json::json!({})).await?;
+    #[cfg(target_os = "android")]
+    let version = {
+        // A version lookup must never prevent a disconnect from being applied.
+        state
+            .0
+            .lock()
+            .map_err(|_| "状态锁不可用")?
+            .mobile_state(status);
+        static VERSION: tokio::sync::OnceCell<serde_json::Value> =
+            tokio::sync::OnceCell::const_new();
+        VERSION
+            .get_or_try_init(|| async { mobile_call(app, "version", serde_json::json!({})).await })
+            .await
+            .cloned()
+            .unwrap_or_default()
+    };
+    #[cfg(target_os = "ios")]
     let version = mobile_call(app, "version", serde_json::json!({})).await?;
     let mut engine = state.0.lock().map_err(|_| "状态锁不可用")?;
+    #[cfg(target_os = "ios")]
     engine.mobile_state(status);
     if let Some(value) = version["version"].as_str() {
         engine.mobile_version(value);

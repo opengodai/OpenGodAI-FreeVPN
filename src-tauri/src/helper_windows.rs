@@ -279,7 +279,20 @@ fn read_bounded(file: File, maximum: u64) -> Result<Vec<u8>> {
     Ok(bytes)
 }
 fn status(file: &mut File, state: &str, issue: Option<&str>) -> Result<()> {
+    publish(file, state, issue, None)
+}
+
+fn publish(
+    file: &mut File,
+    state: &str,
+    issue: Option<&str>,
+    core: Option<(u32, u32)>,
+) -> Result<()> {
     let mut value = json!({"ready":state == "connected", "state":state});
+    if let Some((pid, launch)) = core {
+        value["corePid"] = json!(pid);
+        value["coreLaunch"] = json!(launch);
+    }
     if let Some(issue) = issue {
         value["error"] = json!(issue);
     }
@@ -1152,8 +1165,12 @@ fn run_inner(
             || runtime.join("stop").exists()
             || STOP.load(Ordering::Relaxed)
     };
-    let mut child = spawn()?;
+    let mut child = if stopping() { None } else { Some(spawn()?) };
     let operation = (|| -> Result<()> {
+        let Some(child) = child.as_mut() else {
+            return Ok(());
+        };
+        let mut launch = 1u32;
         let mut attempts = 0;
         loop {
             let deadline = Instant::now() + Duration::from_secs(20);
@@ -1186,7 +1203,7 @@ fn run_inner(
             if stopping() {
                 return Ok(());
             }
-            status(ready, "connected", None)?;
+            publish(ready, "connected", None, Some((child.pid, launch)))?;
             let started = Instant::now();
             while !child.exited() {
                 if stopping() {
@@ -1221,10 +1238,15 @@ fn run_inner(
                 return Ok(());
             }
             // Reuse the already verified private snapshot and original recovery record.
-            child = spawn()?;
+            *child = spawn()?;
+            launch = launch.wrapping_add(1);
         }
     })();
-    let forced = child.stop()?;
+    let forced = child
+        .as_mut()
+        .map(CoreProcess::stop)
+        .transpose()?
+        .unwrap_or(false);
     recovery.restore()?;
     fs::remove_file(root.join("recovery.json")).map_err(|_| "Cannot finish Windows recovery.")?;
     drop(child);

@@ -190,10 +190,9 @@ impl Connection {
     }
     fn capture(engine: &Arc<Mutex<Engine>>) -> Result<Self, String> {
         let mut engine = engine.lock().map_err(|_| "连接状态不可用")?;
-        let mut connection = Self::from_snapshot(&engine.snapshot())?;
-        connection.generation = engine
-            .traffic_source()
-            .generation
+        let (snapshot, generation) = engine.active_snapshot();
+        let mut connection = Self::from_snapshot(&snapshot)?;
+        connection.generation = generation
             .wrapping_mul(1_000_003)
             .wrapping_add(engine.connection_revision());
         Ok(connection)

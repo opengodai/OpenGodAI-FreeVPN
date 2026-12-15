@@ -60,7 +60,7 @@ pub fn entry() -> bool {
         }
         return true;
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     if args.get(1).map(String::as_str) == Some("--vpn-helper-release") {
         if args.len() != 4
             || supervisor::release_guard(Path::new(&args[2]), args[3].parse().unwrap_or(0)).is_err()
@@ -119,6 +119,7 @@ mod supervisor {
     };
     type Result<T> = std::result::Result<T, String>;
     static STOP: AtomicBool = AtomicBool::new(false);
+    static CORE_LAUNCH: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
     static CORE_PID: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
     extern "C" fn stop_signal(_: i32) {
         STOP.store(true, Ordering::Relaxed);
@@ -231,7 +232,7 @@ mod supervisor {
         }
     }
     fn status(file: &mut Ready, state: &str, error: Option<&str>) -> Result<()> {
-        let mut value = json!({"ready":state == "connected", "state":state,"recoveryPending":Path::new(ROOT).join("recovery.json").exists(),"corePid":CORE_PID.load(Ordering::Relaxed)});
+        let mut value = json!({"ready":state == "connected", "state":state,"recoveryPending":Path::new(ROOT).join("recovery.json").exists(),"corePid":CORE_PID.load(Ordering::Relaxed),"coreLaunch":CORE_LAUNCH.load(Ordering::Relaxed)});
         #[cfg(target_os = "macos")]
         {
             value["guardActive"] = json!(crate::network_guard::active(Path::new(ROOT)));
@@ -726,7 +727,27 @@ mod supervisor {
         }
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "linux", test))]
+    fn linux_caller(
+        request_uid: Option<&str>,
+        owner: u32,
+        parent_executable: &Path,
+        helper_executable: &Path,
+        runtime: &Path,
+    ) -> Result<()> {
+        if request_uid.and_then(|uid| uid.parse::<u32>().ok()) != Some(owner)
+            || parent_executable != helper_executable
+            || !runtime.is_absolute()
+            || !runtime.ends_with("runtime")
+            || runtime
+                .components()
+                .any(|part| part == std::path::Component::ParentDir)
+        {
+            return Err("E_HELPER_IDENTITY".into());
+        }
+        Ok(())
+    }
+
     pub fn release_guard(runtime: &Path, parent: u32) -> Result<()> {
         if unsafe { libc::geteuid() } != 0 {
             return Err("Administrator authorization required.".into());
@@ -738,13 +759,32 @@ mod supervisor {
                 return Err("E_HELPER_IDENTITY".into());
             }
         }
+        #[cfg(target_os = "macos")]
         crate::macos_privilege::verify_parent(parent)?;
+        #[cfg(target_os = "linux")]
+        {
+            linux_caller(
+                std::env::var("PKEXEC_UID").ok().as_deref(),
+                uid,
+                &executable_path(parent).ok_or("E_HELPER_IDENTITY")?,
+                &std::env::current_exe().map_err(io_error)?,
+                runtime,
+            )?;
+            checked_file(&runtime.join("stop"), uid, false)?;
+            checked_file(&runtime.join("root-session-pending"), uid, false)?;
+        }
         let mut ready = Ready::new(runtime, uid)?;
         let root = private_root()?;
         let _lock = root_lock(&root)?;
-        let result = (|| {
+        let result: Result<()> = (|| {
             recover_previous(&root)?;
-            crate::network_guard::release(&root)
+            #[cfg(target_os = "macos")]
+            crate::network_guard::release(&root)?;
+            #[cfg(target_os = "linux")]
+            if root.join("recovery.json").try_exists().map_err(io_error)? {
+                return Err("The VPN recovery record is still pending.".into());
+            }
+            Ok(())
         })();
         match &result {
             Ok(()) => status(&mut ready, "disconnected", None)?,
@@ -776,6 +816,14 @@ mod supervisor {
         }
         let parent_executable = executable_path(parent).ok_or("The GUI process is unavailable.")?;
         let runtime = config.parent().ok_or("Missing runtime directory.")?;
+        #[cfg(target_os = "linux")]
+        linux_caller(
+            std::env::var("PKEXEC_UID").ok().as_deref(),
+            uid,
+            &parent_executable,
+            &std::env::current_exe().map_err(io_error)?,
+            runtime,
+        )?;
         let mut ready = Ready::new(runtime, uid)?;
         let result = run_inner(
             config,
@@ -941,7 +989,16 @@ mod supervisor {
                     });
                 }
             }
+            let stopping = || {
+                STOP.load(Ordering::Relaxed)
+                    || runtime.join("stop").exists()
+                    || executable_path(parent).as_deref() != Some(parent_executable)
+            };
+            if stopping() {
+                return Ok(());
+            }
             session.child = Some(ChildGuard::spawn(&mut command)?);
+            CORE_LAUNCH.fetch_add(1, Ordering::Relaxed);
             CORE_PID.store(
                 session.child.as_ref().unwrap().child.id(),
                 Ordering::Relaxed,
@@ -954,10 +1011,7 @@ mod supervisor {
                 if session.child.as_mut().unwrap().exited()? {
                     return Err("Xray exited before creating the VPN interface.".into());
                 }
-                if STOP.load(Ordering::Relaxed)
-                    || runtime.join("stop").exists()
-                    || executable_path(parent).as_deref() != Some(parent_executable)
-                {
+                if stopping() {
                     return Ok(());
                 }
                 if Instant::now() >= deadline {
@@ -977,14 +1031,14 @@ mod supervisor {
             if session.child.as_mut().unwrap().exited()? {
                 return Err("Xray stopped during VPN initialization.".into());
             }
+            if stopping() {
+                return Ok(());
+            }
             status(ready, "connected", None)?;
             let mut attempts = 0u32;
             let mut healthy_since = Some(Instant::now());
             loop {
-                if STOP.load(Ordering::Relaxed)
-                    || runtime.join("stop").exists()
-                    || executable_path(parent).as_deref() != Some(parent_executable)
-                {
+                if stopping() {
                     break;
                 }
                 verify_guard(false)?;
@@ -1006,13 +1060,11 @@ mod supervisor {
                         )?;
                         loop {
                             verify_guard(false)?;
-                            if STOP.load(Ordering::Relaxed)
-                                || runtime.join("stop").exists()
-                                || executable_path(parent).as_deref() != Some(parent_executable)
-                            {
+                            if stopping() {
                                 return Ok(());
                             }
                             if runtime.join("retry").exists() {
+                                status(ready, "reconnecting", None)?;
                                 fs::remove_file(runtime.join("retry")).map_err(io_error)?;
                                 attempts = 0;
                                 break;
@@ -1027,10 +1079,7 @@ mod supervisor {
                     let until = Instant::now() + delay;
                     while Instant::now() < until {
                         verify_guard(false)?;
-                        if STOP.load(Ordering::Relaxed)
-                            || runtime.join("stop").exists()
-                            || executable_path(parent).as_deref() != Some(parent_executable)
-                        {
+                        if stopping() {
                             return Ok(());
                         }
                         std::thread::sleep(Duration::from_millis(100));
@@ -1038,6 +1087,9 @@ mod supervisor {
                     session.child.as_mut().unwrap().stop()?;
                     let deadline = Instant::now() + Duration::from_secs(2);
                     while interface_exists() && Instant::now() < deadline {
+                        if stopping() {
+                            return Ok(());
+                        }
                         verify_guard(false)?;
                         std::thread::sleep(Duration::from_millis(50));
                     }
@@ -1047,7 +1099,11 @@ mod supervisor {
                         );
                     }
                     verify_guard(true)?;
+                    if stopping() {
+                        return Ok(());
+                    }
                     session.child = Some(ChildGuard::spawn(&mut command)?);
+                    CORE_LAUNCH.fetch_add(1, Ordering::Relaxed);
                     CORE_PID.store(
                         session.child.as_ref().unwrap().child.id(),
                         Ordering::Relaxed,
@@ -1057,10 +1113,7 @@ mod supervisor {
                     let deadline = Instant::now() + Duration::from_secs(10);
                     while !interface_exists() && Instant::now() < deadline {
                         verify_guard(false)?;
-                        if STOP.load(Ordering::Relaxed)
-                            || runtime.join("stop").exists()
-                            || executable_path(parent).as_deref() != Some(parent_executable)
-                        {
+                        if stopping() {
                             return Ok(());
                         }
                         if session.child.as_mut().unwrap().exited()? {
@@ -1069,6 +1122,9 @@ mod supervisor {
                         std::thread::sleep(Duration::from_millis(100));
                     }
                     if interface_exists() && !session.child.as_mut().unwrap().exited()? {
+                        if stopping() {
+                            return Ok(());
+                        }
                         status(ready, "connected", None)?;
                         healthy_since = Some(Instant::now());
                     } else if !session.child.as_mut().unwrap().exited()? {
@@ -1090,6 +1146,29 @@ mod supervisor {
     #[cfg(test)]
     mod tests {
         use super::*;
+        #[test]
+        fn linux_caller_requires_invoking_owner_matching_binary_and_runtime() {
+            let gui = "/usr/bin/ai-free-vpn";
+            let runtime = "/fixture/runtime";
+            let check = |uid: Option<&str>, parent: &str, path: &str| {
+                linux_caller(
+                    uid,
+                    1000,
+                    Path::new(parent),
+                    Path::new(gui),
+                    Path::new(path),
+                )
+            };
+            check(Some("1000"), gui, runtime).unwrap();
+            for uid in [None, Some(""), Some("1000x"), Some("1001")] {
+                assert!(check(uid, gui, runtime).is_err());
+            }
+            assert!(check(Some("1000"), "/other/ai-free-vpn", runtime).is_err());
+            for path in ["runtime", "/fixture/../runtime", "/fixture/other"] {
+                assert!(check(Some("1000"), gui, path).is_err());
+            }
+        }
+
         #[test]
         fn official_json_outbounds_and_declarations_keep_privileged_file_boundary() {
             for protocol in ["hysteria", "masque", "loopback", "direct", "block"] {

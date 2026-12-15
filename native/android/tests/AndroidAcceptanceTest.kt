@@ -96,12 +96,21 @@ class AndroidAcceptanceTest {
                 val order=android.os.SystemClock.elapsedRealtimeNanos()
                 val pending=executor.submit<android.os.Bundle> { send("start",order,notificationStop[0]) }
                 Thread.sleep(300)
-                val previous=nativeState().getLong("revision")
+                val beforeStop=nativeState()
+                val previous=beforeStop.getLong("revision")
                 val service=context.packageManager.getPackageInfo(context.packageName,android.content.pm.PackageManager.GET_SERVICES)
                     .services!!.first { it.permission=="android.permission.BIND_VPN_SERVICE" }
                 context.startService(android.content.Intent("ai.freevpn.engine.STOP").setComponent(android.content.ComponentName(context,service.name)))
-                repeat(30) { if(nativeState().getLong("revision")==previous)Thread.sleep(50) }
-                assertTrue(nativeState().getLong("revision")>previous)
+                var afterStop = nativeState()
+                for (attempt in 0 until 60) {
+                    if (afterStop.getLong("revision") > previous && afterStop.getString("state") == "disconnected") break
+                    Thread.sleep(50)
+                    afterStop = nativeState()
+                }
+                assertEquals("disconnected",afterStop.getString("state"))
+                assertEquals(previous + 1,afterStop.getLong("revision"))
+                // Disconnecting and disconnected share one stop ticket.
+                assertTrue(afterStop.getLong("emission") >= beforeStop.getLong("emission") + 2)
                 android.os.ParcelFileDescriptor.AutoCloseOutputStream(notificationStop[1]).use { it.write(payload) }
                 assertEquals("E_ANDROID_SUPERSEDED",pending.get(10,TimeUnit.SECONDS).getString("error"))
             } finally { notificationStop.forEach { try { it.close() } catch(_:Exception){} } }
@@ -109,7 +118,10 @@ class AndroidAcceptanceTest {
         val journal=java.io.File(context.filesDir,"ai-vpn-status.json")
         journal.writeText("{\"state\":\"connected\",\"generation\":1,\"statsPort\":12345}")
         assertEquals("disconnected",rpc("get_snapshot").getJSONObject("value").getString("state"))
-        assertEquals("disconnected",JSONObject(journal.readText()).getString("state"))
+        val repaired = JSONObject(journal.readText())
+        assertEquals("disconnected",repaired.getString("state"))
+        assertTrue(repaired.getLong("publication") > 0)
+        assertFalse(repaired.has("statsPort"))
     }
 
     @Test fun releaseEngineDeathClearsConnectionWithoutLosingUi() {
@@ -139,6 +151,21 @@ class AndroidAcceptanceTest {
                 Thread.sleep(200)
             }
             assertEquals(state.toString(),"connected",state.getString("state"))
+            val journal = java.io.File(context.filesDir, "ai-vpn-status.json")
+            val live = JSONObject(journal.readText())
+            val publication = live.getLong("publication")
+            assertTrue(publication > 0)
+            assertEquals("connected",live.getString("state"))
+            assertEquals(setOf("state","generation","statsPort","publication","nonce"), live.keys().asSequence().toSet())
+            assertFalse(journal.readText().contains("EngineDeathFixture"))
+            assertEquals(nativeState().getLong("generation"), live.getLong("generation"))
+            // Hold the original file open so its inode cannot be reused by an atomic rewrite.
+            journal.inputStream().use { original ->
+                val inode = android.system.Os.fstat(original.fd).st_ino
+                assertEquals("connected",rpc("get_snapshot").getJSONObject("value").getString("state"))
+                assertEquals(publication,JSONObject(journal.readText()).getLong("publication"))
+                assertEquals("An unchanged poll must not rewrite the journal",inode,android.system.Os.stat(journal.path).st_ino)
+            }
             for ((language,title) in listOf("en" to "Disconnect","zh-CN" to "断开连接")) {
                 assertTrue(rpc("set_app_language",JSONObject().put("language",language)).optBoolean("ok"))
                 var action=""
@@ -162,6 +189,10 @@ class AndroidAcceptanceTest {
             }
             assertEquals(ui,android.os.Process.myPid())
             assertNotEquals(engine,nativeState().getInt("enginePid"))
+            val afterDeath = JSONObject(journal.readText())
+            assertTrue(afterDeath.getLong("publication") > publication)
+            assertNotEquals("connected",afterDeath.getString("state"))
+            assertFalse(afterDeath.has("statsPort"))
         } finally {
             rpc("disconnect")
             for(attempt in 0 until 30) {

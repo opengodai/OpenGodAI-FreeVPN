@@ -89,6 +89,12 @@ pub(crate) fn display_for(operation: &str, cause: &str) -> String {
     let connection = match cause {
         "E_CONNECT" | "E_CONNECT_TIMEOUT" => Some(crate::i18n::tr("连接尚未验证")),
         "E_CORE_EXIT" => Some(crate::i18n::tr("内核进程已退出")),
+        "E_GUARD_ACTIVE" => Some(crate::i18n::tr(
+            "断网保护已保留。重试连接，或主动解除保护以恢复普通网络。",
+        )),
+        "E_RECOVERY_PENDING" => Some(crate::i18n::tr(
+            "系统网络需要恢复，请重试连接或恢复普通网络。",
+        )),
         _ => None,
     };
     if let Some(message) = connection {
@@ -123,6 +129,8 @@ mod tests {
     fn connection_feedback_keeps_safe_support_codes() {
         assert_eq!(display("E_CONNECT"), "连接尚未验证 (E_CONNECT)");
         assert_eq!(display("E_CORE_EXIT"), "内核进程已退出 (E_CORE_EXIT)");
+        assert!(display("E_GUARD_ACTIVE").starts_with("断网保护已保留。"));
+        assert!(display("E_RECOVERY_PENDING").starts_with("系统网络需要恢复"));
         assert!(!display("E_CONNECT provider text").contains("provider"));
     }
     #[test]
