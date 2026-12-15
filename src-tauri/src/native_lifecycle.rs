@@ -18,11 +18,6 @@ pub fn set_login_option(enabled: bool) -> Result<(), String> {
     crate::engine::private_write(&path, bytes).map_err(|_| "无法保存登录启动配置".into())
 }
 pub fn install(app: tauri::AppHandle) {
-    let startup_request = app
-        .state::<Arc<Controller>>()
-        .snapshot()
-        .operation
-        .request_id;
     if app
         .state::<crate::AppState>()
         .0
@@ -116,30 +111,6 @@ pub fn install(app: tauri::AppHandle) {
                     }
                 }
                 Err(mpsc::RecvTimeoutError::Timeout) => (),
-            }
-        }
-    });
-    let engine = app.state::<crate::AppState>().0.clone();
-    tauri::async_runtime::spawn_blocking(move || {
-        let auto = engine
-            .lock()
-            .is_ok_and(|mut engine| engine.snapshot().network.auto_connect);
-        if auto {
-            let result = crate::desktop::allow_connect(&app).and_then(|_| {
-                app.state::<std::sync::Arc<crate::connection_control::Controller>>()
-                    .inner()
-                    .submit_if_current(startup_request, Desired::Connect(None))
-                    .map(|_| ())
-            });
-            if let Err(error) = result {
-                if error == "E_SUPERSEDED" {
-                    return;
-                }
-                if let Some(control) = app.try_state::<crate::desktop::Control>() {
-                    if let Ok(mut saved) = control.error.lock() {
-                        *saved = Some(error);
-                    }
-                }
             }
         }
     });

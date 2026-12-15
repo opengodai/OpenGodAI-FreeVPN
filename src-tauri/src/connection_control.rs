@@ -53,7 +53,25 @@ impl Controller {
             *self.cached.lock().unwrap() = value;
         }
         let mut value = self.cached.lock().unwrap().clone();
-        value.operation = self.operation.lock().unwrap().clone();
+        {
+            let mut op = self.operation.lock().unwrap();
+            // A supervisor can restart the core without a new UI request.
+            // Never carry the previous tunnel's green indicator across a restart.
+            if op.phase == "ready"
+                && (value.state != "connected"
+                    || value.selected_id != op.target_id
+                    || value.error.is_some())
+            {
+                op.verified = false;
+                op.phase = if value.state == "reconnecting" {
+                    "recovering"
+                } else {
+                    "idle"
+                }
+                .into();
+            }
+            value.operation = op.clone();
+        }
         if value.operation.active() {
             value.state = if value.operation.phase == "disconnecting"
                 || value.operation.target_id.is_none()
@@ -86,6 +104,54 @@ impl Controller {
         }
         Err("E_STATE_BUSY".into())
     }
+    // Only the untouched initial generation is eligible. A rapid disconnect
+    // during startup is authoritative even if this task has not started yet.
+    pub fn startup(self: &Arc<Self>) -> Result<(), String> {
+        let s = self.fresh()?;
+        if !s.network.auto_connect
+            || !s.capabilities.supports_auto_connect
+            || s.state != "disconnected"
+            || s.guard_active
+            || s.recovery_pending
+            || s.error.is_some()
+            || s.selected_id.is_none()
+        {
+            return Ok(());
+        }
+        self.submit_if_current(0, Desired::Connect(s.selected_id))
+            .map(|_| ())
+    }
+
+    pub fn verify_recovered(self: &Arc<Self>, s: &Snapshot) {
+        if s.operation.phase != "recovering"
+            || s.state != "connected"
+            || s.selected_id.is_none()
+            || s.selected_id != s.operation.target_id
+            || s.error.is_some()
+        {
+            return;
+        }
+        let id = s.operation.request_id;
+        {
+            let mut op = self.operation.lock().unwrap();
+            if op.request_id != id || op.phase != "recovering" {
+                return;
+            }
+            op.phase = "verifying".into();
+        }
+        let this = self.clone();
+        std::thread::spawn(move || {
+            if !this.current(id) {
+                return;
+            }
+            let outcome = this.driver.verify(&|| !this.current(id));
+            match outcome {
+                Ok(()) => this.update(id, "ready", None, true),
+                Err(err) => this.update(id, "failed", Some(err), false),
+            }
+        });
+    }
+
     pub fn stop_and_wait(self: &Arc<Self>, timeout: Duration) -> Result<(), String> {
         let id = self.submit(Desired::Disconnect)?.operation.request_id;
         let deadline = Instant::now() + timeout;
@@ -114,7 +180,6 @@ impl Controller {
         self.submit_inner(desired, None)
     }
     // Native background decisions must not supersede a newer explicit user action.
-    #[cfg(any(target_os = "macos", test))]
     pub(crate) fn submit_if_current(
         self: &Arc<Self>,
         request_id: u64,
@@ -189,7 +254,6 @@ impl Controller {
                 match next {
                     Some((id, desired)) => {
                         if let Err(error) = this.execute(id, desired) {
-                            if this.current(id) {}
                             this.update(id, "failed", Some(error), false);
                         }
                     }
@@ -510,6 +574,50 @@ mod tests {
             .unwrap();
         until(|| c.snapshot().operation.verified);
     }
+    #[test]
+    fn startup_requires_explicit_consent_and_never_overrides_disconnect() {
+        let fake = Fake::new();
+        {
+            let mut state = fake.value.lock().unwrap();
+            state.state = "disconnected".into();
+            state.capabilities.supports_auto_connect = true;
+        }
+        let c = Controller::with_driver(fake.clone());
+        c.startup().unwrap();
+        assert_eq!(c.snapshot().operation.request_id, 0);
+        fake.value.lock().unwrap().network.auto_connect = true;
+        fake.value.lock().unwrap().recovery_pending = true;
+        c.startup().unwrap();
+        assert_eq!(c.snapshot().operation.request_id, 0);
+        fake.value.lock().unwrap().recovery_pending = false;
+        c.startup().unwrap();
+        until(|| c.snapshot().operation.verified);
+        c.stop_and_wait(Duration::from_secs(2)).unwrap();
+        assert_eq!(c.startup().unwrap_err(), "E_SUPERSEDED");
+        assert_eq!(c.snapshot().state, "disconnected");
+    }
+
+    #[test]
+    fn restored_tunnel_requires_new_verification_without_restarting_it() {
+        let fake = Fake::new();
+        let c = Controller::with_driver(fake.clone());
+        c.submit(Desired::Connect(None)).unwrap();
+        until(|| c.snapshot().operation.verified);
+        fake.value.lock().unwrap().state = "reconnecting".into();
+        assert!(!c.snapshot().operation.verified);
+        fake.value.lock().unwrap().state = "connected".into();
+        let recovered = c.snapshot();
+        assert!(!recovered.operation.verified);
+        fake.fail_verify.store(true, Ordering::Release);
+        c.verify_recovered(&recovered);
+        until(|| c.snapshot().operation.phase == "failed");
+        assert_eq!(c.snapshot().error.as_deref(), Some("E_TIMEOUT"));
+        assert!(fake.trace.lock().unwrap().is_empty());
+        c.stop_and_wait(Duration::from_secs(2)).unwrap();
+        c.verify_recovered(&recovered);
+        assert_eq!(c.snapshot().state, "disconnected");
+    }
+
     #[test]
     fn tunnel_readiness_is_not_reported_as_verified_internet() {
         let fake = Fake::new();

@@ -66,6 +66,38 @@ fn connected_system_vpn() -> Result<Option<String>, String> {
 
 pub(crate) use crate::private_fs::{private_dir, private_write};
 
+// Previously unsupported toggles in old stores must never opt users into
+// new unattended behavior. Record the platform only on an explicit settings save.
+fn load_network(bytes: &[u8], platform: &str) -> Result<NetworkSettings, serde_json::Error> {
+    let mut settings: NetworkSettings = serde_json::from_slice(bytes)?;
+    if matches!(platform, "windows" | "linux") {
+        #[derive(Deserialize)]
+        struct Consent {
+            #[serde(default, rename = "desktopConsent")]
+            platform: String,
+        }
+        let consent: Consent = serde_json::from_slice(bytes)?;
+        if consent.platform != platform {
+            settings.auto_connect = false;
+            settings.start_at_login = false;
+            if platform == "windows" {
+                settings.auto_reconnect = false;
+            }
+        }
+    }
+    Ok(settings)
+}
+fn stored_network(
+    settings: &NetworkSettings,
+    platform: &str,
+) -> Result<Vec<u8>, serde_json::Error> {
+    let mut value = serde_json::to_value(settings)?;
+    if matches!(platform, "windows" | "linux") {
+        value["desktopConsent"] = json!(platform);
+    }
+    serde_json::to_vec_pretty(&value)
+}
+
 impl Engine {
     pub fn new(resource: PathBuf, root: PathBuf) -> Result<Self, Box<dyn std::error::Error>> {
         private_dir(&root)?;
@@ -74,7 +106,7 @@ impl Engine {
         crate::privacy::purge_legacy(&root)?;
         let network_record = crate::secure_store::read(&root, "network.json", 32 * 1024 * 1024)?;
         let mut network = if let Some(record) = &network_record {
-            let settings: NetworkSettings = serde_json::from_slice(&record.bytes)?;
+            let settings = load_network(&record.bytes, std::env::consts::OS)?;
             crate::network::validate(&settings)?;
             settings
         } else {
@@ -737,7 +769,7 @@ impl Engine {
         let saved = crate::secure_store::write(
             &self.root,
             "network.json",
-            &serde_json::to_vec_pretty(&settings).map_err(|_| "网络配置保存失败")?,
+            &stored_network(&settings, std::env::consts::OS).map_err(|_| "网络配置保存失败")?,
         );
         if saved.is_err() {
             #[cfg(target_os = "macos")]
@@ -1126,20 +1158,13 @@ impl Engine {
             };
             #[cfg(target_os = "windows")]
             let mut command = {
-                let mut cmd = Command::new("powershell.exe");
                 let arguments = format!(
                     "--vpn-helper \"{}\" \"{}\" {}",
                     path.display(),
                     self.core.display(),
                     parent
                 );
-                let script = format!(
-                    "$p=Start-Process -FilePath '{}' -ArgumentList '{}' -Verb RunAs -PassThru -Wait; exit $p.ExitCode",
-                    executable.display().to_string().replace('\'', "''"),
-                    arguments.replace('\'', "''")
-                );
-                cmd.args(["-NoProfile", "-NonInteractive", "-Command", &script]);
-                cmd
+                elevated_windows_command(&executable, &arguments)
             };
             #[cfg(any(target_os = "android", target_os = "ios"))]
             return Err("移动端需要原生 VPN 插件".into());
@@ -1174,28 +1199,30 @@ impl Engine {
     pub fn stop(&mut self) -> Result<(), String> {
         self.connect_ticket
             .fetch_add(1, std::sync::atomic::Ordering::AcqRel);
+        #[cfg(any(windows, target_os = "macos"))]
         let had_root_helper = self.helper && self.store.mode == "tun";
+        #[cfg(any(windows, target_os = "macos"))]
         let mut helper_exited_successfully = false;
         private_write(&self.root.join("runtime/stop"), b"stop")
             .map_err(|_| "无法通知 VPN 助手停止")?;
         if let Some(child) = self.child.as_mut() {
             if self.helper {
-                private_write(&self.root.join("runtime/stop"), b"stop")
-                    .map_err(|_| "无法通知 VPN 助手停止")?;
-                for _ in 0..60 {
+                // Windows permits 6s for a graceful stop and 2s for forced
+                // termination, followed by adapter cleanup and launcher exit.
+                let polls = if cfg!(windows) { 120 } else { 60 };
+                for _ in 0..polls {
                     if child.try_wait().map_err(|_| "无法读取进程状态")?.is_some() {
                         break;
                     }
                     std::thread::sleep(std::time::Duration::from_millis(100));
                 }
-                if child.try_wait().ok().flatten().is_none() {
+                let Some(_exit) = child.try_wait().map_err(|_| "无法读取进程状态")? else {
                     return Err("正在等待系统 VPN 清理，请稍后重试断开".into());
+                };
+                #[cfg(any(windows, target_os = "macos"))]
+                {
+                    helper_exited_successfully = _exit.success();
                 }
-                helper_exited_successfully = child
-                    .try_wait()
-                    .ok()
-                    .flatten()
-                    .is_some_and(|status| status.success());
             } else {
                 #[cfg(unix)]
                 unsafe {
@@ -1210,38 +1237,55 @@ impl Engine {
             self.child = None;
         }
         self.state = "disconnected".into();
-        let ready_path = self.root.join("runtime/ready.json");
-        let ready = fs::read(&ready_path)
-            .ok()
-            .and_then(|b| serde_json::from_slice::<Value>(&b).ok());
-        let confirmed_clean = helper_exited_successfully
-            && ready.as_ref().is_some_and(|v| {
-                v["state"] == "disconnected"
-                    && v["guardActive"] != true
-                    && v["recoveryPending"] != true
-            });
-        #[cfg(target_os = "macos")]
-        if ready
-            .as_ref()
-            .is_some_and(|v| v["guardActive"] == true || v["recoveryPending"] == true)
-            || (!confirmed_clean
-                && (had_root_helper || self.root.join("runtime/root-session-pending").exists()))
-            || (self.store.mode == "tun"
-                && ready_path.exists()
-                && !ready.as_ref().is_some_and(|v| v["state"] == "disconnected"))
+        #[cfg(any(windows, target_os = "macos"))]
         {
-            let runtime = self.root.join("runtime");
-            let parent = std::process::id().to_string();
-            let result = crate::macos_privilege::command(
-                "--vpn-helper-release",
-                &[runtime.as_os_str(), std::ffi::OsStr::new(&parent)],
-            )?
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .map_err(|_| "无法解除断网保护")?;
-            if !result.success() {
-                return Err("断网保护尚未解除，请重试断开连接".into());
+            let ready_path = self.root.join("runtime/ready.json");
+            let ready = fs::read(&ready_path)
+                .ok()
+                .and_then(|b| serde_json::from_slice::<Value>(&b).ok());
+            let confirmed_clean = helper_exited_successfully
+                && ready.as_ref().is_some_and(|v| {
+                    v["state"] == "disconnected"
+                        && v["guardActive"] != true
+                        && v["recoveryPending"] != true
+                });
+            #[cfg(target_os = "macos")]
+            if ready
+                .as_ref()
+                .is_some_and(|v| v["guardActive"] == true || v["recoveryPending"] == true)
+                || (!confirmed_clean
+                    && (had_root_helper || self.root.join("runtime/root-session-pending").exists()))
+                || (self.store.mode == "tun"
+                    && ready_path.exists()
+                    && !ready.as_ref().is_some_and(|v| v["state"] == "disconnected"))
+            {
+                let runtime = self.root.join("runtime");
+                let parent = std::process::id().to_string();
+                let result = crate::macos_privilege::command(
+                    "--vpn-helper-release",
+                    &[runtime.as_os_str(), std::ffi::OsStr::new(&parent)],
+                )?
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status()
+                .map_err(|_| "无法解除断网保护")?;
+                if !result.success() {
+                    return Err("断网保护尚未解除，请重试断开连接".into());
+                }
+            }
+            #[cfg(windows)]
+            if !confirmed_clean
+                && (had_root_helper || self.root.join("runtime/root-session-pending").exists())
+            {
+                let executable = std::env::current_exe().map_err(|_| "无法定位应用")?;
+                let result = elevated_windows_command(&executable, "--vpn-helper-release")
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null())
+                    .status()
+                    .map_err(|_| "正在等待系统 VPN 清理，请稍后重试断开")?;
+                if !result.success() {
+                    return Err("正在等待系统 VPN 清理，请稍后重试断开".into());
+                }
             }
         }
         if let Ok(bytes) = fs::read(self.root.join("runtime/ready.json")) {
@@ -1376,6 +1420,18 @@ impl Engine {
     }
 }
 
+#[cfg(windows)]
+fn elevated_windows_command(executable: &std::path::Path, arguments: &str) -> Command {
+    let mut cmd = Command::new("powershell.exe");
+    let script = format!(
+        "$p=Start-Process -FilePath '{}' -ArgumentList '{}' -Verb RunAs -PassThru -Wait; exit $p.ExitCode",
+        executable.display().to_string().replace('\'', "''"),
+        arguments.replace('\'', "''")
+    );
+    cmd.args(["-NoProfile", "-NonInteractive", "-Command", &script]);
+    cmd
+}
+
 pub fn proxy_helper_entry() -> bool {
     let args: Vec<String> = std::env::args().collect();
     if args.get(1).map(String::as_str) != Some("--proxy-helper") {
@@ -1466,6 +1522,30 @@ pub use runtime_config::build_config;
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn dormant_desktop_preferences_never_grant_startup_consent() {
+        let settings = NetworkSettings {
+            auto_connect: true,
+            auto_reconnect: true,
+            start_at_login: true,
+            ..Default::default()
+        };
+        let legacy = serde_json::to_vec(&settings).unwrap();
+        for platform in ["windows", "linux"] {
+            let migrated = load_network(&legacy, platform).unwrap();
+            assert!(!migrated.auto_connect && !migrated.start_at_login);
+            assert_eq!(migrated.auto_reconnect, platform == "linux");
+            let saved = stored_network(&settings, platform).unwrap();
+            assert_eq!(load_network(&saved, platform).unwrap(), settings);
+        }
+        assert_eq!(load_network(&legacy, "macos").unwrap(), settings);
+        assert!(
+            !load_network(&stored_network(&settings, "linux").unwrap(), "windows")
+                .unwrap()
+                .auto_connect
+        );
+    }
+
     #[test]
     fn installed_package_ignores_legacy_component_selection_without_deleting_it() {
         let root =

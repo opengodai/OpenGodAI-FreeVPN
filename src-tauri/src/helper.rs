@@ -9,8 +9,57 @@ mod updates;
 #[path = "helper_windows.rs"]
 mod windows_supervisor;
 
+// Match the Unix supervisor's backoff policy. A healthy session resets
+// the budget. Intentional stops take precedence over any pending retry.
+#[cfg(any(windows, test))]
+fn restart_delay(
+    enabled: bool,
+    attempts: &mut u32,
+    healthy_for: std::time::Duration,
+) -> Option<std::time::Duration> {
+    if !enabled {
+        return None;
+    }
+    if healthy_for > std::time::Duration::from_secs(30) {
+        *attempts = 0;
+    }
+    if *attempts >= 8 {
+        return None;
+    }
+    let seconds = (1u64 << *attempts).min(30);
+    *attempts += 1;
+    Some(std::time::Duration::from_secs(seconds))
+}
+#[test]
+fn bounded_restart_requires_consent_and_resets_after_healthy_session() {
+    use std::time::Duration;
+    let mut attempts = 0;
+    assert_eq!(restart_delay(false, &mut attempts, Duration::ZERO), None);
+    for delay in [1, 2, 4, 8, 16, 30, 30, 30] {
+        assert_eq!(
+            restart_delay(true, &mut attempts, Duration::ZERO),
+            Some(Duration::from_secs(delay))
+        );
+    }
+    assert_eq!(
+        restart_delay(true, &mut attempts, Duration::from_secs(1)),
+        None
+    );
+    assert_eq!(
+        restart_delay(true, &mut attempts, Duration::from_secs(31)),
+        Some(Duration::from_secs(1))
+    );
+}
+
 pub fn entry() -> bool {
     let args: Vec<String> = std::env::args().collect();
+    #[cfg(windows)]
+    if args.get(1).map(String::as_str) == Some("--vpn-helper-release") {
+        if args.len() != 2 || windows_supervisor::release().is_err() {
+            std::process::exit(1);
+        }
+        return true;
+    }
     #[cfg(target_os = "macos")]
     if args.get(1).map(String::as_str) == Some("--vpn-helper-release") {
         if args.len() != 4

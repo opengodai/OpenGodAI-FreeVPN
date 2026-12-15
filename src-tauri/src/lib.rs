@@ -159,6 +159,8 @@ pub fn run() {
             local_control::install(app.handle().clone()).map_err(std::io::Error::other)?;
             #[cfg(target_os = "macos")]
             native_lifecycle::install(app.handle().clone());
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            desktop::start_if_requested(app.handle().clone());
             #[cfg(not(target_os = "ios"))]
             subscriptions::start(root.clone(), &engine).map_err(std::io::Error::other)?;
             Ok(())
@@ -330,6 +332,20 @@ mod desktop {
                 *error = None;
             }
         }
+    }
+
+    pub fn start_if_requested(app: tauri::AppHandle) {
+        tauri::async_runtime::spawn_blocking(move || {
+            let controller = app.state::<Arc<connection_control::Controller>>();
+            if app.state::<Control>().quitting.load(Ordering::Acquire) {
+                return;
+            }
+            if let Err(error) = controller.inner().startup() {
+                if error != "E_SUPERSEDED" {
+                    report(&app, error);
+                }
+            }
+        });
     }
 
     pub fn allow_connect(app: &tauri::AppHandle) -> Result<(), String> {
@@ -616,13 +632,14 @@ mod desktop {
                     break;
                 }
                 // Release the engine mutex before dispatching native menu updates to the main thread.
-                let snapshot = Some(
-                    app.state::<Arc<connection_control::Controller>>()
-                        .snapshot(),
-                );
-                if let Some(snapshot) = snapshot {
+                let controller = app.state::<Arc<connection_control::Controller>>();
+                {
+                    let snapshot = controller.snapshot();
                     let quitting = control.quitting.load(Ordering::Acquire);
                     let busy = control.busy.load(Ordering::Acquire) || quitting;
+                    if !busy {
+                        controller.inner().verify_recovered(&snapshot);
+                    }
                     let active = matches!(
                         snapshot.state.as_str(),
                         "connecting" | "connected" | "disconnecting" | "reconnecting"

@@ -847,10 +847,7 @@ impl Recovery {
         }
         if let Some(luid) = interface_luid() {
             // A previous run only owns this named interface. Never touch other adapters.
-            if self
-                .tunnel_luid
-                .is_some_and(|saved| saved != unsafe { luid.Value })
-            {
+            if self.tunnel_luid != Some(unsafe { luid.Value }) {
                 return Err(
                     "The VPN adapter identity changed; manual recovery is required.".into(),
                 );
@@ -918,9 +915,22 @@ impl Recovery {
         }
     }
 }
+// An interrupted supervisor may leave a protected recovery record. This
+// operation takes no paths from the caller and cannot start a VPN.
+pub fn release() -> Result<()> {
+    administrator()?;
+    let security = AdminSecurity::new()?;
+    let _mutex = MutexGuard::acquire(&security)?;
+    let (root, _hold) = root_directory(&security)?;
+    recover(&root)
+}
+
 fn recover(root: &Path) -> Result<()> {
     let path = root.join("recovery.json");
-    if !path.exists() {
+    if !path
+        .try_exists()
+        .map_err(|_| "Cannot check Windows recovery record.")?
+    {
         return Ok(());
     }
     let saved: Recovery = serde_json::from_slice(&read_bounded(
@@ -1000,6 +1010,28 @@ fn run_inner(
     status(ready, "connecting", None)?;
     let config_bytes = read_bounded(file_open(config, false, Some(sid), true, false)?, 1_048_576)?;
     validate_config(&config_bytes)?;
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase", deny_unknown_fields)]
+    struct Options {
+        enabled: bool,
+        #[serde(rename = "allowLan")]
+        _allow_lan: bool,
+        reconnect: bool,
+    }
+    let options: Options = serde_json::from_slice(&read_bounded(
+        file_open(
+            &runtime.join("recovery-options.json"),
+            false,
+            Some(sid),
+            true,
+            false,
+        )?,
+        1024,
+    )?)
+    .map_err(|_| "Invalid recovery options.")?;
+    if options.enabled {
+        return Err("System network guard is unavailable on Windows.".into());
+    }
     let (_, dll_hash) = hashes()?;
     let core_bytes = read_bounded(file_open(core, false, None, false, false)?, 134_217_728)?;
     // Wintun has its own fixed official trust anchor; updating Xray must never
@@ -1106,57 +1138,91 @@ fn run_inner(
     let mut recovery = Recovery::capture()?;
     recovery.directory = directory.clone();
     recovery.save(&root, &security)?;
-    let mut child = CoreProcess::start(
-        &directory.join("xray.exe"),
-        &directory.join("config.json"),
-        &directory,
-        &windows_directory()?,
-    )?;
+    let windows = windows_directory()?;
+    let spawn = || {
+        CoreProcess::start(
+            &directory.join("xray.exe"),
+            &directory.join("config.json"),
+            &directory,
+            &windows,
+        )
+    };
+    let stopping = || {
+        (unsafe { WaitForSingleObject(parent.0, 0) } != WAIT_TIMEOUT)
+            || runtime.join("stop").exists()
+            || STOP.load(Ordering::Relaxed)
+    };
+    let mut child = spawn()?;
     let operation = (|| -> Result<()> {
-        let deadline = Instant::now() + Duration::from_secs(20);
+        let mut attempts = 0;
         loop {
-            if child.exited() {
-                return Err("Xray exited before creating the Windows VPN adapter.".into());
-            }
-            if let Some(luid) = interface_luid() {
-                let value = unsafe { luid.Value };
-                if recovery.tunnel_luid != Some(value) {
-                    recovery.tunnel_luid = Some(value);
-                    recovery.save(&root, &security)?;
-                    record_adapter(&root, &security, value)?;
+            let deadline = Instant::now() + Duration::from_secs(20);
+            loop {
+                if stopping() {
+                    return Ok(());
                 }
-                if routes_ready(luid) {
-                    break;
+                if child.exited() {
+                    return Err("Xray exited before creating the Windows VPN adapter.".into());
                 }
+                if let Some(luid) = interface_luid() {
+                    let value = unsafe { luid.Value };
+                    if recovery.tunnel_luid != Some(value) {
+                        recovery.tunnel_luid = Some(value);
+                        recovery.save(&root, &security)?;
+                        record_adapter(&root, &security, value)?;
+                    }
+                    if routes_ready(luid) {
+                        break;
+                    }
+                }
+                if Instant::now() >= deadline {
+                    return Err(
+                        "The Windows VPN adapter and both default routes did not become ready."
+                            .into(),
+                    );
+                }
+                std::thread::sleep(Duration::from_millis(100));
             }
-            if unsafe { WaitForSingleObject(parent.0, 0) } != WAIT_TIMEOUT
-                || runtime.join("stop").exists()
-                || STOP.load(Ordering::Relaxed)
-            {
+            if stopping() {
                 return Ok(());
             }
-            if Instant::now() >= deadline {
-                return Err(
-                    "The Windows VPN adapter and both default routes did not become ready.".into(),
-                );
+            status(ready, "connected", None)?;
+            let started = Instant::now();
+            while !child.exited() {
+                if stopping() {
+                    return status(ready, "disconnecting", None);
+                }
+                std::thread::sleep(Duration::from_millis(200));
             }
-            std::thread::sleep(Duration::from_millis(100));
-        }
-        // The adapter exists and the real core is alive; no Internet reachability is inferred.
-        status(ready, "connected", None)?;
-        loop {
-            if unsafe { WaitForSingleObject(parent.0, 0) } != WAIT_TIMEOUT
-                || runtime.join("stop").exists()
-                || STOP.load(Ordering::Relaxed)
-            {
-                break;
+            if stopping() {
+                return Ok(());
             }
-            if child.exited() {
+            let Some(delay) =
+                super::restart_delay(options.reconnect, &mut attempts, started.elapsed())
+            else {
                 return Err("The Windows VPN core exited unexpectedly.".into());
+            };
+            status(ready, "reconnecting", None)?;
+            child.stop()?;
+            recovery.restore()?;
+            let until = Instant::now() + delay;
+            while Instant::now() < until {
+                if stopping() {
+                    return Ok(());
+                }
+                std::thread::sleep(Duration::from_millis(100));
             }
-            std::thread::sleep(Duration::from_millis(200));
+            if let Some(luid) = interface_luid() {
+                if recovery.tunnel_luid != Some(unsafe { luid.Value }) {
+                    return Err("Windows VPN adapter ownership changed.".into());
+                }
+            }
+            if stopping() {
+                return Ok(());
+            }
+            // Reuse the already verified private snapshot and original recovery record.
+            child = spawn()?;
         }
-        status(ready, "disconnecting", None)
     })();
     let forced = child.stop()?;
     recovery.restore()?;
