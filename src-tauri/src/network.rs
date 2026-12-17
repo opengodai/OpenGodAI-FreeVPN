@@ -170,15 +170,13 @@ fn domain_pattern_kind(value: &str) -> (DomainPatternKind, &str) {
 }
 
 fn domain_suffix(child: &str, parent: &str) -> bool {
-    let child = child.to_ascii_lowercase();
-    let parent = parent.to_ascii_lowercase();
+    let child = child.to_lowercase();
+    let parent = parent.to_lowercase();
     child == parent || child.ends_with(&format!(".{parent}"))
 }
 
 fn contains_folded(haystack: &str, needle: &str) -> bool {
-    haystack
-        .to_ascii_lowercase()
-        .contains(&needle.to_ascii_lowercase())
+    haystack.to_lowercase().contains(&needle.to_lowercase())
 }
 
 // Whether an earlier non-direct domain pattern could match a host covered by
@@ -188,7 +186,9 @@ fn domain_patterns_overlap(earlier: &str, candidate: &str) -> bool {
     let (a_kind, a_value) = domain_pattern_kind(earlier);
     let (b_kind, b_value) = domain_pattern_kind(candidate);
     match (a_kind, b_kind) {
-        (DomainPatternKind::Full, DomainPatternKind::Full) => a_value.eq_ignore_ascii_case(b_value),
+        (DomainPatternKind::Full, DomainPatternKind::Full) => {
+            a_value.to_lowercase() == b_value.to_lowercase()
+        }
         (DomainPatternKind::Full, DomainPatternKind::Domain) => domain_suffix(a_value, b_value),
         (DomainPatternKind::Domain, DomainPatternKind::Full) => domain_suffix(b_value, a_value),
         (DomainPatternKind::Domain, DomainPatternKind::Domain) => {
@@ -554,6 +554,8 @@ mod tests {
             &["domain:only.invalid", "domain:only.invalid"],
         )];
         assert_eq!(direct_domains(&s), vec!["domain:only.invalid"]);
+        assert!(domain_suffix("Ä.example", "ä.example"));
+        assert!(contains_folded("Ä.example", "ä"));
     }
     #[test]
     fn ipv6_off_is_blocked_not_unrouted() {
