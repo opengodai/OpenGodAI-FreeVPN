@@ -160,6 +160,8 @@ fn domain_pattern_kind(value: &str) -> (DomainPatternKind, &str) {
     } else if value.starts_with("regexp:")
         || value.starts_with("dotless:")
         || value.starts_with("ext:")
+        || value.starts_with("ext-domain:")
+        || value.starts_with("ext-site:")
         || value.starts_with("geosite:")
     {
         (DomainPatternKind::Other, value)
@@ -169,14 +171,24 @@ fn domain_pattern_kind(value: &str) -> (DomainPatternKind, &str) {
     }
 }
 
+fn lowercase_for_match(value: &str) -> String {
+    // Xray uses Go strings.ToLower (Unicode simple lowercase mapping). Rust's
+    // to_lowercase can expand a character, e.g. U+0130 becomes "i" plus a
+    // combining dot, so use the first mapping to match the Go matcher.
+    value
+        .chars()
+        .map(|c| c.to_lowercase().next().unwrap_or(c))
+        .collect()
+}
+
 fn domain_suffix(child: &str, parent: &str) -> bool {
-    let child = child.to_lowercase();
-    let parent = parent.to_lowercase();
+    let child = lowercase_for_match(child);
+    let parent = lowercase_for_match(parent);
     child == parent || child.ends_with(&format!(".{parent}"))
 }
 
 fn contains_folded(haystack: &str, needle: &str) -> bool {
-    haystack.to_lowercase().contains(&needle.to_lowercase())
+    lowercase_for_match(haystack).contains(&lowercase_for_match(needle))
 }
 
 // Whether an earlier non-direct domain pattern could match a host covered by
@@ -187,7 +199,7 @@ fn domain_patterns_overlap(earlier: &str, candidate: &str) -> bool {
     let (b_kind, b_value) = domain_pattern_kind(candidate);
     match (a_kind, b_kind) {
         (DomainPatternKind::Full, DomainPatternKind::Full) => {
-            a_value.to_lowercase() == b_value.to_lowercase()
+            lowercase_for_match(a_value) == lowercase_for_match(b_value)
         }
         (DomainPatternKind::Full, DomainPatternKind::Domain) => domain_suffix(a_value, b_value),
         (DomainPatternKind::Domain, DomainPatternKind::Full) => domain_suffix(b_value, a_value),
@@ -201,9 +213,12 @@ fn domain_patterns_overlap(earlier: &str, candidate: &str) -> bool {
 }
 
 // Only unconditional direct-domain rules may select the direct resolver, and
-// only where no earlier enabled non-direct domain rule could match first.
+// only where no earlier enabled non-direct rule could match first. A non-direct
+// rule with no domain condition may match any host through its other
+// conditions, so it blocks all later direct-domain candidates conservatively.
 fn direct_dns_domains(settings: &NetworkSettings) -> Vec<&str> {
     let mut blocked: Vec<&str> = Vec::new();
+    let mut blocked_by_condition = false;
     let mut accepted: Vec<&str> = Vec::new();
     for rule in settings.rules.iter().filter(|rule| rule.enabled) {
         if rule.action == "direct"
@@ -212,7 +227,8 @@ fn direct_dns_domains(settings: &NetworkSettings) -> Vec<&str> {
             && rule.network.is_empty()
         {
             for domain in &rule.domains {
-                if !accepted.contains(&domain.as_str())
+                if !blocked_by_condition
+                    && !accepted.contains(&domain.as_str())
                     && !blocked
                         .iter()
                         .any(|earlier| domain_patterns_overlap(earlier, domain))
@@ -221,7 +237,11 @@ fn direct_dns_domains(settings: &NetworkSettings) -> Vec<&str> {
                 }
             }
         } else if rule.action != "direct" {
-            blocked.extend(rule.domains.iter().map(String::as_str));
+            if rule.domains.is_empty() {
+                blocked_by_condition = true;
+            } else {
+                blocked.extend(rule.domains.iter().map(String::as_str));
+            }
         }
     }
     accepted
@@ -556,6 +576,22 @@ mod tests {
         assert_eq!(direct_domains(&s), vec!["domain:only.invalid"]);
         assert!(domain_suffix("Ä.example", "ä.example"));
         assert!(contains_folded("Ä.example", "ä"));
+        assert_eq!(lowercase_for_match("İ.example"), "i.example");
+        assert!(domain_suffix("İ.EXAMPLE", "i.example"));
+        let mut port_only = rule("proxy", &[]);
+        port_only.port = "443".into();
+        s.rules = vec![port_only, rule("direct", &["domain:port-shadow.invalid"])];
+        assert!(direct_domains(&s).is_empty());
+        s.rules = vec![
+            rule("proxy", &["ext-domain:geosite.dat:category"]),
+            rule("direct", &["full:ads.example"]),
+        ];
+        assert!(direct_domains(&s).is_empty());
+        s.rules = vec![
+            rule("proxy", &["ext-site:geosite.dat:category"]),
+            rule("direct", &["full:ads.example"]),
+        ];
+        assert!(direct_domains(&s).is_empty());
     }
     #[test]
     fn ipv6_off_is_blocked_not_unrouted() {
