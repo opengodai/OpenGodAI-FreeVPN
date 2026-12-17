@@ -335,4 +335,30 @@ mod tests {
         s["log"] = json!({"error":"/tmp/private-user-file"});
         assert!(runtime(&s, true, &NetworkSettings::default()).is_err());
     }
+    #[test]
+    fn imported_server_listeners_are_replaced_by_the_owned_inbound() {
+        let source = json!({"inbounds":[{"tag":"hysteria-in","protocol":"hysteria","listen":"0.0.0.0","port":443}],"outbounds":[{"tag":"direct","protocol":"freedom"}]});
+        for tun in [false, true] {
+            let c = runtime(&source, tun, &NetworkSettings::default()).unwrap();
+            let inbounds = c["inbounds"].as_array().unwrap();
+            assert_eq!(inbounds[0]["tag"], "vpn-in");
+            assert_eq!(inbounds[0]["protocol"], if tun { "tun" } else { "socks" });
+            assert!(
+                inbounds
+                    .iter()
+                    .all(|i| i["tag"] == "vpn-in" || i["tag"] == "proxy-in")
+            );
+            assert!(
+                inbounds
+                    .iter()
+                    .all(|i| i["listen"].as_str().is_none_or(|l| l == "127.0.0.1"))
+            );
+            assert!(inbounds.iter().all(|i| i["protocol"] != "hysteria"));
+            assert!(
+                !serde_json::to_string(inbounds)
+                    .unwrap()
+                    .contains("hysteria-in")
+            );
+        }
+    }
 }

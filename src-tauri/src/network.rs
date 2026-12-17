@@ -26,21 +26,14 @@ pub fn validate(settings: &NetworkSettings) -> Result<(), String> {
     if settings.socks_port < 1024 {
         return Err("本地端口应为 1024–65535".into());
     }
-    if settings.dns_server.len() > 1024
-        || settings.dns_server.chars().any(char::is_whitespace)
-        || !(settings.dns_server.parse::<std::net::IpAddr>().is_ok()
-            || settings.dns_server.starts_with("https://"))
-    {
+    if !valid_dns_server(&settings.dns_server) {
         return Err("DNS 应为 IP 地址或 HTTPS DoH 地址".into());
     }
     if !["AsIs", "IPIfNonMatch", "IPOnDemand"].contains(&settings.domain_strategy.as_str()) {
         return Err("无效域名匹配策略".into());
     }
     if let Some(server) = &settings.direct_dns_server {
-        if server.len() > 1024
-            || server.chars().any(char::is_whitespace)
-            || !(server.parse::<std::net::IpAddr>().is_ok() || server.starts_with("https://"))
-        {
+        if !valid_dns_server(server) {
             return Err("DNS 应为 IP 地址或 HTTPS DoH 地址".into());
         }
     }
@@ -147,6 +140,30 @@ pub fn validate(settings: &NetworkSettings) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+fn valid_dns_server(value: &str) -> bool {
+    if value.len() > 1024 || value.chars().any(char::is_whitespace) {
+        return false;
+    }
+    if value.parse::<std::net::IpAddr>().is_ok() {
+        return true;
+    }
+    let Some(authority) = value
+        .strip_prefix("https://")
+        .map(|rest| rest.split(['/', '?', '#']).next().unwrap_or(""))
+    else {
+        return false;
+    };
+    if authority.is_empty() {
+        return false;
+    }
+    url::Url::parse(value).is_ok_and(|url| {
+        url.scheme() == "https"
+            && url.host_str().is_some()
+            && url.username().is_empty()
+            && url.password().is_none()
+    })
 }
 
 fn valid_domain_rule(value: &str) -> bool {
@@ -372,6 +389,32 @@ mod tests {
             1,
             "no direct domains means no local DNS request"
         );
+    }
+    #[test]
+    fn dns_server_requires_a_real_host_for_doh() {
+        for bad in ["https://", "https:///dns-query"] {
+            let mut s = NetworkSettings {
+                dns_server: bad.into(),
+                ..Default::default()
+            };
+            assert!(validate(&s).is_err(), "{bad}");
+            s.dns_server = "1.1.1.1".into();
+            s.direct_dns_server = Some(bad.into());
+            assert!(validate(&s).is_err(), "{bad}");
+        }
+        for good in [
+            "1.1.1.1",
+            "2606:4700:4700::1111",
+            "https://dns.example/dns-query",
+        ] {
+            let mut s = NetworkSettings {
+                dns_server: good.into(),
+                ..Default::default()
+            };
+            assert!(validate(&s).is_ok(), "{good}");
+            s.direct_dns_server = Some(good.into());
+            assert!(validate(&s).is_ok(), "{good}");
+        }
     }
     #[test]
     fn ipv6_off_is_blocked_not_unrouted() {

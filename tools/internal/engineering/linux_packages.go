@@ -195,6 +195,37 @@ func inspectLinuxTar(r io.Reader, want map[string]string) error {
 	return nil
 }
 
+func inspectLinuxControl(r io.Reader) error {
+	tr := tar.NewReader(r)
+	seen := map[string]bool{}
+	for {
+		h, err := tr.Next()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return err
+		}
+		name := strings.TrimPrefix(h.Name, "./")
+		if h.Typeflag == tar.TypeDir && (name == "" || name == ".") {
+			continue
+		}
+		if h.Typeflag != tar.TypeReg || (name != "control" && name != "md5sums") || seen[name] {
+			return fmt.Errorf("unexpected DEB control member %q", name)
+		}
+		seen[name] = true
+		if name == "control" {
+			b, err := io.ReadAll(io.LimitReader(tr, 65537))
+			if err != nil || len(b) > 65536 || !bytes.Contains(b, []byte("\n")) {
+				return errors.New("invalid DEB control file")
+			}
+		}
+	}
+	if !seen["control"] || !seen["md5sums"] {
+		return errors.New("DEB control archive is incomplete")
+	}
+	return nil
+}
 func inspectLinuxInstaller(ctx context.Context, root, file, version, arch string, want map[string]string) error {
 	target, _, err := linuxTargets(arch)
 	if err != nil {
@@ -209,6 +240,13 @@ func inspectLinuxInstaller(ctx context.Context, root, file, version, arch string
 				return fmt.Errorf("invalid DEB %s", field)
 			}
 		}
+		control, err := output(root, "dpkg-deb", "--ctrl-tarfile", file)
+		if err != nil {
+			return fmt.Errorf("cannot read DEB control archive: %w", err)
+		}
+		if err = inspectLinuxControl(bytes.NewReader(control)); err != nil {
+			return err
+		}
 		cmd = exec.CommandContext(ctx, "dpkg-deb", "--fsys-tarfile", file)
 	case ".rpm":
 		actual, err := output(root, "rpm", "-qp", "--queryformat", "%{ARCH} %{VERSION}-%{RELEASE}", file)
@@ -222,6 +260,16 @@ func inspectLinuxInstaller(ctx context.Context, root, file, version, arch string
 		post, err := output(root, "rpm", "-qp", "--queryformat", "%{POSTUN}", file)
 		if err != nil || !bytes.Equal(bytes.TrimSpace(post), bytes.TrimSpace(script)) {
 			return errors.New("unexpected RPM uninstall script")
+		}
+		for _, tag := range []string{"PREIN", "POSTIN", "PREUN", "PRETRANS", "POSTTRANS", "PREUNTRANS", "POSTUNTRANS", "VERIFYSCRIPT", "TRIGGERSCRIPTS", "FILETRIGGERSCRIPTS", "TRANSFILETRIGGERSCRIPTS"} {
+			scriptlet, err := output(root, "rpm", "-qp", "--queryformat", "%{"+tag+"}", file)
+			if err != nil {
+				return fmt.Errorf("cannot query RPM %s scriptlet: %w", tag, err)
+			}
+			value := strings.TrimSpace(string(scriptlet))
+			if value != "" && value != "(none)" {
+				return fmt.Errorf("unexpected RPM %s scriptlet", tag)
+			}
 		}
 		input, err := os.Open(file)
 		if err != nil {

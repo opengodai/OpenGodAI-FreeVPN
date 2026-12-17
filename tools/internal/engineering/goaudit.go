@@ -16,6 +16,8 @@ import (
 	"time"
 )
 
+const govulncheckVersion = "v1.9.0"
+
 // govulncheck -json returns exit status zero even with findings. Consume the
 // stream through EOF and retain lower-confidence matches separately.
 type goAssessment struct {
@@ -58,7 +60,7 @@ func assessGo(r io.Reader, mode string, result *goAssessment) error {
 					Level    string    `json:"scan_level"`
 					Mode     string    `json:"scan_mode"`
 				}
-				if configured || json.Unmarshal(raw, &cfg) != nil || cfg.Name != "govulncheck" || cfg.Version == "" || cfg.Protocol != "v1.0.0" || cfg.Level != "symbol" || cfg.Mode != mode || cfg.DB != "https://vuln.go.dev" || cfg.Updated.IsZero() {
+				if configured || json.Unmarshal(raw, &cfg) != nil || cfg.Name != "govulncheck" || cfg.Version != govulncheckVersion || cfg.Protocol != "v1.0.0" || cfg.Level != "symbol" || cfg.Mode != mode || cfg.DB != "https://vuln.go.dev" || cfg.Updated.IsZero() {
 					return errors.New("unexpected govulncheck configuration")
 				}
 				configured = true
@@ -143,6 +145,11 @@ func scanGo(ctx context.Context, dir, work, name, input, pin string) goAssessmen
 	}
 	if err := assessGo(bytes.NewReader(data), mode, &result); err != nil {
 		result.Error = err.Error()
+		return result
+	}
+	if input == "" && result.GoVersion != "go1.27.5" {
+		result.Error = "source scan requires Go 1.27.5"
+		result.Status = "failed"
 		return result
 	}
 	result.Status = "passed"

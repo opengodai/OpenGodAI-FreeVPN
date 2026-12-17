@@ -25,6 +25,7 @@ func TestGoReport(t *testing.T) {
 		{configEvent + inventoryEvent + `{"finding":{}}`, false},
 		{configEvent + inventoryEvent + `{"error":"unavailable"}`, false},
 		{configEvent + inventoryEvent + configEvent, false},
+		{strings.Replace(configEvent, "v1.9.0", "v0.0.1", 1) + inventoryEvent, false},
 		{strings.Replace(configEvent, "binary", "source", 1) + inventoryEvent, false},
 	} {
 		if err := assessGo(strings.NewReader(test.report), "binary", &goAssessment{}); (err == nil) != test.good {
@@ -69,6 +70,27 @@ func TestGoScannerRequiresCleanReportAndMatchingPin(t *testing.T) {
 			t.Fatal(err)
 		}
 		if result := scanGo(context.Background(), dir, dir, "test", input, tc.pin); result.Status != tc.want {
+			t.Fatalf("want %s, got %+v", tc.want, result)
+		}
+	}
+}
+
+func TestGoSourceScannerRequiresThePinnedToolchain(t *testing.T) {
+	if os.PathSeparator != '/' {
+		t.Skip("shell fixture")
+	}
+	dir := t.TempDir()
+	t.Setenv("PATH", dir)
+	sourceConfig := strings.Replace(configEvent, `"binary"`, `"source"`, 1)
+	for _, tc := range []struct{ inventory, want string }{
+		{inventoryEvent, "passed"},
+		{strings.Replace(inventoryEvent, "go1.27.5", "go1.27.3", 1), "failed"},
+	} {
+		script := "#!/bin/sh\necho '" + sourceConfig + tc.inventory + "'\nexit 0\n"
+		if err := os.WriteFile(filepath.Join(dir, "govulncheck"), []byte(script), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if result := scanGo(context.Background(), dir, dir, "source", "", ""); result.Status != tc.want {
 			t.Fatalf("want %s, got %+v", tc.want, result)
 		}
 	}

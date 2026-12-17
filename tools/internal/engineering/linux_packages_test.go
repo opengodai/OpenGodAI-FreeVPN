@@ -106,3 +106,33 @@ func TestLinuxBundleMarker(t *testing.T) {
 		t.Fatal("ambiguous marker accepted")
 	}
 }
+func TestLinuxControlRejectsMaintainerScripts(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		members map[string]string
+	}{
+		{"valid", map[string]string{"control": "Package: fixture\n", "md5sums": ""}},
+		{"unexpected postinst", map[string]string{"control": "Package: fixture\n", "md5sums": "", "postinst": "#!/bin/sh\n"}},
+		{"unexpected prerm", map[string]string{"control": "Package: fixture\n", "md5sums": "", "prerm": "#!/bin/sh\n"}},
+		{"missing md5sums", map[string]string{"control": "Package: fixture\n"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var data bytes.Buffer
+			w := tar.NewWriter(&data)
+			for name, body := range tc.members {
+				if err := w.WriteHeader(&tar.Header{Name: "./" + name, Mode: 0644, Size: int64(len(body))}); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := w.Write([]byte(body)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := w.Close(); err != nil {
+				t.Fatal(err)
+			}
+			if err := inspectLinuxControl(&data); (err == nil) != (tc.name == "valid") {
+				t.Fatalf("unexpected verdict: %v", err)
+			}
+		})
+	}
+}
