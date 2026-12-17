@@ -4,7 +4,7 @@
 
 Được phát triển và duy trì độc lập bởi một tác giả duy nhất: **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Các thành phần bên thứ ba giữ nguyên bản quyền và giấy phép riêng.
 
-**OpenGodAI FreeVPN 0.1.17** · [Chọn bản tải xuống](README.md)
+**OpenGodAI FreeVPN 0.1.18** · [Chọn bản tải xuống](README.md)
 
 Ngày có hiệu lực: 2026-11-22
 

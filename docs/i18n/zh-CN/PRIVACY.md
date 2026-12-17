@@ -4,7 +4,7 @@
 
 由 **[OpenGodAI（@opengodai）](https://github.com/opengodai)** 一人独立开发并维护；第三方组件保留各自的版权和许可。
 
-**OpenGodAI FreeVPN 0.1.17** · [按设备下载](README.md)
+**OpenGodAI FreeVPN 0.1.18** · [按设备下载](README.md)
 
 生效日期: 2026-11-22
 

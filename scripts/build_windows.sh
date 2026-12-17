@@ -9,7 +9,10 @@ case "${1:-x64}" in
   *) echo 'Usage: build_windows.sh [x64|arm64]' >&2; exit 2 ;;
 esac
 cd "$project_root"
-(cd tools && go run ./cmd/upstream -os windows -arch "$upstream_arch" -version v26.11.9 -out "../artifacts/windows-$label/core")
+if [ ! -f "artifacts/windows-$label/core/xray.exe" ]; then
+  echo "Missing prepared Windows core; prepare the pinned source-built core first" >&2
+  exit 1
+fi
 perl scripts/build_ui.pl
 # Existing approved icons are shared by Windows architectures. Do not regenerate Mac assets.
 perl scripts/check_brand.pl

@@ -4,7 +4,7 @@
 
 **[OpenGodAI (@opengodai)](https://github.com/opengodai)**가 혼자 독립적으로 개발하고 유지 관리합니다. 타사 구성 요소의 저작권과 라이선스는 그대로 유지됩니다.
 
-**OpenGodAI FreeVPN 0.1.17** · [기기에 맞는 다운로드](README.md)
+**OpenGodAI FreeVPN 0.1.18** · [기기에 맞는 다운로드](README.md)
 
 시행일: 2026-11-22
 

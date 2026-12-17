@@ -40,7 +40,7 @@ dependencies = [
 
 [[package]]
 name = "ai-free-vpn"
-version = "0.1.17"
+version = "0.1.18"
 dependencies = [
  "ai-free-vpn-model",
  "ai-free-vpn-parser",
@@ -85,7 +85,7 @@ dependencies = [
 
 [[package]]
 name = "ai-free-vpn-model"
-version = "0.1.17"
+version = "0.1.18"
 dependencies = [
  "serde",
  "serde_json",
@@ -93,7 +93,7 @@ dependencies = [
 
 [[package]]
 name = "ai-free-vpn-parser"
-version = "0.1.17"
+version = "0.1.18"
 dependencies = [
  "base64 0.23.1",
  "percent-encoding",
@@ -106,7 +106,7 @@ dependencies = [
 
 [[package]]
 name = "ai-free-vpn-platform-checks"
-version = "0.1.17"
+version = "0.1.18"
 dependencies = [
  "glib",
  "keyring",
@@ -117,7 +117,7 @@ dependencies = [
 
 [[package]]
 name = "ai-free-vpn-ui"
-version = "0.1.17"
+version = "0.1.18"
 dependencies = [
  "ai-free-vpn-model",
  "gloo-timers",
