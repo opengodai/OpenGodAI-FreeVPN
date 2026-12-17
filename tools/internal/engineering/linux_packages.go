@@ -261,15 +261,28 @@ func inspectLinuxInstaller(ctx context.Context, root, file, version, arch string
 		if err != nil || !bytes.Equal(bytes.TrimSpace(post), bytes.TrimSpace(script)) {
 			return errors.New("unexpected RPM uninstall script")
 		}
-		for _, tag := range []string{"PREIN", "POSTIN", "PREUN", "PRETRANS", "POSTTRANS", "PREUNTRANS", "POSTUNTRANS", "VERIFYSCRIPT", "TRIGGERSCRIPTS", "FILETRIGGERSCRIPTS", "TRANSFILETRIGGERSCRIPTS"} {
-			scriptlet, err := output(root, "rpm", "-qp", "--queryformat", "%{"+tag+"}", file)
+		empty := func(field string) error {
+			value, err := output(root, "rpm", "-qp", "--queryformat", "%{"+field+"}", file)
 			if err != nil {
-				return fmt.Errorf("cannot query RPM %s scriptlet: %w", tag, err)
+				return fmt.Errorf("cannot query RPM %s field: %w", field, err)
 			}
-			value := strings.TrimSpace(string(scriptlet))
-			if value != "" && value != "(none)" {
-				return fmt.Errorf("unexpected RPM %s scriptlet", tag)
+			value = bytes.TrimSpace(value)
+			if len(value) != 0 && string(value) != "(none)" {
+				return fmt.Errorf("unexpected RPM %s field", field)
 			}
+			return nil
+		}
+		for _, tag := range []string{"PREIN", "POSTIN", "PREUN", "PRETRANS", "POSTTRANS", "PREUNTRANS", "POSTUNTRANS", "VERIFYSCRIPT", "TRIGGERSCRIPTS", "FILETRIGGERSCRIPTS", "TRANSFILETRIGGERSCRIPTS"} {
+			if err := empty(tag); err != nil {
+				return err
+			}
+			// An RPM scriptlet can have an interpreter program with an empty body.
+			if err := empty(tag + "PROG"); err != nil {
+				return err
+			}
+		}
+		if err := empty("POSTUNPROG"); err != nil {
+			return err
 		}
 		input, err := os.Open(file)
 		if err != nil {
