@@ -11,7 +11,7 @@ use std::{
 
 mod profiles;
 mod proxy;
-use profiles::{Profile, Store, full_profile, profile};
+use profiles::{Profile, Store, full_profile, presented, profile};
 pub struct Engine {
     #[cfg(target_os = "android")]
     mobile_generation: u64,
@@ -886,7 +886,7 @@ impl Engine {
                     .store
                     .profiles
                     .iter()
-                    .map(|p| p.summary.clone())
+                    .map(|p| presented(&p.summary))
                     .collect(),
                 selected_id: self.store.selected.clone(),
                 state: self.state.clone(),

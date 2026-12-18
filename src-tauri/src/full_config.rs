@@ -327,6 +327,93 @@ mod tests {
         );
         assert_eq!(source["inbounds"][0]["tag"], "source-in");
     }
+    /// The shapes a subscription server issues for automatic line selection: probe every
+    /// line, prefer the fastest, and fall back to the plain TCP line when probes fail.
+    fn issued_line(tag: &str, stream: Value) -> Value {
+        json!({"tag":tag,"protocol":"vless","settings":{"vnext":[{"address":"203.0.113.10","port":443,"users":[{"id":"00000000-0000-4000-8000-000000000001","encryption":"mlkem768x25519plus.native.0rtt.EXAMPLEKEY"}]}]},"streamSettings":stream})
+    }
+    #[test]
+    fn issued_automatic_selection_graph_runs_unchanged_in_both_modes() {
+        let xhttp = json!({"network":"xhttp","security":"tls","tlsSettings":{"serverName":"edge.example.invalid","alpn":["h3"]},"xhttpSettings":{"host":"edge.example.invalid","path":"/example-xhttp/","mode":"packet-up"}});
+        let reality = json!({"network":"tcp","security":"reality","realitySettings":{"serverName":"www.example.com","fingerprint":"chrome","publicKey":"EXAMPLEPUBLICKEY","shortId":"0123abcd"}});
+        let source = json!({
+            "remarks":"Example-Auto",
+            "log":{"loglevel":"warning"},
+            "dns":{"servers":[{"address":"localhost","domains":["domain:internal.example"]},"192.0.2.53"]},
+            "inbounds":[{"tag":"socks-in","listen":"127.0.0.1","port":10808,"protocol":"socks","settings":{"udp":true}},{"tag":"http-in","listen":"127.0.0.1","port":10809,"protocol":"http"}],
+            "outbounds":[issued_line("NZL-AKL-A1",xhttp),issued_line("tcp-NZL-AKL-A1",reality),{"tag":"direct","protocol":"freedom"},{"tag":"block","protocol":"blackhole"}],
+            "observatory":{"subjectSelector":["NZL-","tcp-"],"probeUrl":"https://probe.example.invalid/generate_204","probeInterval":"30s","enableConcurrency":true},
+            "routing":{"domainStrategy":"IPIfNonMatch","balancers":[{"tag":"auto","selector":["NZL-"],"strategy":{"type":"leastPing"},"fallbackTag":"tcp-NZL-AKL-A1"}],"rules":[
+                {"type":"field","ip":["192.0.2.53"],"outboundTag":"direct"},
+                {"type":"field","port":"53","outboundTag":"direct"},
+                {"type":"field","domain":["domain:internal.example"],"outboundTag":"direct"},
+                {"type":"field","ip":["203.0.113.10"],"outboundTag":"direct"},
+                {"type":"field","ip":["geoip:private"],"outboundTag":"direct"},
+                {"type":"field","ip":["geoip:cn"],"outboundTag":"direct"},
+                {"type":"field","domain":["geosite:cn"],"outboundTag":"direct"},
+                {"type":"field","network":"tcp,udp","balancerTag":"auto"}]},
+            "stats":{}
+        });
+        assert!(is_full(&source));
+        assert_eq!(primary(&source).unwrap()["tag"], "NZL-AKL-A1");
+        let settings = NetworkSettings {
+            ipv6: true,
+            ..Default::default()
+        };
+        for tun in [false, true] {
+            let c = runtime(&source, tun, &settings).unwrap();
+            for field in ["dns", "outbounds", "observatory", "routing", "stats"] {
+                assert_eq!(c[field], source[field], "{field}");
+            }
+            assert!(c.get("remarks").is_none());
+            assert_eq!(c["log"], json!({"loglevel":"none"}));
+            // The two listeners the server suggested are replaced by the application's own.
+            assert!(
+                c["inbounds"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .all(|i| i["tag"] == "vpn-in" || i["tag"] == "proxy-in")
+            );
+        }
+        // With IPv6 off the application adds its own block rule first and keeps the rest in order.
+        let mut blocked = settings.clone();
+        blocked.ipv6 = false;
+        let c = runtime(&source, true, &blocked).unwrap();
+        let rules = c["routing"]["rules"].as_array().unwrap();
+        assert_eq!(rules[0]["ip"], json!(["::/0"]));
+        assert_eq!(
+            rules[1..],
+            source["routing"]["rules"].as_array().unwrap()[..]
+        );
+        assert_eq!(c["routing"]["balancers"], source["routing"]["balancers"]);
+    }
+    #[test]
+    fn issued_retry_graph_keeps_its_loopback_second_pass() {
+        let vision = json!({"network":"raw","security":"reality","realitySettings":{"serverName":"www.example.com","fingerprint":"chrome","publicKey":"EXAMPLEPUBLICKEY","shortId":"0123abcd"}});
+        let xhttp = json!({"network":"xhttp","security":"tls","tlsSettings":{"serverName":"edge.example.invalid","alpn":["h3"]},"xhttpSettings":{"host":"edge.example.invalid","path":"/example-xhttp/","mode":"packet-up"}});
+        let mut first = issued_line("vision-NZL-AKL-A1", vision);
+        first["settings"]["vnext"][0]["users"][0]["flow"] = json!("xtls-rprx-vision");
+        let source = json!({
+            "inbounds":[{"tag":"socks-in","listen":"127.0.0.1","port":10808,"protocol":"socks"},{"tag":"http-in","listen":"127.0.0.1","port":10809,"protocol":"http"}],
+            "outbounds":[first,issued_line("xhttp-NZL-AKL-A1",xhttp),{"tag":"retry-xhttp","protocol":"loopback","settings":{"inboundTag":"retry-only"}},{"tag":"direct","protocol":"freedom"},{"tag":"block","protocol":"blackhole"}],
+            "observatory":{"subjectSelector":["vision-","xhttp-"],"probeUrl":"https://probe.example.invalid/generate_204","probeInterval":"30s"},
+            "routing":{"balancers":[{"tag":"auto","selector":["vision-"],"strategy":{"type":"leastPing"},"fallbackTag":"retry-xhttp"},{"tag":"xhttp-only","selector":["xhttp-"],"strategy":{"type":"leastPing"},"fallbackTag":"block"}],"rules":[
+                {"type":"field","inboundTag":["retry-only"],"balancerTag":"xhttp-only"},
+                {"type":"field","ip":["geoip:private"],"outboundTag":"direct"},
+                {"type":"field","network":"tcp,udp","balancerTag":"auto"}]}
+        });
+        let settings = NetworkSettings {
+            ipv6: true,
+            ..Default::default()
+        };
+        for tun in [false, true] {
+            let c = runtime(&source, tun, &settings).unwrap();
+            assert_eq!(c["outbounds"], source["outbounds"]);
+            assert_eq!(c["routing"], source["routing"]);
+            assert_eq!(c["observatory"], source["observatory"]);
+        }
+    }
     #[test]
     fn refuses_ambiguous_inbound_mapping_and_file_logging() {
         let mut s = json!({"inbounds":[{"tag":"a"},{"tag":"b"}],"outbounds":[{"protocol":"socks","settings":{}}],"routing":{"rules":[{"inboundTag":["a"],"outboundTag":"proxy"}]}});

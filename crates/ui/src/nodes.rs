@@ -117,6 +117,15 @@ pub(crate) fn ProbeValue(id: String) -> impl IntoView {
     }
     probes.rows.with(|rows|rows.iter().find(|r|r.id==id && probes.clock.get().saturating_sub(r.measured_at_ms) < 30000).map(|r|r.latency_ms.map(|ms|format!("{ms:.0} ms")).unwrap_or_else(||match r.error_code.as_deref(){Some("E_CANCELLED")=>tr("已取消"),Some("E_NETWORK_ROUTE")=>tr("网络不可达"),Some("E_TIMEOUT")=>tr("检测超时"),Some(_)=>tr("检测失败"),None=>String::new()})).unwrap_or_default())}}</span>}
 }
+/// Cities named by the application are catalog keys in zh-CN and follow the interface language.
+/// Anything else, such as a site code taken from a node name, is shown exactly as written.
+fn city_label(city: &str) -> String {
+    if city.is_ascii() {
+        city.into()
+    } else {
+        tr(city)
+    }
+}
 #[component]
 pub fn Detail(
     snapshot: RwSignal<Snapshot>,
@@ -132,7 +141,7 @@ pub fn Detail(
     };
     view! {
       <section class="node-editor node-details">
-        <header class="node-identity"><span class="flag"><crate::flags::CountryFlag code=Signal::derive(move||profile.get().map(|p|p.country).unwrap_or_default())/></span><div><h3>{move||profile.get().map(|p|p.name).unwrap_or_default()}</h3><p>{move||profile.get().map(|p|p.city).unwrap_or_default()}</p></div></header>
+        <header class="node-identity"><span class="flag"><crate::flags::CountryFlag code=Signal::derive(move||profile.get().map(|p|p.country).unwrap_or_default())/></span><div><h3>{move||profile.get().map(|p|p.name).unwrap_or_default()}</h3><p>{move||profile.get().map(|p|city_label(&p.city)).unwrap_or_default()}</p></div></header>
         <div class="node-property-list">
           <label class="node-name-field"><span>{move||tr("节点别名")}</span><input aria-label=move||tr("节点别名") disabled=locked prop:value=move||name.get() placeholder=move||profile.get().map(|p|p.name).unwrap_or_default() on:input=move|e|name.set(crate::event_target_value(&e))/><Show when=move||!name.get().trim().is_empty()&&profile.get().is_some_and(|p|p.name!=name.get())><button class="node-save" disabled=locked on:click=move |_|if let Some(p)=profile.get(){action("rename_profile",json!({"id":p.id,"name":name.get()}),snapshot,error,busy)}>{move||tr("保存名称")}</button></Show></label>
           <div class="node-meta-row"><span>{move||tr("协议")}</span><strong>{move||profile.get().map(|p|p.protocol).unwrap_or_default()}</strong></div>

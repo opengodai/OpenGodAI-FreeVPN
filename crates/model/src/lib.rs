@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 pub mod capabilities;
 pub mod connection;
 pub mod diagnostics;
+pub mod node_code;
 pub mod node_list;
 pub mod traffic;
 pub mod virtual_device;

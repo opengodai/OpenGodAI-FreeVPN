@@ -56,6 +56,13 @@ fn resolve(s: &str) -> Option<Anchor> {
     resolve_in(s, None)
 }
 fn resolve_in(s: &str, country: Option<&str>) -> Option<Anchor> {
+    lookup(s, country, false)
+}
+/// A coded node name states its own country, so a same-named city elsewhere is never a match.
+fn resolve_site(site: &str, country: &str) -> Option<Anchor> {
+    lookup(site, Some(country), true)
+}
+fn lookup(s: &str, country: Option<&str>, strict: bool) -> Option<Anchor> {
     let s = s
         .trim()
         .trim_end_matches(|c: char| c.is_ascii_digit())
@@ -133,6 +140,9 @@ fn resolve_in(s: &str, country: Option<&str>) -> Option<Anchor> {
         .map(|(_, city)| *city)
         .unwrap_or(s.trim());
     if target == "Ashburn" {
+        if strict && country != Some("US") {
+            return None;
+        }
         return Some(Anchor {
             name: "Ashburn".into(),
             lat: 39.04,
@@ -140,15 +150,25 @@ fn resolve_in(s: &str, country: Option<&str>) -> Option<Anchor> {
         });
     }
     let cities = CITY_INDEX.get(&normalized(target))?;
-    cities
+    let exact = cities
         .iter()
-        .find(|(c, _)| country.is_none_or(|country| c == country))
-        .or_else(|| cities.first())
-        .map(|(_, a)| a.clone())
+        .find(|(c, _)| country.is_none_or(|country| c == country));
+    if strict {
+        exact
+    } else {
+        exact.or_else(|| cities.first())
+    }
+    .map(|(_, a)| a.clone())
 }
 fn anchor(p: &ProfileSummary, overrides: &BTreeMap<String, String>) -> Option<Anchor> {
     if let Some(city) = overrides.get(&p.id) {
         return resolve_in(city, Some(&p.country));
+    }
+    if let Some(code) = ai_free_vpn_model::node_code::parse(&p.name) {
+        // The country part of a coded name is never read as a city (`FRA` is France here).
+        if let Some(country) = code.country {
+            return resolve_site(code.site, country);
+        }
     }
     resolve_in(&p.city, Some(&p.country))
         .or_else(|| resolve_in(&p.name, Some(&p.country)))
@@ -403,6 +423,67 @@ mod tests {
         assert_eq!(resolve("IAD").unwrap().lon, -77.49);
         assert!(resolve("自定义节点").is_none());
         assert!(resolve("VPN").is_none());
+    }
+    #[test]
+    fn coded_names_pin_the_site_inside_their_own_country() {
+        let node = |name: &str, city: &str, country: &str| ProfileSummary {
+            group: String::new(),
+            full_config: false,
+            id: "node".into(),
+            name: name.into(),
+            city: city.into(),
+            country: country.into(),
+            protocol: "VLESS".into(),
+            transport: "RAW".into(),
+        };
+        let none = BTreeMap::new();
+        // Profiles stored before codes were understood still carry the placeholder location.
+        for (name, city, lon) in [
+            ("AUS-SYD-A1", "Sydney", 151.),
+            ("AUS-MEL-A1", "Melbourne", 145.),
+            ("GBR-LHR-A1", "London", 0.),
+            ("FRA-CDG-A1-Example", "Paris", 2.),
+            ("USA-SJC-A1", "San Jose", -122.),
+            ("USA-SFO-A1", "San Francisco", -122.),
+            ("CAN-YVR-A1", "Vancouver", -123.),
+            ("tcp-USA-IAD-A1", "Ashburn", -77.),
+            ("NZL-AKL-A1", "Auckland", 175.),
+        ] {
+            let found = anchor(&node(name, "自定义节点", "VPN"), &none).unwrap();
+            assert_eq!(found.name, city, "{name}");
+            assert!((found.lon - lon).abs() < 2., "{name}: {}", found.lon);
+        }
+        // A site outside the stated country, or an unlisted site, gets no pin instead of a guess.
+        assert!(anchor(&node("DEU-SYD-A1", "自定义节点", "VPN"), &none).is_none());
+        assert!(anchor(&node("GBR-IAD-A1", "自定义节点", "VPN"), &none).is_none());
+        assert!(anchor(&node("FRA-XYZ-A1", "自定义节点", "VPN"), &none).is_none());
+        // Ordinary names keep the existing behaviour.
+        assert_eq!(
+            anchor(&node("我的节点", "Auckland", "NZ"), &none)
+                .unwrap()
+                .name,
+            "Auckland"
+        );
+        let mut chosen = BTreeMap::new();
+        chosen.insert("node".to_owned(), "Tokyo".to_owned());
+        assert_eq!(
+            anchor(&node("AUS-SYD-A1", "悉尼", "AU"), &chosen)
+                .unwrap()
+                .name,
+            "Tokyo"
+        );
+    }
+    #[test]
+    fn every_named_site_has_a_flag_a_pin_and_a_translation() {
+        use ai_free_vpn_model::node_code::{COUNTRIES, SITES};
+        for (_, alpha2) in COUNTRIES {
+            assert!(crate::flags::source(alpha2).is_some(), "{alpha2}");
+        }
+        for (site, city) in SITES {
+            let by_code = resolve(site).unwrap_or_else(|| panic!("{site}"));
+            assert_eq!(resolve(city), Some(by_code), "{site} {city}");
+            assert!(crate::i18n::known(city), "{city}");
+        }
     }
     #[test]
     fn projection_hides_opposite_hemisphere() {
