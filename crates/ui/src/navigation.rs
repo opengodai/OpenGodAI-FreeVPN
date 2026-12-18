@@ -407,7 +407,7 @@ pub(crate) fn Appearance(theme: RwSignal<String>) -> impl IntoView {
                         }><span>{move || tr(label)}</span><span class="theme-check" aria-hidden="true">{move || if theme.get()==value {"✓"} else {""}}</span></button>
                 }/>
             </div>
-            <Show when=move || !notice.get().is_empty()><p role="status" class="field-help">{move || notice.get()}</p></Show>
+            <Show when=move || !notice.get().is_empty()><p role="status" class="field-help">{move || crate::failures::display(&notice.get())}</p></Show>
             <h3>{move || tr("语言")}</h3><div class="menu-group language-setting"><LanguageSelector/></div>
         </section>
     }

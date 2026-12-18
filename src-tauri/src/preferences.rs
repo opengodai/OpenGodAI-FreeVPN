@@ -65,12 +65,19 @@ pub fn save(root: &Path, language: &str) -> Result<(), String> {
     SAVED.store(true, Ordering::Release);
     Ok(())
 }
-pub fn tr(text: &str) -> String {
-    let rows = TEXT.get_or_init(|| {
+fn rows() -> &'static [[String; 9]] {
+    TEXT.get_or_init(|| {
         serde_json::from_str(include_str!("../../crates/ui/src/translations.json"))
             .expect("checked translation catalog")
-    });
-    rows.iter()
+    })
+}
+/// Whether `text` is a message this application wrote, in its source language.
+pub fn known(text: &str) -> bool {
+    rows().iter().any(|row| row[0] == text)
+}
+pub fn tr(text: &str) -> String {
+    rows()
+        .iter()
         .find(|row| row.iter().any(|item| item == text))
         .map(|row| row[LANGUAGE.load(Ordering::Acquire) as usize].clone())
         .unwrap_or_else(|| text.to_owned())
