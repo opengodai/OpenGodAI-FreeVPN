@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 )
@@ -88,6 +89,23 @@ func loadSigningConfig(platform string) error {
 	}
 	return nil
 }
+
+// Match the designated identity on one valid security(1) output line.
+// Another certificate on the machine cannot qualify an unrelated identity.
+func validDeveloperIdentity(list, identity string) bool {
+	pattern := regexp.MustCompile(`(?m)^\s*\d+\)\s+([[:xdigit:]]{40})\s+"(Developer ID Application: [^"\n]+)"\s*$`)
+	for _, match := range pattern.FindAllStringSubmatch(list, -1) {
+		if strings.EqualFold(match[1], identity) || match[2] == identity {
+			return true
+		}
+	}
+	return false
+}
+
+func verifyAndroidSigner(ctx context.Context, root, buildTools, apk string) error {
+	return command(ctx, root, nil, "java", "-cp", filepath.Join(buildTools, "lib", "apksigner.jar"), filepath.Join(root, "scripts/release/VerifyAndroid.java"), apk, filepath.Join(root, "legal/signing/android-certificates.json"))
+}
+
 func androidSign(ctx context.Context, root string, args []string) error {
 	f := flag.NewFlagSet("sign-android", flag.ContinueOnError)
 	apk := f.String("apk", "", "input APK")
@@ -128,7 +146,7 @@ func androidSign(ctx context.Context, root string, args []string) error {
 	if e := command(ctx, root, nil, signer, "verify", "--verbose", "--print-certs", temporary); e != nil {
 		return e
 	}
-	if e := command(ctx, root, nil, "java", "-cp", filepath.Join(buildTools, "lib", "apksigner.jar"), filepath.Join(root, "scripts/release/VerifyAndroid.java"), temporary, filepath.Join(root, "legal/signing/android-certificates.json")); e != nil {
+	if e := verifyAndroidSigner(ctx, root, buildTools, temporary); e != nil {
 		return e
 	}
 	return os.Rename(temporary, *out)

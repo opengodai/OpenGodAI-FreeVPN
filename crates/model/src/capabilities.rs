@@ -34,8 +34,8 @@ impl Capabilities {
             supports_tun: desktop || android,
             supports_kill_switch: mac,
             supports_always_on: android,
-            supports_background_reconnect: mac || linux || android,
-            supports_auto_connect: mac || android,
+            supports_background_reconnect: desktop || android,
+            supports_auto_connect: desktop || android,
             supports_start_at_login: mac,
             supports_disconnect_on_sleep: mac,
             supports_component_update: false,
@@ -138,8 +138,16 @@ mod tests {
         assert!(!Capabilities::for_platform("android").supports_component_update);
         assert!(Capabilities::for_platform("android").supports_app_update);
         assert!(Capabilities::for_platform("android").supports_always_on);
+        for platform in ["macos", "windows", "linux", "android"] {
+            assert!(Capabilities::for_platform(platform).supports_auto_connect);
+        }
         assert!(Capabilities::for_platform("linux").supports_background_reconnect);
-        assert!(!Capabilities::for_platform("windows").supports_background_reconnect);
+        assert!(Capabilities::for_platform("windows").supports_background_reconnect);
+        assert!(
+            !Capabilities::for_platform("windows")
+                .for_mode("socks")
+                .supports_background_reconnect
+        );
         let socks = Capabilities::for_platform("macos").for_mode("socks");
         assert!(!socks.supports_kill_switch);
         assert!(!socks.supports_background_reconnect);

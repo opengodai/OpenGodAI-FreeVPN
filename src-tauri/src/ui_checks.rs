@@ -21,7 +21,7 @@ impl Drop for Fixture {
 fn built_ui_all_panels_and_languages_offline() {
     let source = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
     let dist = source.join("dist");
-    let output = source.join("audit/ui-no-ai-2026-11-19");
+    let output = source.join(format!("audit/ui-offline-{}", std::process::id()));
     fs::create_dir_all(&output).unwrap();
     let catalog: Vec<[String; 9]> =
         serde_json::from_str(include_str!("../../crates/ui/src/translations.json")).unwrap();
@@ -41,6 +41,7 @@ fn built_ui_all_panels_and_languages_offline() {
         transport: "TCP / REALITY".into(),
         group: "日常使用".into(),
         full_config: false,
+        automatic: false,
     }];
     fixture_snapshot.selected_id = Some("fixture-node".into());
     let snapshot = serde_json::to_string(&fixture_snapshot).unwrap();
@@ -86,7 +87,30 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
     listener.set_nonblocking(true).unwrap();
     let stop = Arc::new(AtomicBool::new(false));
     let server_stop = stop.clone();
-    let empty_bridge = fs::read_to_string(source.join("audit/intent-preview/bridge.js")).unwrap();
+    // A second, independent first-run page must also work on a clean checkout.
+    let mut empty = fixture_snapshot.clone();
+    empty.selected_id = None;
+    empty.profiles.clear();
+    let empty = serde_json::to_string(&empty).unwrap();
+    let empty_bridge = format!(
+        r#"
+        window.__TAURI_INTERNALS__ = {{
+            transformCallback: () => 0,
+            unregisterCallback: () => {{}},
+            invoke: async (cmd) => {{
+                switch (cmd) {{
+                    case 'get_snapshot': return {empty};
+                    case 'get_app_language': return 'zh-CN';
+                    case 'get_subscriptions': case 'get_route_presets': return [];
+                    case 'get_virtual_profile': return {virtual_profile};
+                    case 'get_latency': return {{latencyMs:null,measuredAtMs:0}};
+                    case 'import_clipboard': throw new Error('E_IMPORT_EMPTY');
+                    default: throw new Error('E_UNSUPPORTED');
+                }}
+            }}
+        }};
+    "#
+    );
     let server = std::thread::spawn(move || {
         while !server_stop.load(Ordering::Relaxed) {
             if let Ok((mut stream, _)) = listener.accept() {
@@ -483,12 +507,23 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         ),
         true
     );
+    // A failed reachability check must stay readable when the language changes.
+    eval(&mut c, session, "fixture.snapshot.error='E_CONNECT'");
+    std::thread::sleep(Duration::from_millis(1650));
     // Real three-destination navigation, with no AI menu or input surface.
     for (index, locale) in locales.iter().enumerate() {
         language(&mut c, session, locale);
         for root in ["连接", "工作台", "设置"] {
             click(&mut c, session, &label(root, index));
             if root == "连接" {
+                assert_eq!(
+                    eval(
+                        &mut c,
+                        session,
+                        "document.querySelector('.error-banner')?.textContent"
+                    ),
+                    format!("{} (E_CONNECT)", label("连接尚未验证", index))
+                );
                 assert_eq!(
                     eval(
                         &mut c,
@@ -679,9 +714,15 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
             }
         }
     }
+    eval(&mut c, session, "fixture.snapshot.error=null");
     language(&mut c, session, "zh-CN");
 
     click(&mut c, session, "连接");
+    std::thread::sleep(Duration::from_millis(1650));
+    assert_eq!(
+        eval(&mut c, session, "!document.querySelector('.error-banner')"),
+        true
+    );
     click(&mut c, session, "节点与订阅");
     click(&mut c, session, "订阅");
     eval(
@@ -2217,7 +2258,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         true
     );
     assert_eq!(eval(&mut c, session, "fixture.errors"), json!([]));
-    // The user-facing preview adapter itself starts empty, independently of test fixtures.
+    // A clean first-run snapshot has no subscriptions, measurements or selected node.
     c.call(
         "Page.navigate",
         json!({"url":format!("http://127.0.0.1:{http_port}/empty-preview.html")}),

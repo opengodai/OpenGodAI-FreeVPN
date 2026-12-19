@@ -26,21 +26,14 @@ pub fn validate(settings: &NetworkSettings) -> Result<(), String> {
     if settings.socks_port < 1024 {
         return Err("本地端口应为 1024–65535".into());
     }
-    if settings.dns_server.len() > 1024
-        || settings.dns_server.chars().any(char::is_whitespace)
-        || !(settings.dns_server.parse::<std::net::IpAddr>().is_ok()
-            || settings.dns_server.starts_with("https://"))
-    {
+    if !valid_dns_server(&settings.dns_server) {
         return Err("DNS 应为 IP 地址或 HTTPS DoH 地址".into());
     }
     if !["AsIs", "IPIfNonMatch", "IPOnDemand"].contains(&settings.domain_strategy.as_str()) {
         return Err("无效域名匹配策略".into());
     }
     if let Some(server) = &settings.direct_dns_server {
-        if server.len() > 1024
-            || server.chars().any(char::is_whitespace)
-            || !(server.parse::<std::net::IpAddr>().is_ok() || server.starts_with("https://"))
-        {
+        if !valid_dns_server(server) {
             return Err("DNS 应为 IP 地址或 HTTPS DoH 地址".into());
         }
     }
@@ -149,6 +142,135 @@ pub fn validate(settings: &NetworkSettings) -> Result<(), String> {
     Ok(())
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum DomainPatternKind {
+    Full,
+    Domain,
+    Substr,
+    Other,
+}
+
+fn domain_pattern_kind(value: &str) -> (DomainPatternKind, &str) {
+    if let Some(rest) = value.strip_prefix("full:") {
+        (DomainPatternKind::Full, rest)
+    } else if let Some(rest) = value.strip_prefix("domain:") {
+        (DomainPatternKind::Domain, rest)
+    } else if let Some(rest) = value.strip_prefix("keyword:") {
+        (DomainPatternKind::Substr, rest)
+    } else if value.starts_with("regexp:")
+        || value.starts_with("dotless:")
+        || value.starts_with("ext:")
+        || value.starts_with("ext-domain:")
+        || value.starts_with("ext-site:")
+        || value.starts_with("geosite:")
+    {
+        (DomainPatternKind::Other, value)
+    } else {
+        // Xray's default domain type for both routing and DNS server domains.
+        (DomainPatternKind::Substr, value)
+    }
+}
+
+fn lowercase_for_match(value: &str) -> String {
+    // Xray uses Go strings.ToLower (Unicode simple lowercase mapping). Rust's
+    // to_lowercase can expand a character, e.g. U+0130 becomes "i" plus a
+    // combining dot, so use the first mapping to match the Go matcher.
+    value
+        .chars()
+        .map(|c| c.to_lowercase().next().unwrap_or(c))
+        .collect()
+}
+
+fn domain_suffix(child: &str, parent: &str) -> bool {
+    let child = lowercase_for_match(child);
+    let parent = lowercase_for_match(parent);
+    child == parent || child.ends_with(&format!(".{parent}"))
+}
+
+fn contains_folded(haystack: &str, needle: &str) -> bool {
+    lowercase_for_match(haystack).contains(&lowercase_for_match(needle))
+}
+
+// Whether an earlier non-direct domain pattern could match a host covered by
+// the candidate pattern. Unknown matcher types and ambiguous overlaps return
+// true so a shadowed domain is never sent to the direct resolver.
+fn domain_patterns_overlap(earlier: &str, candidate: &str) -> bool {
+    let (a_kind, a_value) = domain_pattern_kind(earlier);
+    let (b_kind, b_value) = domain_pattern_kind(candidate);
+    match (a_kind, b_kind) {
+        (DomainPatternKind::Full, DomainPatternKind::Full) => {
+            lowercase_for_match(a_value) == lowercase_for_match(b_value)
+        }
+        (DomainPatternKind::Full, DomainPatternKind::Domain) => domain_suffix(a_value, b_value),
+        (DomainPatternKind::Domain, DomainPatternKind::Full) => domain_suffix(b_value, a_value),
+        (DomainPatternKind::Domain, DomainPatternKind::Domain) => {
+            domain_suffix(a_value, b_value) || domain_suffix(b_value, a_value)
+        }
+        (DomainPatternKind::Full, DomainPatternKind::Substr) => contains_folded(a_value, b_value),
+        (DomainPatternKind::Substr, DomainPatternKind::Full) => contains_folded(b_value, a_value),
+        _ => true,
+    }
+}
+
+// Only unconditional direct-domain rules may select the direct resolver, and
+// only where no earlier enabled non-direct rule could match first. A non-direct
+// rule with no domain condition may match any host through its other
+// conditions, so it blocks all later direct-domain candidates conservatively.
+fn direct_dns_domains(settings: &NetworkSettings) -> Vec<&str> {
+    let mut blocked: Vec<&str> = Vec::new();
+    let mut blocked_by_condition = false;
+    let mut accepted: Vec<&str> = Vec::new();
+    for rule in settings.rules.iter().filter(|rule| rule.enabled) {
+        if rule.action == "direct"
+            && rule.ips.is_empty()
+            && rule.port.is_empty()
+            && rule.network.is_empty()
+        {
+            for domain in &rule.domains {
+                if !blocked_by_condition
+                    && !accepted.contains(&domain.as_str())
+                    && !blocked
+                        .iter()
+                        .any(|earlier| domain_patterns_overlap(earlier, domain))
+                {
+                    accepted.push(domain);
+                }
+            }
+        } else if rule.action != "direct" {
+            if rule.domains.is_empty() {
+                blocked_by_condition = true;
+            } else {
+                blocked.extend(rule.domains.iter().map(String::as_str));
+            }
+        }
+    }
+    accepted
+}
+
+fn valid_dns_server(value: &str) -> bool {
+    if value.len() > 1024 || value.chars().any(char::is_whitespace) {
+        return false;
+    }
+    if value.parse::<std::net::IpAddr>().is_ok() {
+        return true;
+    }
+    let Some(authority) = value
+        .strip_prefix("https://")
+        .map(|rest| rest.split(['/', '?', '#']).next().unwrap_or(""))
+    else {
+        return false;
+    };
+    if authority.is_empty() {
+        return false;
+    }
+    url::Url::parse(value).is_ok_and(|url| {
+        url.scheme() == "https"
+            && url.host_str().is_some()
+            && url.username().is_empty()
+            && url.password().is_none()
+    })
+}
+
 fn valid_domain_rule(value: &str) -> bool {
     if value.starts_with("regexp:") {
         // Commas and punctuation can be meaningful within a regular expression.
@@ -253,12 +375,7 @@ pub fn apply(config: &mut Value, settings: &NetworkSettings) {
     // Local DNS is scoped to explicit direct-domain rules, never a catch-all
     // fallback. IP/port/network conditions cannot choose a domain resolver.
     if let Some(server) = &settings.direct_dns_server {
-        let domains: Vec<_> = settings
-            .rules
-            .iter()
-            .filter(|r| r.enabled && r.action == "direct")
-            .flat_map(|r| r.domains.iter())
-            .collect();
+        let domains = direct_dns_domains(settings);
         if !domains.is_empty() {
             config["dns"]["servers"].as_array_mut().unwrap().push(json!({
                 "address":server,"domains":domains,"skipFallback":true,"finalQuery":true,"tag":"direct-dns"
@@ -372,6 +489,109 @@ mod tests {
             1,
             "no direct domains means no local DNS request"
         );
+    }
+    #[test]
+    fn dns_server_requires_a_real_host_for_doh() {
+        for bad in ["https://", "https:///dns-query"] {
+            let mut s = NetworkSettings {
+                dns_server: bad.into(),
+                ..Default::default()
+            };
+            assert!(validate(&s).is_err(), "{bad}");
+            s.dns_server = "1.1.1.1".into();
+            s.direct_dns_server = Some(bad.into());
+            assert!(validate(&s).is_err(), "{bad}");
+        }
+        for good in [
+            "1.1.1.1",
+            "2606:4700:4700::1111",
+            "https://dns.example/dns-query",
+        ] {
+            let mut s = NetworkSettings {
+                dns_server: good.into(),
+                ..Default::default()
+            };
+            assert!(validate(&s).is_ok(), "{good}");
+            s.direct_dns_server = Some(good.into());
+            assert!(validate(&s).is_ok(), "{good}");
+        }
+    }
+    #[test]
+    fn direct_dns_domains_follow_first_match_order() {
+        use ai_free_vpn_model::RouteRule;
+        fn direct_domains(settings: &NetworkSettings) -> Vec<String> {
+            let mut c =
+                crate::engine::build_config(json!({"tag":"proxy","protocol":"freedom"}), false);
+            apply(&mut c, settings);
+            c["dns"]["servers"]
+                .as_array()
+                .unwrap()
+                .get(1)
+                .and_then(|server| server["domains"].as_array())
+                .map(|domains| {
+                    domains
+                        .iter()
+                        .filter_map(|d| d.as_str().map(str::to_owned))
+                        .collect()
+                })
+                .unwrap_or_default()
+        }
+        let rule = |action: &str, domains: &[&str]| RouteRule {
+            action: action.into(),
+            domains: domains.iter().map(|d| (*d).to_owned()).collect(),
+            ..Default::default()
+        };
+        let mut s = NetworkSettings {
+            direct_dns_server: Some("192.0.2.53".into()),
+            ..Default::default()
+        };
+        s.rules = vec![
+            rule("proxy", &["domain:shadow.invalid"]),
+            rule("direct", &["domain:shadow.invalid", "domain:open.invalid"]),
+        ];
+        assert_eq!(direct_domains(&s), vec!["domain:open.invalid"]);
+        s.rules = vec![
+            rule("direct", &["domain:open.invalid"]),
+            rule("proxy", &["domain:open.invalid"]),
+        ];
+        assert_eq!(direct_domains(&s), vec!["domain:open.invalid"]);
+        s.rules = vec![
+            rule("proxy", &["full:www.example.invalid"]),
+            rule("direct", &["domain:example.invalid"]),
+        ];
+        assert!(direct_domains(&s).is_empty());
+        let mut conditional = rule("direct", &["domain:conditional.invalid"]);
+        conditional.port = "443".into();
+        s.rules = vec![conditional];
+        assert!(direct_domains(&s).is_empty());
+        s.rules = vec![
+            rule("block", &["geosite:category-ads-all"]),
+            rule("direct", &["geosite:cn"]),
+        ];
+        assert!(direct_domains(&s).is_empty());
+        s.rules = vec![rule(
+            "direct",
+            &["domain:only.invalid", "domain:only.invalid"],
+        )];
+        assert_eq!(direct_domains(&s), vec!["domain:only.invalid"]);
+        assert!(domain_suffix("Ä.example", "ä.example"));
+        assert!(contains_folded("Ä.example", "ä"));
+        assert_eq!(lowercase_for_match("İ.example"), "i.example");
+        assert!(domain_suffix("İ.EXAMPLE", "i.example"));
+        let mut port_only = rule("proxy", &[]);
+        port_only.port = "443".into();
+        s.rules = vec![port_only, rule("direct", &["domain:port-shadow.invalid"])];
+        assert!(direct_domains(&s).is_empty());
+        s.rules = vec![
+            rule("proxy", &["ext-domain:geosite.dat:category"]),
+            rule("direct", &["full:ads.example"]),
+        ];
+        assert!(direct_domains(&s).is_empty());
+        s.rules = vec![
+            rule("proxy", &["ext-site:geosite.dat:category"]),
+            rule("direct", &["full:ads.example"]),
+        ];
+        assert!(direct_domains(&s).is_empty());
     }
     #[test]
     fn ipv6_off_is_blocked_not_unrouted() {

@@ -4,7 +4,7 @@
 
 Onafhankelijk ontwikkeld en onderhouden door één ontwikkelaar: **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Onderdelen van derden behouden hun eigen auteursrechten en licenties.
 
-**OpenGodAI FreeVPN 0.1.17** · [Kies je download](README.md)
+**OpenGodAI FreeVPN 0.1.18** · [Kies je download](README.md)
 
 Ingangsdatum: 2026-11-22
 
@@ -20,7 +20,7 @@ Nodeadressen, inloggegevens, abonnementslinks, DNS en routering dienen de gekoze
 
 De startpagina leest alleen lokaal gecachte latentie en neemt niet periodiek contact op met een testdienst. Handmatig vernieuwen of alle nodes testen start metingen. Bij verbinden blijft de noodzakelijke beschikbaarheidscontrole actief.
 
-Verbinden start een bereikbaarheidscontrole. Latentie-, snelheids- en IP-diagnoses benaderen testdiensten. Nodes, DNS, abonnementen, Cloudflare-tests, proxycheck.io-opvragingen en GitHub-downloads kunnen bron-/uitgangs-IP, tijd en opgevraagde inhoud ontvangen. Ingeschakelde automatische verbinding, herverbinding en abonnementsschema’s starten de bijbehorende verzoeken; nodenamen kunnen vóór de tunnel worden opgezocht.
+Verbinden start een bereikbaarheidscontrole. Latentie-, snelheids- en IP-diagnoses benaderen testdiensten. Nodes, DNS, abonnementen, Cloudflare-tests, proxycheck.io-opvragingen en GitHub-downloads kunnen bron-/uitgangs-IP, tijd en opgevraagde inhoud ontvangen. Ingeschakelde automatische verbinding, herverbinding en abonnementsschema’s starten de bijbehorende verzoeken; nodenamen kunnen vóór de tunnel worden opgezocht. Als automatische selectie is gekozen en verbonden, neemt de client regelmatig via elke verbinding van dat abonnement contact op met de Cloudflare-testdienst om de latentie te vergelijken.
 
 De client bevat geen advertenties, uitvoerlogboeken, telemetrierapportage of promotionele inhoud. Alleen een door de gebruiker gestarte regelimport downloadt de opgegeven openbare gegevens. De cache bewaart deze gegevens en verificatie-informatie, geen browse- of gebruiksgeschiedenis. Configuratie, netwerkherstel en tijdelijke metingen worden lokaal verwerkt.
 

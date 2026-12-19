@@ -46,10 +46,18 @@ pub async fn measure(client: &Client) -> Result<f64, String> {
     measure_at(client, ENDPOINT).await
 }
 async fn measure_at(client: &Client, endpoint: &str) -> Result<f64, String> {
-    sample(client, endpoint).await?;
+    measure_with(|| sample(client, endpoint)).await
+}
+
+async fn measure_with<F, Fut>(mut sample_once: F) -> Result<f64, String>
+where
+    F: FnMut() -> Fut,
+    Fut: std::future::Future<Output = Result<f64, String>>,
+{
+    sample_once().await?;
     let mut samples = [0.; 3];
     for value in &mut samples {
-        *value = sample(client, endpoint).await?;
+        *value = sample_once().await?;
     }
     samples.sort_by(f64::total_cmp);
     Ok(samples[1])
@@ -59,16 +67,42 @@ async fn measure_at(client: &Client, endpoint: &str) -> Result<f64, String> {
 mod tests {
     use super::*;
     use std::io::{Read, Write};
+    use std::sync::{
+        Arc, Mutex,
+        atomic::{AtomicUsize, Ordering},
+    };
+
     #[tokio::test]
-    async fn excludes_cold_start_and_uses_three_real_samples() {
+    async fn discards_warmup_and_selects_median() {
+        let values = Arc::new(Mutex::new(std::collections::VecDeque::from([
+            240., 15., 100., 25.,
+        ])));
+        let result = measure_with({
+            let values = values.clone();
+            move || {
+                let values = values.clone();
+                async move { Ok(values.lock().unwrap().pop_front().unwrap()) }
+            }
+        })
+        .await
+        .unwrap();
+        assert_eq!(result, 25.);
+        assert!(values.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn real_http_measure_discards_warmup_and_completes_three_samples() {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let address = listener.local_addr().unwrap();
+        let requests = Arc::new(AtomicUsize::new(0));
+        let worker_requests = requests.clone();
         let worker = std::thread::spawn(move || {
             for delay in [240, 15, 100, 25] {
                 let (mut stream, _) = listener.accept().unwrap();
                 let mut request = [0; 2048];
                 let n = stream.read(&mut request).unwrap();
                 assert!(String::from_utf8_lossy(&request[..n]).contains("bytes=0"));
+                worker_requests.fetch_add(1, Ordering::SeqCst);
                 std::thread::sleep(Duration::from_millis(delay));
                 stream
                     .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
@@ -80,6 +114,7 @@ mod tests {
             .await
             .unwrap();
         worker.join().unwrap();
-        assert!((20. ..90.).contains(&result), "median {result}");
+        assert_eq!(requests.load(Ordering::SeqCst), 4);
+        assert!(result > 0., "latency {result}");
     }
 }

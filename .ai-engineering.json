@@ -12,7 +12,7 @@
       "node_version": "",
       "workdir": "tools",
       "setup": "go mod download",
-      "verify": "test -z \"$(gofmt -l .)\" && go test ./..."
+      "verify": "test -z \"$(gofmt -l .)\" && go test ./... && (cd torbundle && go test ./...)"
     }
   ],
   "nightly": [
@@ -20,13 +20,13 @@
       "id": "rust-full",
       "runner_labels": "[\"self-hosted\", \"macOS\", \"ARM64\"]",
       "workdir": ".",
-      "verify": "cargo test --workspace"
+      "verify": "cargo test --locked --workspace && sh scripts/check_core.sh"
     },
     {
       "id": "go-full",
       "runner_labels": "[\"self-hosted\", \"macOS\", \"ARM64\"]",
       "workdir": "tools",
-      "verify": "test -z \"$(gofmt -l .)\" && go test ./..."
+      "verify": "test -z \"$(gofmt -l .)\" && go test ./... && (cd torbundle && go test ./...)"
     }
   ],
   "security": [
@@ -34,7 +34,7 @@
       "id": "security",
       "runner_labels": "[\"ubuntu-latest\"]",
       "workdir": ".",
-      "setup": "if [ -f Cargo.lock ] && ! command -v cargo-audit >/dev/null 2>&1; then cargo install cargo-audit --locked; fi; if [ -f go.mod ] && ! command -v govulncheck >/dev/null 2>&1; then go install golang.org/x/vuln/cmd/govulncheck@latest; fi",
+      "setup": "if [ -f Cargo.lock ] && ! command -v cargo-audit >/dev/null 2>&1; then cargo install cargo-audit --version 0.23.0 --locked; fi; if [ -f tools/go.mod ] && ! command -v govulncheck >/dev/null 2>&1; then go install golang.org/x/vuln/cmd/govulncheck@v1.9.0; fi",
       "verify": "bash .github/scripts/security-scan.sh"
     }
   ]
