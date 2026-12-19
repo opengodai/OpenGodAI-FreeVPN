@@ -796,7 +796,7 @@ impl Recovery {
         Ok(Self {
             weak_hosts: rows
                 .iter()
-                .filter(|row| row.WeakHostSend)
+                .filter(|row| row.WeakHostSend != 0)
                 .map(|row| WeakHost {
                     luid: unsafe { row.InterfaceLuid.Value },
                     family: row.Family,
@@ -835,8 +835,8 @@ impl Recovery {
             if unsafe { GetIpInterfaceEntry(&mut row) } != ERROR_SUCCESS {
                 continue;
             }
-            if !row.WeakHostSend {
-                row.WeakHostSend = true;
+            if row.WeakHostSend == 0 {
+                row.WeakHostSend = 1;
                 if row.Family == AF_INET {
                     row.SitePrefixLength = 0;
                 }
