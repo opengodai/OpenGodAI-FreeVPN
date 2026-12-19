@@ -24,7 +24,7 @@ fetch() {
 }
 
 case "${1:-mobile}" in
-    android) fetch libxray-android 1b1aa12124a7112af983a6cea74c77f27aadc6b650acf3c5a57019619ba9fa48 ;;
+    android) fetch libxray-android cc74cb685bdb093b07fd5470efbb72c7656ad68c4e20715d1b040f43ef32e6a3 ;;
     apple) fetch libxray-apple-cgo 7c58346709f1856782a48d8f9926fb815c8ad1bbaf9e5d9dec4ee0cd1f41ed6f ;;
     mobile)
         "$0" android

@@ -167,6 +167,15 @@ fn download(source: &str) -> Result<String, String> {
         .map(|(text, _)| text)
 }
 
+/// Subscription servers answer with these statuses when the address is no longer issued, the
+/// account is disabled, or the request is not accepted as coming from a supported client.
+/// The generic status message would hide the only steps that help.
+fn refusal(status: u16) -> Option<&'static str> {
+    matches!(status, 401 | 403 | 404 | 410).then_some(
+        "订阅网址已失效或被服务器拒绝；网址可能已重新签发，或账号已停用。如果自定义过 User-Agent，请清空后重试",
+    )
+}
+
 fn download_response(
     source: &str,
     options: &crate::subscriptions::RequestOptions,
@@ -197,7 +206,11 @@ fn download_response(
     let response = client
         .get(url)
         .send()
-        .map_err(|_| "订阅下载失败，请检查网址和网络")?
+        .map_err(|_| "订阅下载失败，请检查网址和网络")?;
+    if let Some(message) = refusal(response.status().as_u16()) {
+        return Err(message.into());
+    }
+    let response = response
         .error_for_status()
         .map_err(|_| "订阅服务器返回错误状态")?;
     if response
@@ -277,6 +290,19 @@ mod tests {
         let downloaded = result.unwrap();
         assert!(downloaded.headers.is_empty());
         assert!(downloaded.config.contains("socks"));
+    }
+
+    #[test]
+    fn refused_subscription_requests_explain_the_next_step() {
+        for status in [401, 403, 404, 410] {
+            let message = refusal(status).unwrap();
+            // The message is application text with all nine translations, never server text.
+            assert!(crate::preferences::known(message));
+            assert!(message.contains("User-Agent"));
+        }
+        for status in [200, 302, 400, 429, 500, 503] {
+            assert!(refusal(status).is_none());
+        }
     }
 
     #[test]

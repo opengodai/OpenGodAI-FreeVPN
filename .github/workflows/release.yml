@@ -1,21 +1,22 @@
-name: Release
+name: Archive tagged source
 
 on:
   push:
     tags: ["v*"]
 
 permissions:
-  contents: write
+  contents: read
   id-token: write
   attestations: write
 
 jobs:
-  release:
+  archive:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      # Only scripts/project publish may promote a verified, signed distribution.
       - name: Prepare artifact directory
         run: mkdir -p dist
       - name: Generate SBOM
@@ -41,11 +42,3 @@ jobs:
           name: release-${{ github.ref_name }}
           path: dist/*
           if-no-files-found: error
-      - name: Publish release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          gh release create "$GITHUB_REF_NAME" dist/* \
-            --title "$GITHUB_REF_NAME" \
-            --generate-notes

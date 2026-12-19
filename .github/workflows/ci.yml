@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   stack:
     strategy:
@@ -21,7 +25,7 @@ jobs:
             setup: |
               go mod download
             verify: |
-              test -z "$(gofmt -l .)" && go test ./...
+              test -z "$(gofmt -l .)" && go test ./... && (cd torbundle && go test ./...)
     uses: ./.github/workflows/stack-ci.yml
     with:
       name: ${{ matrix.name }}

@@ -16,4 +16,6 @@ pub struct Traffic {
     pub download_bps: f64,
     pub samples: Vec<Sample>,
     pub error: Option<String>,
+    /// Name of the line that carried most of the latest traffic under automatic selection.
+    pub active_line: Option<String>,
 }

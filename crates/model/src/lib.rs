@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 pub mod capabilities;
 pub mod connection;
 pub mod diagnostics;
+pub mod node_code;
 pub mod node_list;
 pub mod traffic;
 pub mod virtual_device;
@@ -13,6 +14,9 @@ pub struct ProfileSummary {
     pub group: String,
     #[serde(default)]
     pub full_config: bool,
+    /// Stands for every plain line of one subscription; the core picks the line while connected.
+    #[serde(default)]
+    pub automatic: bool,
     pub id: String,
     pub name: String,
     pub city: String,

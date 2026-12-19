@@ -7,7 +7,7 @@ use File::Copy qw(copy);
 use File::Path qw(make_path);
 my $root = abs_path("$FindBin::Bin/..");
 chdir $root or die $!;
-my $preferred_go = "$ENV{HOME}/.local/share/toolchains/go1.27.4/bin/go";
+my $preferred_go = "$ENV{HOME}/.local/share/toolchains/go1.27.5/bin/go";
 my $go           = $ENV{GO} // ( -x $preferred_go ? $preferred_go : 'go' );
 chdir "$root/tools" or die $!;
 system( $go, 'run', './cmd/launcher-icon', '-source',
