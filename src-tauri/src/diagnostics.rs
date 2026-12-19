@@ -73,17 +73,31 @@ use crate::http_latency::sample as latency_sample;
 pub async fn verify_connection(engine: Arc<Mutex<Engine>>) -> Result<LatencyReading, String> {
     let connection = Connection::capture(&engine).map_err(|_| "E_NOT_CONNECTED")?;
     let client = connection.latency_client().map_err(|_| "E_PROXY")?;
-    let ms = tokio::time::timeout(
-        Duration::from_secs(8),
-        guarded(
-            &engine,
-            &connection,
-            None,
-            crate::http_latency::measure(&client),
-        ),
-    )
-    .await
-    .map_err(|_| "E_TIMEOUT")??;
+    // Automatic selection starts on its fallback line and moves to the fastest line when the
+    // first round of line checks has answered. Judge the connection after that round, and once
+    // more if the first measurement still met a line that does not answer.
+    let pool = engine.lock().map_err(|_| "E_STATE_BUSY")?.automatic_pool();
+    let mut measured = Err("E_TIMEOUT".to_owned());
+    for _ in 0..if pool { 2 } else { 1 } {
+        if pool {
+            tokio::time::sleep(Duration::from_secs(2)).await;
+        }
+        measured = tokio::time::timeout(
+            Duration::from_secs(8),
+            guarded(
+                &engine,
+                &connection,
+                None,
+                crate::http_latency::measure(&client),
+            ),
+        )
+        .await
+        .unwrap_or_else(|_| Err("E_TIMEOUT".into()));
+        if measured.is_ok() {
+            break;
+        }
+    }
+    let ms = measured?;
     let reading = LatencyReading {
         measured_at_ms: crate::http_latency::now_ms(),
         method: crate::http_latency::METHOD.into(),

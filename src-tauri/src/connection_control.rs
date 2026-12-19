@@ -506,6 +506,7 @@ mod tests {
                     transport: "XHTTP".into(),
                     group: String::new(),
                     full_config: false,
+                    automatic: false,
                 });
             }
             Arc::new(Self {

@@ -12153,5 +12153,71 @@
     "Configuración completa",
     "Cấu hình đầy đủ",
     "전체 구성"
+  ],
+  [
+    "自动选线",
+    "自動選線",
+    "Automatic selection",
+    "Sélection automatique",
+    "Automatische Auswahl",
+    "Automatische selectie",
+    "Selección automática",
+    "Tự động chọn tuyến",
+    "자동 회선 선택"
+  ],
+  [
+    "按延迟自动选择线路",
+    "依延遲自動選擇線路",
+    "Picks the fastest line automatically",
+    "Choisit automatiquement la ligne la plus rapide",
+    "Wählt automatisch die schnellste Verbindung",
+    "Kiest automatisch de snelste verbinding",
+    "Elige automáticamente la conexión más rápida",
+    "Tự động chọn tuyến nhanh nhất",
+    "가장 빠른 회선을 자동으로 선택"
+  ],
+  [
+    "在用线路",
+    "使用中的線路",
+    "Line in use",
+    "Ligne utilisée",
+    "Aktive Verbindung",
+    "Actieve verbinding",
+    "Conexión en uso",
+    "Tuyến đang dùng",
+    "사용 중인 회선"
+  ],
+  [
+    "自动选线会定期经由这个订阅的每条线路访问 Cloudflare 检测服务，新连接使用延迟最低的线路；线路不通时改用其他线路。",
+    "自動選線會定期經由這個訂閱的每條線路訪問 Cloudflare 檢測服務，新連接使用延遲最低的線路；線路不通時改用其他線路。",
+    "Automatic selection regularly reaches the Cloudflare measurement service through each line of this subscription. New connections use the line with the lowest latency and move to another line when one stops responding.",
+    "La sélection automatique contacte régulièrement le service de mesure Cloudflare via chaque ligne de cet abonnement. Les nouvelles connexions utilisent la ligne à la latence la plus faible et passent à une autre ligne lorsqu’une ligne ne répond plus.",
+    "Die automatische Auswahl erreicht den Cloudflare-Messdienst regelmäßig über jede Verbindung dieses Abonnements. Neue Verbindungen nutzen die Verbindung mit der geringsten Latenz und wechseln, wenn eine nicht mehr antwortet.",
+    "Automatische selectie bereikt de Cloudflare-meetdienst regelmatig via elke verbinding van dit abonnement. Nieuwe verbindingen gebruiken de verbinding met de laagste latentie en stappen over wanneer er een niet meer reageert.",
+    "La selección automática contacta periódicamente con el servicio de medición de Cloudflare a través de cada conexión de esta suscripción. Las conexiones nuevas usan la de menor latencia y cambian a otra cuando una deja de responder.",
+    "Tự động chọn tuyến định kỳ truy cập dịch vụ đo của Cloudflare qua từng tuyến của đăng ký này. Kết nối mới dùng tuyến có độ trễ thấp nhất và chuyển sang tuyến khác khi một tuyến ngừng phản hồi.",
+    "자동 회선 선택은 이 구독의 각 회선을 통해 Cloudflare 측정 서비스에 주기적으로 접속합니다. 새 연결은 지연 시간이 가장 낮은 회선을 사용하고, 회선이 응답하지 않으면 다른 회선으로 전환합니다."
+  ],
+  [
+    "自动选线没有可用线路；请检查网络或刷新订阅",
+    "自動選線沒有可用線路；請檢查網絡或刷新訂閱",
+    "Automatic selection has no usable line; check the network or refresh the subscription",
+    "La sélection automatique n’a aucune ligne utilisable ; vérifiez le réseau ou actualisez l’abonnement",
+    "Die automatische Auswahl hat keine nutzbare Verbindung; Netzwerk prüfen oder Abonnement aktualisieren",
+    "Automatische selectie heeft geen bruikbare verbinding; controleer het netwerk of vernieuw het abonnement",
+    "La selección automática no tiene ninguna conexión utilizable; comprueba la red o actualiza la suscripción",
+    "Tự động chọn tuyến không có tuyến nào dùng được; hãy kiểm tra mạng hoặc làm mới đăng ký",
+    "자동 회선 선택에 사용할 수 있는 회선이 없습니다. 네트워크를 확인하거나 구독을 새로 고치세요"
+  ],
+  [
+    "自动选线由订阅里的线路组成，没有可查看、编辑或导出的单独配置",
+    "自動選線由訂閱中的線路組成，沒有可查看、編輯或導出的單獨配置",
+    "Automatic selection is made of the lines in its subscription and has no configuration of its own to view, edit or export",
+    "La sélection automatique regroupe les lignes de son abonnement et n’a pas de configuration propre à afficher, modifier ou exporter",
+    "Die automatische Auswahl besteht aus den Verbindungen ihres Abonnements und hat keine eigene Konfiguration zum Anzeigen, Bearbeiten oder Exportieren",
+    "Automatische selectie bestaat uit de verbindingen van het abonnement en heeft geen eigen configuratie om te bekijken, bewerken of exporteren",
+    "La selección automática se compone de las conexiones de su suscripción y no tiene una configuración propia que ver, editar o exportar",
+    "Tự động chọn tuyến gồm các tuyến trong đăng ký và không có cấu hình riêng để xem, sửa hoặc xuất",
+    "자동 회선 선택은 구독의 회선들로 구성되며, 보거나 편집하거나 내보낼 별도 구성이 없습니다"
   ]
 ]

@@ -252,7 +252,7 @@ pub(crate) fn ConnectionsMenu(
 ) -> impl IntoView {
     view! {
         <section class="connection-resources" aria-label=move ||tr("节点与订阅")>
-            <div class="menu-group"><MenuRow page target="nodes" icon="nodes" label="节点与订阅" detail_flag=Signal::derive(move||snapshot.with(|s|{let target=s.operation.target_id.as_ref().filter(|_|s.operation.active()).or(s.selected_id.as_ref());s.profiles.iter().find(|p|Some(&p.id)==target).map(|p|p.country.clone()).unwrap_or_default()})) value=Signal::derive(move || snapshot.with(|s| s.profiles.len().to_string())) detail=Signal::derive(move||snapshot.with(|s|{let target=s.operation.target_id.as_ref().filter(|_|s.operation.active()).or(s.selected_id.as_ref());s.profiles.iter().find(|p|Some(&p.id)==target).map(|p|p.name.clone()).unwrap_or_else(||tr("选择节点"))})) /></div>
+            <div class="menu-group"><MenuRow page target="nodes" icon="nodes" label="节点与订阅" detail_flag=Signal::derive(move||snapshot.with(|s|{let target=s.operation.target_id.as_ref().filter(|_|s.operation.active()).or(s.selected_id.as_ref());s.profiles.iter().find(|p|Some(&p.id)==target).map(|p|p.country.clone()).unwrap_or_default()})) value=Signal::derive(move || snapshot.with(|s| s.profiles.len().to_string())) detail=Signal::derive(move||snapshot.with(|s|{let target=s.operation.target_id.as_ref().filter(|_|s.operation.active()).or(s.selected_id.as_ref());s.profiles.iter().find(|p|Some(&p.id)==target).map(crate::nodes::title).unwrap_or_else(||tr("选择节点"))})) /></div>
         </section>
     }
 }

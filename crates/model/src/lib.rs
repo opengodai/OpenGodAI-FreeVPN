@@ -14,6 +14,9 @@ pub struct ProfileSummary {
     pub group: String,
     #[serde(default)]
     pub full_config: bool,
+    /// Stands for every plain line of one subscription; the core picks the line while connected.
+    #[serde(default)]
+    pub automatic: bool,
     pub id: String,
     pub name: String,
     pub city: String,

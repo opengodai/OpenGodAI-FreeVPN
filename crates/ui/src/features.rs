@@ -527,5 +527,5 @@ fn RoutePresets(
 
 #[component]
 pub fn ConnectionElapsed(snapshot: RwSignal<Snapshot>) -> impl IntoView {
-    view! {<Show when=move||snapshot.get().state=="connected"><p class="connection-subtitle"><span>{move||tr("连接时长")}</span>" · "<span>{move||{let seconds=snapshot.get().elapsed_seconds;format!("{:02}:{:02}:{:02}",seconds/3600,(seconds/60)%60,seconds%60)}}</span></p></Show>}
+    view! {<Show when=move||snapshot.get().state=="connected"><p class="connection-subtitle"><span>{move||tr("连接时长")}</span>" · "<span>{move||{let seconds=snapshot.get().elapsed_seconds;format!("{:02}:{:02}:{:02}",seconds/3600,(seconds/60)%60,seconds%60)}}</span></p><Show when=move||snapshot.with(|s|crate::nodes::line_in_use(s).is_some())><p class="connection-subtitle"><span>{move||tr("在用线路")}</span>" · "<span>{move||snapshot.with(|s|crate::nodes::line_in_use(s).unwrap_or_default())}</span></p></Show></Show>}
 }

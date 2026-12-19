@@ -429,6 +429,7 @@ mod tests {
         let node = |name: &str, city: &str, country: &str| ProfileSummary {
             group: String::new(),
             full_config: false,
+            automatic: false,
             id: "node".into(),
             name: name.into(),
             city: city.into(),

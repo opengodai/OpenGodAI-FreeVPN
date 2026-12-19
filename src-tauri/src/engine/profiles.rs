@@ -49,6 +49,16 @@ pub(super) fn presented(summary: &ProfileSummary) -> ProfileSummary {
     summary
 }
 
+/// The node chosen when nothing is selected or the selection is gone. A person picks automatic
+/// selection themselves; it is the default only when no single line is left.
+pub(super) fn first_choice(profiles: &[Profile]) -> Option<String> {
+    profiles
+        .iter()
+        .find(|p| !p.summary.automatic)
+        .or_else(|| profiles.first())
+        .map(|p| p.summary.id.clone())
+}
+
 pub(super) fn profile(name: &str, mut outbound: Value) -> Result<Profile, String> {
     let protocol = outbound["protocol"].as_str().unwrap_or_default().to_owned();
     let protocol_label = match protocol.as_str() {
@@ -129,6 +139,7 @@ pub(super) fn profile(name: &str, mut outbound: Value) -> Result<Profile, String
         summary: ProfileSummary {
             group: String::new(),
             full_config: false,
+            automatic: false,
             id,
             name: if name.is_empty() {
                 "自定义节点".into()
@@ -180,6 +191,7 @@ pub(super) fn full_profile(name: &str, source: &Value) -> Result<Profile, String
                 .to_owned(),
             group: String::new(),
             full_config: true,
+            automatic: false,
         },
         outbound: primary,
         import_metadata: None,

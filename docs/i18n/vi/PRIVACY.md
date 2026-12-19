@@ -20,7 +20,7 @@ Chính sách này áp dụng cho OpenGodAI FreeVPN. OpenGodAI (@opengodai) độ
 
 Trang chính chỉ đọc độ trễ đã lưu tạm trên thiết bị, không định kỳ liên hệ dịch vụ kiểm tra. Làm mới thủ công hoặc kiểm tra tất cả máy chủ mới bắt đầu phép đo. Khi kết nối vẫn thực hiện xác minh khả dụng cần thiết.
 
-Kết nối sẽ kiểm tra khả năng truy cập. Đo độ trễ, tốc độ và chẩn đoán IP liên hệ dịch vụ kiểm tra. Nút, DNS, đăng ký, kiểm tra Cloudflare, tra cứu IP proxycheck.io và tải GitHub có thể nhận IP nguồn/đầu ra, thời điểm và nội dung yêu cầu. Tự kết nối, kết nối lại và lịch đăng ký đã bật sẽ phát sinh yêu cầu tương ứng; tên nút có thể được phân giải trước khi có đường hầm.
+Kết nối sẽ kiểm tra khả năng truy cập. Đo độ trễ, tốc độ và chẩn đoán IP liên hệ dịch vụ kiểm tra. Nút, DNS, đăng ký, kiểm tra Cloudflare, tra cứu IP proxycheck.io và tải GitHub có thể nhận IP nguồn/đầu ra, thời điểm và nội dung yêu cầu. Tự kết nối, kết nối lại và lịch đăng ký đã bật sẽ phát sinh yêu cầu tương ứng; tên nút có thể được phân giải trước khi có đường hầm. Khi đã chọn tự động chọn tuyến và kết nối, ứng dụng định kỳ liên hệ dịch vụ kiểm tra Cloudflare qua từng tuyến của đăng ký đó để so sánh độ trễ.
 
 Ứng dụng không có quảng cáo, ghi nhật ký chạy, báo cáo đo từ xa hoặc nội dung quảng bá. Chỉ khi người dùng chủ động nhập quy tắc mới tải dữ liệu công khai được khai báo. Bộ nhớ đệm lưu dữ liệu và thông tin xác minh, không lưu lịch sử truy cập hay sử dụng. Cấu hình cần thiết, trạng thái khôi phục mạng và số đo tạm thời được xử lý trên thiết bị.
 

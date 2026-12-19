@@ -117,6 +117,34 @@ pub(crate) fn ProbeValue(id: String) -> impl IntoView {
     }
     probes.rows.with(|rows|rows.iter().find(|r|r.id==id && probes.clock.get().saturating_sub(r.measured_at_ms) < 30000).map(|r|r.latency_ms.map(|ms|format!("{ms:.0} ms")).unwrap_or_else(||match r.error_code.as_deref(){Some("E_CANCELLED")=>tr("已取消"),Some("E_NETWORK_ROUTE")=>tr("网络不可达"),Some("E_TIMEOUT")=>tr("检测超时"),Some(_)=>tr("检测失败"),None=>String::new()})).unwrap_or_default())}}</span>}
 }
+/// The automatic entry is stored under one fixed name. It follows the interface language until
+/// the person gives it an alias of their own.
+pub(crate) fn title(profile: &ProfileSummary) -> String {
+    if profile.automatic && profile.name == "自动选线" {
+        tr("自动选线")
+    } else {
+        profile.name.clone()
+    }
+}
+/// What stands under a node name in the list: protocol and transport, or for automatic
+/// selection what it does and, once traffic shows it, the line in use.
+pub(crate) fn caption(profile: &ProfileSummary, snapshot: &Snapshot) -> String {
+    if !profile.automatic {
+        return format!("{} · {}", profile.protocol, profile.transport);
+    }
+    match line_in_use(snapshot) {
+        Some(line) if snapshot.selected_id.as_deref() == Some(profile.id.as_str()) => {
+            format!("{} · {line}", tr("在用线路"))
+        }
+        _ => tr("按延迟自动选择线路"),
+    }
+}
+/// The line that carries the traffic of a connected automatic selection, once known.
+pub(crate) fn line_in_use(snapshot: &Snapshot) -> Option<String> {
+    (snapshot.state == "connected")
+        .then(|| snapshot.traffic.active_line.clone())
+        .flatten()
+}
 /// Cities named by the application are catalog keys in zh-CN and follow the interface language.
 /// Anything else, such as a site code taken from a node name, is shown exactly as written.
 fn city_label(city: &str) -> String {
@@ -141,14 +169,14 @@ pub fn Detail(
     };
     view! {
       <section class="node-editor node-details">
-        <header class="node-identity"><span class="flag"><crate::flags::CountryFlag code=Signal::derive(move||profile.get().map(|p|p.country).unwrap_or_default())/></span><div><h3>{move||profile.get().map(|p|p.name).unwrap_or_default()}</h3><p>{move||profile.get().map(|p|city_label(&p.city)).unwrap_or_default()}</p></div></header>
+        <header class="node-identity"><span class="flag"><crate::flags::CountryFlag code=Signal::derive(move||profile.get().map(|p|p.country).unwrap_or_default())/></span><div><h3>{move||profile.get().map(|p|title(&p)).unwrap_or_default()}</h3><p>{move||profile.get().map(|p|city_label(&p.city)).unwrap_or_default()}</p></div></header>
         <div class="node-property-list">
           <label class="node-name-field"><span>{move||tr("节点别名")}</span><input aria-label=move||tr("节点别名") disabled=locked prop:value=move||name.get() placeholder=move||profile.get().map(|p|p.name).unwrap_or_default() on:input=move|e|name.set(crate::event_target_value(&e))/><Show when=move||!name.get().trim().is_empty()&&profile.get().is_some_and(|p|p.name!=name.get())><button class="node-save" disabled=locked on:click=move |_|if let Some(p)=profile.get(){action("rename_profile",json!({"id":p.id,"name":name.get()}),snapshot,error,busy)}>{move||tr("保存名称")}</button></Show></label>
           <div class="node-meta-row"><span>{move||tr("协议")}</span><strong>{move||profile.get().map(|p|p.protocol).unwrap_or_default()}</strong></div>
           <div class="node-meta-row"><span>{move||tr("传输")}</span><strong>{move||profile.get().map(|p|p.transport).unwrap_or_default()}</strong></div>
           <div class="node-meta-row"><span>{move||tr("分组")}</span><strong>{move||profile.get().map(|p|if p.group.is_empty(){tr("未分组")}else{p.group}).unwrap_or_default()}</strong></div>
         </div>
-        <crate::features::AdvancedNode snapshot error selected_id=Signal::derive(move||profile.get().map(|p|p.id))/>
+        <Show when=move||profile.get().is_some_and(|p|p.automatic) fallback=move||view!{<crate::features::AdvancedNode snapshot error selected_id=Signal::derive(move||profile.get().map(|p|p.id))/>}><p class="field-help">{move||tr("自动选线会定期经由这个订阅的每条线路访问 Cloudflare 检测服务，新连接使用延迟最低的线路；线路不通时改用其他线路。")}</p></Show>
         <div class="node-delete-row"><crate::navigation::ConfirmAction label="删除选中节点" disabled=Signal::derive(move||locked()||profile.get().is_none()) on_confirm=move |_|if let Some(p)=profile.get(){action("remove_profile",json!({"id":p.id}),snapshot,error,busy)}/></div>
       </section>
     }
@@ -183,4 +211,60 @@ pub fn NodeBatch(
       <Show when=move||confirm.get()><div class="inline-error"><p>{move||tf("确认永久删除所选 {} 个节点？",&[selected.get().len().to_string()])}</p><button class="danger-button" disabled=disabled on:click=move |_|{let ids=selected.get();selected.set(vec![]);confirm.set(false);action("batch_profiles",json!({"ids":ids,"group":null,"remove":true}),snapshot,error,busy)}>{move||tr("确认删除")}</button><button class="secondary-button" on:click=move |_|confirm.set(false)>{move||tr("取消")}</button></div></Show>
       <Show when=move||snapshot.get().profiles.iter().any(|p|Some(&p.id)==snapshot.get().selected_id.as_ref()&&p.full_config)><p class="field-help full-config-hint">{move||tr("完整配置保留原有 DNS、路由和出站关系；请通过完整参数编辑器修改。")}</p></Show>
     </section>}
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn node(id: &str, name: &str, automatic: bool) -> ProfileSummary {
+        ProfileSummary {
+            group: String::new(),
+            full_config: false,
+            automatic,
+            id: id.into(),
+            name: name.into(),
+            city: String::new(),
+            country: "VPN".into(),
+            protocol: "VLESS".into(),
+            transport: if automatic { "AUTO" } else { "RAW" }.into(),
+        }
+    }
+    #[test]
+    fn automatic_entry_says_what_it_does_and_then_names_the_line_in_use() {
+        let entry = node("sub-auto", "自动选线", true);
+        let line = node("sub-1", "NZL-AKL-A1", false);
+        assert_eq!(title(&entry), "自动选线");
+        assert_eq!(
+            crate::i18n::translate(&title(&entry), crate::i18n::Language::English),
+            "Automatic selection"
+        );
+        // An alias the person chose, and every ordinary node name, is shown as written.
+        assert_eq!(title(&node("sub-auto", "Home", true)), "Home");
+        assert_eq!(title(&line), "NZL-AKL-A1");
+
+        let mut snapshot = Snapshot {
+            selected_id: Some("sub-auto".into()),
+            ..Default::default()
+        };
+        assert_eq!(caption(&line, &snapshot), "VLESS · RAW");
+        assert_eq!(caption(&entry, &snapshot), "按延迟自动选择线路");
+        // A reading left from an earlier connection is never shown as current.
+        snapshot.traffic.active_line = Some("NZL-AKL-A1".into());
+        assert_eq!(line_in_use(&snapshot), None);
+        assert_eq!(caption(&entry, &snapshot), "按延迟自动选择线路");
+        snapshot.state = "connected".into();
+        assert_eq!(line_in_use(&snapshot).as_deref(), Some("NZL-AKL-A1"));
+        assert_eq!(caption(&entry, &snapshot), "在用线路 · NZL-AKL-A1");
+        assert_eq!(
+            caption(&node("other-auto", "自动选线", true), &snapshot),
+            "按延迟自动选择线路"
+        );
+        // The two messages the backend can answer with are application text in every language.
+        for message in [
+            "自动选线没有可用线路；请检查网络或刷新订阅",
+            "自动选线由订阅里的线路组成，没有可查看、编辑或导出的单独配置",
+        ] {
+            assert!(crate::i18n::known(message));
+            assert_eq!(crate::failures::display(message), message);
+        }
+    }
 }
