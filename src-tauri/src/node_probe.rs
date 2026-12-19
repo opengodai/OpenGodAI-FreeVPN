@@ -222,7 +222,7 @@ async fn sample(
             b,
             v,
             e.connection_revision(),
-            e.profile_config(id)?,
+            e.probe_identity(id)?,
             e.probe_must_keep_guard(),
         )
     };
@@ -233,7 +233,7 @@ async fn sample(
     let changed = || {
         engine.try_lock().ok().is_some_and(|e| {
             e.connection_revision() != revision
-                || e.profile_config(id).ok().as_deref() != Some(source.as_str())
+                || e.probe_identity(id).ok().as_deref() != Some(source.as_str())
         })
     };
     let directory = base.join(format!(

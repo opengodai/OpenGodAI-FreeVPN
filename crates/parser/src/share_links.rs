@@ -269,9 +269,15 @@ fn canonical(mut value: Value) -> Value {
     value
 }
 
+/// Share links call the plain TCP transport `tcp`; Xray configuration calls it `raw`.
+/// Writing `tcp` keeps exported links identical to the form subscription servers issue.
+fn link_network(network: &str) -> &str {
+    if network == "raw" { "tcp" } else { network }
+}
+
 pub fn export(outbound: &Value) -> Result<String, String> {
     let failure = "此配置无法无损转换为通用分享链接，请导出完整 Xray JSON";
-    let name = outbound["tag"].as_str().unwrap_or("AI Free VPN");
+    let name = outbound["tag"].as_str().unwrap_or("OpenGodAI FreeVPN");
     let protocol = outbound["protocol"].as_str().ok_or(failure)?;
     let link = match protocol {
         "vless" | "trojan" => {
@@ -308,7 +314,7 @@ pub fn export(outbound: &Value) -> Result<String, String> {
             {
                 let mut query = url.query_pairs_mut();
                 query
-                    .append_pair("type", network)
+                    .append_pair("type", link_network(network))
                     .append_pair("security", security);
                 if protocol == "vless" {
                     for key in ["encryption", "flow"] {
@@ -441,7 +447,7 @@ pub fn export(outbound: &Value) -> Result<String, String> {
                 "httpupgrade" => "httpupgradeSettings",
                 _ => "rawSettings",
             }];
-            let mut object = json!({"v":"2","ps":name,"add":server["address"],"port":server["port"],"id":user["id"],"aid":user["alterId"].as_u64().unwrap_or(0),"scy":user["security"].as_str().unwrap_or("auto"),"net":network,"tls":if stream["security"]=="tls"{"tls"}else{""}});
+            let mut object = json!({"v":"2","ps":name,"add":server["address"],"port":server["port"],"id":user["id"],"aid":user["alterId"].as_u64().unwrap_or(0),"scy":user["security"].as_str().unwrap_or("auto"),"net":link_network(network),"tls":if stream["security"]=="tls"{"tls"}else{""}});
             for key in ["host", "path", "mode"] {
                 if let Some(value) = transport[key].as_str() {
                     object[key] = json!(value);
@@ -510,6 +516,43 @@ mod tests {
             canonical(parse(&export(&parsed).unwrap()).unwrap()),
             canonical(parsed)
         );
+    }
+    #[test]
+    fn exported_links_keep_the_form_subscription_servers_issue() {
+        fn query(link: &str) -> Vec<(String, String)> {
+            let mut pairs: Vec<_> = Url::parse(link)
+                .unwrap()
+                .query_pairs()
+                .map(|(key, value)| (key.into_owned(), value.into_owned()))
+                .collect();
+            pairs.sort();
+            pairs
+        }
+        for link in [
+            "vless://00000000-0000-4000-8000-000000000001@203.0.113.10:443?encryption=mlkem768x25519plus.native.0rtt.EXAMPLEKEY&security=reality&sni=www.example.com&fp=chrome&pbk=EXAMPLEPUBLICKEY&sid=0123abcd&type=tcp#NZL-AKL-A1-Example",
+            "vless://00000000-0000-4000-8000-000000000001@203.0.113.11:443?encryption=mlkem768x25519plus.native.0rtt.EXAMPLEKEY&security=tls&sni=edge.example.invalid&alpn=h3&type=xhttp&host=edge.example.invalid&path=%2Fexample-xhttp%2F&mode=packet-up#USA-IAD-A1-Example",
+        ] {
+            let outbound = parse(link).unwrap();
+            let exported = export(&outbound).unwrap();
+            assert_eq!(query(&exported), query(link));
+            assert_eq!(
+                Url::parse(&exported).unwrap().fragment(),
+                Url::parse(link).unwrap().fragment()
+            );
+        }
+        let plain = parse("vless://id@example.invalid:443#Plain").unwrap();
+        assert!(export(&plain).unwrap().contains("type=tcp"));
+        let content = json!({"v":"2","ps":"VMess","add":"example.invalid","port":"443","id":"00000000-0000-0000-0000-000000000001","aid":"0","net":"tcp"});
+        let vmess = parse(&format!(
+            "vmess://{}",
+            general_purpose::STANDARD.encode(serde_json::to_vec(&content).unwrap())
+        ))
+        .unwrap();
+        let exported = export(&vmess).unwrap();
+        let decoded: Value =
+            serde_json::from_str(&base64_text(exported.strip_prefix("vmess://").unwrap()).unwrap())
+                .unwrap();
+        assert_eq!(decoded["net"], "tcp");
     }
     #[test]
     fn complex_fields_never_silently_disappear_on_export() {

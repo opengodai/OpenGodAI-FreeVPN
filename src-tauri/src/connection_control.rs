@@ -324,7 +324,7 @@ impl Controller {
         let mut op = self.operation.lock().unwrap();
         if op.request_id == id {
             op.phase = phase.into();
-            op.error_code = error.map(|e| code(&e));
+            op.error_code = error.map(|e| readable(&e));
             op.verified = verified;
         }
     }
@@ -418,6 +418,15 @@ impl Controller {
         Ok(())
     }
 }
+/// Keeps a message this application wrote, so the interface can show it in the
+/// user's language. Any other text stays an opaque code.
+fn readable(error: &str) -> String {
+    if crate::preferences::known(error) {
+        error.into()
+    } else {
+        code(error)
+    }
+}
 pub(crate) fn code(error: &str) -> String {
     if error.starts_with("E_")
         && error.len() <= 40
@@ -497,6 +506,7 @@ mod tests {
                     transport: "XHTTP".into(),
                     group: String::new(),
                     full_config: false,
+                    automatic: false,
                 });
             }
             Arc::new(Self {
@@ -817,5 +827,14 @@ mod tests {
         assert_eq!(s.state, "connected");
         assert!(!s.operation.verified);
         assert_eq!(s.error.as_deref(), Some("E_TIMEOUT"));
+    }
+    #[test]
+    fn readable_keeps_only_application_messages() {
+        let owned = "代理服务器域名解析失败，尚未接管系统网络";
+        assert_eq!(readable(owned), owned);
+        assert_eq!(readable("E_TIMEOUT"), "E_TIMEOUT");
+        let foreign = readable("provider said no");
+        assert_eq!(foreign, code("provider said no"));
+        assert!(!foreign.contains("provider"));
     }
 }

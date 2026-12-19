@@ -126,6 +126,12 @@ pub fn translate(text: &str, language: Language) -> String {
         .map(|entry| entry[index].clone())
         .unwrap_or_else(|| text.to_owned())
 }
+/// Whether `text` is one of the application's own catalog strings.
+pub fn known(text: &str) -> bool {
+    catalog()
+        .iter()
+        .any(|entry| entry.iter().any(|candidate| candidate == text))
+}
 pub fn tr(text: &str) -> String {
     translate(text, current())
 }

@@ -68,6 +68,7 @@ mod tests {
             transport: "tcp".into(),
             group: "Work".into(),
             full_config: false,
+            automatic: false,
         }
     }
     fn reading(id: &str, ms: f64, time: u64) -> NodeProbe {

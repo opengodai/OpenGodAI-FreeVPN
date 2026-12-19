@@ -18,6 +18,47 @@ pub(super) struct Store {
     pub(super) mode: String,
 }
 
+/// A coded name such as `NZL-AKL-A1` states its own country and site. Plain names keep the
+/// three older hints. The result is a label for the flag and the map, never an exit address.
+fn location(name: &str) -> (&str, &'static str) {
+    if let Some(found) = ai_free_vpn_model::node_code::locate(name) {
+        found
+    } else if name.contains("AKL") {
+        ("奥克兰", "NZ")
+    } else if name.contains("IAD") {
+        ("阿什本", "US")
+    } else if name.contains("LAX") {
+        ("洛杉矶", "US")
+    } else {
+        ("自定义节点", "VPN")
+    }
+}
+
+/// Nodes saved before coded names were understood still hold the placeholder location. They are
+/// presented with the location their name states; the stored profile is not rewritten.
+pub(super) fn presented(summary: &ProfileSummary) -> ProfileSummary {
+    let mut summary = summary.clone();
+    if !summary.full_config && summary.country == "VPN" {
+        let located = ai_free_vpn_model::node_code::locate(&summary.name)
+            .map(|(city, country)| (city.to_owned(), country));
+        if let Some((city, country)) = located {
+            summary.city = city;
+            summary.country = country.into();
+        }
+    }
+    summary
+}
+
+/// The node chosen when nothing is selected or the selection is gone. A person picks automatic
+/// selection themselves; it is the default only when no single line is left.
+pub(super) fn first_choice(profiles: &[Profile]) -> Option<String> {
+    profiles
+        .iter()
+        .find(|p| !p.summary.automatic)
+        .or_else(|| profiles.first())
+        .map(|p| p.summary.id.clone())
+}
+
 pub(super) fn profile(name: &str, mut outbound: Value) -> Result<Profile, String> {
     let protocol = outbound["protocol"].as_str().unwrap_or_default().to_owned();
     let protocol_label = match protocol.as_str() {
@@ -93,19 +134,12 @@ pub(super) fn profile(name: &str, mut outbound: Value) -> Result<Profile, String
     let encoded = serde_json::to_vec(&outbound).map_err(|_| "配置无法序列化")?;
     let id = format!("{:x}", Sha256::digest(encoded))[..16].to_string();
     let name = name.trim();
-    let (city, country) = if name.contains("AKL") {
-        ("奥克兰", "NZ")
-    } else if name.contains("IAD") {
-        ("阿什本", "US")
-    } else if name.contains("LAX") {
-        ("洛杉矶", "US")
-    } else {
-        ("自定义节点", "VPN")
-    };
+    let (city, country) = location(name);
     Ok(Profile {
         summary: ProfileSummary {
             group: String::new(),
             full_config: false,
+            automatic: false,
             id,
             name: if name.is_empty() {
                 "自定义节点".into()
@@ -157,10 +191,50 @@ pub(super) fn full_profile(name: &str, source: &Value) -> Result<Profile, String
                 .to_owned(),
             group: String::new(),
             full_config: true,
+            automatic: false,
         },
         outbound: primary,
         import_metadata: None,
         subscription_id: None,
         full_config: Some(source.clone()),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{presented, profile};
+    use serde_json::json;
+
+    #[test]
+    fn coded_names_locate_new_and_stored_profiles() {
+        let outbound = json!({"protocol":"vless","settings":{"vnext":[{"address":"203.0.113.10","port":443,"users":[{"id":"00000000-0000-4000-8000-000000000001","encryption":"none"}]}]},"streamSettings":{"network":"raw","security":"none"}});
+        let located = |name: &str| {
+            let summary = profile(name, outbound.clone()).unwrap().summary;
+            (summary.city, summary.country)
+        };
+        assert_eq!(located("AUS-SYD-A1-Example"), ("悉尼".into(), "AU".into()));
+        assert_eq!(located("tcp-GBR-LHR-A1"), ("伦敦".into(), "GB".into()));
+        assert_eq!(located("DEU-XYZ-A1"), ("XYZ".into(), "DE".into()));
+        // Plain names keep the older hints and the placeholder.
+        assert_eq!(located("Home AKL"), ("奥克兰".into(), "NZ".into()));
+        assert_eq!(located("My node"), ("自定义节点".into(), "VPN".into()));
+        assert_eq!(located("XXX-SYD-A1"), ("自定义节点".into(), "VPN".into()));
+
+        // A node saved earlier under the placeholder is presented by its coded name.
+        let mut stored = profile("My node", outbound.clone()).unwrap().summary;
+        assert_eq!(presented(&stored), stored);
+        stored.name = "USA-IAD-A1".into();
+        let shown = presented(&stored);
+        assert_eq!(
+            (shown.city.as_str(), shown.country.as_str()),
+            ("阿什本", "US")
+        );
+        assert_eq!(
+            (shown.id, shown.name),
+            (stored.id.clone(), stored.name.clone())
+        );
+        // Complete configurations hold several nodes and keep their own label.
+        stored.full_config = true;
+        assert_eq!(presented(&stored), stored);
+    }
 }
