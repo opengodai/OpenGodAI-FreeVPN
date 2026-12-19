@@ -1,11 +1,14 @@
 {
-  "verifiedOn": "2026-11-16",
+  "verifiedOn": "2026-12-17",
   "libXray": {
     "version": "26.11.9",
     "repository": "https://github.com/XTLS/libXray",
-    "commit": "5a0f7d8d1c28b34afb5727b04b26a10f6dbac7e3",
-    "androidSha256": "1b1aa12124a7112af983a6cea74c77f27aadc6b650acf3c5a57019619ba9fa48",
-    "appleCgoSha256": "7c58346709f1856782a48d8f9926fb815c8ad1bbaf9e5d9dec4ee0cd1f41ed6f"
+    "commit": "69def19be2028c4f7f2b638dc46c359808bae525",
+    "androidSha256": "cc74cb685bdb093b07fd5470efbb72c7656ad68c4e20715d1b040f43ef32e6a3",
+    "appleCgoSha256": "7c58346709f1856782a48d8f9926fb815c8ad1bbaf9e5d9dec4ee0cd1f41ed6f",
+    "androidXrayCoreCommit": "676eaf66f8f05d4d558ee7a74b4736623d3feeb9",
+    "androidGoVersion": "go1.27.5",
+    "androidSecurityBackport": "golang.org/x/net v0.65.0; golang.org/x/crypto v0.61.0; github.com/klauspost/compress v1.20.4; github.com/pion/dtls/v3 v3.1.16"
   },
   "tauri": {
     "version": "2.12.5",

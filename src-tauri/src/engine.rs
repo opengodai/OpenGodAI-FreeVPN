@@ -9,11 +9,15 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+mod auto;
 mod profiles;
-use profiles::{Profile, Store, full_profile, profile};
+mod proxy;
+use profiles::{Profile, Store, full_profile, presented, profile};
 pub struct Engine {
     #[cfg(target_os = "android")]
     mobile_generation: u64,
+    #[cfg(target_os = "android")]
+    mobile_publication: JournalCursor,
     #[cfg(target_os = "android")]
     mobile_status_file: Option<PathBuf>,
     store: Store,
@@ -22,6 +26,7 @@ pub struct Engine {
     core: PathBuf,
     version: String,
     child: Option<Child>,
+    tun_input: Option<crate::privacy::TransientInput>,
     helper: bool,
     state: String,
     error: Option<String>,
@@ -31,8 +36,19 @@ pub struct Engine {
     log_offset: u64,
     log_partial: String,
     log_redactions: Vec<String>,
+    /// Line tags and node names of the running automatic selection; empty for any other node.
+    auto_lines: Vec<(String, String)>,
     connect_ticket: std::sync::Arc<std::sync::atomic::AtomicU64>,
 }
+fn core_generation(ready: &Value, helper: Option<u32>) -> u64 {
+    // Older helpers report only the PID. The launch counter covers PID reuse
+    // when the UI was asleep through an entire supervisor restart.
+    let pid = ready["corePid"]
+        .as_u64()
+        .unwrap_or_else(|| u64::from(helper.unwrap_or(0)));
+    (ready["coreLaunch"].as_u64().unwrap_or(0) << 32) | pid
+}
+
 struct PreparedStart {
     tun: bool,
     runtime: PathBuf,
@@ -66,6 +82,38 @@ fn connected_system_vpn() -> Result<Option<String>, String> {
 
 pub(crate) use crate::private_fs::{private_dir, private_write};
 
+// Previously unsupported toggles in old stores must never opt users into
+// new unattended behavior. Record the platform only on an explicit settings save.
+fn load_network(bytes: &[u8], platform: &str) -> Result<NetworkSettings, serde_json::Error> {
+    let mut settings: NetworkSettings = serde_json::from_slice(bytes)?;
+    if matches!(platform, "windows" | "linux") {
+        #[derive(Deserialize)]
+        struct Consent {
+            #[serde(default, rename = "desktopConsent")]
+            platform: String,
+        }
+        let consent: Consent = serde_json::from_slice(bytes)?;
+        if consent.platform != platform {
+            settings.auto_connect = false;
+            settings.start_at_login = false;
+            if platform == "windows" {
+                settings.auto_reconnect = false;
+            }
+        }
+    }
+    Ok(settings)
+}
+fn stored_network(
+    settings: &NetworkSettings,
+    platform: &str,
+) -> Result<Vec<u8>, serde_json::Error> {
+    let mut value = serde_json::to_value(settings)?;
+    if matches!(platform, "windows" | "linux") {
+        value["desktopConsent"] = json!(platform);
+    }
+    serde_json::to_vec_pretty(&value)
+}
+
 impl Engine {
     pub fn new(resource: PathBuf, root: PathBuf) -> Result<Self, Box<dyn std::error::Error>> {
         private_dir(&root)?;
@@ -74,7 +122,7 @@ impl Engine {
         crate::privacy::purge_legacy(&root)?;
         let network_record = crate::secure_store::read(&root, "network.json", 32 * 1024 * 1024)?;
         let mut network = if let Some(record) = &network_record {
-            let settings: NetworkSettings = serde_json::from_slice(&record.bytes)?;
+            let settings = load_network(&record.bytes, std::env::consts::OS)?;
             crate::network::validate(&settings)?;
             settings
         } else {
@@ -138,6 +186,8 @@ impl Engine {
             #[cfg(target_os = "android")]
             mobile_generation: 0,
             #[cfg(target_os = "android")]
+            mobile_publication: JournalCursor::default(),
+            #[cfg(target_os = "android")]
             mobile_status_file: None,
             committed_store: store.clone(),
             store,
@@ -145,6 +195,7 @@ impl Engine {
             core,
             version,
             child: None,
+            tun_input: None,
             helper: false,
             state: "disconnected".into(),
             error: None,
@@ -154,6 +205,7 @@ impl Engine {
             log_offset: 0,
             log_partial: String::new(),
             log_redactions: vec![],
+            auto_lines: vec![],
             connect_ticket: std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0)),
         })
     }
@@ -234,12 +286,44 @@ impl Engine {
             return Err("节点不存在".into());
         }
         self.store.profiles.retain(|p| p.summary.id != id);
-        if self.store.selected.as_deref() == Some(id) {
-            self.store.selected = self.store.profiles.first().map(|p| p.summary.id.clone());
+        self.prune_automatic_entries();
+        if !self
+            .store
+            .profiles
+            .iter()
+            .any(|p| Some(&p.summary.id) == self.store.selected.as_ref())
+        {
+            self.store.selected = profiles::first_choice(&self.store.profiles);
         }
         self.persist()?;
 
         Ok(())
+    }
+    /// An automatic entry promises at least two usable plain lines of one subscription. A line
+    /// removal or edit can break that promise, so retire the entry and keep a real selection.
+    fn prune_automatic_entries(&mut self) {
+        let stale: Vec<String> = self
+            .store
+            .profiles
+            .iter()
+            .filter(|p| p.summary.automatic)
+            .filter(|p| auto::members(&self.store, p).len() < 2)
+            .map(|p| p.summary.id.clone())
+            .collect();
+        if stale.is_empty() {
+            return;
+        }
+        self.store
+            .profiles
+            .retain(|p| !stale.contains(&p.summary.id));
+        if self
+            .store
+            .selected
+            .as_ref()
+            .is_none_or(|id| stale.contains(id))
+        {
+            self.store.selected = profiles::first_choice(&self.store.profiles);
+        }
     }
     pub fn set_mode(&mut self, mode: &str) -> Result<(), String> {
         self.ensure_stopped()?;
@@ -291,13 +375,14 @@ impl Engine {
                 p.summary.group = group.to_owned();
             }
         }
+        self.prune_automatic_entries();
         if !self
             .store
             .profiles
             .iter()
             .any(|p| Some(&p.summary.id) == self.store.selected.as_ref())
         {
-            self.store.selected = self.store.profiles.first().map(|p| p.summary.id.clone());
+            self.store.selected = profiles::first_choice(&self.store.profiles);
         }
         if let Err(e) = self.persist() {
             self.store = previous;
@@ -393,7 +478,7 @@ impl Engine {
         }
         self.store.profiles.extend(imported);
         if self.store.selected.is_none() {
-            self.store.selected = self.store.profiles.first().map(|p| p.summary.id.clone());
+            self.store.selected = profiles::first_choice(&self.store.profiles);
         }
         self.persist()?;
 
@@ -452,17 +537,20 @@ impl Engine {
                     incoming.push(p)
                 }
             }
+            if let Some(entry) = auto::entry(id, name, &incoming) {
+                incoming.insert(0, entry);
+            }
         }
         if incoming.is_empty() {
             return Err("订阅没有可用节点，已保留旧节点".into());
         }
         #[cfg(target_os = "android")]
         for p in &incoming {
-            if p.full_config.is_none() {
+            if p.full_config.is_none() && !p.summary.automatic {
                 self.validate_generated(&p.outbound, &self.network)?;
             }
         }
-        let count = incoming.len();
+        let count = incoming.iter().filter(|p| !p.summary.automatic).count();
         let previous = self.store.clone();
         for profile in &mut incoming {
             if let Some(existing) = previous
@@ -483,7 +571,7 @@ impl Engine {
             .iter()
             .any(|p| Some(&p.summary.id) == self.store.selected.as_ref())
         {
-            self.store.selected = self.store.profiles.first().map(|p| p.summary.id.clone());
+            self.store.selected = profiles::first_choice(&self.store.profiles);
         }
         if let Err(e) = self.persist() {
             self.store = previous;
@@ -504,7 +592,7 @@ impl Engine {
             .iter()
             .any(|p| Some(&p.summary.id) == self.store.selected.as_ref())
         {
-            self.store.selected = self.store.profiles.first().map(|p| p.summary.id.clone());
+            self.store.selected = profiles::first_choice(&self.store.profiles);
         }
         if let Err(e) = self.persist() {
             self.store = previous;
@@ -515,10 +603,22 @@ impl Engine {
     pub fn detach_subscription(&mut self, id: &str) -> Result<(), String> {
         self.ensure_stopped()?;
         let previous = self.store.clone();
+        // The automatic entry reads its lines through the subscription and cannot outlive it.
+        self.store
+            .profiles
+            .retain(|p| !(p.summary.automatic && p.subscription_id.as_deref() == Some(id)));
         for p in &mut self.store.profiles {
             if p.subscription_id.as_deref() == Some(id) {
                 p.subscription_id = None;
             }
+        }
+        if !self
+            .store
+            .profiles
+            .iter()
+            .any(|p| Some(&p.summary.id) == self.store.selected.as_ref())
+        {
+            self.store.selected = profiles::first_choice(&self.store.profiles);
         }
         if let Err(e) = self.persist() {
             self.store = previous;
@@ -533,6 +633,9 @@ impl Engine {
             .iter()
             .find(|p| p.summary.id == id)
             .ok_or("节点不存在")?;
+        if p.summary.automatic {
+            return Err(auto::NO_CONFIG.into());
+        }
         if let Some(config) = &p.full_config {
             return serde_json::to_string_pretty(config).map_err(|_| "无法读取完整配置".into());
         }
@@ -558,6 +661,8 @@ impl Engine {
         settings.socks_port = port;
         let mut config = if let Some(full) = &p.full_config {
             crate::full_config::runtime(full, false, &settings)?
+        } else if p.summary.automatic {
+            auto::graph(&auto::members(&self.store, p), false, &settings)?.0
         } else {
             let mut value = build_config(p.outbound.clone(), false);
             crate::network::apply(&mut value, &settings);
@@ -565,6 +670,25 @@ impl Engine {
         };
         config["log"] = json!({"loglevel":"none"});
         Ok((self.core.clone(), self.root.join("probes"), config))
+    }
+    /// What a probe compares to notice that the node changed while it was measured.
+    pub(crate) fn probe_identity(&self, id: &str) -> Result<String, String> {
+        let p = self
+            .store
+            .profiles
+            .iter()
+            .find(|p| p.summary.id == id)
+            .ok_or("节点不存在")?;
+        if !p.summary.automatic {
+            return self.profile_config(id);
+        }
+        serde_json::to_string(
+            &auto::members(&self.store, p)
+                .iter()
+                .map(|line| &line.outbound)
+                .collect::<Vec<_>>(),
+        )
+        .map_err(|_| "无法读取节点配置".into())
     }
     pub(crate) fn probe_must_keep_guard(&self) -> bool {
         self.network.kill_switch
@@ -596,6 +720,9 @@ impl Engine {
             .find(|p| p.summary.id == id)
             .ok_or("节点不存在")?
             .clone();
+        if original.summary.automatic {
+            return Err(auto::NO_CONFIG.into());
+        }
         let label = if name.trim().is_empty() {
             &original.summary.name
         } else {
@@ -628,6 +755,7 @@ impl Engine {
             .position(|p| p.summary.id == id)
             .ok_or("节点不存在")?;
         self.store.profiles[index] = p;
+        self.prune_automatic_entries();
         if let Err(e) = self.persist() {
             self.store = previous;
             return Err(e);
@@ -723,6 +851,13 @@ impl Engine {
                     self.store.mode == "tun",
                     &settings,
                 )?)?;
+            } else if p.summary.automatic {
+                let (config, _) = auto::graph(
+                    &auto::members(&self.store, p),
+                    self.store.mode == "tun",
+                    &settings,
+                )?;
+                self.validate_value(&config)?;
             } else {
                 self.validate_generated(&p.outbound, &settings)?;
             }
@@ -737,7 +872,7 @@ impl Engine {
         let saved = crate::secure_store::write(
             &self.root,
             "network.json",
-            &serde_json::to_vec_pretty(&settings).map_err(|_| "网络配置保存失败")?,
+            &stored_network(&settings, std::env::consts::OS).map_err(|_| "网络配置保存失败")?,
         );
         if saved.is_err() {
             #[cfg(target_os = "macos")]
@@ -753,52 +888,61 @@ impl Engine {
         Ok(())
     }
     pub fn snapshot(&mut self) -> Snapshot {
+        self.snapshot_with_generation().0
+    }
+    pub(crate) fn snapshot_with_generation(&mut self) -> (Snapshot, u64) {
+        // State, guard flags and core identity must come from one publication.
+        let runtime = self.root.join("runtime");
+        // The supervisor publishes reconnecting before removing the retry file.
+        let retry_pending = self.state == "reconnecting" && runtime.join("retry").exists();
+        let ready = fs::read(runtime.join("ready.json"))
+            .ok()
+            .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+            .unwrap_or_default();
+        let generation = core_generation(&ready, self.child.as_ref().map(Child::id));
         if self.child.is_some() && self.helper {
-            if let Ok(bytes) = fs::read(self.root.join("runtime/ready.json")) {
-                if let Ok(value) = serde_json::from_slice::<Value>(&bytes) {
-                    if let Some(state) = value["state"].as_str() {
-                        if [
-                            "connected",
-                            "connecting",
-                            "disconnecting",
-                            "disconnected",
-                            "error",
-                            "blocked",
-                            "reconnecting",
-                        ]
-                        .contains(&state)
-                        {
-                            self.state = state.into();
-                        }
+            let state = ready["state"].as_str();
+            // A requested retry can still see the blocked record before the
+            // supervisor acknowledges it. Leave that old error behind.
+            let waiting = retry_pending && state == Some("blocked");
+            if !waiting {
+                match state {
+                    Some("connected") if ready["ready"] == true => self.state = "connected".into(),
+                    Some(
+                        next @ ("connecting" | "disconnecting" | "disconnected" | "error"
+                        | "blocked" | "reconnecting"),
+                    ) => {
+                        self.state = next.into();
                     }
-                    self.error = value["error"].as_str().map(str::to_owned);
+                    // A Windows writer can be between truncation and publication.
+                    // Never report a previous verified connection on a missing record.
+                    _ if self.state == "connected" => self.state = "reconnecting".into(),
+                    _ => {}
                 }
+                self.error = ready["error"].as_str().map(str::to_owned);
             }
         }
         if let Some(child) = self.child.as_mut() {
-            match child.try_wait() {
-                Ok(Some(exit)) => {
-                    self.child = None;
-                    self.state = "disconnected".into();
-                    if !exit.success() && self.error.is_none() {
-                        self.error =
-                            Some("内核或权限助手已退出；请检查系统 VPN 权限及内核配置".into());
-                    }
+            if let Ok(Some(exit)) = child.try_wait() {
+                self.child = None;
+                #[cfg(target_os = "linux")]
+                if self.helper
+                    && self.store.mode == "tun"
+                    && linux_authorization_refused(&runtime, exit.code())
+                {
+                    self.helper = false;
+                    self.error = Some("E_HELPER_INSTALL".into());
                 }
-                Ok(None) if self.helper && self.root.join("runtime/ready.json").exists() => {
-                    if let Ok(bytes) = fs::read(self.root.join("runtime/ready.json")) {
-                        if let Ok(value) = serde_json::from_slice::<Value>(&bytes) {
-                            if value["ready"] == true {
-                                self.state = "connected".into();
-                            }
-                            if let Some(error) = value["error"].as_str() {
-                                self.error = Some(error.into());
-                            }
-                        }
-                    }
+                self.state = "disconnected".into();
+                if !exit.success() && self.error.is_none() {
+                    self.error = Some("内核或权限助手已退出；请检查系统 VPN 权限及内核配置".into());
                 }
-                _ => {}
             }
+        }
+        // The privileged supervisor has its own private copy by the time it
+        // reports readiness. Also drop the GUI input on any launcher exit.
+        if self.child.is_none() || self.state == "connected" {
+            self.tun_input = None;
         }
         let timestamp = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -810,42 +954,37 @@ impl Engine {
         if ["disconnected", "error"].contains(&self.state.as_str()) {
             self.connected_since = None;
         }
-        Snapshot {
-            capabilities: ai_free_vpn_model::capabilities::Capabilities::for_platform(
-                std::env::consts::OS,
-            )
-            .for_mode(&self.store.mode),
-            operation: Default::default(),
-            traffic: crate::traffic_stats::snapshot(),
-            guard_active: self.helper
-                && self.child.is_some()
-                && fs::read(self.root.join("runtime/ready.json"))
-                    .ok()
-                    .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
-                    .is_some_and(|v| v["guardActive"] == true),
-            recovery_pending: self.root.join("runtime/root-session-pending").exists()
-                || fs::read(self.root.join("runtime/ready.json"))
-                    .ok()
-                    .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
-                    .is_some_and(|v| v["recoveryPending"] == true),
-            elapsed_seconds: self
-                .connected_since
-                .map(|t| timestamp.saturating_sub(t))
-                .unwrap_or(0),
-            profiles: self
-                .store
-                .profiles
-                .iter()
-                .map(|p| p.summary.clone())
-                .collect(),
-            selected_id: self.store.selected.clone(),
-            state: self.state.clone(),
-            mode: self.store.mode.clone(),
-            error: self.error.clone(),
-            core_version: self.version.clone(),
-            platform: format!("{} · {}", std::env::consts::OS, std::env::consts::ARCH),
-            network: self.network.clone(),
-        }
+        (
+            Snapshot {
+                capabilities: ai_free_vpn_model::capabilities::Capabilities::for_platform(
+                    std::env::consts::OS,
+                )
+                .for_mode(&self.store.mode),
+                operation: Default::default(),
+                traffic: crate::traffic_stats::snapshot(),
+                guard_active: self.helper && self.child.is_some() && ready["guardActive"] == true,
+                recovery_pending: runtime.join("root-session-pending").exists()
+                    || ready["recoveryPending"] == true,
+                elapsed_seconds: self
+                    .connected_since
+                    .map(|t| timestamp.saturating_sub(t))
+                    .unwrap_or(0),
+                profiles: self
+                    .store
+                    .profiles
+                    .iter()
+                    .map(|p| presented(&p.summary))
+                    .collect(),
+                selected_id: self.store.selected.clone(),
+                state: self.state.clone(),
+                mode: self.store.mode.clone(),
+                error: self.error.clone(),
+                core_version: self.version.clone(),
+                platform: format!("{} · {}", std::env::consts::OS, std::env::consts::ARCH),
+                network: self.network.clone(),
+            },
+            generation,
+        )
     }
 
     pub(crate) fn check_system_vpn(&self) -> Result<(), String> {
@@ -881,6 +1020,8 @@ impl Engine {
                 #[cfg(target_os = "android")]
                 mobile_generation: current.mobile_generation,
                 #[cfg(target_os = "android")]
+                mobile_publication: current.mobile_publication.clone(),
+                #[cfg(target_os = "android")]
                 mobile_status_file: current.mobile_status_file.clone(),
                 store: current.store.clone(),
                 committed_store: current.committed_store.clone(),
@@ -888,6 +1029,7 @@ impl Engine {
                 core: current.core.clone(),
                 version: current.version.clone(),
                 child: None,
+                tun_input: None,
                 helper: false,
                 state: current.state.clone(),
                 error: None,
@@ -897,6 +1039,7 @@ impl Engine {
                 log_offset: current.log_offset,
                 log_partial: current.log_partial.clone(),
                 log_redactions: current.log_redactions.clone(),
+                auto_lines: vec![],
                 connect_ticket: current.connect_ticket.clone(),
             };
             current.state = "connecting".into();
@@ -918,6 +1061,7 @@ impl Engine {
             let result = prepared.and_then(|prepared| {
                 current.stats_port = worker.stats_port;
                 current.log_redactions = worker.log_redactions;
+                current.auto_lines = worker.auto_lines;
                 current.log_offset = worker.log_offset;
                 current.log_partial.clear();
                 current.finish_start(prepared)
@@ -954,8 +1098,15 @@ impl Engine {
         if self.network.kill_switch {
             return Err("系统断网保护当前先支持 macOS".into());
         }
+        let automatic = profile.summary.automatic;
+        let mut auto_lines = vec![];
         let mut config = if let Some(source) = &profile.full_config {
             crate::full_config::runtime(source, tun, &self.network)?
+        } else if automatic {
+            let (config, lines) =
+                auto::graph(&auto::members(&self.store, profile), tun, &self.network)?;
+            auto_lines = lines;
+            config
         } else {
             validate_transport_options(&profile.outbound, &self.network)?;
             let mut config = build_config(profile.outbound.clone(), tun);
@@ -1001,22 +1152,30 @@ impl Engine {
             if guarded && crate::network_guard::rules(&config, self.network.bypass_lan).is_err() {
                 return Err("受保护状态没有有效的代理地址缓存，请先解除保护再解析新地址".into());
             }
-            for out in config["outbounds"].as_array_mut().unwrap() {
-                if self
-                    .connect_ticket
-                    .load(std::sync::atomic::Ordering::Acquire)
-                    != ticket
-                {
-                    return Err("E_CANCELLED".into());
-                }
-                if crate::full_config::ENDPOINT_PROTOCOLS
-                    .contains(&out["protocol"].as_str().unwrap_or(""))
-                {
-                    *out = resolve_outbound(out.clone())?;
-                }
+            let tickets = self.connect_ticket.clone();
+            resolve_endpoint_outbounds(
+                config["outbounds"].as_array_mut().unwrap(),
+                automatic,
+                std::time::Duration::from_secs(15),
+                || tickets.load(std::sync::atomic::Ordering::Acquire) != ticket,
+                resolve_outbound,
+            )?;
+        }
+        if automatic {
+            if let Some(outbounds) = config["outbounds"].as_array_mut() {
+                outbounds.retain(|out| !out.is_null());
             }
+            auto::reconcile(&mut config)?;
+            let present: Vec<&str> = config["outbounds"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|out| out["tag"].as_str())
+                .collect();
+            auto_lines.retain(|(tag, _)| present.contains(&tag.as_str()));
         }
         let cache = json!({"profileId":profile.summary.id,"hash":graph_hash,"updated":stamp,"outbounds":config["outbounds"]});
+        self.auto_lines = auto_lines;
         self.stats_port = Some(crate::traffic_stats::configure(&mut config)?);
         #[cfg(target_os = "macos")]
         if self.network.kill_switch {
@@ -1097,10 +1256,6 @@ impl Engine {
                 }
             }
             let _ = fs::remove_file(runtime.join("stop"));
-            private_write(&runtime.join("root-session-pending"), b"pending")
-                .map_err(|_| "无法准备 VPN 助手")?;
-            private_write(&runtime.join("ready.json"), &serde_json::to_vec(&json!({"ready":false,"state":"connecting","guardActive":false,"recoveryPending":recovery_pending||guarded})).map_err(|_|"状态编码失败")?)
-                .map_err(|_| "无法准备 VPN 助手")?;
             #[cfg(not(target_os = "macos"))]
             let executable = std::env::current_exe().map_err(|_| "无法定位应用")?;
             let parent = std::process::id().to_string();
@@ -1115,7 +1270,7 @@ impl Engine {
             )?;
             #[cfg(target_os = "linux")]
             let mut command = {
-                let mut cmd = Command::new("pkexec");
+                let mut cmd = Command::new("/usr/bin/pkexec");
                 cmd.arg(executable)
                     .arg("--vpn-helper")
                     .arg(&path)
@@ -1125,27 +1280,39 @@ impl Engine {
             };
             #[cfg(target_os = "windows")]
             let mut command = {
-                let mut cmd = Command::new("powershell.exe");
                 let arguments = format!(
                     "--vpn-helper \"{}\" \"{}\" {}",
                     path.display(),
                     self.core.display(),
                     parent
                 );
-                let script = format!(
-                    "$p=Start-Process -FilePath '{}' -ArgumentList '{}' -Verb RunAs -PassThru -Wait; exit $p.ExitCode",
-                    executable.display().to_string().replace('\'', "''"),
-                    arguments.replace('\'', "''")
-                );
-                cmd.args(["-NoProfile", "-NonInteractive", "-Command", &script]);
-                cmd
+                elevated_windows_command(&executable, &arguments)
             };
             #[cfg(any(target_os = "android", target_os = "ios"))]
             return Err("移动端需要原生 VPN 插件".into());
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
             {
                 command.stdout(Stdio::null()).stderr(Stdio::null());
-                self.child = Some(command.spawn().map_err(|_| "无法启动系统 VPN 权限助手")?);
+                let marker = runtime.join("root-session-pending");
+                let prior = recovery_pending
+                    || guarded
+                    || marker.try_exists().map_err(|_| "E_RECOVERY_PENDING")?;
+                let launching = json!({"ready":false, "state":"connecting", "guardActive":false,
+                    "recoveryPending":prior, "awaitingAuthorization":true});
+                private_write(
+                    &runtime.join("ready.json"),
+                    launching.to_string().as_bytes(),
+                )
+                .map_err(|_| "无法准备 VPN 助手")?;
+                private_write(&marker, b"pending").map_err(|_| "无法准备 VPN 助手")?;
+                self.child = Some(command.spawn().map_err(|_| {
+                    // No program ran. Preserve a marker from any earlier session.
+                    if !prior {
+                        let _ = fs::remove_file(&marker);
+                    }
+                    "无法启动系统 VPN 权限助手"
+                })?);
+                self.tun_input = Some(input);
                 self.helper = true;
                 self.state = "connecting".into();
             }
@@ -1156,9 +1323,12 @@ impl Engine {
             self.child = Some(
                 Command::new(std::env::current_exe().map_err(|_| "无法定位应用")?)
                     .arg("--proxy-helper")
-                    .arg(&path)
+                    .arg(&runtime)
                     .arg(&self.core)
                     .arg(std::process::id().to_string())
+                    .stdin(Stdio::from(
+                        crate::privacy::take_input(&path).map_err(|_| "E_PRIVACY_RUNTIME")?,
+                    ))
                     .stdout(Stdio::null())
                     .stderr(Stdio::null())
                     .spawn()
@@ -1167,34 +1337,41 @@ impl Engine {
             self.helper = true;
             self.state = "connecting".into();
         }
-        input.retain();
         Ok(())
     }
     pub fn stop(&mut self) -> Result<(), String> {
         self.connect_ticket
             .fetch_add(1, std::sync::atomic::Ordering::AcqRel);
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
         let had_root_helper = self.helper && self.store.mode == "tun";
+        #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
         let mut helper_exited_successfully = false;
         private_write(&self.root.join("runtime/stop"), b"stop")
             .map_err(|_| "无法通知 VPN 助手停止")?;
         if let Some(child) = self.child.as_mut() {
             if self.helper {
-                private_write(&self.root.join("runtime/stop"), b"stop")
-                    .map_err(|_| "无法通知 VPN 助手停止")?;
-                for _ in 0..60 {
+                // Windows permits 6s for a graceful stop and 2s for forced
+                // termination, followed by adapter cleanup and launcher exit.
+                let polls = if cfg!(windows) { 120 } else { 60 };
+                for _ in 0..polls {
                     if child.try_wait().map_err(|_| "无法读取进程状态")?.is_some() {
                         break;
                     }
                     std::thread::sleep(std::time::Duration::from_millis(100));
                 }
-                if child.try_wait().ok().flatten().is_none() {
+                let Some(_exit) = child.try_wait().map_err(|_| "无法读取进程状态")? else {
                     return Err("正在等待系统 VPN 清理，请稍后重试断开".into());
+                };
+                #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
+                {
+                    helper_exited_successfully = _exit.success();
                 }
-                helper_exited_successfully = child
-                    .try_wait()
-                    .ok()
-                    .flatten()
-                    .is_some_and(|status| status.success());
+                #[cfg(target_os = "linux")]
+                if had_root_helper
+                    && linux_authorization_refused(&self.root.join("runtime"), _exit.code())
+                {
+                    self.helper = false;
+                }
             } else {
                 #[cfg(unix)]
                 unsafe {
@@ -1208,39 +1385,66 @@ impl Engine {
             }
             self.child = None;
         }
+        self.tun_input = None;
         self.state = "disconnected".into();
-        let ready_path = self.root.join("runtime/ready.json");
-        let ready = fs::read(&ready_path)
-            .ok()
-            .and_then(|b| serde_json::from_slice::<Value>(&b).ok());
-        let confirmed_clean = helper_exited_successfully
-            && ready.as_ref().is_some_and(|v| {
-                v["state"] == "disconnected"
-                    && v["guardActive"] != true
-                    && v["recoveryPending"] != true
-            });
-        #[cfg(target_os = "macos")]
-        if ready
-            .as_ref()
-            .is_some_and(|v| v["guardActive"] == true || v["recoveryPending"] == true)
-            || (!confirmed_clean
-                && (had_root_helper || self.root.join("runtime/root-session-pending").exists()))
-            || (self.store.mode == "tun"
-                && ready_path.exists()
-                && !ready.as_ref().is_some_and(|v| v["state"] == "disconnected"))
+        #[cfg(target_os = "linux")]
+        if let Err(error) = linux_cleanup(
+            &self.root.join("runtime"),
+            had_root_helper && self.helper,
+            helper_exited_successfully,
+        ) {
+            self.error = Some(error.clone());
+            return Err(error);
+        }
+        #[cfg(any(windows, target_os = "macos"))]
         {
-            let runtime = self.root.join("runtime");
-            let parent = std::process::id().to_string();
-            let result = crate::macos_privilege::command(
-                "--vpn-helper-release",
-                &[runtime.as_os_str(), std::ffi::OsStr::new(&parent)],
-            )?
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .map_err(|_| "无法解除断网保护")?;
-            if !result.success() {
-                return Err("断网保护尚未解除，请重试断开连接".into());
+            let ready_path = self.root.join("runtime/ready.json");
+            let ready = fs::read(&ready_path)
+                .ok()
+                .and_then(|b| serde_json::from_slice::<Value>(&b).ok());
+            let confirmed_clean = helper_exited_successfully
+                && ready.as_ref().is_some_and(|v| {
+                    v["state"] == "disconnected"
+                        && v["guardActive"] != true
+                        && v["recoveryPending"] != true
+                });
+            #[cfg(target_os = "macos")]
+            if ready
+                .as_ref()
+                .is_some_and(|v| v["guardActive"] == true || v["recoveryPending"] == true)
+                || (!confirmed_clean
+                    && (had_root_helper || self.root.join("runtime/root-session-pending").exists()))
+                || (self.store.mode == "tun"
+                    && ready_path.exists()
+                    && !ready.as_ref().is_some_and(|v| v["state"] == "disconnected"))
+            {
+                let runtime = self.root.join("runtime");
+                let parent = std::process::id().to_string();
+                let result = crate::macos_privilege::command(
+                    "--vpn-helper-release",
+                    &[runtime.as_os_str(), std::ffi::OsStr::new(&parent)],
+                )?
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status()
+                .map_err(|_| "无法解除断网保护")?;
+                if !result.success() {
+                    return Err("断网保护尚未解除，请重试断开连接".into());
+                }
+            }
+            #[cfg(windows)]
+            if !confirmed_clean
+                && (had_root_helper || self.root.join("runtime/root-session-pending").exists())
+            {
+                let executable = std::env::current_exe().map_err(|_| "无法定位应用")?;
+                let result = elevated_windows_command(&executable, "--vpn-helper-release")
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null())
+                    .status()
+                    .map_err(|_| "正在等待系统 VPN 清理，请稍后重试断开")?;
+                if !result.success() {
+                    return Err("正在等待系统 VPN 清理，请稍后重试断开".into());
+                }
             }
         }
         if let Ok(bytes) = fs::read(self.root.join("runtime/ready.json")) {
@@ -1262,45 +1466,43 @@ impl Engine {
         crate::traffic_stats::finish();
         crate::privacy::purge_runtime_configs(&self.root)?;
         self.stats_port = None;
+        self.auto_lines.clear();
         self.helper = false;
         Ok(())
     }
 
-    pub fn traffic_source(&mut self) -> crate::traffic_stats::Source {
+    pub(crate) fn active_snapshot(&mut self) -> (Snapshot, u64) {
         #[cfg(target_os = "android")]
         if let Some(path) = self.mobile_status_file.clone() {
             if let Ok(bytes) = fs::read(path) {
                 if bytes.len() <= 16384 {
                     if let Ok(status) = serde_json::from_slice::<Value>(&bytes) {
-                        self.mobile_state(status);
+                        if self.mobile_publication.accept(&status, false) {
+                            self.apply_mobile_state(status);
+                        }
                     }
                 }
             }
         }
-        let state = self.snapshot().state;
-        let ready = fs::read(self.root.join("runtime/ready.json"))
-            .ok()
-            .and_then(|b| serde_json::from_slice::<Value>(&b).ok());
+        #[cfg(target_os = "android")]
+        return (self.snapshot(), self.mobile_generation);
+        #[cfg(not(target_os = "android"))]
+        self.snapshot_with_generation()
+    }
+
+    pub fn traffic_source(&mut self) -> crate::traffic_stats::Source {
+        let (snapshot, generation) = self.active_snapshot();
         crate::traffic_stats::Source {
             core: self.core.clone(),
             port: self.stats_port,
-            generation: if cfg!(target_os = "android") {
-                #[cfg(target_os = "android")]
-                {
-                    self.mobile_generation
-                }
-                #[cfg(not(target_os = "android"))]
-                {
-                    0
-                }
-            } else {
-                ready
-                    .as_ref()
-                    .and_then(|v| v["corePid"].as_u64())
-                    .unwrap_or_else(|| self.child.as_ref().map(|c| c.id() as u64).unwrap_or(0))
-            },
-            state,
+            generation,
+            state: snapshot.state,
+            lines: self.auto_lines.clone(),
         }
+    }
+    /// True while the running connection is an automatic selection over several lines.
+    pub(crate) fn automatic_pool(&self) -> bool {
+        !self.auto_lines.is_empty()
     }
     pub(crate) fn connection_revision(&self) -> u64 {
         self.connect_ticket
@@ -1315,13 +1517,21 @@ impl Engine {
             .iter()
             .find(|p| Some(&p.summary.id) == self.store.selected.as_ref())
             .ok_or("请先选择节点")?;
+        let mut auto_lines = vec![];
         let mut config = if let Some(source) = &profile.full_config {
             crate::full_config::runtime(source, false, &self.network)?
+        } else if profile.summary.automatic {
+            let (config, lines) =
+                auto::graph(&auto::members(&self.store, profile), false, &self.network)?;
+            auto_lines = lines;
+            config
         } else {
             let mut config = build_config(profile.outbound.clone(), false);
             crate::network::apply(&mut config, &self.network);
             config
         };
+        let name = profile.summary.name.clone();
+        self.auto_lines = auto_lines;
         #[cfg(target_os = "android")]
         {
             crate::full_config::mobile_proxy_entry(&mut config);
@@ -1338,16 +1548,25 @@ impl Engine {
         }
         Ok((
             serde_json::to_string(&config).map_err(|_| "配置生成失败")?,
-            profile.summary.name.clone(),
+            name,
         ))
     }
     #[cfg(any(target_os = "android", target_os = "ios"))]
     pub fn mobile_state(&mut self, status: Value) {
         #[cfg(target_os = "android")]
         {
-            if let Some(path) = status["statusFile"].as_str() {
-                self.mobile_status_file = Some(PathBuf::from(path));
+            if !self.mobile_publication.accept(&status, true) {
+                return;
             }
+            self.mobile_status_file = status["statusFile"].as_str().map(PathBuf::from);
+        }
+        self.apply_mobile_state(status);
+    }
+
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    fn apply_mobile_state(&mut self, status: Value) {
+        #[cfg(target_os = "android")]
+        {
             self.stats_port = status["statsPort"]
                 .as_u64()
                 .and_then(|v| u16::try_from(v).ok());
@@ -1375,6 +1594,216 @@ impl Engine {
     }
 }
 
+// The private file is a mirror, never an authority for a new UI process.
+// Only plugin responses can establish the nonce and enrich equal publications.
+#[cfg(any(target_os = "android", test))]
+#[derive(Clone, Default)]
+struct JournalCursor {
+    nonce: String,
+    latest: u64,
+}
+
+#[cfg(any(target_os = "android", test))]
+impl JournalCursor {
+    fn accept(&mut self, status: &Value, direct: bool) -> bool {
+        let Some(order) = status["publication"].as_u64().filter(|n| *n > 0) else {
+            return false;
+        };
+        let Some(nonce) = status["nonce"].as_str().filter(|n| !n.is_empty()) else {
+            return false;
+        };
+        if self.nonce.is_empty() && direct {
+            self.nonce = nonce.into();
+        }
+        if nonce != self.nonce || order < self.latest || (order == self.latest && !direct) {
+            return false;
+        }
+        self.latest = order;
+        true
+    }
+}
+
+// pkexec returns 126 for a dismissed prompt and 127 for an authorization
+// error. The child may also return a code, so require the original GUI record
+// with no previous recovery. The privileged helper replaces it before setup.
+#[cfg(any(target_os = "linux", test))]
+fn linux_authorization_refused(runtime: &Path, code: Option<i32>) -> bool {
+    if !matches!(code, Some(126 | 127)) {
+        return false;
+    }
+    let Some(record) = fs::read(runtime.join("ready.json"))
+        .ok()
+        .and_then(|raw| serde_json::from_slice::<Value>(&raw).ok())
+    else {
+        return false;
+    };
+    record
+        == json!({"ready":false,"state":"connecting","guardActive":false,
+        "recoveryPending":false,"awaitingAuthorization":true})
+        && fs::remove_file(runtime.join("root-session-pending")).is_ok()
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn confirm_linux_cleanup(
+    had_root_helper: bool,
+    helper_exited_successfully: bool,
+    marker: bool,
+    status: &Value,
+    release: impl FnOnce() -> Result<Value, String>,
+) -> Result<(), String> {
+    let clean = |s: &Value| {
+        s["state"] == "disconnected"
+            && s["ready"] == false
+            && s["recoveryPending"] == false
+            && s.get("guardActive")
+                .is_none_or(|v| v.as_bool() == Some(false))
+            && s.get("error").is_none()
+    };
+    if !had_root_helper && !marker && status["recoveryPending"] != true {
+        return Ok(());
+    }
+    // Only a supervised clean exit can vouch for the existing status file.
+    if had_root_helper && helper_exited_successfully && clean(status) {
+        return Ok(());
+    }
+    if !clean(&release()?) {
+        return Err("E_RECOVERY_PENDING".into());
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "linux")]
+fn linux_cleanup(runtime: &Path, had_root_helper: bool, success: bool) -> Result<(), String> {
+    let marker = runtime.join("root-session-pending");
+    let ready = runtime.join("ready.json");
+    let read_status = || {
+        fs::read(&ready)
+            .ok()
+            .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+            .unwrap_or_default()
+    };
+    let pending = marker.try_exists().map_err(|_| "E_RECOVERY_PENDING")?;
+    confirm_linux_cleanup(had_root_helper, success, pending, &read_status(), || {
+        // A refusal or interrupted release must remain retryable. Invalidate
+        // stale success before requesting a fresh acknowledgment under the lock.
+        private_write(&marker, b"pending").map_err(|_| "E_RECOVERY_PENDING")?;
+        private_write(
+            &ready,
+            br#"{"ready":false,"state":"disconnecting","recoveryPending":true}"#,
+        )
+        .map_err(|_| "E_RECOVERY_PENDING")?;
+        let result = Command::new("/usr/bin/pkexec")
+            .arg(std::env::current_exe().map_err(|_| "E_RECOVERY_PENDING")?)
+            .arg("--vpn-helper-release")
+            .arg(runtime)
+            .arg(std::process::id().to_string())
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .map_err(|_| "E_RECOVERY_PENDING")?;
+        if !result.success() {
+            return Err("E_RECOVERY_PENDING".into());
+        }
+        Ok(read_status())
+    })
+}
+
+#[cfg(test)]
+mod linux_cleanup_tests {
+    use super::*;
+
+    fn clean() -> Value {
+        json!({"ready":false,"state":"disconnected","recoveryPending":false,"corePid":0})
+    }
+
+    #[test]
+    fn refused_first_authorization_does_not_require_a_second_prompt() {
+        let runtime = std::env::temp_dir().join(format!("freevpn-prompt-{}", std::process::id()));
+        private_dir(&runtime).unwrap();
+        let marker = runtime.join("root-session-pending");
+        let ready = runtime.join("ready.json");
+        let mut pending = json!({"ready":false,"state":"connecting","guardActive":false,
+            "recoveryPending":false,"awaitingAuthorization":true});
+        for code in [126, 127] {
+            private_write(&marker, b"pending").unwrap();
+            private_write(&ready, pending.to_string().as_bytes()).unwrap();
+            assert!(!linux_authorization_refused(&runtime, None));
+            assert!(!linux_authorization_refused(&runtime, Some(1)));
+            assert!(linux_authorization_refused(&runtime, Some(code)));
+            assert!(!marker.exists());
+        }
+        private_write(&marker, b"pending").unwrap();
+        pending["recoveryPending"] = json!(true);
+        private_write(&ready, pending.to_string().as_bytes()).unwrap();
+        assert!(!linux_authorization_refused(&runtime, Some(126)));
+        private_write(&ready, br#"{"state":"connecting","recoveryPending":false}"#).unwrap();
+        assert!(!linux_authorization_refused(&runtime, Some(127)));
+        assert!(marker.exists());
+        fs::remove_dir_all(runtime).unwrap();
+    }
+
+    #[test]
+    fn proxy_and_confirmed_tun_stops_do_not_request_elevation() {
+        let proxy = json!({"ready":false,"state":"disconnected"});
+        confirm_linux_cleanup(false, true, false, &proxy, || panic!("proxy")).unwrap();
+        confirm_linux_cleanup(false, false, false, &Value::Null, || panic!("unused")).unwrap();
+        confirm_linux_cleanup(true, true, true, &clean(), || panic!("clean")).unwrap();
+    }
+
+    #[test]
+    fn interrupted_or_failed_tun_cleanup_can_retry_after_refusal() {
+        for (had_helper, marker, status) in [
+            (
+                false,
+                true,
+                json!({"state":"connected","recoveryPending":true}),
+            ),
+            (
+                false,
+                false,
+                json!({"state":"error","recoveryPending":true,"error":"failed"}),
+            ),
+            (true, true, Value::Null),
+            (true, true, clean()),
+            (false, true, clean()),
+        ] {
+            let attempt = |result: Result<Value, String>| {
+                confirm_linux_cleanup(had_helper, false, marker, &status, || result)
+            };
+            assert_eq!(attempt(Err("denied".into())).unwrap_err(), "denied");
+            attempt(Ok(clean())).unwrap();
+        }
+    }
+
+    #[test]
+    fn successful_exit_alone_never_confirms_tun_cleanup() {
+        for invalid in [
+            Value::Null,
+            json!({"state":"disconnected","ready":false}),
+            json!({"state":"disconnected","ready":false,"recoveryPending":true}),
+            json!({"state":"disconnected","ready":true,"recoveryPending":false}),
+            json!({"state":"connected","ready":false,"recoveryPending":false}),
+            json!({"state":"disconnected","ready":false,"recoveryPending":false,"error":"failed"}),
+        ] {
+            let result = confirm_linux_cleanup(true, true, true, &invalid, || Ok(invalid.clone()));
+            assert_eq!(result.unwrap_err(), "E_RECOVERY_PENDING");
+        }
+    }
+}
+
+#[cfg(windows)]
+fn elevated_windows_command(executable: &std::path::Path, arguments: &str) -> Command {
+    let mut cmd = Command::new("powershell.exe");
+    let script = format!(
+        "$p=Start-Process -FilePath '{}' -ArgumentList '{}' -Verb RunAs -PassThru -Wait; exit $p.ExitCode",
+        executable.display().to_string().replace('\'', "''"),
+        arguments.replace('\'', "''")
+    );
+    cmd.args(["-NoProfile", "-NonInteractive", "-Command", &script]);
+    cmd
+}
+
 pub fn proxy_helper_entry() -> bool {
     let args: Vec<String> = std::env::args().collect();
     if args.get(1).map(String::as_str) != Some("--proxy-helper") {
@@ -1383,18 +1812,71 @@ pub fn proxy_helper_entry() -> bool {
     if args.len() != 5 {
         std::process::exit(64)
     }
-    let config = Path::new(&args[2]);
+    let runtime = Path::new(&args[2]);
     let core = Path::new(&args[3]);
-    let Some(runtime) = config.parent() else {
-        std::process::exit(64)
-    };
     let parent = args[4].parse::<u32>().unwrap_or(0);
-    if parent < 2 {
+    if parent < 2 || !runtime.is_dir() {
         std::process::exit(64)
     }
-    let mut child = match Command::new(core)
-        .args(["run", "-config"])
-        .arg(config)
+    let ready = runtime.join("ready.json");
+    #[cfg(windows)]
+    let parent_handle = {
+        use std::os::windows::io::{FromRawHandle, OwnedHandle};
+        use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE};
+        let handle = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, 0, parent) };
+        if handle.is_null() {
+            std::process::exit(1)
+        }
+        // A process handle remains bound to the original GUI even after PID reuse.
+        unsafe { OwnedHandle::from_raw_handle(handle) }
+    };
+    let stop = runtime.join("stop");
+    let stopping = || {
+        if stop.exists() {
+            return true;
+        }
+        #[cfg(unix)]
+        {
+            // The GUI starts its own local proxy supervisor directly.
+            unsafe { libc::getppid() as u32 != parent }
+        }
+        #[cfg(windows)]
+        {
+            use std::os::windows::io::AsRawHandle;
+            use windows_sys::Win32::{
+                Foundation::WAIT_TIMEOUT, System::Threading::WaitForSingleObject,
+            };
+            unsafe { WaitForSingleObject(parent_handle.as_raw_handle(), 0) != WAIT_TIMEOUT }
+        }
+    };
+    let result = run_proxy(core, runtime, &ready, stopping);
+    let status = if result.is_ok() {
+        br#"{"ready":false,"state":"disconnected"}"#.as_slice()
+    } else {
+        br#"{"ready":false,"state":"error","error":"E_CORE_EXIT"}"#.as_slice()
+    };
+    if private_write(&ready, status).is_err() || result.is_err() {
+        std::process::exit(1);
+    }
+    true
+}
+
+fn run_proxy(
+    core: &Path,
+    runtime: &Path,
+    ready: &Path,
+    stopping: impl Fn() -> bool,
+) -> io::Result<()> {
+    if stopping() {
+        return Ok(());
+    }
+    let (input, port) = proxy::input(io::stdin().lock())?;
+    if stopping() {
+        return Ok(());
+    }
+    proxy::ensure_vacant(port)?;
+    let mut child = Command::new(core)
+        .args(["run", "-config", "stdin:"])
         .env(
             "XRAY_LOCATION_ASSET",
             if runtime.join("routing-data").is_dir() {
@@ -1403,60 +1885,71 @@ pub fn proxy_helper_entry() -> bool {
                 core.parent().unwrap_or(Path::new(".")).to_path_buf()
             },
         )
-        .stdin(Stdio::null())
+        .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
-        .spawn()
-    {
-        Ok(child) => child,
-        Err(_) => std::process::exit(1),
-    };
-
-    std::thread::sleep(std::time::Duration::from_millis(500));
-    if child.try_wait().ok().flatten().is_some() {
-        std::process::exit(1)
-    }
-    let _ = private_write(
-        &runtime.join("ready.json"),
-        format!(
-            "{{\"ready\":true,\"state\":\"connected\",\"corePid\":{}}}",
-            child.id()
-        )
-        .as_bytes(),
-    );
-    loop {
+        .spawn()?;
+    let result = (|| {
+        // Keep cancellation responsive even if Xray takes time to read stdin.
+        let mut pipe = child
+            .stdin
+            .take()
+            .ok_or_else(|| io::Error::other("E_PROXY_INPUT"))?;
+        let writer = std::thread::Builder::new().spawn(move || {
+            use std::io::Write;
+            pipe.write_all(&input)
+        })?;
+        let active = |child: &mut Child| -> io::Result<bool> {
+            if stopping() {
+                return Ok(false);
+            }
+            if child.try_wait()?.is_some() {
+                return Err(io::Error::other("E_CORE_EXIT"));
+            }
+            Ok(true)
+        };
+        if !proxy::wait_ready(
+            port,
+            std::time::Duration::from_secs(15),
+            || writer.is_finished(),
+            || active(&mut child),
+        )? {
+            return Ok(());
+        }
+        writer
+            .join()
+            .map_err(|_| io::Error::other("E_PROXY_INPUT"))??;
+        if !active(&mut child)? {
+            return Ok(());
+        }
+        private_write(
+            ready,
+            serde_json::to_string(&json!({"ready":true,"state":"connected","corePid":child.id()}))?
+                .as_bytes(),
+        )?;
+        while active(&mut child)? {
+            std::thread::sleep(std::time::Duration::from_millis(250));
+        }
+        Ok(())
+    })();
+    // Never signal a PID after try_wait has already reaped it.
+    if child.try_wait()?.is_none() {
         #[cfg(unix)]
-        let alive = unsafe { libc::kill(parent as i32, 0) == 0 };
+        unsafe {
+            libc::kill(child.id() as i32, libc::SIGINT);
+        }
         #[cfg(windows)]
-        let alive = Command::new("tasklist.exe")
-            .args(["/FI", &format!("PID eq {parent}"), "/NH"])
-            .output()
-            .is_ok_and(|out| String::from_utf8_lossy(&out.stdout).contains(&parent.to_string()));
-        if !alive || runtime.join("stop").exists() || child.try_wait().ok().flatten().is_some() {
-            break;
+        child.kill()?;
+        for _ in 0..20 {
+            if child.try_wait()?.is_some() {
+                return result;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
         }
-        std::thread::sleep(std::time::Duration::from_millis(250));
+        child.kill()?;
+        child.wait()?;
     }
-    #[cfg(unix)]
-    unsafe {
-        libc::kill(child.id() as i32, libc::SIGINT);
-    }
-    #[cfg(windows)]
-    {
-        let _ = child.kill();
-    }
-    for _ in 0..20 {
-        if child.try_wait().ok().flatten().is_some() {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(100));
-    }
-    if child.try_wait().ok().flatten().is_none() {
-        let _ = child.kill();
-    }
-    let _ = child.wait();
-    let _ = private_write(&runtime.join("ready.json"), b"{\"ready\":false}");
-    true
+    result
 }
 
 mod runtime_config;
@@ -1465,6 +1958,113 @@ pub use runtime_config::build_config;
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
+    #[test]
+    fn protected_retry_waits_for_ack_and_never_reuses_a_broken_status() {
+        let root = std::env::temp_dir().join(format!("freevpn-retry-{}", std::process::id()));
+        let mut engine = Engine::new(root.join("no-resource"), root.clone()).unwrap();
+        let ready = root.join("runtime/ready.json");
+        let retry = root.join("runtime/retry");
+        private_write(
+            &ready,
+            br#"{"state":"blocked","guardActive":true,"error":"blocked"}"#,
+        )
+        .unwrap();
+        // The fixture child only waits for EOF, with no core, helper or network.
+        engine.child = Some(
+            Command::new("/bin/cat")
+                .stdin(Stdio::piped())
+                .spawn()
+                .unwrap(),
+        );
+        engine.helper = true;
+        let input = root.join("runtime/config-42.json");
+        private_write(&input, b"synthetic").unwrap();
+        engine.tun_input = Some(crate::privacy::TransientInput::new(&input));
+        assert_eq!(engine.snapshot().state, "blocked");
+        let shared = std::sync::Arc::new(std::sync::Mutex::new(engine));
+        let pending = Engine::start_shared(&shared).unwrap();
+        assert_eq!(pending.state, "reconnecting");
+        assert!(pending.guard_active && pending.error.is_none());
+        assert!(retry.exists());
+        let mut engine = shared.lock().unwrap();
+        private_write(&ready, br#"{"state":"reconnecting","guardActive":true}"#).unwrap();
+        fs::remove_file(retry).unwrap();
+        assert_eq!(engine.snapshot().state, "reconnecting");
+        private_write(
+            &ready,
+            br#"{"state":"connected","ready":true,"guardActive":true,"corePid":41,"coreLaunch":2}"#,
+        )
+        .unwrap();
+        let (snapshot, generation) = engine.active_snapshot();
+        assert_eq!(snapshot.state, "connected");
+        assert_eq!(generation, (2u64 << 32) + 41);
+        assert!(!input.exists());
+        private_write(&ready, b"{").unwrap();
+        assert_eq!(engine.snapshot().state, "reconnecting");
+        assert!(engine.child.take().unwrap().wait().unwrap().success());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn android_state_rejects_older_rpc_and_journal_results() {
+        let mut cursor = JournalCursor::default();
+        let prior = json!({"nonce":"previous","publication":50,"state":"connected"});
+        let old = json!({"nonce":"current","publication":1,"state":"connected"});
+        let stopped = json!({"nonce":"current","publication":2,"state":"disconnected"});
+        assert!(!cursor.accept(&prior, false));
+        assert!(!cursor.accept(&json!({"state":"connected"}), true));
+        assert!(cursor.accept(&old, true));
+        assert!(!cursor.accept(&prior, false));
+        assert!(cursor.accept(&stopped, false));
+        assert!(!cursor.accept(&old, true));
+        assert!(cursor.accept(&stopped, true));
+        assert!(!cursor.accept(&stopped, false));
+        assert!(cursor.accept(
+            &json!({"nonce":"current","publication":3,"generation":0,"state":"error"}),
+            false
+        ));
+        assert!(!cursor.accept(&stopped, true));
+        assert_eq!(cursor.latest, 3);
+    }
+
+    #[test]
+    fn core_launch_distinguishes_pid_reuse_and_accepts_previous_helper_status() {
+        let old = json!({"corePid":40});
+        let first = json!({"corePid":40, "coreLaunch":1});
+        let next = json!({"corePid":40, "coreLaunch":2});
+        assert_eq!(core_generation(&Value::Null, Some(81)), 81);
+        assert_eq!(core_generation(&old, Some(81)), 40);
+        assert_ne!(
+            core_generation(&first, Some(81)),
+            core_generation(&next, Some(81))
+        );
+    }
+
+    #[test]
+    fn dormant_desktop_preferences_never_grant_startup_consent() {
+        let settings = NetworkSettings {
+            auto_connect: true,
+            auto_reconnect: true,
+            start_at_login: true,
+            ..Default::default()
+        };
+        let legacy = serde_json::to_vec(&settings).unwrap();
+        for platform in ["windows", "linux"] {
+            let migrated = load_network(&legacy, platform).unwrap();
+            assert!(!migrated.auto_connect && !migrated.start_at_login);
+            assert_eq!(migrated.auto_reconnect, platform == "linux");
+            let saved = stored_network(&settings, platform).unwrap();
+            assert_eq!(load_network(&saved, platform).unwrap(), settings);
+        }
+        assert_eq!(load_network(&legacy, "macos").unwrap(), settings);
+        assert!(
+            !load_network(&stored_network(&settings, "linux").unwrap(), "windows")
+                .unwrap()
+                .auto_connect
+        );
+    }
+
     #[test]
     fn installed_package_ignores_legacy_component_selection_without_deleting_it() {
         let root =
@@ -1880,6 +2480,196 @@ mod tests {
         );
     }
     #[test]
+    fn automatic_selection_follows_its_subscription_and_is_never_the_default() {
+        let root = std::env::temp_dir().join(format!("aifreevpn-automatic-{}", std::process::id()));
+        let mut engine = Engine::new(PathBuf::new(), root.clone()).unwrap();
+        let line = |name: &str, address: &str| json!({"tag":name,"protocol":"vless","settings":{"vnext":[{"address":address,"port":443,"users":[{"id":"00000000-0000-4000-8000-000000000001","encryption":"none"}]}]},"streamSettings":{"network":"raw","security":"tls","tlsSettings":{"serverName":"example.invalid"}}});
+        let source = |lines: &[Value]| json!({ "outbounds": lines }).to_string();
+        let three = [
+            line("NZL-AKL-A1", "203.0.113.10"),
+            line("tcp-NZL-AKL-A1", "203.0.113.11"),
+            line("USA-IAD-A1", "203.0.113.12"),
+        ];
+        // The entry is added beside the lines; the count and the default stay on real lines.
+        assert_eq!(
+            engine
+                .import_subscription(&source(&three), "Example", "sub")
+                .unwrap(),
+            3
+        );
+        let names = |engine: &Engine| -> Vec<String> {
+            engine
+                .store
+                .profiles
+                .iter()
+                .map(|p| p.summary.name.clone())
+                .collect()
+        };
+        assert_eq!(
+            names(&engine),
+            [auto::NAME, "NZL-AKL-A1", "tcp-NZL-AKL-A1", "USA-IAD-A1"]
+        );
+        let entry = engine.store.profiles[0].summary.clone();
+        assert!(entry.automatic && entry.id == "sub-auto" && entry.group == "Example");
+        assert_eq!(
+            engine.store.selected,
+            Some(engine.store.profiles[1].summary.id.clone())
+        );
+        assert!(engine.snapshot().profiles[0].automatic);
+
+        engine.select("sub-auto").unwrap();
+        // It has no configuration of its own to show, edit or export.
+        assert_eq!(
+            engine.profile_config("sub-auto").unwrap_err(),
+            auto::NO_CONFIG
+        );
+        assert_eq!(
+            engine
+                .update_profile_config("sub-auto", &line("x", "203.0.113.30").to_string(), "")
+                .unwrap_err(),
+            auto::NO_CONFIG
+        );
+        // A probe runs the same pool on its own port; the identity follows the lines.
+        let (_, _, probe) = engine.probe_spec("sub-auto", 19002).unwrap();
+        assert_eq!(probe["inbounds"][0]["port"], 19002);
+        assert_eq!(probe["routing"]["balancers"][0]["fallbackTag"], "line-001");
+        assert_eq!(
+            probe["observatory"]["subjectSelector"],
+            json!(["line-000", "line-001", "line-002"])
+        );
+        let identity = engine.probe_identity("sub-auto").unwrap();
+        // The statistics reader learns the lines of a running pool and nothing otherwise.
+        assert!(engine.traffic_source().lines.is_empty());
+        engine.auto_lines = vec![("line-000".into(), "NZL-AKL-A1".into())];
+        assert_eq!(
+            engine.traffic_source().lines,
+            [("line-000".to_owned(), "NZL-AKL-A1".to_owned())]
+        );
+        engine.auto_lines.clear();
+
+        // Removing a line by hand takes it out of the pool without touching the entry.
+        let removed = engine.store.profiles[3].summary.id.clone();
+        engine.remove(&removed).unwrap();
+        assert_ne!(engine.probe_identity("sub-auto").unwrap(), identity);
+        let (_, _, probe) = engine.probe_spec("sub-auto", 19002).unwrap();
+        assert_eq!(
+            probe["observatory"]["subjectSelector"],
+            json!(["line-000", "line-001"])
+        );
+
+        // A refresh keeps the selection; one line left needs no entry and takes the selection.
+        engine
+            .import_subscription(&source(&three), "Example", "sub")
+            .unwrap();
+        assert_eq!(engine.store.selected.as_deref(), Some("sub-auto"));
+        assert_eq!(engine.store.profiles.len(), 4);
+        assert_eq!(
+            engine
+                .import_subscription(&source(&three[..1]), "Example", "sub")
+                .unwrap(),
+            1
+        );
+        assert_eq!(names(&engine), ["NZL-AKL-A1"]);
+        assert_eq!(
+            engine.store.selected,
+            Some(engine.store.profiles[0].summary.id.clone())
+        );
+
+        // Detaching keeps the lines and drops the entry that read them through the source.
+        engine
+            .import_subscription(&source(&three), "Example", "sub")
+            .unwrap();
+        engine.select("sub-auto").unwrap();
+        engine.detach_subscription("sub").unwrap();
+        assert_eq!(
+            names(&engine),
+            ["NZL-AKL-A1", "tcp-NZL-AKL-A1", "USA-IAD-A1"]
+        );
+        assert!(
+            engine
+                .store
+                .profiles
+                .iter()
+                .all(|p| p.subscription_id.is_none())
+        );
+        assert_eq!(
+            engine.store.selected,
+            Some(engine.store.profiles[0].summary.id.clone())
+        );
+
+        // An older store without the marker reads as ordinary nodes.
+        let stored: Store = serde_json::from_value(json!({"profiles":[{"summary":{"id":"a","name":"A","city":"","country":"VPN","protocol":"VLESS","transport":"RAW"},"outbound":line("A","203.0.113.40")}],"selected":"a","mode":"socks"})).unwrap();
+        assert!(!stored.profiles[0].summary.automatic);
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    #[ignore = "Requires bundled official Xray artifact; parsing only, no connections"]
+    fn official_xray_accepts_automatic_selection() {
+        let resources = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap()
+            .join("artifacts/core");
+        let line = |name: &str, address: &str, security: &str| {
+            let mut stream = json!({"network":"tcp","security":security});
+            if security == "tls" {
+                stream["tlsSettings"] = json!({"serverName":"example.invalid"});
+            }
+            let mut made = profile(name, json!({"protocol":"vless","settings":{"vnext":[{"address":address,"port":443,"users":[{"id":"00000000-0000-4000-8000-000000000001","encryption":"none"}]}]},"streamSettings":stream})).unwrap();
+            made.subscription_id = Some("sub".into());
+            made
+        };
+        // The line without TLS or encryption is one the core refuses to load. It belongs to
+        // the subscription all the same, and the pool has to leave it out by itself.
+        let lines = vec![
+            line("NZL-AKL-A1", "192.0.2.1", "tls"),
+            line("tcp-NZL-AKL-A1", "192.0.2.2", "tls"),
+            line("USA-IAD-A1", "192.0.2.3", "none"),
+        ];
+        let entry = auto::entry("sub", "Example", &lines).unwrap();
+        let mut store = Store {
+            profiles: vec![entry.clone()],
+            selected: None,
+            mode: "socks".into(),
+        };
+        store.profiles.extend(lines);
+        let lines = auto::members(&store, &entry);
+        assert_eq!(lines.len(), 2);
+        // Every mode is tried before failing, and the core's own words are kept: it writes a
+        // refusal to standard output, not to standard error.
+        let mut refused = Vec::new();
+        for (tun, fragmentation) in [(false, false), (true, false), (true, true)] {
+            let settings = NetworkSettings {
+                fragmentation,
+                exclude_apns: true,
+                routing_mode: "bypass_cn".into(),
+                ..Default::default()
+            };
+            let (mut config, _) = auto::graph(&lines, tun, &settings).unwrap();
+            crate::traffic_stats::configure(&mut config).unwrap();
+            let file = std::env::temp_dir().join(format!(
+                "aifreevpn-auto-parse-{}-{tun}-{fragmentation}.json",
+                std::process::id()
+            ));
+            private_write(&file, &serde_json::to_vec(&config).unwrap()).unwrap();
+            let result =
+                Command::new(resources.join(if cfg!(windows) { "xray.exe" } else { "xray" }))
+                    .args(["run", "-test", "-config"])
+                    .arg(&file)
+                    .env("XRAY_LOCATION_ASSET", &resources)
+                    .output();
+            let _ = fs::remove_file(file);
+            let result = result.unwrap();
+            if !result.status.success() {
+                refused.push(format!(
+                    "tun={tun} fragmentation={fragmentation}\n{}{}",
+                    String::from_utf8_lossy(&result.stdout),
+                    String::from_utf8_lossy(&result.stderr)
+                ));
+            }
+        }
+        assert!(refused.is_empty(), "{}", refused.join("\n"));
+    }
+    #[test]
     fn duplicate_identity_ignores_display_name_and_original_tag() {
         let out = json!({"protocol":"vless","settings":{"vnext":[{"address":"192.0.2.1","port":443,"users":[{"id":"test"}]}]}});
         let mut second = out.clone();
@@ -1894,6 +2684,107 @@ mod tests {
         let config = build_config(json!({"protocol":"vless"}), false);
         assert_eq!(config["inbounds"][0]["listen"], "127.0.0.1");
         assert_eq!(config["inbounds"][0]["settings"]["auth"], "noauth");
+    }
+    #[test]
+    fn endpoint_resolution_is_parallel_cancellable_and_the_batch_is_bounded() {
+        let mut outbounds: Vec<Value> = (0..4)
+            .map(|i| json!({"tag": format!("line-{i:03}"), "protocol":"vless"}))
+            .collect();
+        let started = std::time::Instant::now();
+        resolve_endpoint_outbounds(
+            &mut outbounds,
+            true,
+            std::time::Duration::from_secs(2),
+            || false,
+            |mut out| {
+                std::thread::sleep(std::time::Duration::from_millis(120));
+                out["resolved"] = json!(true);
+                Ok(out)
+            },
+        )
+        .unwrap();
+        assert!(started.elapsed() < std::time::Duration::from_millis(400));
+        assert!(outbounds.iter().all(|out| out["resolved"] == true));
+
+        let mut outbounds = vec![json!({"tag":"line-000","protocol":"vless"})];
+        let started = std::time::Instant::now();
+        let result = resolve_endpoint_outbounds(
+            &mut outbounds,
+            true,
+            std::time::Duration::from_secs(5),
+            || started.elapsed() > std::time::Duration::from_millis(100),
+            |out| {
+                std::thread::sleep(std::time::Duration::from_millis(500));
+                Ok(out)
+            },
+        );
+        assert_eq!(result.unwrap_err(), "E_CANCELLED");
+        assert!(started.elapsed() < std::time::Duration::from_millis(300));
+
+        let mut outbounds = vec![json!({"tag":"line-000","protocol":"vless"})];
+        let result = resolve_endpoint_outbounds(
+            &mut outbounds,
+            true,
+            std::time::Duration::from_millis(80),
+            || false,
+            |out| {
+                std::thread::sleep(std::time::Duration::from_millis(500));
+                Ok(out)
+            },
+        );
+        assert_eq!(result, Ok(()));
+        assert!(outbounds[0].is_null());
+    }
+    #[test]
+    fn manually_removing_lines_retires_automatic_selection_below_two() {
+        let root =
+            std::env::temp_dir().join(format!("aifreevpn-auto-prune-{}", std::process::id()));
+        let mut engine = Engine::new(PathBuf::new(), root.clone()).unwrap();
+        let line = |name: &str, address: &str| json!({"tag":name,"protocol":"vless","settings":{"vnext":[{"address":address,"port":443,"users":[{"id":"00000000-0000-4000-8000-000000000001","encryption":"none"}]}]},"streamSettings":{"network":"raw","security":"tls","tlsSettings":{"serverName":"example.invalid"}}});
+        let source = |lines: &[Value]| json!({"outbounds": lines}).to_string();
+        let three = [
+            line("A", "203.0.113.10"),
+            line("B", "203.0.113.11"),
+            line("C", "203.0.113.12"),
+        ];
+        engine
+            .import_subscription(&source(&three), "Example", "sub")
+            .unwrap();
+        let line_ids: Vec<String> = engine
+            .store
+            .profiles
+            .iter()
+            .filter(|p| !p.summary.automatic)
+            .map(|p| p.summary.id.clone())
+            .collect();
+        let auto = engine
+            .store
+            .profiles
+            .iter()
+            .find(|p| p.summary.automatic)
+            .unwrap()
+            .summary
+            .id
+            .clone();
+        engine.select(&auto).unwrap();
+        engine.remove(&line_ids[0]).unwrap();
+        assert!(engine.store.profiles.iter().any(|p| p.summary.automatic));
+        engine.remove(&line_ids[1]).unwrap();
+        assert!(!engine.store.profiles.iter().any(|p| p.summary.automatic));
+        assert_eq!(engine.store.profiles.len(), 1);
+        assert_eq!(engine.store.selected.as_deref(), Some(line_ids[2].as_str()));
+
+        // The same rule covers the batch removal path.
+        engine
+            .import_subscription(&source(&three), "Example", "sub")
+            .unwrap();
+        engine.select(&auto).unwrap();
+        engine
+            .batch_profiles(&[line_ids[0].clone(), line_ids[1].clone()], None, true)
+            .unwrap();
+        assert!(!engine.store.profiles.iter().any(|p| p.summary.automatic));
+        assert_eq!(engine.store.selected.as_deref(), Some(line_ids[2].as_str()));
+        fs::remove_dir_all(root).unwrap();
     }
 }
 
@@ -2036,6 +2927,70 @@ fn resolve_outbound(mut outbound: Value) -> Result<Value, String> {
     Ok(outbound)
 }
 
+/// Resolve the server endpoints in parallel so one slow name does not hold up every other
+/// line. The whole batch shares one deadline and observes a cancelled connection while it
+/// waits. A resumed or cancelled caller can return before a blocked resolver thread exits;
+/// that thread only owns a cloned outbound and its result is discarded.
+fn resolve_endpoint_outbounds(
+    outbounds: &mut [Value],
+    automatic: bool,
+    deadline: std::time::Duration,
+    cancelled: impl Fn() -> bool,
+    resolve: impl Fn(Value) -> Result<Value, String> + Send + Sync + 'static,
+) -> Result<(), String> {
+    let indices: Vec<usize> = outbounds
+        .iter()
+        .enumerate()
+        .filter(|(_, out)| {
+            crate::full_config::ENDPOINT_PROTOCOLS.contains(&out["protocol"].as_str().unwrap_or(""))
+        })
+        .map(|(index, _)| index)
+        .collect();
+    if indices.is_empty() {
+        return Ok(());
+    }
+    let (sender, receiver) = std::sync::mpsc::channel();
+    let resolve = std::sync::Arc::new(resolve);
+    for &index in &indices {
+        let sender = sender.clone();
+        let outbound = outbounds[index].clone();
+        let resolve = resolve.clone();
+        std::thread::spawn(move || {
+            let _ = sender.send((index, resolve(outbound)));
+        });
+    }
+    drop(sender);
+    let mut resolved: Vec<Option<Result<Value, String>>> =
+        (0..outbounds.len()).map(|_| None).collect();
+    let mut answered = 0usize;
+    let started = std::time::Instant::now();
+    while answered < indices.len() {
+        if cancelled() {
+            return Err("E_CANCELLED".into());
+        }
+        match receiver.recv_timeout(std::time::Duration::from_millis(25)) {
+            Ok((index, result)) => {
+                resolved[index] = Some(result);
+                answered += 1;
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) if started.elapsed() < deadline => {}
+            Err(_) => break,
+        }
+    }
+    for index in indices {
+        let result = resolved[index]
+            .take()
+            .unwrap_or_else(|| Err("代理服务器域名解析超时，尚未接管系统网络".into()));
+        match result {
+            Ok(value) => outbounds[index] = value,
+            Err(_) if automatic && outbounds[index]["tag"].as_str().is_some_and(auto::is_line) => {
+                outbounds[index] = Value::Null;
+            }
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(())
+}
 fn credential_values(value: &Value) -> Vec<String> {
     fn visit(value: &Value, result: &mut Vec<String>) {
         match value {

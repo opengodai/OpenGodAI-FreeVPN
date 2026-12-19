@@ -11,8 +11,13 @@ internal object EngineState {
         statusFile = if (persist) java.io.File(context.filesDir, "ai-vpn-status.json") else null
     }
     private val instance = android.os.SystemClock.elapsedRealtimeNanos()
+    private var emission = 0L
     private var remoteInstance = 0L
-    private var remoteRevision = 0L
+    private var remoteEmission = 0L
+    // A failed initial write must not resurrect an older process's journal.
+    private val journalNonce by lazy { java.util.UUID.randomUUID().toString() }
+    private var publication = 0L
+    private val errorCode = Regex("^E_[A-Z0-9_]{1,40}$")
     @Volatile var value: Map<String, Any> = mapOf("state" to "disconnected")
         private set
     @Volatile var listener: ((Map<String, Any>) -> Unit)? = null
@@ -28,6 +33,8 @@ internal object EngineState {
         next["enginePid"] = android.os.Process.myPid()
         next["instance"] = instance
         next["revision"] = PendingStart.revision()
+        // One command can emit connecting, connected and multiple recovery transitions.
+        if (statusFile == null) next["emission"] = ++emission
         error?.let { next["error"] = it; next["diagnostics"]=failure }
         profileName?.let { next["profileName"] = it }
         publish(next)
@@ -36,13 +43,12 @@ internal object EngineState {
     @Synchronized fun accept(remote: org.json.JSONObject) {
         require(remote.toString().toByteArray().size <= 16384)
         val epoch = remote.getLong("instance")
-        val revision = remote.getLong("revision")
-        if (epoch < remoteInstance || (epoch == remoteInstance && revision < remoteRevision)) return
+        val sequence = remote.getLong("emission")
+        require(sequence > 0)
+        if (epoch < remoteInstance || (epoch == remoteInstance && sequence < remoteEmission)) return
         val state = remote.getString("state")
         require(state in setOf("disconnected","connecting","connected","reconnecting","disconnecting","error"))
-        remoteInstance = epoch
-        remoteRevision = revision
-        val next = mutableMapOf<String,Any>("state" to state,"instance" to epoch,"revision" to revision,
+        val next = mutableMapOf<String,Any>("state" to state,"instance" to epoch,"revision" to remote.getLong("revision"),
             "enginePid" to remote.getInt("enginePid"),"generation" to remote.optLong("generation"))
         if (remote.has("statsPort")) {
             val port = remote.getInt("statsPort")
@@ -51,18 +57,42 @@ internal object EngineState {
         }
         if (remote.has("error")) next["error"] = remote.getString("error").take(256)
         if (remote.has("profileName")) next["profileName"] = remote.getString("profileName").take(80)
+        remoteInstance = epoch
+        remoteEmission = sequence
         publish(next)
+    }
+
+    // The statistics reader needs only the live state. Keep labels, diagnostics,
+    // process metadata and the private file path out of the on-disk payload.
+    private fun journal(next: Map<String, Any>): ByteArray {
+        val data = org.json.JSONObject()
+        for (key in listOf("state", "generation", "statsPort", "publication", "nonce")) {
+            next[key]?.let { data.put(key, it) }
+        }
+        (next["error"] as? String)?.takeIf { errorCode.matches(it) }?.let { data.put("error", it) }
+        return data.toString().toByteArray()
     }
 
     private fun publish(next: MutableMap<String,Any>) {
         statusFile?.let { file ->
             next["statusFile"] = file.path
-            val atomic = android.util.AtomicFile(file)
+            next["nonce"] = journalNonce
+            next["publication"] = publication
+            val unchanged = next == value
+            if (!unchanged) next["publication"] = ++publication
+            val bytes = journal(next)
             try {
+                // A repeated sample can still repair a missing or damaged journal.
+                if (unchanged && file.length() == bytes.size.toLong() && file.readBytes().contentEquals(bytes)) return
+                val atomic = android.util.AtomicFile(file)
                 val output=atomic.startWrite()
-                try { output.write(org.json.JSONObject(next).toString().toByteArray());atomic.finishWrite(output) }
+                try { output.write(bytes);atomic.finishWrite(output) }
                 catch(error:Exception){atomic.failWrite(output);throw error}
-            } catch(_:Exception){ next["error"]="Could not persist VPN lifecycle state." }
+                if (unchanged) return
+            } catch(_:Exception){
+                if (unchanged) next["publication"] = ++publication
+                next["error"]="Could not persist VPN lifecycle state."
+            }
         }
         value = next.toMap()
 

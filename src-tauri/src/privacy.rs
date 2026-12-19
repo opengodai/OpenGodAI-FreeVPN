@@ -18,6 +18,14 @@ impl Drop for TransientInput {
     }
 }
 
+/// Give the local core a read-only handle. No named plaintext input should
+/// remain while the proxy runs, including when its supervisor exits abruptly.
+pub(crate) fn take_input(path: &Path) -> std::io::Result<std::fs::File> {
+    let input = std::fs::File::open(path)?;
+    std::fs::remove_file(path)?;
+    Ok(input)
+}
+
 /// Decrypted inputs are transient. The supervisor owns a separate protected
 /// snapshot, so orphaned GUI inputs are unnecessary after restart/disconnect.
 pub(crate) fn purge_runtime_configs(root: &Path) -> Result<(), String> {
@@ -65,6 +73,23 @@ pub(crate) fn purge_legacy(root: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn detached_config_is_readable_only_through_the_owned_handle() {
+        use std::io::Read;
+        let root = std::env::temp_dir().join(format!("opengodai-stdin-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let path = root.join("config-1.json");
+        crate::private_fs::private_write(&path, b"temporary").unwrap();
+        let mut input = take_input(&path).unwrap();
+        assert!(std::fs::File::open(&path).is_err());
+        let mut data = Vec::new();
+        input.read_to_end(&mut data).unwrap();
+        assert_eq!(data, b"temporary");
+        drop(input);
+        assert!(!path.exists());
+        std::fs::remove_dir(root).unwrap();
+    }
+
     #[test]
     fn transient_inputs_are_removed_without_touching_recovery_or_address_cache() {
         let root = std::env::temp_dir().join(format!("opengodai-transient-{}", std::process::id()));

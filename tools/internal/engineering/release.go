@@ -104,6 +104,17 @@ func recordBuild(ctx context.Context, root string, i Identity, platform, arch, p
 	if e = verifyEmbeddedIdentity(root, platform, arch, i); e != nil {
 		return e
 	}
+	if platform == "linux" {
+		for name, file := range paths {
+			want, err := linuxPayload(root, arch, strings.TrimPrefix(filepath.Ext(file), "."))
+			if err != nil {
+				return err
+			}
+			if err := inspectLinuxInstaller(ctx, root, file, i.Version, arch, want); err != nil {
+				return fmt.Errorf("cannot issue receipt for %s: %w", name, err)
+			}
+		}
+	}
 	receipt := Receipt{Identity: i, Profile: profile, Platform: platform, Arch: arch, Paths: paths}
 	var names []string
 	for n := range paths {
@@ -124,8 +135,14 @@ func recordBuild(ctx context.Context, root string, i Identity, platform, arch, p
 			if sdk == "" {
 				return errors.New("ANDROID_HOME required for APK signature verification")
 			}
-			if e := command(ctx, root, nil, filepath.Join(sdk, "build-tools", androidBuildToolsVersion, "apksigner"), "verify", "--verbose", path); e != nil {
+			buildTools := filepath.Join(sdk, "build-tools", androidBuildToolsVersion)
+			if e := command(ctx, root, nil, filepath.Join(buildTools, "apksigner"), "verify", "--verbose", path); e != nil {
 				return e
+			}
+			if profile == "formal" {
+				if e := verifyAndroidSigner(ctx, root, buildTools, path); e != nil {
+					return e
+				}
 			}
 		}
 		hash, size, e := digest(path)
@@ -177,6 +194,9 @@ func stage(ctx context.Context, root string, args []string) error {
 	if i.Dirty {
 		return errors.New("source staging requires committed clean source")
 	}
+	if *profile != "formal" && *profile != "development" {
+		return errors.New("invalid staging profile")
+	}
 	if *profile == "formal" && *platform != "all" {
 		return errors.New("formal delivery requires all supported installer targets")
 	}
@@ -193,21 +213,20 @@ func stage(ctx context.Context, root string, args []string) error {
 	var records []Receipt
 	count := 0
 	for _, path := range receipts {
-		b, e := read(path)
-		if e != nil {
-			return e
-		}
-		var r Receipt
-		if e = json.Unmarshal(b, &r); e != nil {
-			return e
+		r, err := loadReceipt(path, i, "", false)
+		if err != nil {
+			return err
 		}
 		if *platform != "all" && *platform != r.Platform {
 			continue
 		}
-		if r.Commit != i.Commit || r.BuildID != i.BuildID || r.Profile != *profile || r.Dirty {
-			return errors.New("stale or differently profiled build receipt")
+		if r.Profile != *profile {
+			return errors.New("different build profile")
 		}
 		for _, a := range r.Artifacts {
+			if _, e := safeArtifact(filepath.Dir(r.Paths[a.File]), filepath.Base(r.Paths[a.File])); e != nil {
+				return e
+			}
 			hash, n, e := digest(r.Paths[a.File])
 			if e != nil {
 				return e
@@ -226,21 +245,17 @@ func stage(ctx context.Context, root string, args []string) error {
 	if count == 0 || (*profile == "formal" && count != 9) {
 		return fmt.Errorf("incomplete build set: %d installers", count)
 	}
-	for _, name := range []string{"LICENSE", "NOTICE", "COPYRIGHT", "AUTHORS.md", "TERMS.md", "PRIVACY.md", "SECURITY.md", "README.md", "CHANGELOG.md"} {
-		if strings.HasSuffix(name, ".md") {
-			data, err := releaseMarkdown(root, name, i.Commit)
-			if err != nil {
-				return err
-			}
-			if err = os.WriteFile(filepath.Join(*dir, name), data, 0644); err != nil {
-				return err
-			}
-		} else if e = copyFile(filepath.Join(root, name), filepath.Join(*dir, name)); e != nil {
-			return e
+	for _, name := range releaseDocuments {
+		data, err := documentBytes(root, name, i.Commit)
+		if err != nil {
+			return err
+		}
+		if err = os.WriteFile(filepath.Join(*dir, name), data, 0644); err != nil {
+			return err
 		}
 	}
-	for _, name := range []string{"release-key.asc", "windows-certificate.pem", "android-release.pem", "android-certificates.json"} {
-		if _, err := os.Stat(filepath.Join(root, "legal/signing", name)); os.IsNotExist(err) {
+	for _, name := range verificationFiles {
+		if _, err := os.Stat(filepath.Join(root, "legal/signing", name)); *profile == "development" && os.IsNotExist(err) {
 			continue
 		}
 		if e = copyFile(filepath.Join(root, "legal/signing", name), filepath.Join(*dir, name)); e != nil {
@@ -248,29 +263,21 @@ func stage(ctx context.Context, root string, args []string) error {
 		}
 	}
 	sourceName := "OpenGodAI-FreeVPN-Source-" + i.Version + ".tar.gz"
-	if e = command(ctx, root, nil, "git", "archive", "--format=tar.gz", "--prefix=OpenGodAI-FreeVPN-Source-"+i.Version+"/", "--output="+filepath.Join(*dir, sourceName), i.Commit); e != nil {
+	if e = archiveSource(ctx, root, filepath.Join(*dir, sourceName), i); e != nil {
 		return e
 	}
 	if e = writeJSON(filepath.Join(*dir, "build-records.json"), records); e != nil {
 		return e
-	}
-	notes, err := releaseMarkdown(root, "CHANGELOG.md", i.Commit)
-	if err != nil {
-		return err
-	}
-	notes = regexp.MustCompile(`(docs/i18n/[^/]+/)CHANGELOG\.md`).ReplaceAll(notes, []byte(`${1}README.md`))
-	if err = os.WriteFile(filepath.Join(*dir, "RELEASE-NOTES.md"), notes, 0644); err != nil {
-		return err
 	}
 	if e = delivery(ctx, root, "manifest", []string{"-dir", *dir, "-profile", *profile}); e != nil {
 		return e
 	}
 	return checksums(*dir)
 }
-func checksums(dir string) error {
+func checksumContents(dir string) ([]byte, error) {
 	entries, e := os.ReadDir(dir)
 	if e != nil {
-		return e
+		return nil, e
 	}
 	var lines []string
 	for _, entry := range entries {
@@ -280,16 +287,24 @@ func checksums(dir string) error {
 		}
 		p, e := safeArtifact(dir, n)
 		if e != nil {
-			return e
+			return nil, e
 		}
 		h, _, e := digest(p)
 		if e != nil {
-			return e
+			return nil, e
 		}
 		lines = append(lines, h+"  "+n)
 	}
 	sort.Strings(lines)
-	return os.WriteFile(filepath.Join(dir, "SHA256SUMS.txt"), []byte(strings.Join(lines, "\n")+"\n"), 0644)
+	return []byte(strings.Join(lines, "\n") + "\n"), nil
+}
+
+func checksums(dir string) error {
+	data, err := checksumContents(dir)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, "SHA256SUMS.txt"), data, 0644)
 }
 func signDelivery(ctx context.Context, root string, args []string) error {
 	f := flag.NewFlagSet("sign", flag.ContinueOnError)
@@ -303,126 +318,38 @@ func signDelivery(ctx context.Context, root string, args []string) error {
 	if !filepath.IsAbs(*dir) {
 		*dir = filepath.Join(root, *dir)
 	}
-	if e := delivery(ctx, root, "verify", []string{"-dir", *dir}); e != nil {
-		return e
+	m, err := readDelivery(*dir)
+	if err != nil {
+		return err
+	}
+	if err = currentFormalSource(root, m); err != nil {
+		return err
 	}
 	if runtime.GOOS != "darwin" {
 		return errors.New("protected release signer currently requires the configured macOS Keychain")
 	}
-	if e := checksums(*dir); e != nil {
-		return e
-	}
-	for _, n := range []string{"provenance.json", "SHA256SUMS.txt"} {
-		if e := command(ctx, root, nil, "swift", "scripts/release/sign.swift", "manifest", filepath.Join(*dir, n)); e != nil {
-			return e
+	review := filepath.Join(reviewDirectory(root, m), "review.json")
+	files := []string{review, filepath.Join(*dir, "provenance.json"), filepath.Join(*dir, "SHA256SUMS.txt")}
+	for _, file := range files {
+		if _, err = os.Lstat(file + ".asc"); !os.IsNotExist(err) {
+			return errors.New("refusing to replace a release signature")
 		}
 	}
-	return nil
-}
-func formalRecords(dir string, m Manifest) error {
-	b, e := read(filepath.Join(dir, "build-records.json"))
-	if e != nil {
-		return e
+	if err = releaseGate(ctx, root, *dir, m, false); err != nil {
+		return err
 	}
-	var records []Receipt
-	if e = json.Unmarshal(b, &records); e != nil {
-		return e
+	if err = checksums(*dir); err != nil {
+		return err
 	}
-	allowed := map[string]Artifact{}
-	for _, r := range records {
-		if r.Profile != "formal" || r.Dirty || r.BuildID != m.BuildID || r.Commit != m.Commit {
-			return errors.New("formal build receipt identity mismatch")
-		}
-		for _, a := range r.Artifacts {
-			if a.BuildID != m.BuildID {
-				return errors.New("artifact receipt identity mismatch")
-			}
-			if _, exists := allowed[a.File]; exists {
-				return errors.New("duplicate installer receipt")
-			}
-			allowed[a.File] = a
+	for _, file := range files {
+		if err = command(ctx, root, nil, "swift", "scripts/release/sign.swift", "manifest", file); err != nil {
+			return err
 		}
 	}
-	if len(allowed) != 9 {
-		return errors.New("formal publish requires nine verified installer receipts")
+	if err = verifyDetached(ctx, root, filepath.Dir(review), []string{"review.json"}); err != nil {
+		return err
 	}
-	for _, name := range installerNames() {
-		if _, ok := allowed[name]; !ok {
-			return fmt.Errorf("required installer receipt missing: %s", name)
-		}
-	}
-	for _, a := range m.Artifacts {
-		if record, ok := allowed[a.File]; ok {
-			if record.SHA256 != a.SHA256 || record.Size != a.Size {
-				return errors.New("formal installer receipt digest mismatch")
-			}
-			delete(allowed, a.File)
-		}
-	}
-	if len(allowed) != 0 {
-		return errors.New("installer receipt not included in manifest")
-	}
-	return nil
-}
-
-func verifyRemote(root, dir, tag, repo string) error {
-	b, e := output(root, "gh", "release", "view", tag, "--repo", repo, "--json", "assets")
-	if e != nil {
-		return e
-	}
-	var response struct {
-		Assets []struct {
-			Name, State, Digest string
-			Size                int64
-		}
-	}
-	if e = json.Unmarshal(b, &response); e != nil {
-		return e
-	}
-	var m Manifest
-	b, e = read(filepath.Join(dir, "provenance.json"))
-	if e != nil {
-		return e
-	}
-	if e = json.Unmarshal(b, &m); e != nil {
-		return e
-	}
-	expected := map[string]bool{"provenance.json": true, "provenance.json.asc": true, "SHA256SUMS.txt": true, "SHA256SUMS.txt.asc": true}
-	for _, a := range m.Artifacts {
-		expected[a.File] = true
-	}
-	if len(response.Assets) != len(expected) {
-		return errors.New("remote draft asset count mismatch")
-	}
-	for _, a := range response.Assets {
-		if !expected[a.Name] || a.State != "uploaded" {
-			return errors.New("unexpected/incomplete remote draft asset")
-		}
-		h, n, e := digest(filepath.Join(dir, a.Name))
-		if e != nil {
-			return e
-		}
-		if "sha256:"+h != a.Digest || n != a.Size {
-			return fmt.Errorf("remote digest mismatch: %s", a.Name)
-		}
-		delete(expected, a.Name)
-	}
-	if len(expected) != 0 {
-		return errors.New("remote draft assets missing")
-	}
-	return nil
-}
-
-func installerNames() []string {
-	return []string{"OpenGodAI-FreeVPN-macOS-arm64.dmg", "OpenGodAI-FreeVPN-macOS-arm64.zip", "OpenGodAI-FreeVPN-Android-arm64.apk", "OpenGodAI-FreeVPN-Windows-x64-setup.exe", "OpenGodAI-FreeVPN-Windows-arm64-setup.exe", "OpenGodAI-FreeVPN-Linux-x64.deb", "OpenGodAI-FreeVPN-Linux-x64.rpm", "OpenGodAI-FreeVPN-Linux-arm64.deb", "OpenGodAI-FreeVPN-Linux-arm64.rpm"}
-}
-func allowedReleaseFile(name, version string) bool {
-	for _, n := range append(installerNames(), "LICENSE", "NOTICE", "COPYRIGHT", "AUTHORS.md", "TERMS.md", "PRIVACY.md", "SECURITY.md", "README.md", "CHANGELOG.md", "RELEASE-NOTES.md", "release-key.asc", "windows-certificate.pem", "android-release.pem", "android-certificates.json", "build-records.json", "OpenGodAI-FreeVPN-Source-"+version+".tar.gz") {
-		if name == n {
-			return true
-		}
-	}
-	return false
+	return verifySignatures(ctx, root, *dir, true)
 }
 
 func releaseMarkdown(root, name, commit string) ([]byte, error) {
@@ -517,16 +444,12 @@ func exchangeBuilds(root, action string, args []string) error {
 		return errors.New("build exchange requires committed clean source")
 	}
 	if action == "export" {
-		b, e := read(filepath.Join(root, "audit/engineering/builds", i.BuildID, *platform+"-"+*arch+".json"))
-		if e != nil {
-			return e
+		if _, ok := targets[builder{*platform, *arch}]; !ok {
+			return errors.New("unknown export target")
 		}
-		var r Receipt
-		if e = json.Unmarshal(b, &r); e != nil {
-			return e
-		}
-		if r.BuildID != i.BuildID || r.Commit != i.Commit {
-			return errors.New("export receipt source mismatch")
+		r, err := loadReceipt(filepath.Join(root, "audit/engineering/builds", i.BuildID, *platform+"-"+*arch+".json"), i, "", false)
+		if err != nil {
+			return err
 		}
 		if e = os.MkdirAll(*dir, 0700); e != nil {
 			return e
@@ -550,8 +473,8 @@ func exchangeBuilds(root, action string, args []string) error {
 		r.Paths = nil
 		return writeJSON(filepath.Join(*dir, *platform+"-"+*arch+".json"), r)
 	}
-	count := 0
-	seen := map[string]bool{}
+	// Do not persist any receipt until the whole download has been validated.
+	pending := map[string]Receipt{}
 	e = filepath.WalkDir(*dir, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -559,22 +482,17 @@ func exchangeBuilds(root, action string, args []string) error {
 		if d.IsDir() || !strings.HasSuffix(d.Name(), ".json") {
 			return nil
 		}
-		b, err := read(path)
+		if !knownReceipt(d.Name()) {
+			return fmt.Errorf("unknown file in builder export: %s", d.Name())
+		}
+		r, err := loadReceipt(path, i, "", true)
 		if err != nil {
 			return err
 		}
-		var r Receipt
-		if json.Unmarshal(b, &r) != nil || r.Platform == "" || len(r.Artifacts) == 0 {
-			return nil
-		}
-		if r.Commit != i.Commit || r.BuildID != i.BuildID || r.Dirty {
-			return errors.New("downloaded build source mismatch")
-		}
-		key := r.Platform + "-" + r.Arch
-		if seen[key] {
+		key := r.filename()
+		if _, exists := pending[key]; exists {
 			return errors.New("duplicate builder receipt")
 		}
-		seen[key] = true
 		r.Paths = map[string]string{}
 		for _, a := range r.Artifacts {
 			p, err := safeArtifact(filepath.Dir(path), a.File)
@@ -590,28 +508,52 @@ func exchangeBuilds(root, action string, args []string) error {
 			}
 			r.Paths[a.File] = p
 		}
-		if err = writeJSON(filepath.Join(root, "audit/engineering/builds", i.BuildID, key+".json"), r); err != nil {
-			return err
-		}
-		count++
+		pending[key] = r
 		return nil
 	})
 	if e != nil {
 		return e
 	}
-	if count == 0 {
+	if len(pending) == 0 {
 		return errors.New("no matching build receipts found")
 	}
-	fmt.Printf("Imported %d builder receipts for %s\n", count, i.BuildID)
+	for name, r := range pending {
+		if err := writeJSON(filepath.Join(root, "audit/engineering/builds", i.BuildID, name), r); err != nil {
+			return err
+		}
+	}
+	fmt.Printf("Imported %d builder receipts for %s\n", len(pending), i.BuildID)
 	return nil
 }
 
-func verifySignedIfPresent(ctx context.Context, root, dir string) error {
-	if _, e := os.Stat(filepath.Join(dir, "provenance.json.asc")); os.IsNotExist(e) {
-		fmt.Println("Payload hashes verified; provenance is not signed yet")
+func verifySignatures(ctx context.Context, root, dir string, required bool) error {
+	_, provenanceErr := os.Lstat(filepath.Join(dir, "provenance.json.asc"))
+	_, sumsErr := os.Lstat(filepath.Join(dir, "SHA256SUMS.txt.asc"))
+	if !required && os.IsNotExist(provenanceErr) && os.IsNotExist(sumsErr) {
+		fmt.Println("Payload hashes verified. Provenance is not signed yet.")
 		return nil
-	} else if e != nil {
-		return e
+	}
+	if err := verifyDetached(ctx, root, dir, []string{"provenance.json", "SHA256SUMS.txt"}); err != nil {
+		return err
+	}
+	want, err := checksumContents(dir)
+	if err != nil {
+		return err
+	}
+	got, err := read(filepath.Join(dir, "SHA256SUMS.txt"))
+	if err != nil || !bytes.Equal(got, want) {
+		return errors.New("signed checksums do not describe the staged payload")
+	}
+	return nil
+}
+
+func verifyDetached(ctx context.Context, root, dir string, files []string) error {
+	for _, file := range files {
+		for _, name := range []string{file, file + ".asc"} {
+			if _, err := safeArtifact(dir, name); err != nil {
+				return fmt.Errorf("missing or invalid signed release file %s: %w", name, err)
+			}
+		}
 	}
 	temp, e := os.MkdirTemp("", "opengodai-verify-")
 	if e != nil {
@@ -622,7 +564,7 @@ func verifySignedIfPresent(ctx context.Context, root, dir string) error {
 	if e = command(ctx, root, nil, "gpg", "--batch", "--dearmor", "--output", keyring, filepath.Join(root, "legal/signing/release-key.asc")); e != nil {
 		return e
 	}
-	for _, name := range []string{"provenance.json", "SHA256SUMS.txt"} {
+	for _, name := range files {
 		if e = command(ctx, root, nil, "gpgv", "--keyring", keyring, filepath.Join(dir, name+".asc"), filepath.Join(dir, name)); e != nil {
 			return fmt.Errorf("invalid release signature for %s: %w", name, e)
 		}

@@ -85,8 +85,26 @@ async fn get_snapshot(
     #[cfg(target_os = "android")]
     android::set_active(true);
     let status = mobile_call(app.clone(), "status", serde_json::json!({})).await?;
+    #[cfg(target_os = "android")]
+    let version = {
+        // A version lookup must never prevent a disconnect from being applied.
+        state
+            .0
+            .lock()
+            .map_err(|_| "状态锁不可用")?
+            .mobile_state(status);
+        static VERSION: tokio::sync::OnceCell<serde_json::Value> =
+            tokio::sync::OnceCell::const_new();
+        VERSION
+            .get_or_try_init(|| async { mobile_call(app, "version", serde_json::json!({})).await })
+            .await
+            .cloned()
+            .unwrap_or_default()
+    };
+    #[cfg(target_os = "ios")]
     let version = mobile_call(app, "version", serde_json::json!({})).await?;
     let mut engine = state.0.lock().map_err(|_| "状态锁不可用")?;
+    #[cfg(target_os = "ios")]
     engine.mobile_state(status);
     if let Some(value) = version["version"].as_str() {
         engine.mobile_version(value);
@@ -159,6 +177,8 @@ pub fn run() {
             local_control::install(app.handle().clone()).map_err(std::io::Error::other)?;
             #[cfg(target_os = "macos")]
             native_lifecycle::install(app.handle().clone());
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            desktop::start_if_requested(app.handle().clone());
             #[cfg(not(target_os = "ios"))]
             subscriptions::start(root.clone(), &engine).map_err(std::io::Error::other)?;
             Ok(())
@@ -332,6 +352,20 @@ mod desktop {
         }
     }
 
+    pub fn start_if_requested(app: tauri::AppHandle) {
+        tauri::async_runtime::spawn_blocking(move || {
+            let controller = app.state::<Arc<connection_control::Controller>>();
+            if app.state::<Control>().quitting.load(Ordering::Acquire) {
+                return;
+            }
+            if let Err(error) = controller.inner().startup() {
+                if error != "E_SUPERSEDED" {
+                    report(&app, error);
+                }
+            }
+        });
+    }
+
     pub fn allow_connect(app: &tauri::AppHandle) -> Result<(), String> {
         if app
             .try_state::<Control>()
@@ -360,7 +394,12 @@ mod desktop {
             .map(|p| {
                 (
                     p.id.clone(),
-                    p.name.clone(),
+                    // The automatic entry keeps one stored name and follows the menu language.
+                    if p.automatic && p.name == "自动选线" {
+                        preferences::tr("自动选线")
+                    } else {
+                        p.name.clone()
+                    },
                     p.country.clone(),
                     snapshot.selected_id.as_ref() == Some(&p.id),
                     enabled,
@@ -616,13 +655,14 @@ mod desktop {
                     break;
                 }
                 // Release the engine mutex before dispatching native menu updates to the main thread.
-                let snapshot = Some(
-                    app.state::<Arc<connection_control::Controller>>()
-                        .snapshot(),
-                );
-                if let Some(snapshot) = snapshot {
+                let controller = app.state::<Arc<connection_control::Controller>>();
+                {
+                    let snapshot = controller.snapshot();
                     let quitting = control.quitting.load(Ordering::Acquire);
                     let busy = control.busy.load(Ordering::Acquire) || quitting;
+                    if !busy {
+                        controller.inner().verify_recovered(&snapshot);
+                    }
                     let active = matches!(
                         snapshot.state.as_str(),
                         "connecting" | "connected" | "disconnecting" | "reconnecting"
