@@ -8,7 +8,7 @@ Von **[OpenGodAI (@opengodai)](https://github.com/opengodai)** als einzelnem Ent
 
 Ein VPN-Client für verschiedene Geräte mit neun Oberflächensprachen.
 
-**0.1.17** · [Passenden Download wählen](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/latest)
+**0.1.18** · [Passenden Download wählen](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/latest)
 
 Repository und GitHub-Veröffentlichungen sind privat. Downloads erfordern ein berechtigtes GitHub-Konto.
 
@@ -16,7 +16,7 @@ Repository und GitHub-Veröffentlichungen sind privat. Downloads erfordern ein b
 
 Funktionen hängen von installierter Version und Systemunterstützung ab.
 
-- Verbindung: Knoten und Abonnements gemeinsam verwalten, mit Import, Suche, Gruppen und Latenzprüfung aller Knoten per Klick.
+- Verbindung: Knoten und Abonnements gemeinsam verwalten, mit Import, Suche und Gruppen. Am Desktop können Sie die Latenz aller Knoten mit einem Klick prüfen.
 - Arbeitsbereich: Netzwerkdiagnose, aktueller Datenverkehr und virtueller Browser.
 - Einstellungen: Netzwerk, DNS, Routing, Designs und neun Sprachen; Produktinformationen, Updates und Datenschutz sind zusammengefasst.
 - Länder- und Regionsflaggen behalten ihre Originalproportionen. Ei und Taube lassen sich ohne Verbindungsaktion verschieben.
@@ -26,12 +26,12 @@ Funktionen hängen von installierter Version und Systemunterstützung ab.
 
 | Betriebssystem | Prozessor | Version | Installationspaket |
 | --- | --- | --- | --- |
-| macOS | Apple Silicon · ARM64 | 0.1.17 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-macOS-arm64.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-macOS-arm64.zip) |
-| Android | ARM64 / arm64-v8a | 0.1.17 | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-Android-arm64.apk) |
-| Windows | x64 / x86_64 | 0.1.17 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
-| Windows | ARM64 / aarch64 | 0.1.17 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
-| Linux | x64 / amd64 / x86_64 | 0.1.17 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-Linux-x64.rpm) |
-| Linux | ARM64 / aarch64 | 0.1.17 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.17/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
+| macOS | Apple Silicon · ARM64 | 0.1.18 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.18/OpenGodAI-FreeVPN-macOS-arm64.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.18/OpenGodAI-FreeVPN-macOS-arm64.zip) |
+| Android | ARM64 / arm64-v8a | 0.1.18 | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.18/OpenGodAI-FreeVPN-Android-arm64.apk) |
+| Windows | x64 / x86_64 | 0.1.18 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.18/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
+| Windows | ARM64 / aarch64 | 0.1.18 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.18/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
+| Linux | x64 / amd64 / x86_64 | 0.1.18 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.18/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.18/OpenGodAI-FreeVPN-Linux-x64.rpm) |
+| Linux | ARM64 / aarch64 | 0.1.18 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.18/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.18/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
 
 Prüfen Sie vor der Installation Betriebssystem, Prozessor und Versionsanforderungen.
 

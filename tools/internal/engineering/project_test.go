@@ -145,7 +145,8 @@ func TestReleaseMarkdownUsesImmutableSourceLinks(t *testing.T) {
 	}
 }
 
-func TestPortableReceiptCollectionAndDevelopmentStaging(t *testing.T) {
+func fixtureRepository(t *testing.T) (string, Identity) {
+	t.Helper()
 	root := t.TempDir()
 	runGit := func(args ...string) {
 		t.Helper()
@@ -161,13 +162,13 @@ func TestPortableReceiptCollectionAndDevelopmentStaging(t *testing.T) {
 	os.MkdirAll(filepath.Join(root, "src-tauri"), 0700)
 	os.WriteFile(filepath.Join(root, "Cargo.toml"), []byte("version = \"0.1.15\"\n"), 0600)
 	os.WriteFile(filepath.Join(root, "src-tauri/tauri.conf.json"), []byte(`{"version":"0.1.15"}`), 0600)
-	os.WriteFile(filepath.Join(root, "docs/product.json"), []byte(`{"version":"0.1.15","repository":"owner/repo"}`), 0600)
+	os.WriteFile(filepath.Join(root, "docs/product.json"), []byte(`{"version":"0.1.15","repository":"opengodai/OpenGodAI-FreeVPN"}`), 0600)
 	os.WriteFile(filepath.Join(root, ".gitignore"), []byte("/audit/\n/artifacts/\n/deliverables/\n"), 0600)
 	for _, n := range []string{"LICENSE", "NOTICE", "COPYRIGHT", "AUTHORS.md", "TERMS.md", "PRIVACY.md", "SECURITY.md", "README.md", "CHANGELOG.md"} {
 		os.WriteFile(filepath.Join(root, n), []byte("Fixture [terms](TERMS.md)"), 0600)
 	}
 	os.MkdirAll(filepath.Join(root, "legal/signing"), 0700)
-	for _, n := range []string{"release-key.asc", "windows-certificate.pem"} {
+	for _, n := range verificationFiles {
 		os.WriteFile(filepath.Join(root, "legal/signing", n), []byte("public fixture"), 0600)
 	}
 	runGit("add", ".")
@@ -176,31 +177,36 @@ func TestPortableReceiptCollectionAndDevelopmentStaging(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
+	return root, id
+}
+
+func TestPortableReceiptCollectionAndDevelopmentStaging(t *testing.T) {
+	root, id := fixtureRepository(t)
 	os.MkdirAll(filepath.Join(root, "artifacts"), 0700)
 	name := "OpenGodAI-FreeVPN-Android-arm64.apk"
 	path := filepath.Join(root, "artifacts", name)
 	os.WriteFile(path, []byte("fixture installer"), 0600)
 	hash, size, _ := digest(path)
 	receipt := Receipt{Identity: id, Profile: "development", Platform: "android", Arch: "arm64", Paths: map[string]string{name: path}, Artifacts: []Artifact{{File: name, Size: size, SHA256: hash, BuildID: id.BuildID, Platform: "android", Arch: "arm64"}}}
-	if e = writeJSON(filepath.Join(root, "audit/engineering/builds", id.BuildID, "android-arm64.json"), receipt); e != nil {
+	if e := writeJSON(filepath.Join(root, "audit/engineering/builds", id.BuildID, "android-arm64.json"), receipt); e != nil {
 		t.Fatal(e)
 	}
 	exported := filepath.Join(root, "artifacts/exported")
-	if e = exchangeBuilds(root, "export", []string{"-dir", exported, "-platform", "android", "-arch", "arm64"}); e != nil {
+	if e := exchangeBuilds(root, "export", []string{"-dir", exported, "-platform", "android", "-arch", "arm64"}); e != nil {
 		t.Fatal(e)
 	}
 	data, _ := read(filepath.Join(exported, "android-arm64.json"))
 	if bytes.Contains(data, []byte(root)) {
 		t.Fatal("export leaks builder absolute paths")
 	}
-	if e = exchangeBuilds(root, "collect", []string{"-dir", exported}); e != nil {
+	if e := exchangeBuilds(root, "collect", []string{"-dir", exported}); e != nil {
 		t.Fatal(e)
 	}
 	staged := filepath.Join(root, "deliverables/staged")
-	if e = stage(context.Background(), root, []string{"-dir", staged, "-profile", "development", "-platform", "android"}); e != nil {
+	if e := stage(context.Background(), root, []string{"-dir", staged, "-profile", "development", "-platform", "android"}); e != nil {
 		t.Fatal(e)
 	}
-	if e = delivery(context.Background(), root, "verify", []string{"-dir", staged}); e != nil {
+	if e := delivery(context.Background(), root, "verify", []string{"-dir", staged}); e != nil {
 		t.Fatal(e)
 	}
 	os.WriteFile(filepath.Join(exported, name), []byte("tampered"), 0600)

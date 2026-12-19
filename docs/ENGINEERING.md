@@ -1,6 +1,6 @@
 # Engineering workflow
 
-This document is for maintainers. The product version is **0.1.17**. Internal build IDs additionally identify source/build revisions within each application version.
+This document is for maintainers. The product version is **0.1.18**. Internal build IDs additionally identify source/build revisions within each application version.
 
 ## Unified entry point
 
@@ -18,23 +18,44 @@ Run commands from the repository root. The entry point uses the existing Go tool
 ./scripts/project collect -dir artifacts/downloaded-builds
 ./scripts/project stage -dir deliverables/new-build -profile development -platform android
 ./scripts/project verify -dir deliverables/new-build
-./scripts/project sign -dir deliverables/new-build
-./scripts/project publish -dir deliverables/new-build
 ```
 
-`publish` accepts only a complete formal delivery, so the development example above intentionally cannot be published. Formal staging requires all nine installer outputs and matching formal build receipts. Each builder must use the same committed, clean source. Export each builder's normalized installers and sanitized receipt, transfer/download the exported folders, then run `collect` on the staging host. Collection rechecks every digest and source identity and rejects duplicate builders or mixed commits; it does not trust the original builder's absolute paths.
+The development example ends at verification. Formal staging requires all nine installers from six builders on the same committed, clean source. Export each builder's installers and sanitized receipt into separate directories. Transfer those directories to an isolated inbox, then run `collect` on the staging host. Collection checks the complete batch before writing receipts. Each receipt filename, platform, architecture, source epoch, build ID and installer set must agree. Every installer is hashed on the receiving host. Keep unrelated files out of the inbox.
 
 Supported build targets are `darwin/arm64`, `android/arm64`, `windows/amd64`, `windows/arm64`, `linux/amd64`, and `linux/arm64`. Linux builders must match the requested architecture. Formal Windows signing runs on the Windows builder; development cross-compilation remains available on the configured Mac.
 
 ## Build provenance and validation
 
-A clean build ID has the form `0.1.17+<commit-prefix>`. Development source changes add a content-derived dirty suffix. The Rust executable embeds the ID, full source commit, profile and source epoch; the read-only `get_build_info` command returns these non-sensitive fields. Android versionCode is 1017. Build scripts pass these values through environment variables instead of editing product version files.
+A clean build ID has the form `0.1.18+<commit-prefix>`. Development source changes add a content-derived dirty suffix. The Rust executable embeds the ID, full source commit, profile and source epoch; the read-only `get_build_info` command returns these non-sensitive fields. Android versionCode is 1018. Build scripts pass these values through environment variables instead of editing product version files.
 
 Build receipts are written only after successful packaging, native identity inspection and applicable signature verification. A source change during a build rejects the receipt. Receipts live under `audit/engineering/builds/<build-id>/`. Installer digests are rechecked during staging. Corresponding source is archived from the exact commit, and distributed document links point to that immutable commit.
 
-The delivery contains `provenance.json`, sanitized build records, corresponding source, project and third-party notices, public verification material and signed checksums. Formal delivery allows only expected filenames, rejects symlinks/traversal, checks duplicate files and mixed build identities, and requires all nine installer receipts. Private keys, keystores, local profiles and environment files are not allowed release payloads.
+A formal delivery has 25 payload files, including all nine installers, corresponding source, sanitized receipts, public verification files, notices and release notes. The manifest and checksum list each receive a detached signature. Staging rejects unexpected files and symlinks. A successful `verify` on an unsigned candidate confirms its payload hashes. Signing and publication have additional checks.
 
-The protected release signer signs provenance and SHA-256 checksums. Publication verifies provenance against the repository's pinned public key, reruns source/IPC checks and full dependency audit, requires the version tag to point to the source commit, uploads to an unpublished draft, and compares every remote asset's digest before publishing. Published releases and existing version tags are not overwritten by this entry point. The currently published 0.1.15 artifacts are unchanged by this engineering work.
+### Device evidence and release approval
+
+Only after all six formal receipts are available, use a new empty staging directory on the signing host.
+
+```sh
+./scripts/project stage -profile formal -dir deliverables/candidate
+./scripts/project verify -dir deliverables/candidate
+./scripts/project review-template -dir deliverables/candidate
+```
+
+Keep `audit/engineering/reviews/<build-id>/` private. The template command creates `review.json` once, bound to the exact provenance digest, commit, destination and proposed version tag. It leaves all checks and approval unset. Preserve earlier evidence separately when restarting a failed review.
+
+1. Follow the [device matrix](../PLANS.md) on isolated physical hardware. For each installer retain a redacted, nonempty report named after the full installer filename with `.report` appended, next to `review.json`. Include the package hash, OS version, architecture, date, measured outcomes, same-device baseline, duration, cycle count and any limitations. Exclude device identifiers, credentials, traffic and DNS history.
+2. Enter the report's lowercase SHA-256, OS version, `physical` device type and RFC 3339 test time in that installer's entry. Mark a check true only when the report supports it. Include platform signing evidence where applicable. A cross-build, VM or emulator leaves the physical row open.
+3. An authorized reviewer must inspect the actual reports, confirm the security assessment and rollback plan, and explicitly approve this exact candidate. Record their reviewer identifier, RFC 3339 approval time and publication decision. The tool validates coverage, dates and hashes. Human review establishes what happened on each device.
+4. Run `./scripts/project review -dir deliverables/candidate`. Keep the reports and private review outside the upload directory. Never supply invented results to satisfy a check.
+
+### Signing and publication order
+
+After approval and before creating a new tag, the authorized signing operator can use `./scripts/project sign -dir deliverables/candidate`. The command requires the portfolio release check with CI enabled, regenerates the source archive and public documents for comparison, checks the pinned public verification material, runs the project checks and performs the full dependency audit. It signs the private review, public provenance and checksums using the existing protected release identity. Retain the private signature beside the review. Preserve any partial signature set for investigation before retrying.
+
+Only after verifying the signatures and obtaining authorization for a new tag, create the exact version tag at the reviewed commit and push it through the approved repository workflow. Once CI succeeds, the authorized publisher can run `./scripts/project publish -dir deliverables/candidate`. Publication repeats the checks, verifies all three signatures and checks local and remote tag commits, including annotated tags. It permits the already verified version tag in the portfolio check. Existing published versions remain immutable. Preserve v0.1.17.
+
+The publisher compares draft notes and every uploaded asset by name, state, size and SHA-256. A retry may upload missing files. Conflicts, duplicate releases, failed lookups and incomplete uploads stop publication. The private review and device reports stay on the signing host. Tag automation archives source and the SBOM in Actions.
 
 ## Formal signing configuration
 
@@ -42,7 +63,7 @@ A formal profile fails when required configuration is absent. It never falls bac
 
 | Platform | Required configuration | Verification |
 | --- | --- | --- |
-| macOS | `OPENGODAI_MAC_SIGNING_IDENTITY`, `OPENGODAI_NOTARY_PROFILE` | Developer ID identity in Keychain; hardened-runtime signing, notarization, stapling and Gatekeeper assessment |
+| macOS | `OPENGODAI_MAC_SIGNING_IDENTITY`, `OPENGODAI_NOTARY_PROFILE` | Exact Developer ID Application name or 40-digit identity hash in Keychain, hardened-runtime signing, notarization, stapling and Gatekeeper assessment |
 | Android | `OPENGODAI_ANDROID_KEYSTORE`, `OPENGODAI_ANDROID_KEY_ALIAS`, `OPENGODAI_ANDROID_STORE_PASSWORD`, `OPENGODAI_ANDROID_KEY_PASSWORD` | Explicit distribution alias, APK signature verification; debug certificate rejected for formal builds |
 | Windows | `OPENGODAI_WINDOWS_CERT_SHA1`, `OPENGODAI_WINDOWS_TIMESTAMP_URL` | Certificate-store signing using SignTool, SHA-256 and RFC 3161 timestamp; Windows trust verification |
 | Linux | Protected release signing key on the signing host | Detached signed provenance/checksums cover DEB and RPM payloads |
@@ -75,12 +96,22 @@ rustup toolchain install nightly-2026-11-21 --profile minimal
 
 cargo install cargo-audit --version 0.23.0 --locked
 go install golang.org/x/vuln/cmd/govulncheck@v1.9.0
+./scripts/project audit-rust
+./scripts/project audit-go-tools
+./scripts/project audit-go
+./scripts/project audit-android
 ./scripts/project audit
 ```
 
 The three libFuzzer targets exercise offline import, lossless JSON export/reparse and routing-template/GeoData boundaries. Seed files use reserved fixture hosts and contain no real node credentials. Generated corpus growth is ignored by Git; crash reproducers remain in `fuzz/artifacts/`. Initial runs completed 1,777,270 and 1,818,598 executions without a crash. Boundary unit tests also exercise oversized inputs, nested JSON and refusal to follow a subscription returned by another subscription.
 
-The audit covers RustSec/Cargo.lock, Go tool code, the bundled official Go core binary and resolved Android runtime Maven modules queried against OSV. Tool failures, unavailable services, maintenance/unsound warnings and advisories are reported separately and block formal publication. No advisory is silently ignored.
+Use Go 1.27.5 for both Go modules. The source-only scan covers tools and its nested torbundle module. The full Go scan also checks five desktop Xray binaries against `upstream/core-pins.json` and extracts the Android ARM64 library from the archive pinned in `native/toolchain-lock.json`. Prepare the exact inputs in the paths listed in `tools/internal/engineering/goaudit.go` on the audit host. Missing files, pin changes, scanner errors, incomplete inventories and advisory matches block publication. A [govulncheck JSON stream](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck) can contain findings even when the process exits successfully. Preserve symbol matches separately from module matches. Neither establishes exploitability on a particular device. The assessment requires the pinned govulncheck v1.9.0 config and, for source-mode scans, the SBOM go_version to be go1.27.5.
+
+When a binary scan reports advisory matches, triage them with a source scan of the exact pinned source using the same Go version as the binary SBOM (`govulncheck -json ./...`), and keep symbol, package and module results separate. This source call graph is approximate: shared bodies such as `sync.Pool.Get` merge unrelated callers, and direct paths can still be missed. Read the cited function and the consuming product code before deciding impact. The runtime replaces every imported inbound with app-owned inbounds, so server-only paths such as the Hysteria masquerade handler are not exposed by a full-config import. Record the review, including unresolved items, in the ignored audit tree; the 2026-12-17 review is at `audit/core-advisories-20261217/report.md`. Do not replace the pinned official binary with a local build when an official release is missing without an explicit owner decision. For release 0.1.18, after the latest official release still lacked fixes, the owner authorized a dependency-only backport of the official v26.11.9 source with Go 1.27.5 (see [the backport record](../upstream/SECURITY-BACKPORT.md)); both pin files were updated and all six binary scans returned zero. Replace that backport with the next verified official XTLS release when available.
+
+Cargo may report a failed yank lookup on stderr while returning success. In that specific case, verify every registry version and checksum against the [crates.io sparse index](https://doc.rust-lang.org/cargo/reference/registry-index.html). A failed index download is retried, then checked against the official crates.io per-version API at most once per second. A mismatched index record fails immediately. Retain the original diagnostics and count rechecked entries. Unknown errors, missing records, withdrawn versions and changed checksums fail the audit.
+
+The Android check resolves the application runtime graph and submits Maven coordinates to OSV. The individual commands isolate failures. Only the combined `audit` command covers all three ecosystems in one run. Reports stay in the ignored audit directory. A passing source scan alone cannot authorize distribution.
 
 In a disposable Linux builder with `dbus-run-session` and `gnome-keyring-daemon`, run `OPENGODAI_KEYRING_FIXTURE=isolated scripts/check_linux_secret_service.sh`. It creates fresh temporary XDG data/config/runtime directories and a D-Bus session, seeds a synthetic credential using the previously shipped registry backend, reads/updates it through the patched backend, then verifies/deletes it through the old backend. It never opens a desktop user's credential store. Temporary old-backend sources and outputs are deleted after the fixture; they are not product dependencies.
 
@@ -89,6 +120,29 @@ The initial audit found zero Rust vulnerability entries, seven Rust maintenance/
 The user explicitly dropped Android 7 support: minimum SDK is now 26 (Android 8), with Jackson BOM 2.23.0 enforced across the application and Android library modules, including Tauri's bridge. Re-scanning 88 resolved Maven modules found zero OSV matches. The audit submits all local patches under their original registry identities using a separate scan-only lockfile; the build lock is unchanged. The Rust raw report retains the known glib backport warning and one chrono warning for an upstream optional lock entry. The former requires the verified source patch; the latter requires both feature-aware graph traversal and Cargo's all-target/all-feature inverse tree to prove it absent from actual builds. Unknown warnings, active advisories, altered local patches and unavailable scanners still fail. `./scripts/project audit-rust` provides the same assessment in CI without an Android SDK. Raw and assessed reports are kept separately under `audit/engineering/dependencies/`. See [Jackson compatibility](https://github.com/FasterXML/jackson/wiki/Jackson-Release-2.23) and [RustSec](https://rustsec.org/advisories/).
 
 `.github/workflows/quality.yml` adds push/PR/manual/scheduled checks, isolated fuzzing and automatic Rust/Go advisory checks. Full Android resolution/OSV auditing runs through the unified command in an Android-configured builder. Workflow configuration is not evidence that a remote runner or account billing is available; local verification is recorded separately.
+
+## Recovery and isolated tests
+
+Desktop startup uses the same request queue as the UI and tray. Only an untouched launch with an explicitly enabled setting and a selected profile can connect. A newer request or pending cleanup takes priority. Legacy Windows and Linux preferences cannot enable newly added automatic behavior. On Windows the privileged supervisor can restart a previously healthy TUN after a crash with the original verified private snapshot. Retries are bounded, stop requests cancel the delay, and failed cleanup retains the recovery marker. Recovery uses the protected Windows record under an exclusive lock and may require another system consent prompt. Never infer Internet access from adapter readiness.
+
+Run `sh scripts/check_core.sh` after preparing the pinned host Xray and GeoData. Run `perl scripts/build_ui.pl` before the following offline browser checks. Both tests require local Chromium and use synthetic data.
+
+```sh
+cargo test --locked -p ai-free-vpn --lib -- --ignored --test-threads=1 real_chromium_emulation_offline built_ui_all_panels_and_languages_offline
+```
+
+For Android, select a dedicated disposable ARM64 emulator via `ANDROID_SERIAL`, verify its AVD identity and build the development APK. Run `./scripts/project android-acceptance` separately with `dns`, `signing`, `alignment`, `isolation` and `fixtures`. Verify that the APK digest remains fixed. The signing fixture checks the certificate and application contract. The build profile and physical-device qualification remain separate.
+
+### Encrypted Android upgrade
+
+Use a disposable AVD named `AI_Free_VPN_Android17_ARM64`. The fixture uninstalls the existing app and clears its data on that emulator. Prepare the test APK with `./scripts/project android-acceptance signing`. Confirm the prior APK against its official release digest and the candidate against its build receipt. Set `OLD_APK` and `NEW_APK` to their absolute paths.
+
+```sh
+OPENGODAI_ANDROID_STORAGE_FIXTURE=isolated sh scripts/mobile/android_storage_acceptance.sh \
+  --encrypted "$ANDROID_SERIAL" "$OLD_APK" "$NEW_APK"
+```
+
+The preflight checks both packages against the current Android signing identity before altering the guest. The fixture seeds synthetic settings in the prior encrypted store, replaces the application, checks the node, DNS, encrypted files and platform capabilities, then force-stops and reopens the app for a second check. Record same-version replacement separately from a version increase. The plaintext fixture requires a compatible original signer. The public v0.1.13 APK has the retired identity and cannot serve as an in-place update source.
 
 ## Performance and power baselines
 
@@ -113,7 +167,7 @@ Formal macOS/Windows signing first validates the original core against the commi
 
 ## Routing and comparable HTTP latency
 
-Only mainland China is offered as a built-in regional preset. It uses the already bundled `geosite:cn` / `geoip:cn`, keeps the user's proxy DNS, and requires no extra installer resource or network download. Other country presets are not included. A generic custom-template adapter remains available through the existing routing clipboard import. It validates the complete supported structure before downloading, preserves ordered AND/OR conditions, maps a single selected entry and rejects unsupported multi-entry or rule fields instead of dropping them.
+Only mainland China is offered as a built-in regional preset. It uses the already bundled `geosite:cn` / `geoip:cn`, keeps the user's proxy DNS, and requires no extra installer resource or network download. Other country presets are not included. A generic custom-template adapter remains available through the existing routing clipboard import. It validates the complete supported structure before downloading, preserves ordered AND/OR conditions, maps a single selected entry and rejects unsupported multi-entry or rule fields instead of dropping them. Every enabled unconditional direct-domain rule can select the tagged direct resolver only where no earlier enabled non-direct domain rule could match the candidate; an earlier non-direct rule without domain conditions conservatively blocks all later candidates. Unknown or ambiguous matcher overlaps (including ext-domain/ext-site) are excluded conservatively. Conditional direct rules (IP/port/network) never select it. This keeps domain-scoped DNS aligned with ordered routing instead of leaking a proxied name to the direct resolver.
 
 GeoData declared by a user-imported template is downloaded only on that action, over certificate-verified HTTPS, and stored under content-derived SHA-256 names. The configuration and IPC retain compact references, never expanded country lists. Limits are 32 MiB per asset, 64 MiB per import/session, eight resources and a 96 MiB persistent managed cache. Saved presets pin their resources; saving network settings removes unreferenced managed cache/runtime copies. Network configuration is committed only after official Xray validation. Failed downloads/validation leave the current network settings unchanged. Reimport is an explicit resource update; no periodic network polling or usage history is introduced. Export carries dependency URLs and hashes; changed remote bytes are rejected rather than silently substituted.
 
@@ -130,3 +184,17 @@ The client policy forbids advertisements, runtime logging, telemetry reporting a
 The user requested all four platforms in v0.1.16. All nine installers identify the same clean product source ec2ddb697ba925720f980795c197d1aa8dcb0614. Android and Linux use formal build receipts. macOS uses ad-hoc signing without Developer ID/notarization; Windows uses the existing local self-signed identity, not publicly trusted Authenticode. They are explicitly identified as local-distribution builds, never represented as complete formal signing. The full formal-delivery gate above remains unchanged. Subsequent test-only and download-document updates do not change these installers.
 
 Release provenance records each builder profile and signing state, including hashes before and after local Windows signing. The source archive identifies the exact product build. A draft receives all installers, corresponding source, legal documents, public verification material and signed provenance/checksums. Every remote asset digest and size is compared before publication. Existing published releases and tags are not replaced. Android acceptance is emulator-only; Linux DEB installation/GUI covers ARM64 natively and x64 through Rosetta, with RPM metadata-only checks. Windows cross-compilation/package verification does not establish Windows runtime acceptance.
+
+### Installed Linux package checks
+
+Use a clean checkout with umask 0022 and the pinned tools. The Linux build reads DEB and RPM payloads with dpkg-deb, rpm and rpm2archive before issuing a receipt. A DEB control archive may contain only control and md5sums; maintainer scripts are rejected. Every RPM scriptlet body and interpreter program must be empty except the exact reviewed post-remove script; its program is also required to be (none). Tauri replaces the bundle marker in each packaged executable. The verifier allows exactly that change and compares the other packaged resources with their pins or tracked source files. A group-writable checkout or cached executable can fail this check. Rebuild in a fresh workspace and keep the rejected receipt or diagnostics.
+
+Use disposable guests with only loopback available for runtime checks. Compare the installer SHA-256 with the development receipt before installation. Verify the installed package with dpkg or rpm. As an ordinary guest user run the following with a local Go cache or a test binary built from the same revision.
+
+```sh
+export OPENGODAI_PACKAGE_FIXTURE=isolated
+(cd tools && go test -count=1 -v ./internal/engineering -run '^TestInstalledLinuxProxy$')
+bash scripts/check_linux_startup.sh /tmp/freevpn-startup
+```
+
+The first check exercises the installed supervisor with a synthetic SOCKS listener and a blackhole outbound. It covers cancellation, unexpected core exit, parent loss and 100 start/handshake/stop cycles. The second requires Xvfb, ImageMagick, D-Bus and GNOME Keyring. It checks encrypted migration and reopen in private XDG directories. Inspect both screenshots. Remove the package, verify the program, resources, launcher and icons are gone, then repeat RPM removal with an unrelated sentinel in a resource directory. Verify that the sentinel survives. Keep these results separate from GUI-driven TUN, device and Internet acceptance.

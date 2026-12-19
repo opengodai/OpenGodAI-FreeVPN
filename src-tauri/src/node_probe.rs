@@ -194,6 +194,13 @@ pub async fn measure(
         },
     }
 }
+fn managed_ready(directory: &std::path::Path) -> bool {
+    std::fs::read(directory.join("ready.json"))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
+        .is_some_and(|status| status["ready"] == true && status["state"] == "connected")
+}
+
 async fn sample(
     engine: Arc<Mutex<Engine>>,
     id: &str,
@@ -215,7 +222,7 @@ async fn sample(
             b,
             v,
             e.connection_revision(),
-            e.profile_config(id)?,
+            e.probe_identity(id)?,
             e.probe_must_keep_guard(),
         )
     };
@@ -226,7 +233,7 @@ async fn sample(
     let changed = || {
         engine.try_lock().ok().is_some_and(|e| {
             e.connection_revision() != revision
-                || e.profile_config(id).ok().as_deref() != Some(source.as_str())
+                || e.probe_identity(id).ok().as_deref() != Some(source.as_str())
         })
     };
     let directory = base.join(format!(
@@ -234,7 +241,9 @@ async fn sample(
         std::process::id(),
         NEXT.fetch_add(1, Ordering::AcqRel)
     ));
-    std::fs::create_dir_all(&directory).map_err(|_| "E_PROBE_STORAGE")?;
+    // Never reuse a status file left by a previous process with the same PID.
+    std::fs::create_dir_all(&base).map_err(|_| "E_PROBE_STORAGE")?;
+    std::fs::create_dir(&directory).map_err(|_| "E_PROBE_STORAGE")?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -267,18 +276,22 @@ async fn sample(
     let mut command = if managed {
         let mut cmd = Command::new(std::env::current_exe().map_err(|_| "E_CORE")?);
         cmd.arg("--proxy-helper")
-            .arg(&path)
+            .arg(&directory)
             .arg(&core)
             .arg(std::process::id().to_string());
         cmd
     } else {
         let mut cmd = Command::new(&core);
-        cmd.args(["run", "-config"]).arg(&path);
+        cmd.args(["run", "-config", "stdin:"]);
         cmd
     };
+    let input = crate::privacy::take_input(&path).map_err(|_| {
+        let _ = std::fs::remove_dir_all(&directory);
+        "E_PROBE_STORAGE"
+    })?;
     let child = command
         .env("XRAY_LOCATION_ASSET", assets)
-        .stdin(Stdio::null())
+        .stdin(Stdio::from(input))
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn();
@@ -309,12 +322,16 @@ async fn sample(
         {
             return Err("E_CORE_EXIT".into());
         }
-        if std::net::TcpStream::connect_timeout(
-            &std::net::SocketAddr::from(([127, 0, 0, 1], port)),
-            Duration::from_millis(30),
-        )
-        .is_ok()
-        {
+        let ready = if running.managed {
+            managed_ready(&running.directory)
+        } else {
+            std::net::TcpStream::connect_timeout(
+                &std::net::SocketAddr::from(([127, 0, 0, 1], port)),
+                Duration::from_millis(30),
+            )
+            .is_ok()
+        };
+        if ready {
             break;
         }
         if Instant::now() >= deadline {
@@ -389,6 +406,25 @@ pub fn cancel_node_probes() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn managed_probe_requires_the_supervisor_handshake_result() {
+        let dir = std::env::temp_dir().join(format!("freevpn-status-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let status = dir.join("ready.json");
+        assert!(!managed_ready(&dir));
+        for bytes in [
+            r#"{"#,
+            r#"{"state":"connected","ready":false}"#,
+            r#"{"state":"error","ready":true}"#,
+        ] {
+            std::fs::write(&status, bytes).unwrap();
+            assert!(!managed_ready(&dir));
+        }
+        std::fs::write(&status, r#"{"state":"connected","ready":true,"corePid":5}"#).unwrap();
+        assert!(managed_ready(&dir));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
     #[cfg(target_os = "macos")]
     #[test]
     fn scoped_probe_routes_accept_only_physical_interfaces() {

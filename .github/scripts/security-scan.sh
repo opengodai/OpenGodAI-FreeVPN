@@ -3,16 +3,23 @@ set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$ROOT"
-PATH="$HOME/.cargo/bin:$HOME/go/bin:$HOME/.local/bin:$PATH"
+PATH="$PATH:$HOME/.cargo/bin:$HOME/go/bin:$HOME/.local/bin"
 export PATH
-PYTHON="python3"
-if [[ -n "${AGENT_OS_ROOT:-}" && -x "$AGENT_OS_ROOT/.venv/bin/python" ]]; then
-  PYTHON="$AGENT_OS_ROOT/.venv/bin/python"
-elif [[ -x "$ROOT/.venv/bin/python" ]]; then
-  PYTHON="$ROOT/.venv/bin/python"
-elif command -v python3.11 >/dev/null 2>&1; then
-  PYTHON="python3.11"
-fi
+PYTHON=""
+for candidate in \
+  "${AGENT_OS_ROOT:+$AGENT_OS_ROOT/.venv/bin/python}" \
+  "$ROOT/.venv/bin/python" \
+  python3.14 \
+  python3 \
+  python3.11; do
+  [[ -n "$candidate" ]] || continue
+  if command -v "$candidate" >/dev/null 2>&1 &&
+    "$candidate" -m pip_audit --version >/dev/null 2>&1; then
+    PYTHON="$candidate"
+    break
+  fi
+done
+PYTHON="${PYTHON:-python3}"
 FAILED=0
 
 fail() {
@@ -20,50 +27,35 @@ fail() {
   FAILED=1
 }
 
-if command -v rg >/dev/null 2>&1; then
-  SECRET_RE='(sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16})'
-  SECRET_HITS="$(rg -n -I --hidden \
-    --glob '!.git/**' \
-    --glob '!node_modules/**' \
-    --glob '!target/**' \
-    --glob '!dist/**' \
-    --glob '!var/**' \
-    -e "$SECRET_RE" . 2>/dev/null || true)"
-  if [[ -n "$SECRET_HITS" ]]; then
-    printf '%s\n' "$SECRET_HITS" >&2
-    fail "credential-like material found in tracked workspace files"
+SECRET_RE='(sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16})'
+# Report file names only. A matching credential must never be written to CI logs.
+if git grep -l -I -E -e "$SECRET_RE" -- . >&2; then
+  fail "credential-like material found in tracked workspace files"
+elif [[ "$?" -ne 1 ]]; then
+  fail "cannot inspect tracked workspace files"
+fi
+
+./scripts/project audit-rust || fail "Rust audit incomplete or unresolved advisories"
+./scripts/project audit-go-tools || fail "Go audit incomplete or unresolved advisories"
+
+# The project audit projects vendor identities for the application. Keep the
+# independent fuzz harness and any future non-vendored modules in scope.
+while IFS= read -r lock; do
+  case "$lock" in
+    Cargo.lock|*vendor*|*third_party*|*target*|*/source/package/*) continue ;;
+  esac
+  if ! result="$(cargo audit --file "$lock" 2>&1)" || [[ "$result" == *error:* ]]; then
+    printf '%s\n' "$result" >&2
+    fail "cargo audit incomplete or advisories reported in $lock"
   fi
-else
-  fail "ripgrep is required for the fallback secret scan"
-fi
+done < <(git ls-files '*Cargo.lock')
 
-if command -v cargo-audit >/dev/null 2>&1; then
-  while IFS= read -r lock; do
-    dir="$(dirname "$lock")"
-    case "$dir" in
-      *vendor*|*third_party*|*target*|*/source/package|*/source/package/*)
-        continue
-        ;;
-    esac
-    (cd "$dir" && cargo audit) \
-      || fail "cargo audit reported advisories in $dir"
-  done < <(git ls-files | rg '(^|/)Cargo\.lock$' || true)
-elif git ls-files | rg -q '(^|/)Cargo\.lock$'; then
-  fail "cargo-audit is required for Rust dependency auditing"
-fi
-
-if command -v govulncheck >/dev/null 2>&1; then
-  while IFS= read -r modfile; do
-    dir="$(dirname "$modfile")"
-    case "$dir" in
-      *vendor*|*third_party*|*/source/package|*/source/package/*) continue ;;
-    esac
-    (cd "$dir" && govulncheck ./...) \
-      || fail "govulncheck reported vulnerabilities in $dir"
-  done < <(git ls-files | rg '(^|/)go\.mod$' || true)
-elif git ls-files | rg -q '(^|/)go\.mod$'; then
-  fail "govulncheck is required for Go dependency auditing"
-fi
+while IFS= read -r modfile; do
+  case "$modfile" in
+    tools/go.mod|tools/torbundle/go.mod|*vendor*|*third_party*|*/source/package/*) continue ;;
+  esac
+  (cd "$(dirname "$modfile")" && govulncheck ./...) || fail "Go audit failed in $modfile"
+done < <(git ls-files '*go.mod')
 
 while IFS= read -r lock; do
   dir="$(dirname "$lock")"
@@ -72,7 +64,7 @@ while IFS= read -r lock; do
   esac
   (cd "$dir" && npm audit --audit-level=high) \
     || fail "npm audit reported high/critical advisories in $dir"
-done < <(git ls-files | rg '(^|/)package-lock\.json$' || true)
+done < <(git ls-files | grep -E '(^|/)package-lock\.json$' || true)
 
 while IFS= read -r lock; do
   dir="$(dirname "$lock")"
@@ -82,7 +74,7 @@ while IFS= read -r lock; do
   else
     fail "pnpm is required for auditing $dir"
   fi
-done < <(git ls-files | rg '(^|/)pnpm-lock\.yaml$' || true)
+done < <(git ls-files | grep -E '(^|/)pnpm-lock\.yaml$' || true)
 
 while IFS= read -r lock; do
   dir="$(dirname "$lock")"
@@ -92,7 +84,7 @@ while IFS= read -r lock; do
   else
     fail "yarn is required for auditing $dir"
   fi
-done < <(git ls-files | rg '(^|/)yarn\.lock$' || true)
+done < <(git ls-files | grep -E '(^|/)yarn\.lock$' || true)
 
 if [[ -f requirements.txt ]]; then
   if "$PYTHON" -m pip_audit --version >/dev/null 2>&1; then

@@ -22,31 +22,10 @@ struct Response {
 }
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
 pub(super) async fn counters(port: u16) -> Result<(u64, u64), String> {
-    let endpoint = tonic::transport::Endpoint::from_shared(format!("http://127.0.0.1:{port}"))
-        .map_err(|_| "核心统计端口无效")?
-        .connect_timeout(Duration::from_secs(1))
-        .timeout(Duration::from_secs(1));
-    let channel = endpoint.connect().await.map_err(|_| "核心统计暂不可用")?;
-    let mut client = tonic::client::Grpc::new(channel).max_decoding_message_size(65536);
-    client.ready().await.map_err(|_| "核心统计暂不可用")?;
-    let result: tonic::Response<Response> = client
-        .unary(
-            tonic::Request::new(Query {
-                pattern: "inbound>>>".into(),
-                reset: false,
-            }),
-            tonic::codegen::http::uri::PathAndQuery::from_static(
-                "/xray.app.stats.command.StatsService/QueryStats",
-            ),
-            tonic_prost::ProstCodec::default(),
-        )
-        .await
-        .map_err(|_| "核心统计暂不可用")?;
     let mut up = 0u64;
     let mut down = 0u64;
-    for stat in result.into_inner().stat {
-        let n = u64::try_from(stat.value).map_err(|_| "核心统计值无效")?;
-        match stat.name.as_str() {
+    for (name, n) in query(port, "inbound>>>").await? {
+        match name.as_str() {
             "inbound>>>vpn-in>>>traffic>>>uplink" | "inbound>>>proxy-in>>>traffic>>>uplink" => {
                 up = up.saturating_add(n)
             }
@@ -57,6 +36,41 @@ pub(super) async fn counters(port: u16) -> Result<(u64, u64), String> {
         }
     }
     Ok((up, down))
+}
+/// Counter names and values that contain `pattern`. Read-only; nothing is reset.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub(super) async fn query(port: u16, pattern: &str) -> Result<Vec<(String, u64)>, String> {
+    let endpoint = tonic::transport::Endpoint::from_shared(format!("http://127.0.0.1:{port}"))
+        .map_err(|_| "核心统计端口无效")?
+        .connect_timeout(Duration::from_secs(1))
+        .timeout(Duration::from_secs(1));
+    let channel = endpoint.connect().await.map_err(|_| "核心统计暂不可用")?;
+    let mut client = tonic::client::Grpc::new(channel).max_decoding_message_size(65536);
+    client.ready().await.map_err(|_| "核心统计暂不可用")?;
+    let result: tonic::Response<Response> = client
+        .unary(
+            tonic::Request::new(Query {
+                pattern: pattern.into(),
+                reset: false,
+            }),
+            tonic::codegen::http::uri::PathAndQuery::from_static(
+                "/xray.app.stats.command.StatsService/QueryStats",
+            ),
+            tonic_prost::ProstCodec::default(),
+        )
+        .await
+        .map_err(|_| "核心统计暂不可用")?;
+    result
+        .into_inner()
+        .stat
+        .into_iter()
+        .map(|stat| {
+            Ok((
+                stat.name,
+                u64::try_from(stat.value).map_err(|_| "核心统计值无效")?,
+            ))
+        })
+        .collect()
 }
 #[cfg(test)]
 mod tests {

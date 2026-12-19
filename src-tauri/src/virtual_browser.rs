@@ -256,7 +256,7 @@ fn launch(app: tauri::AppHandle) -> Result<String, String> {
         .map_err(|_| "状态锁不可用")?
         .snapshot();
     if snapshot.state != "connected" {
-        return Err("请先连接 AI Free VPN，再启动虚拟浏览器会话".into());
+        return Err("请先连接 OpenGodAI FreeVPN，再启动虚拟浏览器会话".into());
     }
     let profile = get_virtual_profile(app.clone())?;
     validate(&profile)?;

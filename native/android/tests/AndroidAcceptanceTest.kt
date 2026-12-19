@@ -96,12 +96,21 @@ class AndroidAcceptanceTest {
                 val order=android.os.SystemClock.elapsedRealtimeNanos()
                 val pending=executor.submit<android.os.Bundle> { send("start",order,notificationStop[0]) }
                 Thread.sleep(300)
-                val previous=nativeState().getLong("revision")
+                val beforeStop=nativeState()
+                val previous=beforeStop.getLong("revision")
                 val service=context.packageManager.getPackageInfo(context.packageName,android.content.pm.PackageManager.GET_SERVICES)
                     .services!!.first { it.permission=="android.permission.BIND_VPN_SERVICE" }
                 context.startService(android.content.Intent("ai.freevpn.engine.STOP").setComponent(android.content.ComponentName(context,service.name)))
-                repeat(30) { if(nativeState().getLong("revision")==previous)Thread.sleep(50) }
-                assertTrue(nativeState().getLong("revision")>previous)
+                var afterStop = nativeState()
+                for (attempt in 0 until 60) {
+                    if (afterStop.getLong("revision") > previous && afterStop.getString("state") == "disconnected") break
+                    Thread.sleep(50)
+                    afterStop = nativeState()
+                }
+                assertEquals("disconnected",afterStop.getString("state"))
+                assertEquals(previous + 1,afterStop.getLong("revision"))
+                // Disconnecting and disconnected share one stop ticket.
+                assertTrue(afterStop.getLong("emission") >= beforeStop.getLong("emission") + 2)
                 android.os.ParcelFileDescriptor.AutoCloseOutputStream(notificationStop[1]).use { it.write(payload) }
                 assertEquals("E_ANDROID_SUPERSEDED",pending.get(10,TimeUnit.SECONDS).getString("error"))
             } finally { notificationStop.forEach { try { it.close() } catch(_:Exception){} } }
@@ -109,7 +118,10 @@ class AndroidAcceptanceTest {
         val journal=java.io.File(context.filesDir,"ai-vpn-status.json")
         journal.writeText("{\"state\":\"connected\",\"generation\":1,\"statsPort\":12345}")
         assertEquals("disconnected",rpc("get_snapshot").getJSONObject("value").getString("state"))
-        assertEquals("disconnected",JSONObject(journal.readText()).getString("state"))
+        val repaired = JSONObject(journal.readText())
+        assertEquals("disconnected",repaired.getString("state"))
+        assertTrue(repaired.getLong("publication") > 0)
+        assertFalse(repaired.has("statsPort"))
     }
 
     @Test fun releaseEngineDeathClearsConnectionWithoutLosingUi() {
@@ -139,6 +151,21 @@ class AndroidAcceptanceTest {
                 Thread.sleep(200)
             }
             assertEquals(state.toString(),"connected",state.getString("state"))
+            val journal = java.io.File(context.filesDir, "ai-vpn-status.json")
+            val live = JSONObject(journal.readText())
+            val publication = live.getLong("publication")
+            assertTrue(publication > 0)
+            assertEquals("connected",live.getString("state"))
+            assertEquals(setOf("state","generation","statsPort","publication","nonce"), live.keys().asSequence().toSet())
+            assertFalse(journal.readText().contains("EngineDeathFixture"))
+            assertEquals(nativeState().getLong("generation"), live.getLong("generation"))
+            // Hold the original file open so its inode cannot be reused by an atomic rewrite.
+            journal.inputStream().use { original ->
+                val inode = android.system.Os.fstat(original.fd).st_ino
+                assertEquals("connected",rpc("get_snapshot").getJSONObject("value").getString("state"))
+                assertEquals(publication,JSONObject(journal.readText()).getLong("publication"))
+                assertEquals("An unchanged poll must not rewrite the journal",inode,android.system.Os.stat(journal.path).st_ino)
+            }
             for ((language,title) in listOf("en" to "Disconnect","zh-CN" to "断开连接")) {
                 assertTrue(rpc("set_app_language",JSONObject().put("language",language)).optBoolean("ok"))
                 var action=""
@@ -162,6 +189,10 @@ class AndroidAcceptanceTest {
             }
             assertEquals(ui,android.os.Process.myPid())
             assertNotEquals(engine,nativeState().getInt("enginePid"))
+            val afterDeath = JSONObject(journal.readText())
+            assertTrue(afterDeath.getLong("publication") > publication)
+            assertNotEquals("connected",afterDeath.getString("state"))
+            assertFalse(afterDeath.has("statsPort"))
         } finally {
             rpc("disconnect")
             for(attempt in 0 until 30) {
@@ -176,20 +207,37 @@ class AndroidAcceptanceTest {
         .walkTopDown().maxDepth(5).filter { it.isFile && it.name in setOf("profiles.json","network.json") }
         .associateBy { it.name }
 
-    @Test fun releaseSeedCredentialUpgradeFixture() {
+    @Test fun releaseSeedCredentialUpgradeFixture() = seedCredentialUpgrade(false)
+    @Test fun releaseSeedEncryptedUpgradeFixture() = seedCredentialUpgrade(true)
+
+    private fun seedCredentialUpgrade(encrypted: Boolean) {
         val context=instrument.targetContext
         context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!)
         Thread.sleep(4000)
+        if (encrypted) {
+            assertTrue(rpc("set_app_language",JSONObject().put("language","zh-CN")).optBoolean("ok"))
+        }
         val config="""{"protocol":"vless","settings":{"vnext":[{"address":"192.0.2.1","port":443,"users":[{"id":"00000000-0000-4000-8000-000000000001","encryption":"none"}]}]},"streamSettings":{"security":"tls","tlsSettings":{"serverName":"example.invalid"}}}"""
         assertTrue(rpc("import_config",JSONObject().put("configJson",config).put("name","CredentialUpgradeFixture")).optBoolean("ok"))
         val network=rpc("get_snapshot").getJSONObject("value").getJSONObject("network")
         network.put("dnsServer","https://dns.invalid/query?token=synthetic-android-storage-token")
         assertTrue(rpc("save_network",JSONObject().put("settings",network)).optBoolean("ok"))
-        for(name in setOf("profiles.json","network.json")) {
+        if (encrypted) {
+            assertEncryptedFixture()
+        } else for(name in setOf("profiles.json","network.json")) {
             val file=credentialFiles()[name] ?: error("Missing legacy fixture file")
             assertEquals("Seed requires the original plaintext release",'{'.code.toByte(),file.readBytes().first())
         }
         assertEquals("disconnected",rpc("get_snapshot").getJSONObject("value").getString("state"))
+    }
+
+    private fun assertEncryptedFixture() {
+        for(name in setOf("profiles.json","network.json")) {
+            val bytes=(credentialFiles()[name] ?: error("Missing encrypted fixture file")).readBytes()
+            assertArrayEquals("Encrypted format required",byteArrayOf(79,71,86,80,78,0,1,0),bytes.copyOfRange(0,8))
+            assertFalse(String(bytes,Charsets.ISO_8859_1).contains("synthetic-android-storage-token"))
+            assertFalse(String(bytes,Charsets.ISO_8859_1).contains("00000000-0000-4000-8000-000000000001"))
+        }
     }
 
     @Test fun releaseVerifyCredentialUpgradeAndCapabilities() {
@@ -204,12 +252,7 @@ class AndroidAcceptanceTest {
         assertTrue(caps.getBoolean("supportsTun"));assertTrue(caps.getBoolean("supportsAlwaysOn"))
         assertFalse(caps.getBoolean("supportsKillSwitch"));assertFalse(caps.getBoolean("supportsComponentUpdate"))
         assertTrue(caps.getBoolean("supportsAppUpdate"));assertFalse(caps.getBoolean("supportsStartAtLogin"))
-        for(name in setOf("profiles.json","network.json")) {
-            val bytes=(credentialFiles()[name] ?: error("Missing encrypted fixture file")).readBytes()
-            assertArrayEquals("Encrypted format required",byteArrayOf(79,71,86,80,78,0,1,0),bytes.copyOfRange(0,8))
-            assertFalse(String(bytes,Charsets.ISO_8859_1).contains("synthetic-android-storage-token"))
-            assertFalse(String(bytes,Charsets.ISO_8859_1).contains("00000000-0000-4000-8000-000000000001"))
-        }
+        assertEncryptedFixture()
         navigate("连接行为")
         assertEquals("false",eval("[...document.querySelectorAll('.check-row span')].some(e=>e.textContent==='系统断网保护（macOS TUN）')"))
         assertEquals("true",eval("[...document.querySelectorAll('button')].some(e=>e.textContent==='打开系统 VPN 设置')"))

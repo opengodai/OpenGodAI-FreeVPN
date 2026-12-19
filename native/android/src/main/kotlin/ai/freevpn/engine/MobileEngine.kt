@@ -13,14 +13,13 @@ import java.util.concurrent.Executors
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicLong
 
 /** UI-side control; only the engine process loads the protocol runtime. */
 object MobileEngine {
     private val rpc = ThreadPoolExecutor(2,2,30,TimeUnit.SECONDS,ArrayBlockingQueue(8))
     private val pipes = ThreadPoolExecutor(1,1,30,TimeUnit.SECONDS,ArrayBlockingQueue(2))
     private val monitor = Executors.newSingleThreadScheduledExecutor()
-    private val epoch = AtomicLong()
+    private var epoch = 0L
     private val refreshing = AtomicBoolean()
     @Volatile private var owner: Context? = null
 
@@ -93,12 +92,21 @@ object MobileEngine {
         }
     }
 
-    private fun unavailable(): Nothing {
-        epoch.incrementAndGet()
-        EngineState.statsPort=null
-        EngineState.generation=0
-        EngineState.failure=mapOf("stage" to "IPC")
-        EngineState.emit("error","E_ANDROID_ENGINE_PROCESS")
+    @Synchronized private fun beginCommand(): Long = ++epoch
+
+    @Synchronized private fun accept(revision: Long, state: JSONObject) {
+        if (revision == epoch) EngineState.accept(state)
+    }
+
+    @Synchronized private fun unavailable(revision: Long, observed: Map<String, Any>? = null): Nothing {
+        // A slow monitor failure cannot invalidate a newer command or lifecycle change.
+        if (revision == epoch && (observed == null || observed === EngineState.value)) {
+            epoch++
+            EngineState.statsPort=null
+            EngineState.generation=0
+            EngineState.failure=mapOf("stage" to "IPC")
+            EngineState.emit("error","E_ANDROID_ENGINE_PROCESS")
+        }
         throw IllegalStateException("E_ANDROID_ENGINE_PROCESS")
     }
 
@@ -115,33 +123,33 @@ object MobileEngine {
             "A valid Xray configuration is required."
         }
         initialize(context)
-        val revision = epoch.incrementAndGet()
+        val revision = beginCommand()
         try {
             val state=request("start",JSONObject().put("config",configJson).put("name",profileName.take(80))
                 .put("options",JSONObject(networkOptions)),android.os.SystemClock.elapsedRealtimeNanos())
-            if (revision == epoch.get()) EngineState.accept(state)
+            accept(revision, state)
         } catch (error: Rejected) {
             try { status() } catch (_: Exception) { }
             throw error
         } catch (e: Exception) {
-            unavailable()
+            unavailable(revision)
         }
         return JSONObject(EngineState.value).toString()
     }
 
     @JvmStatic fun stop(context: Context): String {
         initialize(context)
-        val revision=epoch.incrementAndGet()
-        try { val state=request("stop",order=android.os.SystemClock.elapsedRealtimeNanos()); if (revision == epoch.get()) EngineState.accept(state) }
+        val revision=beginCommand()
+        try { accept(revision, request("stop",order=android.os.SystemClock.elapsedRealtimeNanos())) }
         catch (error: Rejected) { throw error }
-        catch (_: Exception) { unavailable() }
+        catch (_: Exception) { unavailable(revision) }
         return JSONObject(EngineState.value).toString()
     }
 
     @JvmStatic fun status(): String {
-        val revision=epoch.get()
-        try { val state=request("state"); if (revision == epoch.get()) EngineState.accept(state) }
-        catch (_: Exception) { unavailable() }
+        val (revision, observed) = synchronized(this) { epoch to EngineState.value }
+        try { accept(revision, request("state")) }
+        catch (_: Exception) { unavailable(revision, observed) }
         return JSONObject(EngineState.value).toString()
     }
     @JvmStatic fun appliedBypass(): String = request("bypass").toString()
