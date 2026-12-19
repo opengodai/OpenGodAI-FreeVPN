@@ -2464,7 +2464,7 @@ mod tests {
     fn automatic_selection_follows_its_subscription_and_is_never_the_default() {
         let root = std::env::temp_dir().join(format!("aifreevpn-automatic-{}", std::process::id()));
         let mut engine = Engine::new(PathBuf::new(), root.clone()).unwrap();
-        let line = |name: &str, address: &str| json!({"tag":name,"protocol":"vless","settings":{"vnext":[{"address":address,"port":443,"users":[{"id":"00000000-0000-4000-8000-000000000001","encryption":"none"}]}]},"streamSettings":{"network":"raw","security":"none"}});
+        let line = |name: &str, address: &str| json!({"tag":name,"protocol":"vless","settings":{"vnext":[{"address":address,"port":443,"users":[{"id":"00000000-0000-4000-8000-000000000001","encryption":"none"}]}]},"streamSettings":{"network":"raw","security":"tls","tlsSettings":{"serverName":"example.invalid"}}});
         let source = |lines: &[Value]| json!({ "outbounds": lines }).to_string();
         let three = [
             line("NZL-AKL-A1", "203.0.113.10"),
@@ -2599,12 +2599,22 @@ mod tests {
             made.subscription_id = Some("sub".into());
             made
         };
-        let lines = [
+        // The line without TLS or encryption is one the core refuses to load. It belongs to
+        // the subscription all the same, and the pool has to leave it out by itself.
+        let lines = vec![
             line("NZL-AKL-A1", "192.0.2.1", "tls"),
             line("tcp-NZL-AKL-A1", "192.0.2.2", "tls"),
             line("USA-IAD-A1", "192.0.2.3", "none"),
         ];
-        let lines: Vec<&Profile> = lines.iter().collect();
+        let entry = auto::entry("sub", "Example", &lines).unwrap();
+        let mut store = Store {
+            profiles: vec![entry.clone()],
+            selected: None,
+            mode: "socks".into(),
+        };
+        store.profiles.extend(lines);
+        let lines = auto::members(&store, &entry);
+        assert_eq!(lines.len(), 2);
         // Every mode is tried before failing, and the core's own words are kept: it writes a
         // refusal to standard output, not to standard error.
         let mut refused = Vec::new();

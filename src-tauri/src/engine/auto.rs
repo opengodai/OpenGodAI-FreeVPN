@@ -28,9 +28,9 @@ pub(super) fn is_line(tag: &str) -> bool {
         .is_some_and(|rest| rest.len() == 3 && rest.bytes().all(|byte| byte.is_ascii_digit()))
 }
 
-/// The entry kept beside the lines of a subscription that has at least two of them.
+/// The entry kept beside the lines of a subscription that has at least two usable ones.
 pub(super) fn entry(subscription: &str, group: &str, lines: &[Profile]) -> Option<Profile> {
-    let usable: Vec<&Profile> = lines.iter().filter(|line| plain(line)).collect();
+    let usable: Vec<&Profile> = lines.iter().filter(|line| usable(line)).collect();
     let first = usable.first()?;
     (usable.len() > 1).then(|| Profile {
         summary: ProfileSummary {
@@ -56,13 +56,51 @@ fn plain(line: &Profile) -> bool {
     !line.summary.automatic && line.full_config.is_none()
 }
 
-/// The lines an entry stands for right now: the plain nodes still kept from its subscription.
+/// The official core refuses to load a VLESS line that has neither TLS, REALITY nor VLESS
+/// encryption, and one refused line would stop every other line of the graph. The core lets
+/// such a line through when its server address is private; the pool makes no exception,
+/// because server names are resolved only when a connection starts.
+fn sealed(outbound: &Value) -> bool {
+    if outbound["protocol"] != "vless" {
+        return true;
+    }
+    let security = outbound["streamSettings"]["security"]
+        .as_str()
+        .unwrap_or("");
+    if ["tls", "reality"].contains(&security) {
+        return true;
+    }
+    let keyed = |value: &Value| {
+        value
+            .as_str()
+            .is_some_and(|text| !text.is_empty() && text != "none")
+    };
+    let settings = &outbound["settings"];
+    let mut users = settings["vnext"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .flat_map(|server| server["users"].as_array().into_iter().flatten())
+        .peekable();
+    if users.peek().is_some() {
+        users.all(|user| keyed(&user["encryption"]))
+    } else {
+        keyed(&settings["encryption"])
+    }
+}
+
+/// A line the pool can take. One left out can still be selected by hand.
+fn usable(line: &Profile) -> bool {
+    plain(line) && sealed(&line.outbound)
+}
+
+/// The lines an entry stands for right now: the usable nodes still kept from its subscription.
 pub(super) fn members<'a>(store: &'a Store, entry: &Profile) -> Vec<&'a Profile> {
     store
         .profiles
         .iter()
         .filter(|line| {
-            plain(line)
+            usable(line)
                 && line.subscription_id.is_some()
                 && line.subscription_id == entry.subscription_id
         })
@@ -171,11 +209,19 @@ mod tests {
         made
     }
 
+    /// A line protected by VLESS encryption alone, with no TLS to fragment.
+    fn keyed(name: &str, address: &str) -> Profile {
+        let mut made = line(name, address, "none");
+        made.outbound["settings"]["vnext"][0]["users"][0]["encryption"] =
+            json!("mlkem768x25519plus.native.0rtt.EXAMPLEKEY");
+        made
+    }
+
     fn fixture() -> Vec<Profile> {
         vec![
             line("NZL-AKL-A1", "203.0.113.10", "tls"),
             line("tcp-NZL-AKL-A1", "203.0.113.11", "reality"),
-            line("USA-IAD-A1", "203.0.113.12", "none"),
+            keyed("USA-IAD-A1", "203.0.113.12"),
         ]
     }
 
@@ -326,6 +372,44 @@ mod tests {
         for other in ["line-1", "line-0000", "line-00a", "proxy", "auto-in", ""] {
             assert!(!is_line(other));
         }
+    }
+
+    #[test]
+    fn a_vless_line_without_tls_or_encryption_stays_out_of_the_pool() {
+        let bare = line("Bare", "203.0.113.30", "none");
+        assert!(!sealed(&bare.outbound));
+        assert!(fixture().iter().all(|line| sealed(&line.outbound)));
+        // The same rule for settings written without the server list.
+        let flat = |encryption: &str| json!({"protocol":"vless","settings":{"address":"203.0.113.31","port":443,"id":"00000000-0000-4000-8000-000000000001","encryption":encryption},"streamSettings":{"network":"raw","security":"none"}});
+        assert!(sealed(&flat("mlkem768x25519plus.native.0rtt.EXAMPLEKEY")));
+        assert!(!sealed(&flat("none")) && !sealed(&flat("")));
+        assert!(!sealed(&json!({"protocol":"vless"})));
+        // The rule is the core's rule for VLESS; other protocols are not judged here.
+        assert!(sealed(&json!({"protocol":"vmess"})));
+
+        // Beside one usable line it leaves no pool to make; beside two it is left out of theirs.
+        let mut lines = vec![bare, line("A", "203.0.113.32", "tls")];
+        assert!(entry("sub", "Group", &lines).is_none());
+        lines.push(line("B", "203.0.113.33", "tls"));
+        let made = entry("sub", "Group", &lines).unwrap();
+        assert_eq!(made.outbound, lines[1].outbound);
+        let mut store = Store {
+            profiles: vec![made.clone()],
+            selected: None,
+            mode: "socks".into(),
+        };
+        store.profiles.extend(lines);
+        let pooled = members(&store, &made);
+        let found: Vec<&str> = pooled
+            .iter()
+            .map(|line| line.summary.name.as_str())
+            .collect();
+        assert_eq!(found, ["A", "B"]);
+        let (config, _) = graph(&pooled, false, &NetworkSettings::default()).unwrap();
+        assert_eq!(
+            config["observatory"]["subjectSelector"],
+            json!(["line-000", "line-001"])
+        );
     }
 
     #[test]
