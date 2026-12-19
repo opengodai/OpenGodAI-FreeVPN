@@ -48,10 +48,10 @@ fn error(code: &'static str) -> io::Error {
 }
 pub(crate) fn account(root: &Path) -> io::Result<String> {
     let root = fs::canonicalize(root)?;
-    Ok(format!(
-        "{:x}",
-        Sha256::digest(root.as_os_str().as_encoded_bytes())
-    ))
+    Ok(Sha256::digest(root.as_os_str().as_encoded_bytes())
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect())
 }
 fn allowed(name: &str) -> io::Result<()> {
     if FILES.contains(&name) {

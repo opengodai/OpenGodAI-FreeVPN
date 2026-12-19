@@ -474,7 +474,7 @@ fn hashes() -> Result<(&'static str, &'static str)> {
 }
 fn verified(path: &Path, expected: &str, maximum: u64) -> Result<Vec<u8>> {
     let bytes = read_bounded(file_open(path, false, None, false, false)?, maximum)?;
-    if format!("{:x}", Sha256::digest(&bytes)) != expected {
+    if crate::upstream::hash(&bytes) != expected {
         return Err("An executable or DLL does not match its pinned official release.".into());
     }
     Ok(bytes)

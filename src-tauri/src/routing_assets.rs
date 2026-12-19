@@ -114,7 +114,7 @@ pub fn verify(name: &str, bytes: &[u8]) -> Result<(), String> {
     if !valid_name(name)
         || bytes.is_empty()
         || bytes.len() as u64 > MAX_ASSET
-        || name != format!("route-{:x}.dat", Sha256::digest(bytes))
+        || name != format!("route-{}.dat", crate::upstream::hash(bytes))
     {
         return Err("E_ROUTE_ASSET_DIGEST".into());
     }
@@ -227,10 +227,13 @@ mod tests {
             crate::http_latency::now_ms()
         ));
         directory(&root.join("routing-data")).unwrap();
-        let asset = |bytes: &[u8]| RoutingAsset {
-            file: format!("route-{:x}.dat", Sha256::digest(bytes)),
-            sha256: format!("{:x}", Sha256::digest(bytes)),
-            url: "https://example.invalid/data".into(),
+        let asset = |bytes: &[u8]| {
+            let sha256 = crate::upstream::hash(bytes);
+            RoutingAsset {
+                file: format!("route-{sha256}.dat"),
+                sha256,
+                url: "https://example.invalid/data".into(),
+            }
         };
         let current = asset(b"current");
         let saved = asset(b"saved");
@@ -262,7 +265,7 @@ mod tests {
     #[test]
     fn only_hash_addressed_data_can_cross_the_boundary() {
         let bytes = b"test data";
-        let name = format!("route-{:x}.dat", Sha256::digest(bytes));
+        let name = format!("route-{}.dat", crate::upstream::hash(bytes));
         assert!(verify(&name, bytes).is_ok());
         assert!(verify(&name, b"modified").is_err());
         assert_eq!(

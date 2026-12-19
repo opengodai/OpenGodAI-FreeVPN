@@ -346,8 +346,7 @@ fn canonical(text: &str) -> String {
         .join("\n")
 }
 fn digest(text: &str) -> String {
-    use sha2::{Digest, Sha256};
-    format!("{:x}", Sha256::digest(canonical(text).as_bytes()))
+    crate::upstream::hash(canonical(text).as_bytes())
 }
 fn verify_main(text: &str) -> Result<()> {
     let mut hook = false;
