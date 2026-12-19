@@ -286,12 +286,44 @@ impl Engine {
             return Err("节点不存在".into());
         }
         self.store.profiles.retain(|p| p.summary.id != id);
-        if self.store.selected.as_deref() == Some(id) {
+        self.prune_automatic_entries();
+        if !self
+            .store
+            .profiles
+            .iter()
+            .any(|p| Some(&p.summary.id) == self.store.selected.as_ref())
+        {
             self.store.selected = profiles::first_choice(&self.store.profiles);
         }
         self.persist()?;
 
         Ok(())
+    }
+    /// An automatic entry promises at least two usable plain lines of one subscription. A line
+    /// removal or edit can break that promise, so retire the entry and keep a real selection.
+    fn prune_automatic_entries(&mut self) {
+        let stale: Vec<String> = self
+            .store
+            .profiles
+            .iter()
+            .filter(|p| p.summary.automatic)
+            .filter(|p| auto::members(&self.store, p).len() < 2)
+            .map(|p| p.summary.id.clone())
+            .collect();
+        if stale.is_empty() {
+            return;
+        }
+        self.store
+            .profiles
+            .retain(|p| !stale.contains(&p.summary.id));
+        if self
+            .store
+            .selected
+            .as_ref()
+            .is_none_or(|id| stale.contains(id))
+        {
+            self.store.selected = profiles::first_choice(&self.store.profiles);
+        }
     }
     pub fn set_mode(&mut self, mode: &str) -> Result<(), String> {
         self.ensure_stopped()?;
@@ -343,6 +375,7 @@ impl Engine {
                 p.summary.group = group.to_owned();
             }
         }
+        self.prune_automatic_entries();
         if !self
             .store
             .profiles
@@ -722,6 +755,7 @@ impl Engine {
             .position(|p| p.summary.id == id)
             .ok_or("节点不存在")?;
         self.store.profiles[index] = p;
+        self.prune_automatic_entries();
         if let Err(e) = self.persist() {
             self.store = previous;
             return Err(e);
@@ -1119,28 +1153,14 @@ impl Engine {
             if guarded && crate::network_guard::rules(&config, self.network.bypass_lan).is_err() {
                 return Err("受保护状态没有有效的代理地址缓存，请先解除保护再解析新地址".into());
             }
-            for out in config["outbounds"].as_array_mut().unwrap() {
-                if self
-                    .connect_ticket
-                    .load(std::sync::atomic::Ordering::Acquire)
-                    != ticket
-                {
-                    return Err("E_CANCELLED".into());
-                }
-                if crate::full_config::ENDPOINT_PROTOCOLS
-                    .contains(&out["protocol"].as_str().unwrap_or(""))
-                {
-                    match resolve_outbound(out.clone()) {
-                        Ok(resolved) => *out = resolved,
-                        // One line whose server name does not resolve must not stop the
-                        // others; it is left out of this connection.
-                        Err(_) if automatic && out["tag"].as_str().is_some_and(auto::is_line) => {
-                            *out = Value::Null
-                        }
-                        Err(error) => return Err(error),
-                    }
-                }
-            }
+            let tickets = self.connect_ticket.clone();
+            resolve_endpoint_outbounds(
+                config["outbounds"].as_array_mut().unwrap(),
+                automatic,
+                std::time::Duration::from_secs(15),
+                || tickets.load(std::sync::atomic::Ordering::Acquire) != ticket,
+                resolve_outbound,
+            )?;
         }
         if automatic {
             if let Some(outbounds) = config["outbounds"].as_array_mut() {
@@ -2666,6 +2686,107 @@ mod tests {
         assert_eq!(config["inbounds"][0]["listen"], "127.0.0.1");
         assert_eq!(config["inbounds"][0]["settings"]["auth"], "noauth");
     }
+    #[test]
+    fn endpoint_resolution_is_parallel_cancellable_and_the_batch_is_bounded() {
+        let mut outbounds: Vec<Value> = (0..4)
+            .map(|i| json!({"tag": format!("line-{i:03}"), "protocol":"vless"}))
+            .collect();
+        let started = std::time::Instant::now();
+        resolve_endpoint_outbounds(
+            &mut outbounds,
+            true,
+            std::time::Duration::from_secs(2),
+            || false,
+            |mut out| {
+                std::thread::sleep(std::time::Duration::from_millis(120));
+                out["resolved"] = json!(true);
+                Ok(out)
+            },
+        )
+        .unwrap();
+        assert!(started.elapsed() < std::time::Duration::from_millis(400));
+        assert!(outbounds.iter().all(|out| out["resolved"] == true));
+
+        let mut outbounds = vec![json!({"tag":"line-000","protocol":"vless"})];
+        let started = std::time::Instant::now();
+        let result = resolve_endpoint_outbounds(
+            &mut outbounds,
+            true,
+            std::time::Duration::from_secs(5),
+            || started.elapsed() > std::time::Duration::from_millis(100),
+            |out| {
+                std::thread::sleep(std::time::Duration::from_millis(500));
+                Ok(out)
+            },
+        );
+        assert_eq!(result.unwrap_err(), "E_CANCELLED");
+        assert!(started.elapsed() < std::time::Duration::from_millis(300));
+
+        let mut outbounds = vec![json!({"tag":"line-000","protocol":"vless"})];
+        let result = resolve_endpoint_outbounds(
+            &mut outbounds,
+            true,
+            std::time::Duration::from_millis(80),
+            || false,
+            |out| {
+                std::thread::sleep(std::time::Duration::from_millis(500));
+                Ok(out)
+            },
+        );
+        assert_eq!(result, Ok(()));
+        assert!(outbounds[0].is_null());
+    }
+    #[test]
+    fn manually_removing_lines_retires_automatic_selection_below_two() {
+        let root =
+            std::env::temp_dir().join(format!("aifreevpn-auto-prune-{}", std::process::id()));
+        let mut engine = Engine::new(PathBuf::new(), root.clone()).unwrap();
+        let line = |name: &str, address: &str| json!({"tag":name,"protocol":"vless","settings":{"vnext":[{"address":address,"port":443,"users":[{"id":"00000000-0000-4000-8000-000000000001","encryption":"none"}]}]},"streamSettings":{"network":"raw","security":"tls","tlsSettings":{"serverName":"example.invalid"}}});
+        let source = |lines: &[Value]| json!({"outbounds": lines}).to_string();
+        let three = [
+            line("A", "203.0.113.10"),
+            line("B", "203.0.113.11"),
+            line("C", "203.0.113.12"),
+        ];
+        engine
+            .import_subscription(&source(&three), "Example", "sub")
+            .unwrap();
+        let line_ids: Vec<String> = engine
+            .store
+            .profiles
+            .iter()
+            .filter(|p| !p.summary.automatic)
+            .map(|p| p.summary.id.clone())
+            .collect();
+        let auto = engine
+            .store
+            .profiles
+            .iter()
+            .find(|p| p.summary.automatic)
+            .unwrap()
+            .summary
+            .id
+            .clone();
+        engine.select(&auto).unwrap();
+        engine.remove(&line_ids[0]).unwrap();
+        assert!(engine.store.profiles.iter().any(|p| p.summary.automatic));
+        engine.remove(&line_ids[1]).unwrap();
+        assert!(!engine.store.profiles.iter().any(|p| p.summary.automatic));
+        assert_eq!(engine.store.profiles.len(), 1);
+        assert_eq!(engine.store.selected.as_deref(), Some(line_ids[2].as_str()));
+
+        // The same rule covers the batch removal path.
+        engine
+            .import_subscription(&source(&three), "Example", "sub")
+            .unwrap();
+        engine.select(&auto).unwrap();
+        engine
+            .batch_profiles(&[line_ids[0].clone(), line_ids[1].clone()], None, true)
+            .unwrap();
+        assert!(!engine.store.profiles.iter().any(|p| p.summary.automatic));
+        assert_eq!(engine.store.selected.as_deref(), Some(line_ids[2].as_str()));
+        fs::remove_dir_all(root).unwrap();
+    }
 }
 
 fn resolve_outbound(mut outbound: Value) -> Result<Value, String> {
@@ -2807,6 +2928,70 @@ fn resolve_outbound(mut outbound: Value) -> Result<Value, String> {
     Ok(outbound)
 }
 
+/// Resolve the server endpoints in parallel so one slow name does not hold up every other
+/// line. The whole batch shares one deadline and observes a cancelled connection while it
+/// waits. A resumed or cancelled caller can return before a blocked resolver thread exits;
+/// that thread only owns a cloned outbound and its result is discarded.
+fn resolve_endpoint_outbounds(
+    outbounds: &mut [Value],
+    automatic: bool,
+    deadline: std::time::Duration,
+    cancelled: impl Fn() -> bool,
+    resolve: impl Fn(Value) -> Result<Value, String> + Send + Sync + 'static,
+) -> Result<(), String> {
+    let indices: Vec<usize> = outbounds
+        .iter()
+        .enumerate()
+        .filter(|(_, out)| {
+            crate::full_config::ENDPOINT_PROTOCOLS.contains(&out["protocol"].as_str().unwrap_or(""))
+        })
+        .map(|(index, _)| index)
+        .collect();
+    if indices.is_empty() {
+        return Ok(());
+    }
+    let (sender, receiver) = std::sync::mpsc::channel();
+    let resolve = std::sync::Arc::new(resolve);
+    for &index in &indices {
+        let sender = sender.clone();
+        let outbound = outbounds[index].clone();
+        let resolve = resolve.clone();
+        std::thread::spawn(move || {
+            let _ = sender.send((index, resolve(outbound)));
+        });
+    }
+    drop(sender);
+    let mut resolved: Vec<Option<Result<Value, String>>> =
+        (0..outbounds.len()).map(|_| None).collect();
+    let mut answered = 0usize;
+    let started = std::time::Instant::now();
+    while answered < indices.len() {
+        if cancelled() {
+            return Err("E_CANCELLED".into());
+        }
+        match receiver.recv_timeout(std::time::Duration::from_millis(25)) {
+            Ok((index, result)) => {
+                resolved[index] = Some(result);
+                answered += 1;
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) if started.elapsed() < deadline => {}
+            Err(_) => break,
+        }
+    }
+    for index in indices {
+        let result = resolved[index]
+            .take()
+            .unwrap_or_else(|| Err("代理服务器域名解析超时，尚未接管系统网络".into()));
+        match result {
+            Ok(value) => outbounds[index] = value,
+            Err(_) if automatic && outbounds[index]["tag"].as_str().is_some_and(auto::is_line) => {
+                outbounds[index] = Value::Null;
+            }
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(())
+}
 fn credential_values(value: &Value) -> Vec<String> {
     fn visit(value: &Value, result: &mut Vec<String>) {
         match value {

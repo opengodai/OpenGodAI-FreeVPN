@@ -226,6 +226,17 @@ fn busiest(previous: &HashMap<String, u64>, current: &HashMap<String, u64>) -> O
     let next = grown.get(1).map_or(0, |(bytes, _)| *bytes);
     (*most >= BUSY && *most / 2 >= next).then(|| (*tag).clone())
 }
+fn active_line(
+    lines: &[(String, String)],
+    previous: &HashMap<String, u64>,
+    current: &HashMap<String, u64>,
+) -> Option<String> {
+    let tag = busiest(previous, current)?;
+    lines
+        .iter()
+        .find(|(line, _)| *line == tag)
+        .map(|(_, name)| name.clone())
+}
 fn parse(bytes: &[u8]) -> Result<(u64, u64), String> {
     let value: Value = serde_json::from_slice(bytes).map_err(|_| "核心统计格式无效")?;
     let mut up = 0u64;
@@ -315,14 +326,12 @@ pub fn start(root: PathBuf, engine: Arc<Mutex<crate::engine::Engine>>) -> Result
                                 s.traffic.download_bps = if dt > 0. { dd as f64 / dt } else { 0. };
                                 s.traffic.available = true;
                                 s.traffic.error = None;
+                                // Replace the answer on every sample: if no line is clearly
+                                // carrying traffic, an older answer must not stay on screen.
+                                s.traffic.active_line = lines
+                                    .as_ref()
+                                    .and_then(|lines| active_line(&src.lines, &s.lines, lines));
                                 if let Some(lines) = lines {
-                                    if let Some(tag) = busiest(&s.lines, &lines) {
-                                        s.traffic.active_line = src
-                                            .lines
-                                            .iter()
-                                            .find(|(line, _)| *line == tag)
-                                            .map(|(_, name)| name.clone());
-                                    }
                                     s.lines = lines;
                                 }
                                 let point = Sample {
@@ -406,6 +415,12 @@ mod tests {
             busiest(&first, &grow(6000, 90000)).as_deref(),
             Some("line-001")
         );
+        // The displayed name follows the winner, and no clear winner clears an old name.
+        assert_eq!(
+            active_line(&lines, &first, &grow(6000, 90000)).as_deref(),
+            Some("Second")
+        );
+        assert_eq!(active_line(&lines, &first, &grow(6000, 6000)), None);
         // A restarted core counts from zero again.
         let restarted = HashMap::from([("line-001".to_owned(), 50000)]);
         assert_eq!(
