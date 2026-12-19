@@ -248,7 +248,10 @@ pub fn prepare(
         // The scanner checks only category identities; official Xray validates
         // every referenced category before a network setting can be committed.
         verify_categories(&bytes, &codes)?;
-        let digest = format!("{:x}", Sha256::digest(&bytes));
+        let digest: String = Sha256::digest(&bytes)
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
         let name = format!("route-{digest}.dat");
         names.insert(file.clone(), name.clone());
         resources.push(ResolvedAsset {

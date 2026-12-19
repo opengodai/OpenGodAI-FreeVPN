@@ -323,8 +323,8 @@ impl Engine {
             };
             let mut p = full_profile(title, &config)?;
             p.summary.id = format!(
-                "full-{:x}",
-                Sha256::digest(serde_json::to_vec(&config).map_err(|_| "配置无法序列化")?)
+                "full-{}",
+                crate::upstream::hash(&serde_json::to_vec(&config).map_err(|_| "配置无法序列化")?)
             );
             if self
                 .store
@@ -417,9 +417,9 @@ impl Engine {
             )?)?;
             let mut p = full_profile(name, &config)?;
             p.summary.id = format!(
-                "{}-full-{:x}",
+                "{}-full-{}",
                 id,
-                Sha256::digest(serde_json::to_vec(&config).map_err(|_| "配置无法序列化")?)
+                crate::upstream::hash(&serde_json::to_vec(&config).map_err(|_| "配置无法序列化")?)
             );
             p.subscription_id = Some(id.into());
             p.full_config = Some(config.clone());
@@ -962,9 +962,8 @@ impl Engine {
             crate::network::apply(&mut config, &self.network);
             config
         };
-        let graph_hash = format!(
-            "{:x}",
-            Sha256::digest(serde_json::to_vec(&config["outbounds"]).map_err(|_| "配置无法序列化")?)
+        let graph_hash = crate::upstream::hash(
+            &serde_json::to_vec(&config["outbounds"]).map_err(|_| "配置无法序列化")?,
         );
         let ready_before = fs::read(runtime.join("ready.json"))
             .ok()

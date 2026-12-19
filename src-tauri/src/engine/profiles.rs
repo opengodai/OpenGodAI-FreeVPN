@@ -91,7 +91,7 @@ pub(super) fn profile(name: &str, mut outbound: Value) -> Result<Profile, String
     }
     outbound["tag"] = json!("proxy");
     let encoded = serde_json::to_vec(&outbound).map_err(|_| "配置无法序列化")?;
-    let id = format!("{:x}", Sha256::digest(encoded))[..16].to_string();
+    let id = crate::upstream::hash(&encoded)[..16].to_string();
     let name = name.trim();
     let (city, country) = if name.contains("AKL") {
         ("奥克兰", "NZ")
@@ -134,8 +134,8 @@ pub(super) fn profile(name: &str, mut outbound: Value) -> Result<Profile, String
 pub(super) fn full_profile(name: &str, source: &Value) -> Result<Profile, String> {
     let primary = crate::full_config::primary(source)?;
     let id = format!(
-        "full-{:x}",
-        Sha256::digest(serde_json::to_vec(source).map_err(|_| "配置无法序列化")?)
+        "full-{}",
+        crate::upstream::hash(&serde_json::to_vec(source).map_err(|_| "配置无法序列化")?)
     );
     Ok(Profile {
         summary: ProfileSummary {

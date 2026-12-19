@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 pub fn source_id(url: &str) -> Result<String, String> {
     use sha2::{Digest, Sha256};
     let url = crate::importer::subscription_url(url)?;
-    Ok(format!("{:x}", Sha256::digest(url.as_bytes()))[..24].to_owned())
+    Ok(crate::upstream::hash(url.as_bytes())[..24].to_owned())
 }
 
 #[derive(Clone, Default, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -214,7 +214,7 @@ mod desktop {
         if store.sources.len() >= MAX_SOURCES {
             return Err("最多保存 128 个订阅".into());
         }
-        let id = format!("{:x}", Sha256::digest(url.as_bytes()))[..24].to_string();
+        let id = crate::upstream::hash(url.as_bytes())[..24].to_string();
         let custom_name = !name.trim().is_empty();
         let name = clean_name(name).unwrap_or_else(|| "我的订阅".into());
         store.sources.push(Source {

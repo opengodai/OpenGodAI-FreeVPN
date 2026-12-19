@@ -12,7 +12,10 @@ fn path(account: &str) -> Result<PathBuf, String> {
     Ok(base
         .data_local_dir()
         .join("ai.opengod.freevpn/secrets")
-        .join(format!("{:x}.dpapi", Sha256::digest(account.as_bytes()))))
+        .join(format!(
+            "{}.dpapi",
+            crate::upstream::hash(account.as_bytes())
+        )))
 }
 fn transform(data: &[u8], account: &str, encrypt: bool) -> Result<Vec<u8>, String> {
     let input = CRYPT_INTEGER_BLOB {
