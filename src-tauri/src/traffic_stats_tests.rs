@@ -81,6 +81,7 @@ fn official_core_reports_real_loopback_traffic() {
         port: Some(api),
         generation: 1,
         state: "connected".into(),
+        lines: vec![],
     })
     .unwrap();
     assert!(up > 0, "No actual inbound uplink counter");

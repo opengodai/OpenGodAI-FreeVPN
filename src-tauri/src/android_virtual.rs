@@ -54,7 +54,7 @@ pub async fn launch_virtual_browser(app: tauri::AppHandle) -> Result<String, Str
         .map_err(|_| "状态锁不可用")?
         .snapshot();
     if snapshot.state != "connected" || snapshot.mode != "tun" {
-        return Err("请先连接 AI Free VPN 的 TUN 模式，再打开虚拟会话".into());
+        return Err("请先连接 OpenGodAI FreeVPN 的 TUN 模式，再打开虚拟会话".into());
     }
     let p = get_virtual_profile(app.clone())?;
     let system = match p.os.as_str() {

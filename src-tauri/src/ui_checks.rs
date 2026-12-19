@@ -41,6 +41,7 @@ fn built_ui_all_panels_and_languages_offline() {
         transport: "TCP / REALITY".into(),
         group: "日常使用".into(),
         full_config: false,
+        automatic: false,
     }];
     fixture_snapshot.selected_id = Some("fixture-node".into());
     let snapshot = serde_json::to_string(&fixture_snapshot).unwrap();

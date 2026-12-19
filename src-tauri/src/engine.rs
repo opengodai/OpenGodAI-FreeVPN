@@ -9,9 +9,10 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+mod auto;
 mod profiles;
 mod proxy;
-use profiles::{Profile, Store, full_profile, profile};
+use profiles::{Profile, Store, full_profile, presented, profile};
 pub struct Engine {
     #[cfg(target_os = "android")]
     mobile_generation: u64,
@@ -35,6 +36,8 @@ pub struct Engine {
     log_offset: u64,
     log_partial: String,
     log_redactions: Vec<String>,
+    /// Line tags and node names of the running automatic selection; empty for any other node.
+    auto_lines: Vec<(String, String)>,
     connect_ticket: std::sync::Arc<std::sync::atomic::AtomicU64>,
 }
 fn core_generation(ready: &Value, helper: Option<u32>) -> u64 {
@@ -202,6 +205,7 @@ impl Engine {
             log_offset: 0,
             log_partial: String::new(),
             log_redactions: vec![],
+            auto_lines: vec![],
             connect_ticket: std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0)),
         })
     }
@@ -282,12 +286,44 @@ impl Engine {
             return Err("节点不存在".into());
         }
         self.store.profiles.retain(|p| p.summary.id != id);
-        if self.store.selected.as_deref() == Some(id) {
-            self.store.selected = self.store.profiles.first().map(|p| p.summary.id.clone());
+        self.prune_automatic_entries();
+        if !self
+            .store
+            .profiles
+            .iter()
+            .any(|p| Some(&p.summary.id) == self.store.selected.as_ref())
+        {
+            self.store.selected = profiles::first_choice(&self.store.profiles);
         }
         self.persist()?;
 
         Ok(())
+    }
+    /// An automatic entry promises at least two usable plain lines of one subscription. A line
+    /// removal or edit can break that promise, so retire the entry and keep a real selection.
+    fn prune_automatic_entries(&mut self) {
+        let stale: Vec<String> = self
+            .store
+            .profiles
+            .iter()
+            .filter(|p| p.summary.automatic)
+            .filter(|p| auto::members(&self.store, p).len() < 2)
+            .map(|p| p.summary.id.clone())
+            .collect();
+        if stale.is_empty() {
+            return;
+        }
+        self.store
+            .profiles
+            .retain(|p| !stale.contains(&p.summary.id));
+        if self
+            .store
+            .selected
+            .as_ref()
+            .is_none_or(|id| stale.contains(id))
+        {
+            self.store.selected = profiles::first_choice(&self.store.profiles);
+        }
     }
     pub fn set_mode(&mut self, mode: &str) -> Result<(), String> {
         self.ensure_stopped()?;
@@ -339,13 +375,14 @@ impl Engine {
                 p.summary.group = group.to_owned();
             }
         }
+        self.prune_automatic_entries();
         if !self
             .store
             .profiles
             .iter()
             .any(|p| Some(&p.summary.id) == self.store.selected.as_ref())
         {
-            self.store.selected = self.store.profiles.first().map(|p| p.summary.id.clone());
+            self.store.selected = profiles::first_choice(&self.store.profiles);
         }
         if let Err(e) = self.persist() {
             self.store = previous;
@@ -441,7 +478,7 @@ impl Engine {
         }
         self.store.profiles.extend(imported);
         if self.store.selected.is_none() {
-            self.store.selected = self.store.profiles.first().map(|p| p.summary.id.clone());
+            self.store.selected = profiles::first_choice(&self.store.profiles);
         }
         self.persist()?;
 
@@ -500,17 +537,20 @@ impl Engine {
                     incoming.push(p)
                 }
             }
+            if let Some(entry) = auto::entry(id, name, &incoming) {
+                incoming.insert(0, entry);
+            }
         }
         if incoming.is_empty() {
             return Err("订阅没有可用节点，已保留旧节点".into());
         }
         #[cfg(target_os = "android")]
         for p in &incoming {
-            if p.full_config.is_none() {
+            if p.full_config.is_none() && !p.summary.automatic {
                 self.validate_generated(&p.outbound, &self.network)?;
             }
         }
-        let count = incoming.len();
+        let count = incoming.iter().filter(|p| !p.summary.automatic).count();
         let previous = self.store.clone();
         for profile in &mut incoming {
             if let Some(existing) = previous
@@ -531,7 +571,7 @@ impl Engine {
             .iter()
             .any(|p| Some(&p.summary.id) == self.store.selected.as_ref())
         {
-            self.store.selected = self.store.profiles.first().map(|p| p.summary.id.clone());
+            self.store.selected = profiles::first_choice(&self.store.profiles);
         }
         if let Err(e) = self.persist() {
             self.store = previous;
@@ -552,7 +592,7 @@ impl Engine {
             .iter()
             .any(|p| Some(&p.summary.id) == self.store.selected.as_ref())
         {
-            self.store.selected = self.store.profiles.first().map(|p| p.summary.id.clone());
+            self.store.selected = profiles::first_choice(&self.store.profiles);
         }
         if let Err(e) = self.persist() {
             self.store = previous;
@@ -563,10 +603,22 @@ impl Engine {
     pub fn detach_subscription(&mut self, id: &str) -> Result<(), String> {
         self.ensure_stopped()?;
         let previous = self.store.clone();
+        // The automatic entry reads its lines through the subscription and cannot outlive it.
+        self.store
+            .profiles
+            .retain(|p| !(p.summary.automatic && p.subscription_id.as_deref() == Some(id)));
         for p in &mut self.store.profiles {
             if p.subscription_id.as_deref() == Some(id) {
                 p.subscription_id = None;
             }
+        }
+        if !self
+            .store
+            .profiles
+            .iter()
+            .any(|p| Some(&p.summary.id) == self.store.selected.as_ref())
+        {
+            self.store.selected = profiles::first_choice(&self.store.profiles);
         }
         if let Err(e) = self.persist() {
             self.store = previous;
@@ -581,6 +633,9 @@ impl Engine {
             .iter()
             .find(|p| p.summary.id == id)
             .ok_or("节点不存在")?;
+        if p.summary.automatic {
+            return Err(auto::NO_CONFIG.into());
+        }
         if let Some(config) = &p.full_config {
             return serde_json::to_string_pretty(config).map_err(|_| "无法读取完整配置".into());
         }
@@ -606,6 +661,8 @@ impl Engine {
         settings.socks_port = port;
         let mut config = if let Some(full) = &p.full_config {
             crate::full_config::runtime(full, false, &settings)?
+        } else if p.summary.automatic {
+            auto::graph(&auto::members(&self.store, p), false, &settings)?.0
         } else {
             let mut value = build_config(p.outbound.clone(), false);
             crate::network::apply(&mut value, &settings);
@@ -613,6 +670,25 @@ impl Engine {
         };
         config["log"] = json!({"loglevel":"none"});
         Ok((self.core.clone(), self.root.join("probes"), config))
+    }
+    /// What a probe compares to notice that the node changed while it was measured.
+    pub(crate) fn probe_identity(&self, id: &str) -> Result<String, String> {
+        let p = self
+            .store
+            .profiles
+            .iter()
+            .find(|p| p.summary.id == id)
+            .ok_or("节点不存在")?;
+        if !p.summary.automatic {
+            return self.profile_config(id);
+        }
+        serde_json::to_string(
+            &auto::members(&self.store, p)
+                .iter()
+                .map(|line| &line.outbound)
+                .collect::<Vec<_>>(),
+        )
+        .map_err(|_| "无法读取节点配置".into())
     }
     pub(crate) fn probe_must_keep_guard(&self) -> bool {
         self.network.kill_switch
@@ -644,6 +720,9 @@ impl Engine {
             .find(|p| p.summary.id == id)
             .ok_or("节点不存在")?
             .clone();
+        if original.summary.automatic {
+            return Err(auto::NO_CONFIG.into());
+        }
         let label = if name.trim().is_empty() {
             &original.summary.name
         } else {
@@ -676,6 +755,7 @@ impl Engine {
             .position(|p| p.summary.id == id)
             .ok_or("节点不存在")?;
         self.store.profiles[index] = p;
+        self.prune_automatic_entries();
         if let Err(e) = self.persist() {
             self.store = previous;
             return Err(e);
@@ -771,6 +851,13 @@ impl Engine {
                     self.store.mode == "tun",
                     &settings,
                 )?)?;
+            } else if p.summary.automatic {
+                let (config, _) = auto::graph(
+                    &auto::members(&self.store, p),
+                    self.store.mode == "tun",
+                    &settings,
+                )?;
+                self.validate_value(&config)?;
             } else {
                 self.validate_generated(&p.outbound, &settings)?;
             }
@@ -886,7 +973,7 @@ impl Engine {
                     .store
                     .profiles
                     .iter()
-                    .map(|p| p.summary.clone())
+                    .map(|p| presented(&p.summary))
                     .collect(),
                 selected_id: self.store.selected.clone(),
                 state: self.state.clone(),
@@ -952,6 +1039,7 @@ impl Engine {
                 log_offset: current.log_offset,
                 log_partial: current.log_partial.clone(),
                 log_redactions: current.log_redactions.clone(),
+                auto_lines: vec![],
                 connect_ticket: current.connect_ticket.clone(),
             };
             current.state = "connecting".into();
@@ -973,6 +1061,7 @@ impl Engine {
             let result = prepared.and_then(|prepared| {
                 current.stats_port = worker.stats_port;
                 current.log_redactions = worker.log_redactions;
+                current.auto_lines = worker.auto_lines;
                 current.log_offset = worker.log_offset;
                 current.log_partial.clear();
                 current.finish_start(prepared)
@@ -1009,8 +1098,15 @@ impl Engine {
         if self.network.kill_switch {
             return Err("系统断网保护当前先支持 macOS".into());
         }
+        let automatic = profile.summary.automatic;
+        let mut auto_lines = vec![];
         let mut config = if let Some(source) = &profile.full_config {
             crate::full_config::runtime(source, tun, &self.network)?
+        } else if automatic {
+            let (config, lines) =
+                auto::graph(&auto::members(&self.store, profile), tun, &self.network)?;
+            auto_lines = lines;
+            config
         } else {
             validate_transport_options(&profile.outbound, &self.network)?;
             let mut config = build_config(profile.outbound.clone(), tun);
@@ -1057,22 +1153,30 @@ impl Engine {
             if guarded && crate::network_guard::rules(&config, self.network.bypass_lan).is_err() {
                 return Err("受保护状态没有有效的代理地址缓存，请先解除保护再解析新地址".into());
             }
-            for out in config["outbounds"].as_array_mut().unwrap() {
-                if self
-                    .connect_ticket
-                    .load(std::sync::atomic::Ordering::Acquire)
-                    != ticket
-                {
-                    return Err("E_CANCELLED".into());
-                }
-                if crate::full_config::ENDPOINT_PROTOCOLS
-                    .contains(&out["protocol"].as_str().unwrap_or(""))
-                {
-                    *out = resolve_outbound(out.clone())?;
-                }
+            let tickets = self.connect_ticket.clone();
+            resolve_endpoint_outbounds(
+                config["outbounds"].as_array_mut().unwrap(),
+                automatic,
+                std::time::Duration::from_secs(15),
+                || tickets.load(std::sync::atomic::Ordering::Acquire) != ticket,
+                resolve_outbound,
+            )?;
+        }
+        if automatic {
+            if let Some(outbounds) = config["outbounds"].as_array_mut() {
+                outbounds.retain(|out| !out.is_null());
             }
+            auto::reconcile(&mut config)?;
+            let present: Vec<&str> = config["outbounds"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|out| out["tag"].as_str())
+                .collect();
+            auto_lines.retain(|(tag, _)| present.contains(&tag.as_str()));
         }
         let cache = json!({"profileId":profile.summary.id,"hash":graph_hash,"updated":stamp,"outbounds":config["outbounds"]});
+        self.auto_lines = auto_lines;
         self.stats_port = Some(crate::traffic_stats::configure(&mut config)?);
         #[cfg(target_os = "macos")]
         if self.network.kill_switch {
@@ -1363,6 +1467,7 @@ impl Engine {
         crate::traffic_stats::finish();
         crate::privacy::purge_runtime_configs(&self.root)?;
         self.stats_port = None;
+        self.auto_lines.clear();
         self.helper = false;
         Ok(())
     }
@@ -1393,7 +1498,12 @@ impl Engine {
             port: self.stats_port,
             generation,
             state: snapshot.state,
+            lines: self.auto_lines.clone(),
         }
+    }
+    /// True while the running connection is an automatic selection over several lines.
+    pub(crate) fn automatic_pool(&self) -> bool {
+        !self.auto_lines.is_empty()
     }
     pub(crate) fn connection_revision(&self) -> u64 {
         self.connect_ticket
@@ -1408,13 +1518,21 @@ impl Engine {
             .iter()
             .find(|p| Some(&p.summary.id) == self.store.selected.as_ref())
             .ok_or("请先选择节点")?;
+        let mut auto_lines = vec![];
         let mut config = if let Some(source) = &profile.full_config {
             crate::full_config::runtime(source, false, &self.network)?
+        } else if profile.summary.automatic {
+            let (config, lines) =
+                auto::graph(&auto::members(&self.store, profile), false, &self.network)?;
+            auto_lines = lines;
+            config
         } else {
             let mut config = build_config(profile.outbound.clone(), false);
             crate::network::apply(&mut config, &self.network);
             config
         };
+        let name = profile.summary.name.clone();
+        self.auto_lines = auto_lines;
         #[cfg(target_os = "android")]
         {
             crate::full_config::mobile_proxy_entry(&mut config);
@@ -1431,7 +1549,7 @@ impl Engine {
         }
         Ok((
             serde_json::to_string(&config).map_err(|_| "配置生成失败")?,
-            profile.summary.name.clone(),
+            name,
         ))
     }
     #[cfg(any(target_os = "android", target_os = "ios"))]
@@ -2363,6 +2481,196 @@ mod tests {
         );
     }
     #[test]
+    fn automatic_selection_follows_its_subscription_and_is_never_the_default() {
+        let root = std::env::temp_dir().join(format!("aifreevpn-automatic-{}", std::process::id()));
+        let mut engine = Engine::new(PathBuf::new(), root.clone()).unwrap();
+        let line = |name: &str, address: &str| json!({"tag":name,"protocol":"vless","settings":{"vnext":[{"address":address,"port":443,"users":[{"id":"00000000-0000-4000-8000-000000000001","encryption":"none"}]}]},"streamSettings":{"network":"raw","security":"tls","tlsSettings":{"serverName":"example.invalid"}}});
+        let source = |lines: &[Value]| json!({ "outbounds": lines }).to_string();
+        let three = [
+            line("NZL-AKL-A1", "203.0.113.10"),
+            line("tcp-NZL-AKL-A1", "203.0.113.11"),
+            line("USA-IAD-A1", "203.0.113.12"),
+        ];
+        // The entry is added beside the lines; the count and the default stay on real lines.
+        assert_eq!(
+            engine
+                .import_subscription(&source(&three), "Example", "sub")
+                .unwrap(),
+            3
+        );
+        let names = |engine: &Engine| -> Vec<String> {
+            engine
+                .store
+                .profiles
+                .iter()
+                .map(|p| p.summary.name.clone())
+                .collect()
+        };
+        assert_eq!(
+            names(&engine),
+            [auto::NAME, "NZL-AKL-A1", "tcp-NZL-AKL-A1", "USA-IAD-A1"]
+        );
+        let entry = engine.store.profiles[0].summary.clone();
+        assert!(entry.automatic && entry.id == "sub-auto" && entry.group == "Example");
+        assert_eq!(
+            engine.store.selected,
+            Some(engine.store.profiles[1].summary.id.clone())
+        );
+        assert!(engine.snapshot().profiles[0].automatic);
+
+        engine.select("sub-auto").unwrap();
+        // It has no configuration of its own to show, edit or export.
+        assert_eq!(
+            engine.profile_config("sub-auto").unwrap_err(),
+            auto::NO_CONFIG
+        );
+        assert_eq!(
+            engine
+                .update_profile_config("sub-auto", &line("x", "203.0.113.30").to_string(), "")
+                .unwrap_err(),
+            auto::NO_CONFIG
+        );
+        // A probe runs the same pool on its own port; the identity follows the lines.
+        let (_, _, probe) = engine.probe_spec("sub-auto", 19002).unwrap();
+        assert_eq!(probe["inbounds"][0]["port"], 19002);
+        assert_eq!(probe["routing"]["balancers"][0]["fallbackTag"], "line-001");
+        assert_eq!(
+            probe["observatory"]["subjectSelector"],
+            json!(["line-000", "line-001", "line-002"])
+        );
+        let identity = engine.probe_identity("sub-auto").unwrap();
+        // The statistics reader learns the lines of a running pool and nothing otherwise.
+        assert!(engine.traffic_source().lines.is_empty());
+        engine.auto_lines = vec![("line-000".into(), "NZL-AKL-A1".into())];
+        assert_eq!(
+            engine.traffic_source().lines,
+            [("line-000".to_owned(), "NZL-AKL-A1".to_owned())]
+        );
+        engine.auto_lines.clear();
+
+        // Removing a line by hand takes it out of the pool without touching the entry.
+        let removed = engine.store.profiles[3].summary.id.clone();
+        engine.remove(&removed).unwrap();
+        assert_ne!(engine.probe_identity("sub-auto").unwrap(), identity);
+        let (_, _, probe) = engine.probe_spec("sub-auto", 19002).unwrap();
+        assert_eq!(
+            probe["observatory"]["subjectSelector"],
+            json!(["line-000", "line-001"])
+        );
+
+        // A refresh keeps the selection; one line left needs no entry and takes the selection.
+        engine
+            .import_subscription(&source(&three), "Example", "sub")
+            .unwrap();
+        assert_eq!(engine.store.selected.as_deref(), Some("sub-auto"));
+        assert_eq!(engine.store.profiles.len(), 4);
+        assert_eq!(
+            engine
+                .import_subscription(&source(&three[..1]), "Example", "sub")
+                .unwrap(),
+            1
+        );
+        assert_eq!(names(&engine), ["NZL-AKL-A1"]);
+        assert_eq!(
+            engine.store.selected,
+            Some(engine.store.profiles[0].summary.id.clone())
+        );
+
+        // Detaching keeps the lines and drops the entry that read them through the source.
+        engine
+            .import_subscription(&source(&three), "Example", "sub")
+            .unwrap();
+        engine.select("sub-auto").unwrap();
+        engine.detach_subscription("sub").unwrap();
+        assert_eq!(
+            names(&engine),
+            ["NZL-AKL-A1", "tcp-NZL-AKL-A1", "USA-IAD-A1"]
+        );
+        assert!(
+            engine
+                .store
+                .profiles
+                .iter()
+                .all(|p| p.subscription_id.is_none())
+        );
+        assert_eq!(
+            engine.store.selected,
+            Some(engine.store.profiles[0].summary.id.clone())
+        );
+
+        // An older store without the marker reads as ordinary nodes.
+        let stored: Store = serde_json::from_value(json!({"profiles":[{"summary":{"id":"a","name":"A","city":"","country":"VPN","protocol":"VLESS","transport":"RAW"},"outbound":line("A","203.0.113.40")}],"selected":"a","mode":"socks"})).unwrap();
+        assert!(!stored.profiles[0].summary.automatic);
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    #[ignore = "Requires bundled official Xray artifact; parsing only, no connections"]
+    fn official_xray_accepts_automatic_selection() {
+        let resources = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap()
+            .join("artifacts/core");
+        let line = |name: &str, address: &str, security: &str| {
+            let mut stream = json!({"network":"tcp","security":security});
+            if security == "tls" {
+                stream["tlsSettings"] = json!({"serverName":"example.invalid"});
+            }
+            let mut made = profile(name, json!({"protocol":"vless","settings":{"vnext":[{"address":address,"port":443,"users":[{"id":"00000000-0000-4000-8000-000000000001","encryption":"none"}]}]},"streamSettings":stream})).unwrap();
+            made.subscription_id = Some("sub".into());
+            made
+        };
+        // The line without TLS or encryption is one the core refuses to load. It belongs to
+        // the subscription all the same, and the pool has to leave it out by itself.
+        let lines = vec![
+            line("NZL-AKL-A1", "192.0.2.1", "tls"),
+            line("tcp-NZL-AKL-A1", "192.0.2.2", "tls"),
+            line("USA-IAD-A1", "192.0.2.3", "none"),
+        ];
+        let entry = auto::entry("sub", "Example", &lines).unwrap();
+        let mut store = Store {
+            profiles: vec![entry.clone()],
+            selected: None,
+            mode: "socks".into(),
+        };
+        store.profiles.extend(lines);
+        let lines = auto::members(&store, &entry);
+        assert_eq!(lines.len(), 2);
+        // Every mode is tried before failing, and the core's own words are kept: it writes a
+        // refusal to standard output, not to standard error.
+        let mut refused = Vec::new();
+        for (tun, fragmentation) in [(false, false), (true, false), (true, true)] {
+            let settings = NetworkSettings {
+                fragmentation,
+                exclude_apns: true,
+                routing_mode: "bypass_cn".into(),
+                ..Default::default()
+            };
+            let (mut config, _) = auto::graph(&lines, tun, &settings).unwrap();
+            crate::traffic_stats::configure(&mut config).unwrap();
+            let file = std::env::temp_dir().join(format!(
+                "aifreevpn-auto-parse-{}-{tun}-{fragmentation}.json",
+                std::process::id()
+            ));
+            private_write(&file, &serde_json::to_vec(&config).unwrap()).unwrap();
+            let result =
+                Command::new(resources.join(if cfg!(windows) { "xray.exe" } else { "xray" }))
+                    .args(["run", "-test", "-config"])
+                    .arg(&file)
+                    .env("XRAY_LOCATION_ASSET", &resources)
+                    .output();
+            let _ = fs::remove_file(file);
+            let result = result.unwrap();
+            if !result.status.success() {
+                refused.push(format!(
+                    "tun={tun} fragmentation={fragmentation}\n{}{}",
+                    String::from_utf8_lossy(&result.stdout),
+                    String::from_utf8_lossy(&result.stderr)
+                ));
+            }
+        }
+        assert!(refused.is_empty(), "{}", refused.join("\n"));
+    }
+    #[test]
     fn duplicate_identity_ignores_display_name_and_original_tag() {
         let out = json!({"protocol":"vless","settings":{"vnext":[{"address":"192.0.2.1","port":443,"users":[{"id":"test"}]}]}});
         let mut second = out.clone();
@@ -2377,6 +2685,107 @@ mod tests {
         let config = build_config(json!({"protocol":"vless"}), false);
         assert_eq!(config["inbounds"][0]["listen"], "127.0.0.1");
         assert_eq!(config["inbounds"][0]["settings"]["auth"], "noauth");
+    }
+    #[test]
+    fn endpoint_resolution_is_parallel_cancellable_and_the_batch_is_bounded() {
+        let mut outbounds: Vec<Value> = (0..4)
+            .map(|i| json!({"tag": format!("line-{i:03}"), "protocol":"vless"}))
+            .collect();
+        let started = std::time::Instant::now();
+        resolve_endpoint_outbounds(
+            &mut outbounds,
+            true,
+            std::time::Duration::from_secs(2),
+            || false,
+            |mut out| {
+                std::thread::sleep(std::time::Duration::from_millis(120));
+                out["resolved"] = json!(true);
+                Ok(out)
+            },
+        )
+        .unwrap();
+        assert!(started.elapsed() < std::time::Duration::from_millis(400));
+        assert!(outbounds.iter().all(|out| out["resolved"] == true));
+
+        let mut outbounds = vec![json!({"tag":"line-000","protocol":"vless"})];
+        let started = std::time::Instant::now();
+        let result = resolve_endpoint_outbounds(
+            &mut outbounds,
+            true,
+            std::time::Duration::from_secs(5),
+            || started.elapsed() > std::time::Duration::from_millis(100),
+            |out| {
+                std::thread::sleep(std::time::Duration::from_millis(500));
+                Ok(out)
+            },
+        );
+        assert_eq!(result.unwrap_err(), "E_CANCELLED");
+        assert!(started.elapsed() < std::time::Duration::from_millis(300));
+
+        let mut outbounds = vec![json!({"tag":"line-000","protocol":"vless"})];
+        let result = resolve_endpoint_outbounds(
+            &mut outbounds,
+            true,
+            std::time::Duration::from_millis(80),
+            || false,
+            |out| {
+                std::thread::sleep(std::time::Duration::from_millis(500));
+                Ok(out)
+            },
+        );
+        assert_eq!(result, Ok(()));
+        assert!(outbounds[0].is_null());
+    }
+    #[test]
+    fn manually_removing_lines_retires_automatic_selection_below_two() {
+        let root =
+            std::env::temp_dir().join(format!("aifreevpn-auto-prune-{}", std::process::id()));
+        let mut engine = Engine::new(PathBuf::new(), root.clone()).unwrap();
+        let line = |name: &str, address: &str| json!({"tag":name,"protocol":"vless","settings":{"vnext":[{"address":address,"port":443,"users":[{"id":"00000000-0000-4000-8000-000000000001","encryption":"none"}]}]},"streamSettings":{"network":"raw","security":"tls","tlsSettings":{"serverName":"example.invalid"}}});
+        let source = |lines: &[Value]| json!({"outbounds": lines}).to_string();
+        let three = [
+            line("A", "203.0.113.10"),
+            line("B", "203.0.113.11"),
+            line("C", "203.0.113.12"),
+        ];
+        engine
+            .import_subscription(&source(&three), "Example", "sub")
+            .unwrap();
+        let line_ids: Vec<String> = engine
+            .store
+            .profiles
+            .iter()
+            .filter(|p| !p.summary.automatic)
+            .map(|p| p.summary.id.clone())
+            .collect();
+        let auto = engine
+            .store
+            .profiles
+            .iter()
+            .find(|p| p.summary.automatic)
+            .unwrap()
+            .summary
+            .id
+            .clone();
+        engine.select(&auto).unwrap();
+        engine.remove(&line_ids[0]).unwrap();
+        assert!(engine.store.profiles.iter().any(|p| p.summary.automatic));
+        engine.remove(&line_ids[1]).unwrap();
+        assert!(!engine.store.profiles.iter().any(|p| p.summary.automatic));
+        assert_eq!(engine.store.profiles.len(), 1);
+        assert_eq!(engine.store.selected.as_deref(), Some(line_ids[2].as_str()));
+
+        // The same rule covers the batch removal path.
+        engine
+            .import_subscription(&source(&three), "Example", "sub")
+            .unwrap();
+        engine.select(&auto).unwrap();
+        engine
+            .batch_profiles(&[line_ids[0].clone(), line_ids[1].clone()], None, true)
+            .unwrap();
+        assert!(!engine.store.profiles.iter().any(|p| p.summary.automatic));
+        assert_eq!(engine.store.selected.as_deref(), Some(line_ids[2].as_str()));
+        fs::remove_dir_all(root).unwrap();
     }
 }
 
@@ -2519,6 +2928,70 @@ fn resolve_outbound(mut outbound: Value) -> Result<Value, String> {
     Ok(outbound)
 }
 
+/// Resolve the server endpoints in parallel so one slow name does not hold up every other
+/// line. The whole batch shares one deadline and observes a cancelled connection while it
+/// waits. A resumed or cancelled caller can return before a blocked resolver thread exits;
+/// that thread only owns a cloned outbound and its result is discarded.
+fn resolve_endpoint_outbounds(
+    outbounds: &mut [Value],
+    automatic: bool,
+    deadline: std::time::Duration,
+    cancelled: impl Fn() -> bool,
+    resolve: impl Fn(Value) -> Result<Value, String> + Send + Sync + 'static,
+) -> Result<(), String> {
+    let indices: Vec<usize> = outbounds
+        .iter()
+        .enumerate()
+        .filter(|(_, out)| {
+            crate::full_config::ENDPOINT_PROTOCOLS.contains(&out["protocol"].as_str().unwrap_or(""))
+        })
+        .map(|(index, _)| index)
+        .collect();
+    if indices.is_empty() {
+        return Ok(());
+    }
+    let (sender, receiver) = std::sync::mpsc::channel();
+    let resolve = std::sync::Arc::new(resolve);
+    for &index in &indices {
+        let sender = sender.clone();
+        let outbound = outbounds[index].clone();
+        let resolve = resolve.clone();
+        std::thread::spawn(move || {
+            let _ = sender.send((index, resolve(outbound)));
+        });
+    }
+    drop(sender);
+    let mut resolved: Vec<Option<Result<Value, String>>> =
+        (0..outbounds.len()).map(|_| None).collect();
+    let mut answered = 0usize;
+    let started = std::time::Instant::now();
+    while answered < indices.len() {
+        if cancelled() {
+            return Err("E_CANCELLED".into());
+        }
+        match receiver.recv_timeout(std::time::Duration::from_millis(25)) {
+            Ok((index, result)) => {
+                resolved[index] = Some(result);
+                answered += 1;
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) if started.elapsed() < deadline => {}
+            Err(_) => break,
+        }
+    }
+    for index in indices {
+        let result = resolved[index]
+            .take()
+            .unwrap_or_else(|| Err("代理服务器域名解析超时，尚未接管系统网络".into()));
+        match result {
+            Ok(value) => outbounds[index] = value,
+            Err(_) if automatic && outbounds[index]["tag"].as_str().is_some_and(auto::is_line) => {
+                outbounds[index] = Value::Null;
+            }
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(())
+}
 fn credential_values(value: &Value) -> Vec<String> {
     fn visit(value: &Value, result: &mut Vec<String>) {
         match value {
