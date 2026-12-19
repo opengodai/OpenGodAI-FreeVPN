@@ -2605,6 +2605,9 @@ mod tests {
             line("USA-IAD-A1", "192.0.2.3", "none"),
         ];
         let lines: Vec<&Profile> = lines.iter().collect();
+        // Every mode is tried before failing, and the core's own words are kept: it writes a
+        // refusal to standard output, not to standard error.
+        let mut refused = Vec::new();
         for (tun, fragmentation) in [(false, false), (true, false), (true, true)] {
             let settings = NetworkSettings {
                 fragmentation,
@@ -2624,15 +2627,18 @@ mod tests {
                     .args(["run", "-test", "-config"])
                     .arg(&file)
                     .env("XRAY_LOCATION_ASSET", &resources)
-                    .output()
-                    .unwrap();
+                    .output();
             let _ = fs::remove_file(file);
-            assert!(
-                result.status.success(),
-                "{}",
-                String::from_utf8_lossy(&result.stderr)
-            );
+            let result = result.unwrap();
+            if !result.status.success() {
+                refused.push(format!(
+                    "tun={tun} fragmentation={fragmentation}\n{}{}",
+                    String::from_utf8_lossy(&result.stdout),
+                    String::from_utf8_lossy(&result.stderr)
+                ));
+            }
         }
+        assert!(refused.is_empty(), "{}", refused.join("\n"));
     }
     #[test]
     fn duplicate_identity_ignores_display_name_and_original_tag() {
