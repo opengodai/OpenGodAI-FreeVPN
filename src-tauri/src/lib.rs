@@ -394,7 +394,12 @@ mod desktop {
             .map(|p| {
                 (
                     p.id.clone(),
-                    p.name.clone(),
+                    // The automatic entry keeps one stored name and follows the menu language.
+                    if p.automatic && p.name == "自动选线" {
+                        preferences::tr("自动选线")
+                    } else {
+                        p.name.clone()
+                    },
                     p.country.clone(),
                     snapshot.selected_id.as_ref() == Some(&p.id),
                     enabled,
