@@ -16,17 +16,17 @@ Functies hangen af van de geïnstalleerde versie en platformondersteuning.
 - Land- en regiovlaggen behouden hun oorspronkelijke verhoudingen. Sleep het ei of de duif zonder een verbinding te starten.
 - Wissel van node via het systeemvak; groen betekent dat de verbinding van de huidige node is geverifieerd.
 
-## 0.1.18 · 2026-12-17
+## 0.1.19 · 2026-12-20
 
-0.1.18 bevat beveiligingsupdates voor upstream-afhankelijkheden, herstelt de volgorde van directe DNS en DoH-adresvalidatie en versterkt afhankelijkheidsaudits en Linux-pakketcontroles.
+0.1.19 voegt leesbare foutmeldingen in negen talen toe, herkent locatiecodes in abonnementknooppuntnamen, lijnt geëxporteerde links op abonnementen af en voegt automatische lijnselectie toe met de gebruikte lijn in beeld. Afhankelijkheden zijn bijgewerkt en de numerieke precisie van JSON-export is hersteld.
 
 | Besturingssysteem | Installatiepakket |
 | --- | --- |
-| macOS ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.18/OpenGodAI-FreeVPN-macOS-arm64.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.18/OpenGodAI-FreeVPN-macOS-arm64.zip) |
-| Android ARM64 | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.18/OpenGodAI-FreeVPN-Android-arm64.apk) |
-| Windows x64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.18/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
-| Windows ARM64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.18/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
-| Linux x64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.18/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.18/OpenGodAI-FreeVPN-Linux-x64.rpm) |
-| Linux ARM64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.18/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.18/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
+| macOS ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-macOS-arm64.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-macOS-arm64.zip) |
+| Android ARM64 | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Android-arm64.apk) |
+| Windows x64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
+| Windows ARM64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
+| Linux x64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Linux-x64.rpm) |
+| Linux ARM64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
 
 [Kies je download](README.md) · [Privacybeleid](PRIVACY.md) · [Beveiliging en verificatie](SECURITY.md) · [Broncode en licentie](https://github.com/opengodai/OpenGodAI-FreeVPN/tree/main)

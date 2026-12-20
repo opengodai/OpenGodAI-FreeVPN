@@ -4,7 +4,7 @@ resolver = "2"
 exclude = ["third_party/rust/*"]
 
 [workspace.package]
-version = "0.1.18"
+version = "0.1.19"
 edition = "2024"
 license = "AGPL-3.0-only"
 authors = ["OpenGodAI <OpenGodAI@gmail.com>"]

@@ -8,7 +8,7 @@
 
 Ứng dụng VPN cho nhiều thiết bị, hỗ trợ chín ngôn ngữ giao diện.
 
-**0.1.18** · [Chọn bản tải xuống](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/latest)
+**0.1.19** · [Chọn bản tải xuống](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/latest)
 
 Kho mã và bản phát hành GitHub hiện ở chế độ riêng tư. Cần tài khoản GitHub được cấp quyền để tải xuống.
 
@@ -26,12 +26,12 @@ Tính năng phụ thuộc vào phiên bản đã cài và khả năng hỗ trợ
 
 | Hệ điều hành | Bộ xử lý | Phiên bản | Gói cài đặt |
 | --- | --- | --- | --- |
-| macOS | Apple Silicon · ARM64 | 0.1.18 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.18/OpenGodAI-FreeVPN-macOS-arm64.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.18/OpenGodAI-FreeVPN-macOS-arm64.zip) |
-| Android | ARM64 / arm64-v8a | 0.1.18 | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.18/OpenGodAI-FreeVPN-Android-arm64.apk) |
-| Windows | x64 / x86_64 | 0.1.18 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.18/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
-| Windows | ARM64 / aarch64 | 0.1.18 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.18/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
-| Linux | x64 / amd64 / x86_64 | 0.1.18 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.18/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.18/OpenGodAI-FreeVPN-Linux-x64.rpm) |
-| Linux | ARM64 / aarch64 | 0.1.18 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.18/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.18/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
+| macOS | Apple Silicon · ARM64 | 0.1.19 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-macOS-arm64.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-macOS-arm64.zip) |
+| Android | ARM64 / arm64-v8a | 0.1.19 | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Android-arm64.apk) |
+| Windows | x64 / x86_64 | 0.1.19 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
+| Windows | ARM64 / aarch64 | 0.1.19 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
+| Linux | x64 / amd64 / x86_64 | 0.1.19 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Linux-x64.rpm) |
+| Linux | ARM64 / aarch64 | 0.1.19 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
 
 Kiểm tra hệ điều hành, bộ xử lý và yêu cầu phiên bản trước khi cài đặt.
 

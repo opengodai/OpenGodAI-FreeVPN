@@ -4,7 +4,7 @@
 
 Desarrollado y mantenido de forma independiente por una sola persona: **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Los componentes de terceros conservan sus derechos y licencias.
 
-**OpenGodAI FreeVPN 0.1.18** · [Elegir descarga](README.md)
+**OpenGodAI FreeVPN 0.1.19** · [Elegir descarga](README.md)
 
 Fecha de entrada en vigor: 2026-11-22
 

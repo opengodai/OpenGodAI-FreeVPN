@@ -4,7 +4,7 @@
 
 Onafhankelijk ontwikkeld en onderhouden door één ontwikkelaar: **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Onderdelen van derden behouden hun eigen auteursrechten en licenties.
 
-**OpenGodAI FreeVPN 0.1.18** · [Kies je download](README.md)
+**OpenGodAI FreeVPN 0.1.19** · [Kies je download](README.md)
 
 Ingangsdatum: 2026-11-22
 
