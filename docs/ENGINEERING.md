@@ -215,7 +215,7 @@ The content holds nodes, subscription sources, network settings, routing presets
 
 - Rules, DNS addresses and doubled lines that older versions stored pass (`network::validate_stored`); only a changed entry has to be corrected. A start uses the same check, so it never refuses what an older version saved.
 - Options that one of the two systems does not have stay as they are on this device, and so does the mode when the file comes from a phone. Starting at login and connecting at the start are always kept, because a file cannot agree to them.
-- Rules whose GeoData is missing stay switched on. Switched off, they would route differently. A connection answers `E_ROUTE_ASSET_ABSENT` until the data is downloaded or the person switches the rules off. Nodes, latency checks and other settings are judged without those rules. Applying a preset or switching a rule on takes the provider's present file, not the one the backup was made with.
+- Rules whose GeoData is missing stay switched on. Switched off, they would route differently. A connection answers `E_ROUTE_ASSET_ABSENT` until the data is downloaded or the person switches the rules off. Nodes, latency checks and other settings are judged without those rules. Applying a preset or switching a rule on takes the provider's present file, not the one the backup was made with. The core always runs with the data it was checked with, also in the local proxy mode.
 - Nothing connects by itself. On Android the stored session of the former node is removed first, so always-on cannot start it.
 
 ### Subscriptions

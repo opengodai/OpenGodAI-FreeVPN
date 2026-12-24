@@ -8,6 +8,7 @@ cargo test --locked -p ai-free-vpn --lib -- --ignored --test-threads=1 \
   official_xray_accepts_automatic_selection \
   official_core_moves_new_connections_to_the_fastest_line_that_answers \
   official_core_connects_without_the_lines_it_refuses \
+  official_core_runs_with_the_routing_data_it_was_checked_with \
   official_core_guarded_pool_leaves_out_lines_to_this_computer \
   official_core_reaches_the_final_exit_only_through_the_selected_node \
   official_core_uses_the_exit_directly_when_it_is_the_selected_node \

@@ -281,8 +281,8 @@ pub fn prepare(root: &Path, core: &Path, config: &Value, parent: &Path) -> Resul
     if names.is_empty() {
         return Ok(core.parent().ok_or("E_CORE")?.to_path_buf());
     }
-    let directory_path = parent.join("routing-data");
-    directory(&directory_path)?;
+    // Everything is read before the folder is made, so none is left without its files.
+    let mut files = vec![];
     let mut total = 0;
     for name in names {
         let bytes = read(&root.join("routing-data").join(&name))?;
@@ -291,14 +291,16 @@ pub fn prepare(root: &Path, core: &Path, config: &Value, parent: &Path) -> Resul
         if total > 64 * 1024 * 1024 {
             return Err("E_ROUTE_ASSET_SIZE".into());
         }
-        provide(&directory_path.join(name), &bytes)?;
+        files.push((name, bytes));
     }
     #[cfg(not(target_os = "android"))]
     for name in ["geoip.dat", "geosite.dat"] {
-        provide(
-            &directory_path.join(name),
-            &read(&core.with_file_name(name))?,
-        )?;
+        files.push((name.into(), read(&core.with_file_name(name))?));
+    }
+    let directory_path = parent.join("routing-data");
+    directory(&directory_path)?;
+    for (name, bytes) in files {
+        provide(&directory_path.join(name), &bytes)?;
     }
     Ok(directory_path)
 }
@@ -313,6 +315,23 @@ fn provide(path: &Path, bytes: &[u8]) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn data_that_is_not_here_leaves_no_folder_behind() {
+        let root = std::env::temp_dir().join(format!("routing-absent-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let runtime = root.join("runtime");
+        std::fs::create_dir_all(&runtime).unwrap();
+        let name = format!("route-{}.dat", crate::digest::hash(b"elsewhere"));
+        let config = |site: &str| serde_json::json!({"routing":{"rules":[{"domain":[site]}]}});
+        let core = root.join("core/xray");
+        let answer = prepare(&root, &core, &config(&format!("ext:{name}:AD")), &runtime);
+        assert_eq!(answer.unwrap_err(), "E_ROUTE_ASSET_ABSENT");
+        assert!(!runtime.join("routing-data").exists());
+        // Without such a rule the core uses the data it comes with.
+        let answer = prepare(&root, &core, &config("geosite:cn"), &runtime);
+        assert_eq!(answer.unwrap(), root.join("core"));
+        std::fs::remove_dir_all(root).unwrap();
+    }
     #[test]
     fn pruning_keeps_current_and_saved_presets_without_touching_other_files() {
         let root = std::env::temp_dir().join(format!(

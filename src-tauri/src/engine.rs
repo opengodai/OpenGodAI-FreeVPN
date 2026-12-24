@@ -63,6 +63,8 @@ struct PreparedStart {
     path: PathBuf,
     guarded: bool,
     recovery_pending: bool,
+    /// The routing data the core was checked with.
+    assets: PathBuf,
 }
 #[cfg(any(target_os = "macos", test))]
 fn parse_connected_system_vpn(text: &str) -> Option<String> {
@@ -1077,7 +1079,10 @@ impl Engine {
         answer
     }
     fn validate_generated(&self, out: &Value, network: &NetworkSettings) -> Result<(), String> {
-        validate_transport_options(out, network)?;
+        // Phones run a node without TLS beside the setting for TLS fragments, see `graph`.
+        if !cfg!(any(target_os = "android", target_os = "ios")) {
+            validate_transport_options(out, network)?;
+        }
         let mut config = build_config(out.clone(), self.store.mode == "tun");
         crate::network::apply(&mut config, network);
         self.validate_value(&config)
@@ -1540,13 +1545,11 @@ impl Engine {
         )
         .map_err(|_| "无法写入运行配置")?;
         let input = crate::privacy::TransientInput::new(&path);
+        let assets = crate::routing_assets::prepare(&self.root, &self.core, &config, &runtime)?;
         let mut validation = Command::new(&self.core)
             .args(["run", "-test", "-config"])
             .arg(&path)
-            .env(
-                "XRAY_LOCATION_ASSET",
-                crate::routing_assets::prepare(&self.root, &self.core, &config, &runtime)?,
-            )
+            .env("XRAY_LOCATION_ASSET", &assets)
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .spawn()
@@ -1586,6 +1589,7 @@ impl Engine {
             path,
             guarded,
             recovery_pending,
+            assets,
         })
     }
     fn finish_start(&mut self, prepared: PreparedStart) -> Result<(), String> {
@@ -1595,6 +1599,7 @@ impl Engine {
             path,
             guarded,
             recovery_pending,
+            assets,
         } = prepared;
         let input = crate::privacy::TransientInput::new(&path);
         if tun {
@@ -1678,6 +1683,7 @@ impl Engine {
                     .arg(&runtime)
                     .arg(&self.core)
                     .arg(std::process::id().to_string())
+                    .env("XRAY_LOCATION_ASSET", assets)
                     .stdin(Stdio::from(
                         crate::privacy::take_input(&path).map_err(|_| "E_PRIVACY_RUNTIME")?,
                     ))
@@ -2248,7 +2254,7 @@ pub fn proxy_helper_entry() -> bool {
             unsafe { WaitForSingleObject(parent_handle.as_raw_handle(), 0) != WAIT_TIMEOUT }
         }
     };
-    let result = run_proxy(core, runtime, &ready, stopping);
+    let result = run_proxy(core, &ready, stopping);
     let status = if result.is_ok() {
         br#"{"ready":false,"state":"disconnected"}"#.as_slice()
     } else {
@@ -2260,12 +2266,9 @@ pub fn proxy_helper_entry() -> bool {
     true
 }
 
-fn run_proxy(
-    core: &Path,
-    runtime: &Path,
-    ready: &Path,
-    stopping: impl Fn() -> bool,
-) -> io::Result<()> {
+/// Runs the core with the routing data named in the environment of this process, the one it was
+/// checked with.
+fn run_proxy(core: &Path, ready: &Path, stopping: impl Fn() -> bool) -> io::Result<()> {
     if stopping() {
         return Ok(());
     }
@@ -2276,14 +2279,6 @@ fn run_proxy(
     proxy::ensure_vacant(port)?;
     let mut child = Command::new(core)
         .args(["run", "-config", "stdin:"])
-        .env(
-            "XRAY_LOCATION_ASSET",
-            if runtime.join("routing-data").is_dir() {
-                runtime.join("routing-data")
-            } else {
-                core.parent().unwrap_or(Path::new(".")).to_path_buf()
-            },
-        )
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::null())

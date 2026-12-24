@@ -174,11 +174,10 @@ impl PowerState {
         after: &ai_free_vpn_model::Snapshot,
     ) {
         if matches!(event, PowerEvent::Sleep) && before.network.auto_reconnect {
-            let target = if before.operation.active() {
-                before.operation.target_id.clone()
-            } else {
-                before.selected_id.clone()
-            };
+            // An update can give the selected line another identity during the sleep, so only a
+            // switch that was under way is resumed by name.
+            let target = before.operation.target_id.clone();
+            let target = target.filter(|_| before.operation.active());
             self.resume = Some((after.operation.request_id, target));
         }
     }
@@ -349,6 +348,7 @@ mod tests {
         ));
         let mut stopped = s.clone();
         stopped.operation.request_id = 1;
+        s.selected_id = Some("before the sleep".into());
         power.accepted(PowerEvent::Sleep, &s, &stopped);
         assert!(power.event(PowerEvent::Sleep, &stopped).is_none());
         assert!(matches!(

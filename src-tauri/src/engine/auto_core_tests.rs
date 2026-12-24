@@ -360,6 +360,21 @@ fn official_core_connects_without_the_lines_it_refuses() {
 }
 
 #[test]
+#[ignore = "Runs official Xray configuration checks only"]
+fn official_core_runs_with_the_routing_data_it_was_checked_with() {
+    let (folder, mut engine) = offline_engine("routing-data");
+    engine.core = core_path();
+    import(&mut engine, "sub", &[trojan(1, "one")]);
+    // Left behind by a rule that was used once, or whose data was never here.
+    let former = folder.0.join("runtime/routing-data");
+    fs::create_dir_all(&former).unwrap();
+    engine.network.routing_mode = "bypass_cn".into();
+    let start = engine.prepare_start(0).unwrap();
+    assert_eq!(start.assets, core_path().parent().unwrap());
+    assert!(start.assets.join("geosite.dat").is_file());
+}
+
+#[test]
 fn a_lost_selection_stays_with_its_subscription_and_kept_lines_are_taken_back() {
     let (_folder, mut engine) = offline_engine("selection");
     import(&mut engine, "other", &[trojan(9, "other")]);

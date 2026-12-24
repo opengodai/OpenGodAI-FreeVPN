@@ -139,7 +139,9 @@ impl Controller {
         value
     }
     fn fresh(&self) -> Result<(Snapshot, u64), String> {
-        for _ in 0..100 {
+        // An update beside a connection holds the engine while the core checks its nodes, on a slow
+        // computer for longer than a moment. A disconnect must not fail for that.
+        for _ in 0..2000 {
             let result = {
                 let mut cached = self.cached.lock().unwrap();
                 self.refresh(&mut cached)
@@ -426,6 +428,13 @@ impl Controller {
             op.verified = verified;
         }
     }
+    /// Names the node an operation really leads to.
+    fn aim(&self, id: u64, target: Option<String>) {
+        let mut op = self.operation.lock().unwrap();
+        if op.request_id == id {
+            op.target_id = target;
+        }
+    }
     fn execute(&self, id: u64, mut desired: Desired, follows: bool) -> Result<(), String> {
         if !self.current(id) {
             return Ok(());
@@ -437,10 +446,7 @@ impl Controller {
             && *target != initial.selected_id
         {
             *target = initial.selected_id.clone();
-            let mut op = self.operation.lock().unwrap();
-            if op.request_id == id {
-                op.target_id = target.clone();
-            }
+            self.aim(id, target.clone());
         }
         // Check conflicts before restoring DNS/routes or changing the selected node.
         if !matches!(desired, Desired::Disconnect) {
@@ -478,20 +484,31 @@ impl Controller {
             return Ok(());
         }
         if !same {
-            let (Desired::Connect(Some(target)) | Desired::Reconnect(Some(target))) = desired
-            else {
+            let (Desired::Connect(target) | Desired::Reconnect(target)) = desired else {
                 return Err("E_NODE_NOT_FOUND".into());
             };
+            // An update that waited for the end of the connection comes right after it, and can
+            // give the selected line another identity.
+            let target = if follows {
+                self.fresh()?.0.selected_id
+            } else {
+                target
+            };
+            let target = target.ok_or("E_NODE_NOT_FOUND")?;
             if !retry {
                 self.driver.select(&target)?;
-                // This choice belongs to the operation. It must not take its outcome away.
-                let _ = self.fresh();
             }
             if !self.current(id) {
                 return Ok(());
             }
             self.update(id, "connecting", None, false);
-            self.driver.start()?;
+            let started = self.driver.start();
+            // From the start on the line in use stays the same. Looking now, while the operation
+            // is active, also keeps the choice above from taking away how it ends.
+            if let Ok((now, _)) = self.fresh() {
+                self.aim(id, now.selected_id);
+            }
+            started?;
             let deadline = Instant::now() + Duration::from_secs(60);
             loop {
                 if !self.current(id) {
@@ -618,6 +635,8 @@ mod tests {
         deny_start: AtomicBool,
         silent: AtomicBool,
         supervised: AtomicBool,
+        // An update that gives the selected line another identity, right after that call.
+        moves: Mutex<Option<(&'static str, &'static str)>>,
     }
     impl Fake {
         fn new() -> Arc<Self> {
@@ -649,7 +668,15 @@ mod tests {
                 deny_start: AtomicBool::new(false),
                 silent: AtomicBool::new(false),
                 supervised: AtomicBool::new(true),
+                moves: Mutex::new(None),
             })
+        }
+        fn update_after(&self, call: &str, value: &mut Snapshot) {
+            let mut moves = self.moves.lock().unwrap();
+            if let Some((_, to)) = moves.take_if(|(after, _)| *after == call) {
+                value.selected_id = Some(to.into());
+                self.choices.fetch_add(1, Ordering::AcqRel);
+            }
         }
     }
     impl Driver for Fake {
@@ -677,10 +704,13 @@ mod tests {
             value.guard_active = false;
             value.recovery_pending = false;
             self.trace.lock().unwrap().push("stop".into());
+            self.update_after("stop", &mut value);
             Ok(())
         }
         fn select(&self, id: &str) -> Result<(), String> {
-            self.value.lock().unwrap().selected_id = Some(id.into());
+            let mut value = self.value.lock().unwrap();
+            value.selected_id = Some(id.into());
+            self.update_after("select", &mut value);
             self.choices.fetch_add(1, Ordering::AcqRel);
             self.trace.lock().unwrap().push(format!("select:{id}"));
             Ok(())
@@ -958,6 +988,25 @@ mod tests {
         until(|| c.snapshot().operation.verified);
         assert_eq!(*fake.trace.lock().unwrap(), vec!["select:b", "start:b"]);
         assert_eq!(c.snapshot().operation.target_id.as_deref(), Some("b"));
+    }
+
+    #[test]
+    fn an_update_between_the_steps_of_a_reconnection_neither_stops_nor_hides_it() {
+        for (after, wanted) in [
+            ("stop", ["stop", "select:b", "start:b"]),
+            ("select", ["stop", "select:a", "start:b"]),
+        ] {
+            let fake = Fake::new();
+            *fake.moves.lock().unwrap() = Some((after, "b"));
+            let c = Controller::with_driver(fake.clone());
+            c.submit(Desired::Reconnect(None)).unwrap();
+            until(|| c.snapshot().operation.verified);
+            assert_eq!(*fake.trace.lock().unwrap(), wanted);
+            // Only an operation that names its node is checked for a silent line.
+            let shown = c.snapshot();
+            assert_eq!(shown.operation.target_id.as_deref(), Some("b"), "{after}");
+            assert_eq!(shown.selected_id, shown.operation.target_id);
+        }
     }
 
     #[test]
