@@ -121,11 +121,15 @@ pub(super) fn lines<'a>(store: &'a Store, entry: &Profile) -> Vec<&'a Profile> {
     lines
 }
 
+/// A line and its place among all lines of its entry. The place names it in the graph, also when
+/// others are left out, so an interface that starts beside a running connection names it right.
+pub(super) type Line<'a> = (usize, &'a Profile);
+pub(super) fn numbered<'a>(store: &'a Store, entry: &Profile) -> Vec<Line<'a>> {
+    lines(store, entry).into_iter().enumerate().collect()
+}
+
 /// The lines `loads` accepts, found by halving a refused group. A good group costs one check.
-pub(super) fn accepted<'a>(
-    lines: &[&'a Profile],
-    loads: &dyn Fn(&[&'a Profile]) -> bool,
-) -> Vec<&'a Profile> {
+pub(super) fn accepted<T: Copy>(lines: &[T], loads: &dyn Fn(&[T]) -> bool) -> Vec<T> {
     if lines.is_empty() || loads(lines) {
         return lines.to_vec();
     }
@@ -154,31 +158,29 @@ pub(super) fn outbounds_only(outbounds: &[&Value]) -> Value {
 }
 
 /// Line tags and the node names shown to the person, in the order `graph` uses.
-pub(super) fn names(lines: &[&Profile]) -> Vec<(String, String)> {
+pub(super) fn names(lines: &[Line]) -> Vec<(String, String)> {
     lines
         .iter()
-        .enumerate()
-        .map(|(index, line)| (tag(index), line.summary.name.clone()))
+        .map(|(place, line)| (tag(*place), line.summary.name.clone()))
         .collect()
 }
 
 /// A subscription that pairs each node with a `tcp-` line means that line as the plain way in.
 /// It is used until the first check has finished and whenever no line answers.
-fn fallback(lines: &[&Profile]) -> usize {
+fn fallback(lines: &[Line]) -> usize {
+    let named = |name: &str| lines.iter().any(|(_, line)| line.summary.name == name);
     lines
         .iter()
-        .position(|line| {
-            line.summary
-                .name
-                .strip_prefix("tcp-")
-                .is_some_and(|rest| lines.iter().any(|other| other.summary.name == rest))
+        .position(|(_, line)| {
+            let plain = line.summary.name.strip_prefix("tcp-");
+            plain.is_some_and(named)
         })
         .unwrap_or(0)
 }
 
 /// The running graph and, for each line tag, the node name shown to the person.
 pub(super) fn graph(
-    lines: &[&Profile],
+    lines: &[Line],
     tun: bool,
     settings: &NetworkSettings,
 ) -> Result<(Value, Vec<(String, String)>), String> {
@@ -197,12 +199,12 @@ pub(super) fn graph(
     }
     let names = names(lines);
     let outbounds = config["outbounds"].as_array_mut().ok_or(NO_LINES)?;
-    for (index, line) in lines.iter().enumerate() {
+    for (place, line) in lines {
         let mut outbound = line.outbound.clone();
-        outbound["tag"] = json!(tag(index));
+        outbound["tag"] = json!(tag(*place));
         ai_free_vpn_parser::flatten(&mut outbound);
         if settings.fragmentation && validate_transport_options(&outbound, settings).is_ok() {
-            outbound["streamSettings"]["sockopt"]["dialerProxy"] = json!("fragment-out");
+            crate::network::set_sockopt(&mut outbound, "dialerProxy", json!("fragment-out"));
         }
         outbounds.push(outbound);
     }
@@ -342,7 +344,7 @@ mod tests {
     #[test]
     fn graph_keeps_application_rules_and_hands_proxy_traffic_to_one_pool() {
         let lines = fixture();
-        let lines: Vec<&Profile> = lines.iter().collect();
+        let lines: Vec<Line> = lines.iter().enumerate().collect();
         for tun in [false, true] {
             let settings = NetworkSettings::default();
             let (config, names) = graph(&lines, tun, &settings).unwrap();
@@ -422,7 +424,7 @@ mod tests {
         let lines: Vec<Profile> = (0..LIMIT)
             .map(|index| line(&format!("Node {index}"), "203.0.113.10", "tls"))
             .collect();
-        let refs: Vec<&Profile> = lines.iter().collect();
+        let refs: Vec<Line> = lines.iter().enumerate().collect();
         let (config, names) = graph(&refs, false, &NetworkSettings::default()).unwrap();
         assert_eq!(config["routing"]["balancers"][0]["fallbackTag"], "line-000");
         assert_eq!(names.len(), LIMIT);
@@ -472,6 +474,7 @@ mod tests {
             .map(|line| line.summary.name.as_str())
             .collect();
         assert_eq!(found, ["A", "B"]);
+        let pooled = numbered(&store, &made);
         let (config, _) = graph(&pooled, false, &NetworkSettings::default()).unwrap();
         assert_eq!(
             config["observatory"]["subjectSelector"],
@@ -483,7 +486,7 @@ mod tests {
     fn fragment_dialer_goes_to_lines_that_can_use_it_and_never_to_the_loopback() {
         let mut lines = fixture();
         lines[1].outbound["streamSettings"]["sockopt"]["dialerProxy"] = json!("direct");
-        let refs: Vec<&Profile> = lines.iter().collect();
+        let refs: Vec<Line> = lines.iter().enumerate().collect();
         let settings = NetworkSettings {
             fragmentation: true,
             ..Default::default()
@@ -505,12 +508,59 @@ mod tests {
         // A line with a dialer of its own keeps it; a line without TLS has nothing to fragment.
         assert_eq!(dialer("line-001"), "direct");
         assert!(dialer("line-002").is_null());
+        // A line with something else in that place is left to the core, which refuses it.
+        for (field, odd) in [("sockopt", json!([])), ("streamSettings", json!("none"))] {
+            let mut odd_line = fixture().remove(0);
+            if field == "sockopt" {
+                odd_line.outbound["streamSettings"]["sockopt"] = odd.clone();
+            } else {
+                odd_line.outbound["streamSettings"] = odd.clone();
+            }
+            let (config, _) = graph(&[(0, &odd_line)], false, &settings).unwrap();
+            let made = config["outbounds"].as_array().unwrap();
+            let made = made.iter().find(|out| out["tag"] == "line-000").unwrap();
+            assert_eq!(made["streamSettings"], odd_line.outbound["streamSettings"]);
+            let mut alone = build_config(odd_line.outbound.clone(), false);
+            crate::network::apply(&mut alone, &settings);
+            assert!(validate_transport_options(&odd_line.outbound, &settings).is_err());
+        }
+    }
+
+    #[test]
+    fn lines_that_are_left_out_keep_their_numbers_and_are_no_way_to_fall_back_to() {
+        let mut lines: Vec<Profile> = ["A", "tcp-A", "B", "tcp-B"]
+            .map(|name| line(name, "203.0.113.10", "tls"))
+            .into();
+        // The core refuses the first plain way in.
+        let kept: Vec<Line> = lines
+            .iter()
+            .enumerate()
+            .filter(|(at, _)| *at != 1)
+            .collect();
+        let (config, names) = graph(&kept, false, &NetworkSettings::default()).unwrap();
+        let shown: Vec<_> = names
+            .iter()
+            .map(|(tag, name)| (tag.as_str(), name.as_str()))
+            .collect();
+        assert_eq!(
+            shown,
+            [("line-000", "A"), ("line-002", "B"), ("line-003", "tcp-B")]
+        );
+        let pool = &config["routing"]["balancers"][0];
+        assert_eq!(
+            pool["selector"],
+            json!(["line-000", "line-002", "line-003"])
+        );
+        assert_eq!(pool["fallbackTag"], "line-003");
+        lines.truncate(1);
+        let (config, _) = graph(&[(7, &lines[0])], false, &NetworkSettings::default()).unwrap();
+        assert_eq!(config["routing"]["balancers"][0]["fallbackTag"], "line-007");
     }
 
     #[test]
     fn dropped_lines_leave_the_checks_and_the_pool_on_the_lines_still_present() {
         let lines = fixture();
-        let refs: Vec<&Profile> = lines.iter().collect();
+        let refs: Vec<Line> = lines.iter().enumerate().collect();
         let (mut config, _) = graph(&refs, false, &NetworkSettings::default()).unwrap();
         let untouched = config.clone();
         reconcile(&mut config).unwrap();

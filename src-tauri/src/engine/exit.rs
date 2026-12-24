@@ -805,8 +805,12 @@ mod tests {
             made(node("A", "203.0.113.1")),
             made(node("B", "203.0.113.2")),
         ];
-        let (mut config, _) =
-            auto::graph(&lines.iter().collect::<Vec<_>>(), false, &settings).unwrap();
+        let (mut config, _) = auto::graph(
+            &lines.iter().enumerate().collect::<Vec<_>>(),
+            false,
+            &settings,
+        )
+        .unwrap();
         append(&mut config, &made(far)).unwrap();
         assert!(exit(config).is_null());
     }

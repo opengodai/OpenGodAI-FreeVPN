@@ -124,7 +124,7 @@ fn bind_physical(config: &mut serde_json::Value) -> Result<(), String> {
             .as_str()
             .is_none()
         {
-            outbound["streamSettings"]["sockopt"]["interface"] = serde_json::json!(interface);
+            crate::network::set_sockopt(outbound, "interface", serde_json::json!(interface));
         }
     }
     Ok(())

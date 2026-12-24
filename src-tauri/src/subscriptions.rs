@@ -1077,29 +1077,22 @@ mod desktop {
             store.sources[0].summary.next_update = Some(now());
             store.save(&root).unwrap();
             assert!(turn(&root, &engine));
-            // Nothing can be written: the source is not fetched every minute.
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                let mode = |mode| {
-                    let permissions = std::fs::Permissions::from_mode(mode);
-                    std::fs::set_permissions(&root, permissions).unwrap();
-                };
-                let mut store = Store::load(&root).unwrap();
-                store.sources[0].summary.next_update = Some(now());
-                store.save(&root).unwrap();
-                let before = count();
-                mode(0o500);
-                for _ in 0..3 {
-                    assert!(!turn(&root, &engine));
-                }
-                mode(0o700);
-                assert_eq!(count() - before, 1);
-                // An update by hand that succeeds ends the pause.
-                let id = list(&root).unwrap()[0].id.clone();
-                refresh(&root, &engine, &id).unwrap();
-                assert!(HELD.lock().unwrap().is_empty());
+            // The result cannot be stored: the source is not fetched every minute.
+            let mut store = Store::load(&root).unwrap();
+            store.sources[0].summary.next_update = Some(now());
+            store.save(&root).unwrap();
+            let before = count();
+            let journal = root.join("subscription-transaction.json");
+            std::fs::create_dir(&journal).unwrap();
+            for _ in 0..3 {
+                assert!(!turn(&root, &engine));
             }
+            std::fs::remove_dir(&journal).unwrap();
+            assert_eq!(count() - before, 1);
+            // An update by hand that succeeds ends the pause.
+            let id = list(&root).unwrap()[0].id.clone();
+            refresh(&root, &engine, &id).unwrap();
+            assert!(HELD.lock().unwrap().is_empty());
             std::fs::remove_dir_all(root).unwrap();
         }
 

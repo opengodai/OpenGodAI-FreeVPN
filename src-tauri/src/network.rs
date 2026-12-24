@@ -31,6 +31,15 @@ pub fn validate_change(old: &NetworkSettings, new: &NetworkSettings) -> Result<(
     }
     validate(&touched)
 }
+/// Sets a socket option of a node. A node with something else than options in that place stays as
+/// it is, and the core refuses it.
+pub(crate) fn set_sockopt(outbound: &mut Value, option: &str, value: Value) {
+    let part = |value: &Value| value.is_null() || value.is_object();
+    let stream = &outbound["streamSettings"];
+    if part(stream) && part(&stream["sockopt"]) {
+        outbound["streamSettings"]["sockopt"][option] = value;
+    }
+}
 /// Settings of this device or of a backup. Versions up to 0.1.17 saved rules and DNS addresses
 /// that `validate` refuses today, and the core runs them.
 pub fn validate_stored(settings: &NetworkSettings) -> Result<(), String> {
@@ -427,7 +436,11 @@ pub fn apply(config: &mut Value, settings: &NetworkSettings) {
         .unwrap()
         .push(json!({"tag":"block","protocol":"blackhole","settings":{}}));
     if settings.fragmentation {
-        config["outbounds"][0]["streamSettings"]["sockopt"]["dialerProxy"] = json!("fragment-out");
+        set_sockopt(
+            &mut config["outbounds"][0],
+            "dialerProxy",
+            json!("fragment-out"),
+        );
         config["outbounds"].as_array_mut().unwrap().push(json!({"tag":"fragment-out","protocol":"freedom","settings":{"fragment":{"packets":"tlshello","length":"100-200","interval":"10-20"}}}));
     }
     let final_action = if settings.routing_mode == "direct" {

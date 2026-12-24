@@ -542,7 +542,7 @@ impl Engine {
             return Ok((config, vec![]));
         }
         let (mut config, lines) = if entry.summary.automatic {
-            self.pool(entry, tun, settings)?
+            auto::graph(&self.pool_lines(entry)?, tun, settings)?
         } else {
             // Phones always accepted this combination; there is simply nothing to split then.
             if !cfg!(any(target_os = "android", target_os = "ios")) {
@@ -1080,39 +1080,12 @@ impl Engine {
         crate::network::apply(&mut config, network);
         self.validate_value(&config)
     }
-    /// The graph of an automatic entry without the lines the core refuses. Tags count every line
-    /// of the entry, so an interface that starts beside a running connection names them right.
-    fn pool(
-        &self,
-        entry: &Profile,
-        tun: bool,
-        settings: &NetworkSettings,
-    ) -> Result<(Value, Vec<(String, String)>), String> {
-        let accepted = self.pool_lines(entry)?;
-        let lines = auto::lines(&self.store, entry);
-        let (mut config, mut names) = auto::graph(&lines, tun, settings)?;
-        if accepted.len() < lines.len() {
-            let mut order = lines.iter();
-            names.retain(|_| {
-                let line = order.next();
-                line.is_some_and(|line| accepted.iter().any(|kept| std::ptr::eq(*kept, *line)))
-            });
-            if let Some(outbounds) = config["outbounds"].as_array_mut() {
-                outbounds.retain(|out| {
-                    let tag = out["tag"].as_str().unwrap_or_default();
-                    !auto::is_line(tag) || names.iter().any(|(kept, _)| kept == tag)
-                });
-            }
-            auto::reconcile(&mut config)?;
-        }
-        Ok((config, names))
-    }
     /// The lines of an automatic entry that the core agrees to load. It refuses a whole graph for
     /// one outdated line, such as a retired cipher, so such lines are found and left out here.
-    fn pool_lines(&self, entry: &Profile) -> Result<Vec<&Profile>, String> {
-        let lines = auto::lines(&self.store, entry);
+    fn pool_lines(&self, entry: &Profile) -> Result<Vec<auto::Line<'_>>, String> {
+        let lines = auto::numbered(&self.store, entry);
         let accepted = auto::accepted(&lines, &|lines| {
-            let outbounds: Vec<&Value> = lines.iter().map(|line| &line.outbound).collect();
+            let outbounds: Vec<&Value> = lines.iter().map(|(_, line)| &line.outbound).collect();
             // Only a refusal speaks against a line. A check that cannot run is reported by the
             // connection itself.
             !self
@@ -1995,12 +1968,11 @@ impl Engine {
         }
         // The VPN outlives this process. Name its lines again after a restart of the interface.
         if self.state == "connected" && self.auto_lines.is_empty() {
-            // Tags count every line of the pool, also those the core refused.
             let entry = self.store.selected.as_deref();
             let entry = entry.and_then(|id| self.store.node(id));
             self.auto_lines = entry
                 .filter(|entry| entry.summary.automatic)
-                .map(|entry| auto::names(&auto::lines(&self.store, entry)))
+                .map(|entry| auto::names(&auto::numbered(&self.store, entry)))
                 .unwrap_or_default();
         }
     }
@@ -3239,7 +3211,7 @@ mod tests {
             mode: "socks".into(),
         };
         store.profiles.extend(lines);
-        let lines = auto::members(&store, &entry);
+        let lines = auto::numbered(&store, &entry);
         assert_eq!(lines.len(), 2);
         // Every mode is tried before failing, and the core's own words are kept: it writes a
         // refusal to standard output, not to standard error.
@@ -3775,6 +3747,10 @@ fn credential_values(value: &Value) -> Vec<String> {
 
 fn validate_transport_options(out: &Value, network: &NetworkSettings) -> Result<(), String> {
     if network.fragmentation {
+        let part = |value: &Value| value.is_null() || value.is_object();
+        if !part(&out["streamSettings"]) || !part(&out["streamSettings"]["sockopt"]) {
+            return Err(REFUSED.into());
+        }
         if !["tls", "reality"].contains(&out["streamSettings"]["security"].as_str().unwrap_or("")) {
             return Err("TLS 分片需要 TLS 或 REALITY 节点".into());
         }

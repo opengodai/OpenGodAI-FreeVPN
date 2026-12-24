@@ -318,10 +318,45 @@ fn official_core_connects_without_the_lines_it_refuses() {
     assert_eq!(names, ["first", "second"]);
     // An interface that starts beside a running connection has the names from the store alone.
     let entry = engine.store.node("sub-auto").unwrap();
-    let again = auto::names(&auto::lines(&engine.store, entry));
+    let again = auto::names(&auto::numbered(&engine.store, entry));
     assert!(again.len() > 2 && engine.auto_lines.iter().all(|line| again.contains(line)));
     engine.probe_spec("sub-auto", free_port()).unwrap();
     engine.save_network(engine.network.clone()).unwrap();
+
+    // The plain way in is chosen among the lines that are left.
+    import(
+        &mut engine,
+        "pair",
+        &[
+            trojan(11, "NZL-AKL-A1"),
+            "ss://YWVzLTI1Ni1jZmI6eA==@203.0.113.12:8388#tcp-NZL-AKL-A1".into(),
+            trojan(13, "USA-IAD-A1"),
+            trojan(14, "tcp-USA-IAD-A1"),
+        ],
+    );
+    engine.select("pair-auto").unwrap();
+    let (config, lines) = engine.route(false).unwrap();
+    let fallback = &config["routing"]["balancers"][0]["fallbackTag"];
+    let used = lines.iter().find(|(tag, _)| fallback == tag).unwrap();
+    assert_eq!((lines.len(), used.1.as_str()), (3, "tcp-USA-IAD-A1"));
+
+    // A malformed line is refused like any other, also with TLS fragments.
+    let good = |host: u8| json!({"tag":format!("Good {host}"),"protocol":"trojan","settings":{"servers":[{"address":format!("203.0.113.{host}"),"port":443,"password":"x"}]},"streamSettings":{"network":"raw","security":"tls","tlsSettings":{"serverName":"example.com"}}});
+    let mut odd = good(23);
+    odd["streamSettings"]["sockopt"] = json!([]);
+    let source = json!({"outbounds":[good(21), odd, good(22)]}).to_string();
+    engine
+        .import_subscription(&source, "Fixture", "odd")
+        .unwrap();
+    engine.select("odd-auto").unwrap();
+    for fragmentation in [false, true] {
+        let mut settings = engine.network.clone();
+        settings.fragmentation = fragmentation;
+        engine.save_network(settings).unwrap();
+        let (_, lines) = engine.route(false).unwrap();
+        let names: Vec<&str> = lines.iter().map(|(_, name)| name.as_str()).collect();
+        assert_eq!(names, ["Good 21", "Good 22"], "{fragmentation}");
+    }
 }
 
 #[test]
