@@ -160,7 +160,53 @@ fn lookup(s: &str, country: Option<&str>, strict: bool) -> Option<Anchor> {
     }
     .map(|(_, a)| a.clone())
 }
-fn anchor(p: &ProfileSummary, overrides: &BTreeMap<String, String>) -> Option<Anchor> {
+/// Cities with a short name of their own, their country and their time zone.
+const ZONES: [(&str, &str, &str); 29] = [
+    ("Auckland", "NZ", "Pacific/Auckland"),
+    ("Ashburn", "US", "America/New_York"),
+    ("Los Angeles", "US", "America/Los_Angeles"),
+    ("Tokyo", "JP", "Asia/Tokyo"),
+    ("Osaka", "JP", "Asia/Tokyo"),
+    ("Hong Kong", "HK", "Asia/Hong_Kong"),
+    ("Singapore", "SG", "Asia/Singapore"),
+    ("Taipei", "TW", "Asia/Taipei"),
+    ("Seoul", "KR", "Asia/Seoul"),
+    ("Sydney", "AU", "Australia/Sydney"),
+    ("Melbourne", "AU", "Australia/Melbourne"),
+    ("Perth", "AU", "Australia/Perth"),
+    ("London", "GB", "Europe/London"),
+    ("Frankfurt", "DE", "Europe/Berlin"),
+    ("Amsterdam", "NL", "Europe/Amsterdam"),
+    ("Paris", "FR", "Europe/Paris"),
+    ("New York", "US", "America/New_York"),
+    ("Seattle", "US", "America/Los_Angeles"),
+    ("San Jose", "US", "America/Los_Angeles"),
+    ("San Francisco", "US", "America/Los_Angeles"),
+    ("Chicago", "US", "America/Chicago"),
+    ("Dallas", "US", "America/Chicago"),
+    ("Toronto", "CA", "America/Toronto"),
+    ("Vancouver", "CA", "America/Vancouver"),
+    ("Zurich", "CH", "Europe/Zurich"),
+    ("Helsinki", "FI", "Europe/Helsinki"),
+    ("Dubai", "AE", "Asia/Dubai"),
+    ("Mumbai", "IN", "Asia/Kolkata"),
+    ("Bangkok", "TH", "Asia/Bangkok"),
+];
+/// Latitude, longitude and time zone of the city a node names. None when one of them is unknown,
+/// so that a position never comes with the time of another place.
+pub(crate) fn place(p: &ProfileSummary, chosen: &Cities) -> Option<(f64, f64, &'static str)> {
+    let at = anchor(p, chosen)?;
+    let (_, _, zone) = ZONES
+        .iter()
+        .find(|(city, country, _)| resolve_in(city, Some(country)).as_ref() == Some(&at))?;
+    Some((at.lat, at.lon, zone))
+}
+/// Cities a person chose for nodes, by the node's id.
+pub(crate) type Cities = BTreeMap<String, String>;
+pub(crate) fn cities() -> Option<RwSignal<Cities>> {
+    use_context::<GlobeState>().map(|globe| globe.cities)
+}
+fn anchor(p: &ProfileSummary, overrides: &Cities) -> Option<Anchor> {
     if let Some(city) = overrides.get(&p.id) {
         return resolve_in(city, Some(&p.country));
     }
@@ -256,7 +302,7 @@ fn path(points: impl IntoIterator<Item = [f64; 2]>, yaw: Rotation) -> String {
 #[derive(Clone, Copy)]
 struct GlobeState {
     rotation: RwSignal<Rotation>,
-    cities: RwSignal<BTreeMap<String, String>>,
+    cities: RwSignal<Cities>,
     paused: RwSignal<bool>,
 }
 pub(crate) fn initialize() {
@@ -424,9 +470,8 @@ mod tests {
         assert!(resolve("自定义节点").is_none());
         assert!(resolve("VPN").is_none());
     }
-    #[test]
-    fn coded_names_pin_the_site_inside_their_own_country() {
-        let node = |name: &str, city: &str, country: &str| ProfileSummary {
+    fn node(name: &str, city: &str, country: &str) -> ProfileSummary {
+        ProfileSummary {
             group: String::new(),
             full_config: false,
             automatic: false,
@@ -436,7 +481,33 @@ mod tests {
             country: country.into(),
             protocol: "VLESS".into(),
             transport: "RAW".into(),
-        };
+        }
+    }
+    #[test]
+    fn a_position_comes_with_its_own_time_zone_or_not_at_all() {
+        for (city, country, _) in ZONES {
+            assert!(resolve_in(city, Some(country)).is_some(), "{city}");
+        }
+        let place = |name: &str| place(&node(name, "自定义节点", "VPN"), &Cities::new());
+        for (name, zone, lat) in [
+            ("NZL-AKL-A1", "Pacific/Auckland", -37.),
+            ("USA-IAD-A1", "America/New_York", 39.),
+            ("USA-LAX-A1-首席专用-001", "America/Los_Angeles", 34.),
+            ("JPN-TYO-A1", "Asia/Tokyo", 36.),
+            ("USA-SJC-A1", "America/Los_Angeles", 37.),
+            ("CHE-ZRH-A1", "Europe/Zurich", 47.),
+            ("香港 01", "Asia/Hong_Kong", 22.),
+        ] {
+            let found = place(name).unwrap();
+            assert_eq!(found.2, zone, "{name}");
+            assert!((found.0 - lat).abs() < 1.5, "{name}: {}", found.0);
+        }
+        for unknown in ["我的节点", "FRA-XYZ-A1", "ISL-KEF-A1"] {
+            assert!(place(unknown).is_none(), "{unknown}");
+        }
+    }
+    #[test]
+    fn coded_names_pin_the_site_inside_their_own_country() {
         let none = BTreeMap::new();
         // Profiles stored before codes were understood still carry the placeholder location.
         for (name, city, lon) in [

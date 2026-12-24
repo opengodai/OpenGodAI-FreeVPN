@@ -636,7 +636,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         eval(
             c,
             session,
-            "(()=>{fixture.kept=structuredClone(fixture.snapshot);const base=fixture.snapshot.profiles[0];Object.assign(fixture.snapshot,{selectedId:'near',finalExit:{id:'far',name:'USA-IAD-A1',country:'US',available:true,behind:true},profiles:[{...base,id:'near',name:'NZL-AKL-A1'},{...base,id:'far',name:'USA-IAD-A1'}]});return true})()",
+            "(()=>{fixture.kept=structuredClone(fixture.snapshot);const base={...fixture.snapshot.profiles[0],city:'自定义节点',country:'VPN'};Object.assign(fixture.snapshot,{selectedId:'near',finalExit:{id:'far',name:'USA-IAD-A1',country:'US',available:true,behind:true},profiles:[{...base,id:'near',name:'NZL-AKL-A1'},{...base,id:'far',name:'USA-IAD-A1'}]});return true})()",
         );
         click(c, session, "工作台");
         click(c, session, "虚拟浏览器");
@@ -646,16 +646,26 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
             session,
             "(()=>{document.querySelectorAll('.feature-pane details').forEach(d=>d.open=true);return true})()",
         );
-        let zone = "[...document.querySelectorAll('.feature-pane input')].map(e=>e.value).find(v=>/^(Pacific|America)\\//.test(v))||''";
-        for (behind, wanted) in [(true, "America/New_York"), (false, "Pacific/Auckland")] {
+        let zone = "[...document.querySelectorAll('.feature-pane input')].map(e=>e.value).find(v=>/^(Pacific|America|Asia)\\//.test(v))||''";
+        // A city without a known time zone changes nothing and says so.
+        for (name, behind, wanted) in [
+            ("USA-IAD-A1", true, "America/New_York"),
+            ("JPN-TYO-A1", true, "Asia/Tokyo"),
+            ("Unknown", true, "Asia/Tokyo"),
+            ("Unknown", false, "Pacific/Auckland"),
+        ] {
             eval(
                 c,
                 session,
-                &format!("(()=>{{fixture.snapshot.finalExit.behind={behind};return true}})()"),
+                &format!(
+                    "(()=>{{fixture.snapshot.finalExit.behind={behind};fixture.snapshot.profiles[1].name='{name}';return true}})()"
+                ),
             );
             std::thread::sleep(Duration::from_millis(1100));
             press(c, session, "使用出口节点城市位置");
-            assert_eq!(eval(c, session, zone), wanted);
+            assert_eq!(eval(c, session, zone), wanted, "{name}");
+            let said = "document.querySelector('.error-banner')?.textContent.startsWith('无法识别此节点的城市')??false";
+            assert_eq!(eval(c, session, said), behind && name == "Unknown");
         }
         eval(
             c,
