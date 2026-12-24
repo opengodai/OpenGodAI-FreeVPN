@@ -19,7 +19,7 @@ use diagnostics::DiagnosticsPane;
 mod virtual_ui;
 use virtual_ui::VirtualPane;
 mod nodes;
-mod traffic_ui;
+mod session_ui;
 mod updates_ui;
 use nodes::NodeBatch;
 
@@ -248,6 +248,17 @@ fn Icon(#[prop(into)] name: String) -> impl IntoView {
         "close" => "M6 6l12 12M18 6 6 18",
         "add" => "M12 5v14M5 12h14",
         "search" => "M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15M16 16l5 5",
+        "network" => {
+            "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"
+        }
+        "about" => "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 11v5M12 7.8h.01",
+        "up" => "m6 14 6-6 6 6",
+        "down" => "m6 10 6 6 6-6",
+        "session" => "M4 20V11M10 20V4M16 20v-6M21 20H3",
+        "lock" => "M6 10h12v11H6zM8.5 10V7a3.5 3.5 0 0 1 7 0v3M12 14.5v2.5",
+        "terms" => "M6 3h9l4 4v14H6zM15 3v4h4M9.5 14l2 2 4-4",
+        "developer" => "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4.5 20.5a7.5 7.5 0 0 1 15 0",
+        "tunnel" => "M3 19V12a9 9 0 0 1 18 0v7M8 19v-7a4 4 0 0 1 8 0v7M3 19h18",
         "shield" => "M12 2 3 6v6c0 5 9 10 9 10s9-5 9-10V6zM8 12l3 3 5-6",
         "dns" => "M3 5h18v14H3zM3 9h18M8 9v10M6 7h.01M9 7h.01",
         "back" => "m15 5-7 7 7 7",
@@ -481,7 +492,8 @@ fn App() -> impl IntoView {
           <div class="brand-mark" title="OpenGodAI FreeVPN"><BrandMark/></div>
           <div class="rail-main">
             <button class="mobile-primary" aria-current=move || ["connect","nodes","node-detail","subscriptions"].contains(&page.get()).then_some("page") class:chosen=move || ["connect","nodes","node-detail","subscriptions"].contains(&page.get()) on:click=move |_|go(page,"connect") aria-label=move ||tr("连接")><Icon name="connect"/><span>{move ||tr("连接")}</span></button>
-            <button class="mobile-primary" aria-current=move || ["tools","diagnostics","traffic","virtual"].contains(&page.get()).then_some("page") class:chosen=move || ["tools","diagnostics","traffic","virtual"].contains(&page.get()) on:click=move |_|go(page,"tools") aria-label=move ||tr("工作台")><Icon name="tools"/><span>{move ||tr("工作台")}</span></button>
+            <button class="mobile-primary" aria-current=move || (page.get()=="traffic").then_some("page") class:chosen=move || page.get()=="traffic" on:click=move |_|go(page,"traffic") aria-label=move ||tr("统计")><Icon name="session"/><span>{move ||tr("统计")}</span></button>
+            <button class="mobile-primary" aria-current=move || ["tools","diagnostics","virtual"].contains(&page.get()).then_some("page") class:chosen=move || ["tools","diagnostics","virtual"].contains(&page.get()) on:click=move |_|go(page,"tools") aria-label=move ||tr("工作台")><Icon name="tools"/><span>{move ||tr("工作台")}</span></button>
           </div>
           <button class="rail-settings" aria-current=move || (["settings","network","dns","tunnel","behavior","routing","appearance","about","privacy","terms","developer"].contains(&page.get())).then_some("page") class:chosen=move || ["settings","network","dns","tunnel","behavior","routing","appearance","about","privacy","terms","developer"].contains(&page.get()) on:click=move |_| {settings_search.set(String::new());go(page, "settings")} aria-label=move || tr("设置")><Icon name="settings"/><span>{move || tr("设置")}</span></button>
           <div class="rail-avatar"><Icon name="shield"/></div>
@@ -513,7 +525,7 @@ fn App() -> impl IntoView {
 
         </aside>
         <main class="workspace" class:mobile-hidden=move || page.get()=="nodes">
-          <header class="workspace-heading" style="gap:12px;flex-wrap:wrap"><div><Show when=move || ["connect","tools","settings"].contains(&page.get())><span class="mobile-heading-brand"><BrandMark/></span></Show><Show when=move || ["subscriptions","node-detail","diagnostics","traffic","virtual","tor","network","dns","tunnel","behavior","routing","appearance","about","privacy","terms","developer"].contains(&page.get())><button class="back-button" aria-label=move || tr("返回") on:click=move |_| go(page, navigation::parent(page.get()))><Icon name="back"/></button></Show><span class="eyebrow">"AI://FREE-VPN"</span><h2>{move || match page.get() {"tools"=>tr("工作台"), "settings"=>tr("设置"), "network"=>tr("网络设置"), "dns"=>tr("DNS 设置"), "tunnel"=>tr("隧道设置"), "behavior"=>tr("连接行为"), "appearance"=>tr("外观与语言"), "about"=>tr("关于与更新"), "privacy"=>tr("隐私协议"), "terms"=>tr("使用条款"),"developer"=>tr("开发者声明"), "routing"=>tr("分流规则"), "subscriptions"=>tr("节点与订阅"), "nodes"=>tr("节点"),"node-detail"=>tr("节点详情"), "diagnostics"=>tr("网络诊断"), "traffic"=>tr("实时流量"), "virtual"=>tr("虚拟浏览器"), "tor"=>tr("Tor 浏览器"), _=>tr("连接")}}</h2></div><Show when=move || ["connect","subscriptions"].contains(&page.get())><button class="icon-button header-add" aria-label=move || if page.get()=="subscriptions" {tr("添加订阅")} else {tr("添加连接")} on:click=move |_| if page.get()=="subscriptions" {adding_subscription.update(|v|*v=!*v)} else {{error.set(String::new());importing.set(true)}}><Icon name="add"/></button></Show><div class="header-language"><LanguageSelector/></div></header>
+          <header class="workspace-heading" style="gap:12px;flex-wrap:wrap"><div><Show when=move || ["connect","traffic","tools","settings"].contains(&page.get())><span class="mobile-heading-brand"><BrandMark/></span></Show><Show when=move || ["subscriptions","node-detail","diagnostics","virtual","tor","network","dns","tunnel","behavior","routing","appearance","about","privacy","terms","developer"].contains(&page.get())><button class="back-button" aria-label=move || tr("返回") on:click=move |_| go(page, navigation::parent(page.get()))><Icon name="back"/></button></Show><span class="eyebrow">"AI://FREE-VPN"</span><h2>{move || match page.get() {"tools"=>tr("工作台"), "settings"=>tr("设置"), "network"=>tr("网络设置"), "dns"=>tr("DNS 设置"), "tunnel"=>tr("隧道设置"), "behavior"=>tr("连接行为"), "appearance"=>tr("外观与语言"), "about"=>tr("关于与更新"), "privacy"=>tr("隐私协议"), "terms"=>tr("使用条款"),"developer"=>tr("开发者声明"), "routing"=>tr("分流规则"), "subscriptions"=>tr("节点与订阅"), "nodes"=>tr("节点"),"node-detail"=>tr("节点详情"), "diagnostics"=>tr("网络诊断"), "traffic"=>tr("统计"), "virtual"=>tr("虚拟浏览器"), "tor"=>tr("Tor 浏览器"), _=>tr("连接")}}</h2></div><Show when=move || ["connect","subscriptions"].contains(&page.get())><button class="icon-button header-add" aria-label=move || if page.get()=="subscriptions" {tr("添加订阅")} else {tr("添加连接")} on:click=move |_| if page.get()=="subscriptions" {adding_subscription.update(|v|*v=!*v)} else {{error.set(String::new());importing.set(true)}}><Icon name="add"/></button></Show><div class="header-language"><LanguageSelector/></div></header>
           <Show when=move || !importing.get()&&(!error.get().is_empty() || page.get()=="connect"&&snapshot.get().error.is_some())><div role="alert" class="error-banner">{move || failures::display(&if !error.get().is_empty() {error.get()} else {snapshot.get().error.unwrap_or_default()})}</div></Show>
           <Show when=move||(snapshot.get().guard_active||snapshot.get().recovery_pending)&&!active()&&!connecting()><div class="guard-banner"><span>{move||if snapshot.get().guard_active{tr("断网保护已保留。重试连接，或主动解除保护以恢复普通网络。")}else{tr("系统网络需要恢复，请重试连接或恢复普通网络。")}}</span><button class="danger-button" disabled=move||busy.get() on:click=move |_|action("disconnect",json!({}),snapshot,error,busy)>{move||if snapshot.get().guard_active{tr("解除断网保护")}else{tr("恢复系统网络")}}</button></div></Show>
           <Show when=move||page.get()=="tools"><navigation::ToolsMenu page/></Show>
@@ -522,7 +534,7 @@ fn App() -> impl IntoView {
           <Show when=move || page.get()=="connect"><home::Canvas page snapshot error busy importing/></Show>
           <Show when=move||page.get()=="node-detail"><nodes::Detail snapshot error busy name=edit_name profile=Signal::derive(selected)/></Show>
           <Show when=move || page.get()=="network"><navigation::NetworkMenu page snapshot/></Show><Show when=move || ["dns","tunnel","behavior"].contains(&page.get())><NetworkPane snapshot=snapshot error=error section=Signal::derive(move || page.get())/></Show><Show when=move || page.get()=="routing"><NetworkPane snapshot=snapshot error=error routing=true/></Show><Show when=move || page.get()=="subscriptions"><navigation::ResourceTabs page/><SubscriptionsPane snapshot=snapshot error=error adding=adding_subscription/></Show>
-          <Show when=move || page.get()=="diagnostics"><DiagnosticsPane snapshot=snapshot error=error/></Show><Show when=move||page.get()=="traffic"><div class="feature-pane"><traffic_ui::TrafficPanel snapshot error/></div></Show><Show when=move || page.get()=="virtual"><VirtualPane snapshot=snapshot error=error/></Show>
+          <Show when=move || page.get()=="diagnostics"><DiagnosticsPane snapshot=snapshot error=error/></Show><Show when=move||page.get()=="traffic"><session_ui::SessionPage snapshot/></Show><Show when=move || page.get()=="virtual"><VirtualPane snapshot=snapshot error=error/></Show>
           <footer class="workspace-footer"><span>"OpenGodAI FreeVPN"</span><span>{move || tr("为你的自由而构建")}</span></footer>
         </main>
         <navigation::UnsavedDialog page guard=draft_guard/>

@@ -1,5 +1,6 @@
 use super::*;
 use std::io::{Read, Write};
+use std::process::{Command, Stdio};
 #[test]
 #[ignore = "Runs official Xray against loopback HTTP fixture only; no node connections"]
 fn official_core_reports_real_loopback_traffic() {
@@ -19,7 +20,7 @@ fn official_core_reports_real_loopback_traffic() {
             .set_read_timeout(Some(Duration::from_secs(5)))
             .unwrap();
         let mut b = [0; 4096];
-        socket.read(&mut b).unwrap();
+        assert!(socket.read(&mut b).unwrap() > 0);
         write!(
             socket,
             "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
@@ -76,14 +77,16 @@ fn official_core_reports_real_loopback_traffic() {
     assert_eq!(reply.len(), expected);
     server.join().unwrap();
     std::thread::sleep(Duration::from_millis(150));
-    let (up, down) = counters(&Source {
-        core,
-        port: Some(api),
-        generation: 1,
-        state: "connected".into(),
-        lines: vec![],
-    })
-    .unwrap();
+    let (up, down) = entrances(
+        &counters(&Source {
+            port: Some(api),
+            generation: 1,
+            state: "connected".into(),
+            lines: vec![],
+            policies: vec![],
+        })
+        .unwrap(),
+    );
     assert!(up > 0, "No actual inbound uplink counter");
     assert!(
         down >= expected as u64,

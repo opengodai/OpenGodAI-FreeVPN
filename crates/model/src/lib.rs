@@ -4,6 +4,7 @@ pub mod connection;
 pub mod diagnostics;
 pub mod node_code;
 pub mod node_list;
+pub mod regions;
 pub mod traffic;
 pub mod virtual_device;
 

@@ -18,6 +18,7 @@
   "get_profile_config",
   "get_route_presets",
   "get_snapshot",
+  "get_session_stats",
   "get_speed_status",
   "get_subscriptions",
   "get_virtual_profile",

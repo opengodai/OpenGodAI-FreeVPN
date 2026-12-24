@@ -1,10 +1,9 @@
 //! Real official Xray StatsService counters; no synthetic samples or node probes.
-use ai_free_vpn_model::traffic::{Sample, Traffic};
+use ai_free_vpn_model::traffic::{PolicyUse, Sample, Session, Traffic};
 use serde_json::{Value, json};
 use std::{
     collections::HashMap,
     path::PathBuf,
-    process::{Command, Stdio},
     sync::{
         Arc, Mutex, OnceLock,
         atomic::{AtomicU64, Ordering},
@@ -22,15 +21,21 @@ struct Store {
     key: u64,
     previous: Option<(u64, u64, Instant)>,
     lines: HashMap<String, u64>,
+    /// Samples since the line in use was last decided.
+    since_line: u8,
+    /// Last reading of each way out, and what it carried during this connection.
+    outbounds: HashMap<String, u64>,
+    carried: HashMap<String, u64>,
 }
 #[derive(Clone)]
 pub struct Source {
-    pub core: PathBuf,
     pub port: Option<u16>,
     pub generation: u64,
     pub state: String,
     /// Line tags and node names of a running automatic selection; empty for any other node.
     pub lines: Vec<(String, String)>,
+    /// Tags of the ways out shown per policy.
+    pub policies: Vec<String>,
 }
 fn now() -> u64 {
     SystemTime::now()
@@ -49,10 +54,14 @@ fn end(s: &mut Store) {
     s.active = false;
     s.previous = None;
     s.lines.clear();
+    s.since_line = 0;
+    s.outbounds.clear();
+    s.carried.clear();
     s.traffic = Traffic::default();
 }
 pub fn finish() {
     SAMPLE_EPOCH.fetch_add(1, Ordering::SeqCst);
+    crate::insights::clear();
     if let Some(s) = STORE.get() {
         if let Ok(mut s) = s.lock() {
             end(&mut s);
@@ -102,8 +111,14 @@ pub fn configure(config: &mut Value) -> Result<u16, String> {
     if !config["policy"]["system"].is_object() {
         config["policy"]["system"] = json!({});
     }
-    config["policy"]["system"]["statsInboundUplink"] = json!(true);
-    config["policy"]["system"]["statsInboundDownlink"] = json!(true);
+    for counted in [
+        "statsInboundUplink",
+        "statsInboundDownlink",
+        "statsOutboundUplink",
+        "statsOutboundDownlink",
+    ] {
+        config["policy"]["system"][counted] = json!(true);
+    }
     config["inbounds"].as_array_mut().ok_or("统计缺少应用入站")?.push(json!({"tag":"ai-free-vpn-stats-in","listen":"127.0.0.1","port":port,"protocol":"dokodemo-door","settings":{"address":"127.0.0.1","network":"tcp"}}));
     if !config["routing"].is_object() {
         config["routing"] = json!({});
@@ -120,71 +135,47 @@ pub fn configure(config: &mut Value) -> Result<u16, String> {
         );
     Ok(port)
 }
-fn counters(source: &Source) -> Result<(u64, u64), String> {
-    #[cfg(target_os = "android")]
-    return tauri::async_runtime::block_on(grpc::counters(source.port.ok_or("核心未启用统计")?));
-    #[cfg(not(target_os = "android"))]
-    counters_cli(source)
+/// Bytes per counter since the core started, read once for everything shown.
+fn counters(source: &Source) -> Result<Vec<(String, u64)>, String> {
+    tauri::async_runtime::block_on(grpc::query(
+        source.port.ok_or("核心未启用统计")?,
+        ">>>traffic>>>",
+    ))
 }
 #[path = "stats_grpc.rs"]
 mod grpc;
-#[cfg(not(target_os = "android"))]
-fn counters_cli(source: &Source) -> Result<(u64, u64), String> {
-    parse(&query_cli(source, "inbound>>>")?)
-}
-#[cfg(not(target_os = "android"))]
-fn query_cli(source: &Source, pattern: &str) -> Result<Vec<u8>, String> {
-    let port = source.port.ok_or("核心未启用统计")?;
-    let output = Command::new(&source.core)
-        .args([
-            "api",
-            "statsquery",
-            &format!("--server=127.0.0.1:{port}"),
-            "--timeout=1",
-            "-pattern",
-            pattern,
-        ])
-        .stdin(Stdio::null())
-        .output()
-        .map_err(|_| "无法读取核心统计")?;
-    if !output.status.success() || output.stdout.len() > 65536 {
-        return Err("核心统计暂不可用".into());
-    }
-    Ok(output.stdout)
-}
-const LINE_PATTERN: &str = "outbound>>>line-";
 /// Bytes each automatic-selection line has carried since the core started.
+#[cfg(test)]
 pub(crate) fn line_totals(source: &Source) -> Result<HashMap<String, u64>, String> {
-    #[cfg(target_os = "android")]
-    let stats = tauri::async_runtime::block_on(grpc::query(
-        source.port.ok_or("核心未启用统计")?,
-        LINE_PATTERN,
-    ))?;
-    #[cfg(not(target_os = "android"))]
-    let stats = named(&query_cli(source, LINE_PATTERN)?)?;
-    Ok(per_line(stats, &source.lines))
+    Ok(per_outbound(&counters(source)?, |tag| {
+        source.lines.iter().any(|(line, _)| line == tag)
+    }))
 }
-#[cfg_attr(target_os = "android", allow(dead_code))]
-fn named(bytes: &[u8]) -> Result<Vec<(String, u64)>, String> {
-    let value: Value = serde_json::from_slice(bytes).map_err(|_| "核心统计格式无效")?;
-    if value.is_object() && value["stat"].is_null() {
-        return Ok(vec![]);
+/// What the running connection did so far.
+pub fn session() -> Session {
+    let Some((available, policies)) = STORE.get().and_then(|s| s.lock().ok()).map(|s| {
+        let mut policies: Vec<PolicyUse> = s
+            .carried
+            .iter()
+            .filter(|(_, bytes)| **bytes > 0)
+            .map(|(name, bytes)| PolicyUse {
+                name: name.clone(),
+                bytes: *bytes,
+            })
+            .collect();
+        policies.sort_by(|a, b| b.bytes.cmp(&a.bytes).then_with(|| a.name.cmp(&b.name)));
+        (s.active, policies)
+    }) else {
+        return Session::default();
+    };
+    if available {
+        crate::insights::session(policies)
+    } else {
+        Session::default()
     }
-    value["stat"]
-        .as_array()
-        .ok_or("核心统计格式无效")?
-        .iter()
-        .map(|s| {
-            let n = s["value"]
-                .as_u64()
-                .or_else(|| s["value"].as_str().and_then(|s| s.parse().ok()))
-                .ok_or("核心统计值无效")?;
-            Ok((s["name"].as_str().unwrap_or_default().to_owned(), n))
-        })
-        .collect()
 }
-/// Upload and download of one line count together; counters of anything else are ignored.
-fn per_line(stats: Vec<(String, u64)>, lines: &[(String, String)]) -> HashMap<String, u64> {
+/// Upload and download of one way out count together; other counters are ignored.
+fn per_outbound(stats: &[(String, u64)], wanted: impl Fn(&str) -> bool) -> HashMap<String, u64> {
     let mut totals = HashMap::new();
     for (name, value) in stats {
         let mut parts = name.split(">>>");
@@ -195,30 +186,48 @@ fn per_line(stats: Vec<(String, u64)>, lines: &[(String, String)]) -> HashMap<St
             parts.next(),
             parts.next(),
         ) {
-            if lines.iter().any(|(line, _)| line == tag) {
+            if wanted(tag) {
                 let total: &mut u64 = totals.entry(tag.to_owned()).or_default();
-                *total = total.saturating_add(value);
+                *total = total.saturating_add(*value);
             }
         }
     }
     totals
 }
+/// Upload and download of the entrances applications use.
+fn entrances(stats: &[(String, u64)]) -> (u64, u64) {
+    let (mut up, mut down) = (0u64, 0u64);
+    for (name, value) in stats {
+        match name.as_str() {
+            "inbound>>>vpn-in>>>traffic>>>uplink" | "inbound>>>proxy-in>>>traffic>>>uplink" => {
+                up = up.saturating_add(*value)
+            }
+            "inbound>>>vpn-in>>>traffic>>>downlink" | "inbound>>>proxy-in>>>traffic>>>downlink" => {
+                down = down.saturating_add(*value)
+            }
+            _ => (),
+        }
+    }
+    (up, down)
+}
+/// Growth since the last reading. A replaced core counts from zero again.
+fn growth(before: u64, now: u64) -> u64 {
+    if now >= before { now - before } else { now }
+}
 /// The periodic line checks move a few kilobytes over every line. A line counts as the one in
 /// use only when it clearly carried the traffic since the last sample.
 const BUSY: u64 = 32 * 1024;
+const INTERVAL: Duration = Duration::from_secs(2);
+/// Three minutes of the chart.
+const SAMPLES: usize = 90;
+/// The line in use is decided over six seconds of traffic.
+const LINE_SAMPLES: u8 = 3;
 fn busiest(previous: &HashMap<String, u64>, current: &HashMap<String, u64>) -> Option<String> {
     let mut grown: Vec<(u64, &String)> = current
         .iter()
         .map(|(tag, total)| {
             let before = previous.get(tag).copied().unwrap_or(0);
-            (
-                if *total >= before {
-                    total - before
-                } else {
-                    *total
-                },
-                tag,
-            )
+            (growth(before, *total), tag)
         })
         .collect();
     grown.sort_unstable_by(|a, b| b.cmp(a));
@@ -237,30 +246,6 @@ pub(crate) fn active_line(
         .find(|(line, _)| *line == tag)
         .map(|(_, name)| name.clone())
 }
-fn parse(bytes: &[u8]) -> Result<(u64, u64), String> {
-    let value: Value = serde_json::from_slice(bytes).map_err(|_| "核心统计格式无效")?;
-    let mut up = 0u64;
-    let mut down = 0u64;
-    if value.is_object() && value["stat"].is_null() {
-        return Ok((0, 0));
-    }
-    for s in value["stat"].as_array().ok_or("核心统计格式无效")? {
-        let n = s["value"]
-            .as_u64()
-            .or_else(|| s["value"].as_str().and_then(|s| s.parse().ok()))
-            .ok_or("核心统计值无效")?;
-        match s["name"].as_str() {
-            Some(
-                "inbound>>>vpn-in>>>traffic>>>uplink" | "inbound>>>proxy-in>>>traffic>>>uplink",
-            ) => up = up.saturating_add(n),
-            Some(
-                "inbound>>>vpn-in>>>traffic>>>downlink" | "inbound>>>proxy-in>>>traffic>>>downlink",
-            ) => down = down.saturating_add(n),
-            _ => (),
-        }
-    }
-    Ok((up, down))
-}
 pub fn start(root: PathBuf, engine: Arc<Mutex<crate::engine::Engine>>) -> Result<(), String> {
     crate::privacy::purge_legacy(&root)?;
     STORE
@@ -270,6 +255,9 @@ pub fn start(root: PathBuf, engine: Arc<Mutex<crate::engine::Engine>>) -> Result
             key: 0,
             previous: None,
             lines: HashMap::new(),
+            since_line: 0,
+            outbounds: HashMap::new(),
+            carried: HashMap::new(),
         }))
         .map_err(|_| "统计已经初始化")?;
     std::thread::spawn(move || {
@@ -279,9 +267,6 @@ pub fn start(root: PathBuf, engine: Arc<Mutex<crate::engine::Engine>>) -> Result
             if let Some(src) = source {
                 if src.state == "connected" {
                     let result = counters(&src);
-                    let lines = (!src.lines.is_empty())
-                        .then(|| line_totals(&src).ok())
-                        .flatten();
                     // Never hold STORE while acquiring Engine: stop holds Engine then STORE.
                     let same = engine
                         .lock()
@@ -307,14 +292,15 @@ pub fn start(root: PathBuf, engine: Arc<Mutex<crate::engine::Engine>>) -> Result
                             s.active = true;
                         }
                         match result {
-                            Ok((up, down)) => {
+                            Ok(stats) => {
+                                let (up, down) = entrances(&stats);
                                 let stamp = Instant::now();
                                 let (du, dd, dt) = s
                                     .previous
                                     .map(|(pu, pd, at)| {
                                         (
-                                            if up >= pu { up - pu } else { up },
-                                            if down >= pd { down - pd } else { down },
+                                            growth(pu, up),
+                                            growth(pd, down),
                                             stamp.duration_since(at).as_secs_f64(),
                                         )
                                     })
@@ -326,15 +312,33 @@ pub fn start(root: PathBuf, engine: Arc<Mutex<crate::engine::Engine>>) -> Result
                                 s.traffic.download_bps = if dt > 0. { dd as f64 / dt } else { 0. };
                                 s.traffic.available = true;
                                 s.traffic.error = None;
-                                // Light traffic names no line. Keep the last answer of this
-                                // connection until another line clearly carries the traffic.
-                                if let Some(line) = lines
-                                    .as_ref()
-                                    .and_then(|lines| active_line(&src.lines, &s.lines, lines))
-                                {
-                                    s.traffic.active_line = Some(line);
+                                let outbounds = per_outbound(&stats, |tag| {
+                                    src.policies.iter().any(|policy| policy == tag)
+                                });
+                                for (tag, bytes) in &outbounds {
+                                    let more =
+                                        growth(s.outbounds.get(tag).copied().unwrap_or(0), *bytes);
+                                    // An automatic line is shown under the name of its node.
+                                    let name = src
+                                        .lines
+                                        .iter()
+                                        .find(|(line, _)| line == tag)
+                                        .map_or(tag, |(_, name)| name);
+                                    let carried = s.carried.entry(name.clone()).or_default();
+                                    *carried = carried.saturating_add(more);
                                 }
-                                if let Some(lines) = lines {
+                                s.outbounds = outbounds;
+                                s.since_line += 1;
+                                if !src.lines.is_empty() && s.since_line >= LINE_SAMPLES {
+                                    s.since_line = 0;
+                                    let lines = per_outbound(&stats, |tag| {
+                                        src.lines.iter().any(|(line, _)| line == tag)
+                                    });
+                                    // Light traffic names no line. Keep the last answer of this
+                                    // connection until another line clearly carries the traffic.
+                                    if let Some(line) = active_line(&src.lines, &s.lines, &lines) {
+                                        s.traffic.active_line = Some(line);
+                                    }
                                     s.lines = lines;
                                 }
                                 let point = Sample {
@@ -343,7 +347,7 @@ pub fn start(root: PathBuf, engine: Arc<Mutex<crate::engine::Engine>>) -> Result
                                     download_bps: s.traffic.download_bps,
                                 };
                                 s.traffic.samples.push(point);
-                                if s.traffic.samples.len() > 60 {
+                                if s.traffic.samples.len() > SAMPLES {
                                     s.traffic.samples.remove(0);
                                 }
                             }
@@ -360,11 +364,13 @@ pub fn start(root: PathBuf, engine: Arc<Mutex<crate::engine::Engine>>) -> Result
                     s.traffic.upload_bps = 0.;
                     s.traffic.download_bps = 0.;
                     if !["connecting", "reconnecting", "blocked"].contains(&src.state.as_str()) {
+                        // Also when no sample was taken yet: a short connection leaves nothing.
+                        crate::insights::clear();
                         end(&mut s);
                     }
                 }
             }
-            std::thread::sleep(Duration::from_secs(6));
+            std::thread::sleep(INTERVAL);
         }
     });
     Ok(())
@@ -372,15 +378,25 @@ pub fn start(root: PathBuf, engine: Arc<Mutex<crate::engine::Engine>>) -> Result
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn exact_integers_and_only_app_inbound() {
-        let (u,d)=parse(br#"{"stat":[{"name":"inbound>>>vpn-in>>>traffic>>>uplink","value":"9007199254740993"},{"name":"inbound>>>proxy-in>>>traffic>>>uplink","value":7},{"name":"inbound>>>vpn-in>>>traffic>>>downlink","value":17},{"name":"inbound>>>proxy-in>>>traffic>>>downlink","value":11},{"name":"inbound>>>ai-free-vpn-stats-in>>>traffic>>>downlink","value":1000}]}"#).unwrap();
-        assert_eq!(u, 9007199254741000);
-        assert_eq!(d, 28);
+    fn stats(entries: &[(&str, u64)]) -> Vec<(String, u64)> {
+        entries
+            .iter()
+            .map(|(name, bytes)| ((*name).to_owned(), *bytes))
+            .collect()
     }
     #[test]
-    fn rejects_negative_counter() {
-        assert!(parse(br#"{"stat":[{"name":"x","value":-1}]}"#).is_err());
+    fn exact_integers_and_only_app_inbound() {
+        let (u, d) = entrances(&stats(&[
+            ("inbound>>>vpn-in>>>traffic>>>uplink", 9007199254740993),
+            ("inbound>>>proxy-in>>>traffic>>>uplink", 7),
+            ("inbound>>>vpn-in>>>traffic>>>downlink", 17),
+            ("inbound>>>proxy-in>>>traffic>>>downlink", 11),
+            ("inbound>>>ai-free-vpn-stats-in>>>traffic>>>downlink", 1000),
+            ("outbound>>>proxy>>>traffic>>>downlink", 1000),
+        ]));
+        assert_eq!(u, 9007199254741000);
+        assert_eq!(d, 28);
+        assert_eq!((growth(5, 9), growth(9, 5)), (4, 5));
     }
     #[test]
     fn line_in_use_needs_clear_traffic_on_one_known_line() {
@@ -388,9 +404,17 @@ mod tests {
             ("line-000".to_owned(), "First".to_owned()),
             ("line-001".to_owned(), "Second".to_owned()),
         ];
-        let stats = named(br#"{"stat":[{"name":"outbound>>>line-000>>>traffic>>>uplink","value":"1000"},{"name":"outbound>>>line-000>>>traffic>>>downlink","value":70000},{"name":"outbound>>>line-001>>>traffic>>>downlink","value":4000},{"name":"outbound>>>line-009>>>traffic>>>downlink","value":900000},{"name":"outbound>>>direct>>>traffic>>>downlink","value":900000},{"name":"inbound>>>vpn-in>>>traffic>>>downlink","value":900000},{"name":"outbound>>>line-000>>>traffic>>>downlink>>>x","value":900000}]}"#).unwrap();
+        let stats = stats(&[
+            ("outbound>>>line-000>>>traffic>>>uplink", 1000),
+            ("outbound>>>line-000>>>traffic>>>downlink", 70000),
+            ("outbound>>>line-001>>>traffic>>>downlink", 4000),
+            ("outbound>>>line-009>>>traffic>>>downlink", 900000),
+            ("outbound>>>direct>>>traffic>>>downlink", 900000),
+            ("inbound>>>vpn-in>>>traffic>>>downlink", 900000),
+            ("outbound>>>line-000>>>traffic>>>downlink>>>x", 900000),
+        ]);
         // Only the lines of this connection count; both directions add up.
-        let first = per_line(stats, &lines);
+        let first = per_outbound(&stats, |tag| lines.iter().any(|(line, _)| line == tag));
         assert_eq!(
             first,
             HashMap::from([
@@ -398,8 +422,6 @@ mod tests {
                 ("line-001".to_owned(), 4000)
             ])
         );
-        assert_eq!(named(br#"{}"#).unwrap(), vec![]);
-        assert!(named(br#"{"stat":[{"name":"x","value":-1}]}"#).is_err());
         assert_eq!(
             busiest(&HashMap::new(), &first).as_deref(),
             Some("line-000")

@@ -169,3 +169,12 @@ Use test-only roots, loopback fixtures and disposable emulators. Stop each faile
 - Rust 1.100.1, Tauri 2.13.1 and refreshed locks cover Dependabot #9 to #13. The glib and GTK macro patches are retired because Tauri's glib 0.22 contains the fix.
 - Names a person gave to subscription lines survive updates. Errors of the privileged helper are shown as translated messages instead of codes.
 - Remaining limits: the silent-line recovery was not run on a live tunnel, a physical phone or native Windows. Nightly heavy gate still has no self-hosted runner.
+
+### 2026-12-24 Statistics page and interface review (next version)
+
+- Input: the owner asked for a statistics page with five rule cards that swipe sideways, a review of the whole interface, distinct icons on the About page, and functions informed by two reference products. References were studied for behaviour only; no code or asset was copied.
+- Added: Statistics tab (speed, bytes per line, rules, hosts, DNS), direct regions (mainland China, Iran, Russia), distinct icons.
+- Changed: forms and menus are cards; switches show their state in colour; rule rows keep one layout at every width; the save bar no longer floats above unused space on phones, where the tab bar had been reserved twice; page titles no longer cut text beneath them.
+- Removed: four superseded style sheets, unused style rules and 202 unused translations.
+- Finding: a first list of 41 regions passed every unit test but the official core refused 38 of them, because its geodata has no such entries. The list now holds only covered regions and a core test runs all of them.
+- Remaining limits: no physical phone, native Windows or Linux run. Settings backup, a choice of final exit and geodata progress are not implemented.

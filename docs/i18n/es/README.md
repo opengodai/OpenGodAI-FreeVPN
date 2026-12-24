@@ -17,7 +17,8 @@ El repositorio y las versiones de GitHub son privados. Las descargas requieren u
 Las funciones dependen de la versión instalada y del sistema.
 
 - Conexión: gestiona nodos y suscripciones juntos, con importación, búsqueda y grupos. En la versión de escritorio puedes medir la latencia de todos los nodos con un clic.
-- Panel de trabajo: diagnóstico de red, tráfico en directo y navegador virtual.
+- Estadísticas: velocidad, tráfico por línea, reglas aplicadas y dominios contactados en la sesión actual, solo en memoria y borrados al desconectar.
+- Espacio de trabajo: diagnóstico de red y navegador virtual.
 - Ajustes: red, DNS, enrutamiento, temas y nueve idiomas; información, actualizaciones y privacidad agrupadas.
 - Las banderas de países y regiones conservan sus proporciones originales. Arrastra el huevo o la paloma sin activar una conexión.
 - Cambia de nodo desde la bandeja del escritorio; el verde indica que la conexión del nodo actual ha sido verificada.

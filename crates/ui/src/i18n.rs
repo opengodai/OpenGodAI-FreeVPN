@@ -1,6 +1,6 @@
 //! Application-owned text only. User names, inputs, URLs, and provider data are never rewritten.
 use leptos::prelude::*;
-use std::{cell::RefCell, sync::OnceLock};
+use std::{cell::RefCell, collections::HashMap, sync::OnceLock};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[repr(usize)]
@@ -118,19 +118,28 @@ fn catalog() -> &'static Vec<[String; 9]> {
             .expect("checked translation catalog")
     })
 }
+/// The first entry holding a text in any language, as a page asks for dozens of texts at once.
+fn index() -> &'static HashMap<&'static str, usize> {
+    static INDEX: OnceLock<HashMap<&'static str, usize>> = OnceLock::new();
+    INDEX.get_or_init(|| {
+        let mut index = HashMap::new();
+        for (position, entry) in catalog().iter().enumerate() {
+            for text in entry {
+                index.entry(text.as_str()).or_insert(position);
+            }
+        }
+        index
+    })
+}
 pub fn translate(text: &str, language: Language) -> String {
-    let index = language as usize;
-    catalog()
-        .iter()
-        .find(|entry| entry.iter().any(|candidate| candidate == text))
-        .map(|entry| entry[index].clone())
+    index()
+        .get(text)
+        .map(|entry| catalog()[*entry][language as usize].clone())
         .unwrap_or_else(|| text.to_owned())
 }
 /// Whether `text` is one of the application's own catalog strings.
 pub fn known(text: &str) -> bool {
-    catalog()
-        .iter()
-        .any(|entry| entry.iter().any(|candidate| candidate == text))
+    index().contains_key(text)
 }
 pub fn tr(text: &str) -> String {
     translate(text, current())

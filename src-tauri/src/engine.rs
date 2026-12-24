@@ -39,6 +39,8 @@ pub struct Engine {
     log_redactions: Vec<String>,
     /// Line tags and node names of the running automatic selection; empty for any other node.
     auto_lines: Vec<(String, String)>,
+    /// Tags of the running ways out whose bytes are shown per policy.
+    policies: Vec<String>,
     connect_ticket: std::sync::Arc<std::sync::atomic::AtomicU64>,
 }
 fn core_generation(ready: &Value, helper: Option<u32>) -> u64 {
@@ -207,6 +209,7 @@ impl Engine {
             log_partial: String::new(),
             log_redactions: vec![],
             auto_lines: vec![],
+            policies: vec![],
             connect_ticket: std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0)),
         })
     }
@@ -1063,6 +1066,7 @@ impl Engine {
                 log_partial: current.log_partial.clone(),
                 log_redactions: current.log_redactions.clone(),
                 auto_lines: vec![],
+                policies: vec![],
                 connect_ticket: current.connect_ticket.clone(),
             };
             current.state = "connecting".into();
@@ -1085,6 +1089,7 @@ impl Engine {
                 current.stats_port = worker.stats_port;
                 current.log_redactions = worker.log_redactions;
                 current.auto_lines = worker.auto_lines;
+                current.policies = worker.policies;
                 current.log_offset = worker.log_offset;
                 current.log_partial.clear();
                 current.finish_start(prepared)
@@ -1214,6 +1219,8 @@ impl Engine {
         }
         let cache = json!({"profileId":profile.summary.id,"hash":graph_hash,"updated":stamp,"outbounds":config["outbounds"]});
         self.auto_lines = auto_lines;
+        crate::insights::attach(&mut config, &self.root);
+        self.policies = crate::insights::policy_tags(&config);
         self.stats_port = Some(crate::traffic_stats::configure(&mut config)?);
         #[cfg(target_os = "macos")]
         if self.network.kill_switch {
@@ -1506,6 +1513,7 @@ impl Engine {
         crate::privacy::purge_runtime_configs(&self.root)?;
         self.stats_port = None;
         self.auto_lines.clear();
+        self.policies.clear();
         self.helper = false;
         Ok(())
     }
@@ -1532,11 +1540,11 @@ impl Engine {
     pub fn traffic_source(&mut self) -> crate::traffic_stats::Source {
         let (snapshot, generation) = self.active_snapshot();
         crate::traffic_stats::Source {
-            core: self.core.clone(),
             port: self.stats_port,
             generation,
             state: snapshot.state,
             lines: self.auto_lines.clone(),
+            policies: self.policies.clone(),
         }
     }
     /// Asks the privileged supervisor to replace the running core. The tunnel configuration, the
@@ -1589,6 +1597,8 @@ impl Engine {
         #[cfg(target_os = "android")]
         {
             crate::full_config::mobile_proxy_entry(&mut config);
+            crate::insights::attach(&mut config, &self.root);
+            self.policies = crate::insights::policy_tags(&config);
             self.stats_port = Some(crate::traffic_stats::configure(&mut config)?);
         }
         if !crate::routing_assets::references(&config).is_empty() {
@@ -2524,8 +2534,13 @@ mod tests {
             fragmentation: true,
             exclude_apns: true,
             routing_mode: "bypass_cn".into(),
+            rules: ai_free_vpn_model::regions::REGIONS
+                .iter()
+                .flat_map(|code| ai_free_vpn_model::regions::direct(code, code))
+                .collect(),
             ..Default::default()
         };
+        crate::network::validate(&settings).unwrap();
         validate_transport_options(&out, &settings).unwrap();
         let mut config = build_config(out, true);
         crate::network::apply(&mut config, &settings);
@@ -2542,7 +2557,7 @@ mod tests {
         assert!(
             result.status.success(),
             "{}",
-            String::from_utf8_lossy(&result.stderr)
+            String::from_utf8_lossy(&[result.stdout, result.stderr].concat())
         );
     }
     #[test]

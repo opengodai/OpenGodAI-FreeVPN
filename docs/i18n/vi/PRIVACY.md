@@ -16,6 +16,8 @@ Chính sách này áp dụng cho OpenGodAI FreeVPN. OpenGodAI (@opengodai) độ
 
 Địa chỉ nút, thông tin xác thực, liên kết đăng ký, DNS và định tuyến phục vụ kết nối đã chọn. Ngôn ngữ, giao diện và tùy chọn trình duyệt cá nhân hóa ứng dụng. Trạng thái, bộ nhớ đệm địa chỉ và dữ liệu khôi phục phục vụ vận hành, thoát an toàn. Bộ đếm và kết quả kiểm tra chỉ dùng cho phiên; lớp VPN không lưu nhật ký truy cập, truy vấn DNS hoặc lịch sử lưu lượng.
 
+Khi đang kết nối, trang Thống kê hiển thị các tên miền hoặc địa chỉ đã truy cập trong phiên này, các quy tắc được áp dụng và số lượng kết nối. Dữ liệu này chỉ nằm trong bộ nhớ của thiết bị, bị xóa khi ngắt kết nối, không được ghi vào tệp và không được gửi cho bất kỳ ai.
+
 ## 3. Yêu cầu mạng
 
 Trang chính chỉ đọc độ trễ đã lưu tạm trên thiết bị, không định kỳ liên hệ dịch vụ kiểm tra. Làm mới thủ công hoặc kiểm tra tất cả máy chủ mới bắt đầu phép đo. Khi kết nối vẫn thực hiện xác minh khả dụng cần thiết.

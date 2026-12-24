@@ -28,7 +28,7 @@ prost = "=0.14.6"
 rqrr = "=0.11.0"
 image = { version = "=0.25.10", default-features = false, features = ["png", "jpeg", "webp", "bmp"] }
 reqwest = { version = "=0.13.5", default-features = false, features = ["blocking", "rustls", "gzip", "brotli", "socks", "stream"] }
-tokio = { version = "=1.55.0", features = ["macros", "time", "sync"] }
+tokio = { version = "=1.55.0", features = ["io-util", "macros", "net", "time", "sync"] }
 futures-util = "=0.3.34"
 url = "=2.5.9"
 base64 = "=0.23.1"

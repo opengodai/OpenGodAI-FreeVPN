@@ -16,6 +16,8 @@ Dit beleid geldt voor OpenGodAI FreeVPN. OpenGodAI (@opengodai) onderhoudt de cl
 
 Nodeadressen, inloggegevens, abonnementslinks, DNS en routering dienen de gekozen verbindingen. Taal, thema en browservoorkeuren personaliseren de app. Verbindingsstatus, adrescache en herstelgegevens ondersteunen werking en veilig afsluiten. Tellers en testresultaten gelden voor de sessie; de VPN-laag bewaart geen surf-, DNS-query- of historische verkeerslogboeken.
 
+Tijdens de verbinding toont de pagina Statistieken de domeinen of adressen die in deze sessie zijn benaderd, de toegepaste regels en het aantal verbindingen. Deze gegevens staan alleen in het geheugen van uw apparaat, worden bij het verbreken gewist en worden niet in een bestand opgeslagen of naar iemand verzonden.
+
 ## 3. Netwerkverzoeken
 
 De startpagina leest alleen lokaal gecachte latentie en neemt niet periodiek contact op met een testdienst. Handmatig vernieuwen of alle nodes testen start metingen. Bij verbinden blijft de noodzakelijke beschikbaarheidscontrole actief.

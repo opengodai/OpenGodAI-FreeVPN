@@ -485,11 +485,11 @@ fn official_core_moves_new_connections_to_the_fastest_line_that_answers() {
 
     // The label names the line that carried the traffic.
     let source = crate::traffic_stats::Source {
-        core: core.clone(),
         port: engine.stats_port,
         generation: 1,
         state: "connected".into(),
         lines: engine.auto_lines.clone(),
+        policies: engine.policies.clone(),
     };
     let label = |line: &str| {
         let before = crate::traffic_stats::line_totals(&source).unwrap();

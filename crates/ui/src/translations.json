@@ -66,28 +66,6 @@
     "QR 라우팅 규칙을 초안에 병합"
   ],
   [
-    ".onion 地址（可选）",
-    ".onion 地址（可選）",
-    ".onion address (optional)",
-    "Adresse .onion (facultative)",
-    ".onion-Adresse (optional)",
-    ".onion-adres (optioneel)",
-    "Dirección .onion (opcional)",
-    "Địa chỉ .onion (tùy chọn)",
-    ".onion 주소(선택 사항)"
-  ],
-  [
-    "API 密钥",
-    "API 密鑰",
-    "API key",
-    "Clé API",
-    "API-Schlüssel",
-    "API-sleutel",
-    "Clave API",
-    "Khóa API",
-    "API 키"
-  ],
-  [
     "Android 手机",
     "Android 手機",
     "Android phone",
@@ -143,17 +121,6 @@
     "Cloudflare 측정 지점"
   ],
   [
-    "DNS 与隧道",
-    "DNS 與隧道",
-    "DNS and tunnel",
-    "DNS et tunnel",
-    "DNS und Tunnel",
-    "DNS en tunnel",
-    "DNS y túnel",
-    "DNS và đường hầm",
-    "DNS 및 터널"
-  ],
-  [
     "DNS 查询策略",
     "DNS 查詢策略",
     "DNS query strategy",
@@ -174,17 +141,6 @@
     "Ajustes DNS",
     "Cài đặt DNS",
     "DNS 설정"
-  ],
-  [
-    "DNS、路由与隧道设置已保存 · 下次连接生效",
-    "DNS、路由與隧道設置已保存 · 下次連接生效",
-    "DNS, routing, and tunnel settings saved; effective on the next connection",
-    "Paramètres DNS, routage et tunnel enregistrés ; applicables à la prochaine connexion",
-    "DNS-, Routing- und Tunneleinstellungen gespeichert; gelten ab der nächsten Verbindung",
-    "DNS-, routerings- en tunnelinstellingen opgeslagen; gelden vanaf de volgende verbinding",
-    "Ajustes de DNS, enrutamiento y túnel guardados; se aplican en la próxima conexión",
-    "Đã lưu DNS, định tuyến và đường hầm; áp dụng ở lần kết nối tiếp theo",
-    "DNS, 라우팅 및 터널 설정을 저장했습니다. 다음 연결부터 적용됩니다"
   ],
   [
     "HTTP 延迟",
@@ -286,61 +242,6 @@
     "Mac 데스크톱"
   ],
   [
-    "PanAPI 密钥无效",
-    "PanAPI 密鑰無效",
-    "Invalid PanAPI key",
-    "Clé PanAPI invalide",
-    "Ungültiger PanAPI-Schlüssel",
-    "Ongeldige PanAPI-sleutel",
-    "Clave PanAPI no válida",
-    "Khóa PanAPI không hợp lệ",
-    "잘못된 PanAPI 키입니다"
-  ],
-  [
-    "PanAPI 返回了无效响应",
-    "PanAPI 返回了無效響應",
-    "PanAPI returned an invalid response",
-    "PanAPI a renvoyé une réponse invalide",
-    "PanAPI lieferte eine ungültige Antwort",
-    "PanAPI gaf een ongeldig antwoord",
-    "PanAPI devolvió una respuesta no válida",
-    "PanAPI trả về phản hồi không hợp lệ",
-    "PanAPI에서 잘못된 응답을 반환했습니다"
-  ],
-  [
-    "PanAPI 返回了无效模型列表",
-    "PanAPI 返回了無效模型列表",
-    "PanAPI returned an invalid model list",
-    "PanAPI a renvoyé une liste de modèles invalide",
-    "PanAPI lieferte eine ungültige Modellliste",
-    "PanAPI gaf een ongeldige modellenlijst",
-    "PanAPI devolvió una lista de modelos no válida",
-    "PanAPI trả về danh sách mô hình không hợp lệ",
-    "PanAPI에서 잘못된 모델 목록을 반환했습니다"
-  ],
-  [
-    "PanAPI 连接",
-    "PanAPI 連接",
-    "PanAPI connection",
-    "Connexion PanAPI",
-    "PanAPI-Verbindung",
-    "PanAPI-verbinding",
-    "Conexión PanAPI",
-    "Kết nối PanAPI",
-    "PanAPI 연결"
-  ],
-  [
-    "SOCKS5 · 127.0.0.1:{} · 仅供本机应用使用",
-    "SOCKS5 · 127.0.0.1:{} · 僅供本機應用使用",
-    "SOCKS5 · 127.0.0.1:{} · Local applications only",
-    "SOCKS5 · 127.0.0.1:{} · Applications locales uniquement",
-    "SOCKS5 · 127.0.0.1:{} · Nur lokale Anwendungen",
-    "SOCKS5 · 127.0.0.1:{} · Alleen lokale apps",
-    "SOCKS5 · 127.0.0.1:{} · Solo aplicaciones locales",
-    "SOCKS5 · 127.0.0.1:{} · Chỉ ứng dụng trên máy",
-    "SOCKS5 · 127.0.0.1:{} · 로컬 앱 전용"
-  ],
-  [
     "TLS 分片需要 TLS 或 REALITY 节点",
     "TLS 分片需要 TLS 或 REALITY 節點",
     "TLS fragmentation requires a TLS or REALITY node",
@@ -361,17 +262,6 @@
     "Fragmentación del saludo TLS",
     "Phân mảnh bắt tay TLS",
     "TLS 핸드셰이크 분할"
-  ],
-  [
-    "TUN 全局隧道",
-    "TUN 全局隧道",
-    "TUN system tunnel",
-    "Tunnel système TUN",
-    "TUN-Systemtunnel",
-    "TUN-systeemtunnel",
-    "Túnel del sistema TUN",
-    "Đường hầm hệ thống TUN",
-    "TUN 시스템 터널"
   ],
   [
     "Tor 出口",
@@ -407,17 +297,6 @@
     "User-Agent는 최대 512바이트의 출력 가능한 ASCII 텍스트여야 합니다"
   ],
   [
-    "VPN → Tor",
-    "VPN → Tor",
-    "VPN → Tor",
-    "VPN → Tor",
-    "VPN → Tor",
-    "VPN → Tor",
-    "VPN → Tor",
-    "VPN → Tor",
-    "VPN → Tor"
-  ],
-  [
     "VPN 连接",
     "VPN 連線",
     "VPN connection",
@@ -451,28 +330,6 @@
     "Windows 데스크톱"
   ],
   [
-    "Xray 内核与规则数据",
-    "Xray 核心與規則資料",
-    "Xray core and rule data",
-    "Moteur Xray et données de règles",
-    "Xray-Core und Regeldaten",
-    "Xray-kern en regelgegevens",
-    "Núcleo Xray y datos de reglas",
-    "Lõi Xray và dữ liệu quy tắc",
-    "Xray 코어 및 규칙 데이터"
-  ],
-  [
-    "Xray 内核正在运行 · 未进行外网连通性测试",
-    "Xray 內核正在運行 · 未進行外網連通性測試",
-    "Xray is running · Internet connectivity has not been tested",
-    "Xray fonctionne · La connexion Internet n’a pas été testée",
-    "Xray läuft · Internetverbindung nicht geprüft",
-    "Xray draait · Internetverbinding niet getest",
-    "Xray está activo · Conexión a Internet sin comprobar",
-    "Xray đang chạy · Chưa kiểm tra kết nối Internet",
-    "Xray 실행 중 · 인터넷 연결은 확인하지 않았습니다"
-  ],
-  [
     "Xray 安全字段存在非规范大小写或混淆别名，请使用标准字段名",
     "Xray 安全欄位包含非標準大小寫或混淆別名，請使用標準欄位名稱",
     "Xray security fields contain noncanonical case or ambiguous aliases. Use standard field names.",
@@ -482,28 +339,6 @@
     "Los campos de seguridad de Xray tienen mayúsculas no estándar o alias ambiguos. Usa los nombres estándar.",
     "Trường bảo mật Xray có kiểu chữ không chuẩn hoặc bí danh gây nhầm lẫn. Hãy dùng tên trường chuẩn.",
     "Xray 보안 필드의 대소문자 또는 별칭이 표준과 다릅니다. 표준 필드 이름을 사용하세요."
-  ],
-  [
-    "awaiting command · 点击电源连接",
-    "awaiting command · 點擊電源連接",
-    "awaiting command · Press power to connect",
-    "En attente · Appuyez sur Marche pour vous connecter",
-    "Warte auf Befehl · Zum Verbinden Ein/Aus drücken",
-    "Wacht op opdracht · Druk op de aan-uitknop om te verbinden",
-    "Esperando · Pulsa encendido para conectar",
-    "Đang chờ · Nhấn nút nguồn để kết nối",
-    "명령 대기 중 · 전원 버튼을 눌러 연결하세요"
-  ],
-  [
-    "awaiting tunnel · 点击电源取消",
-    "awaiting tunnel · 點擊電源取消",
-    "awaiting tunnel · Press power to cancel",
-    "Tunnel en attente · Appuyez sur Marche pour annuler",
-    "Warte auf Tunnel · Zum Abbrechen Ein/Aus drücken",
-    "Wacht op tunnel · Druk op de aan-uitknop om te annuleren",
-    "Esperando túnel · Pulsa encendido para cancelar",
-    "Đang chờ đường hầm · Nhấn nút nguồn để hủy",
-    "터널 대기 중 · 전원 버튼을 눌러 취소하세요"
   ],
   [
     "fakeDns 与兼容别名 fakedns 不能同时出现",
@@ -517,17 +352,6 @@
     "fakeDns와 이전 별칭 fakedns를 함께 사용할 수 없습니다"
   ],
   [
-    "session running · 点击电源断开",
-    "session running · 點擊電源斷開",
-    "session running · Press power to disconnect",
-    "Session active · Appuyez sur Marche pour déconnecter",
-    "Sitzung läuft · Zum Trennen Ein/Aus drücken",
-    "Sessie actief · Druk op de aan-uitknop om te verbreken",
-    "Sesión activa · Pulsa encendido para desconectar",
-    "Phiên đang chạy · Nhấn nút nguồn để ngắt kết nối",
-    "세션 실행 중 · 전원 버튼을 눌러 연결을 해제하세요"
-  ],
-  [
     "version 仅支持 min/max 版本声明",
     "version 僅支援 min/max 版本宣告",
     "version supports only min/max declarations",
@@ -537,17 +361,6 @@
     "version solo admite declaraciones min/max",
     "version chỉ hỗ trợ khai báo min/max",
     "version은 min/max 선언만 지원합니다"
-  ],
-  [
-    "vless://… 或 https://…",
-    "vless://… 或 https://…",
-    "vless://… or https://…",
-    "vless://… ou https://…",
-    "vless://… oder https://…",
-    "vless://… of https://…",
-    "vless://… o https://…",
-    "vless://… hoặc https://…",
-    "vless://… 또는 https://…"
   ],
   [
     "{} 节点",
@@ -638,17 +451,6 @@
     "마지막 업데이트"
   ],
   [
-    "上次检查",
-    "上次檢查",
-    "Last checked",
-    "Dernière vérification",
-    "Zuletzt geprüft",
-    "Laatst gecontroleerd",
-    "Última comprobación",
-    "Lần kiểm tra gần nhất",
-    "최근 확인"
-  ],
-  [
     "上移",
     "上移",
     "Move up",
@@ -691,17 +493,6 @@
     "Descarga",
     "Tải xuống",
     "다운로드"
-  ],
-  [
-    "下载与上传各 {} MB，合计约 {} MB（另含协议开销）。测试期间会占用当前连接带宽。",
-    "下載與上傳各 {} MB，合計約 {} MB（另含協議開銷）。測試期間會佔用當前連接帶寬。",
-    "Download and upload {} MB each, approximately {} MB total plus protocol overhead. Testing uses bandwidth on the current connection.",
-    "Télécharge et envoie {} Mo chacun, soit environ {} Mo plus les données du protocole. Le test consomme le trafic de la connexion actuelle.",
-    "Je {} MB Download und Upload, insgesamt etwa {} MB zuzüglich Protokolldaten. Der Test verbraucht Daten der aktuellen Verbindung.",
-    "Downloadt en uploadt elk {} MB, samen circa {} MB plus protocolverkeer. De test gebruikt data van de huidige verbinding.",
-    "Descarga y sube {} MB por sentido, unos {} MB más los datos del protocolo. La prueba consume tráfico de la conexión actual.",
-    "Tải xuống và tải lên mỗi chiều {} MB, tổng khoảng {} MB cộng dữ liệu giao thức. Phép đo sử dụng lưu lượng của kết nối hiện tại.",
-    "다운로드와 업로드 각각 {} MB, 총 약 {} MB에 프로토콜 데이터가 추가됩니다. 현재 연결의 데이터를 사용합니다."
   ],
   [
     "下载中",
@@ -770,17 +561,6 @@
     "지원하지 않는 인터페이스 언어입니다"
   ],
   [
-    "不支持的目标语言",
-    "不支持的目標語言",
-    "Unsupported target language",
-    "Langue cible non prise en charge",
-    "Nicht unterstützte Zielsprache",
-    "Niet-ondersteunde doeltaal",
-    "Idioma de destino no compatible",
-    "Ngôn ngữ đích không được hỗ trợ",
-    "지원하지 않는 대상 언어입니다"
-  ],
-  [
     "为你的自由而构建",
     "為你的自由而構建",
     "Built for your freedom",
@@ -812,28 +592,6 @@
     "Tema",
     "Chủ đề",
     "테마"
-  ],
-  [
-    "主题与界面语言",
-    "主題與介面語言",
-    "Theme and interface language",
-    "Thème et langue de l’interface",
-    "Design und Oberflächensprache",
-    "Thema en interfacetaal",
-    "Tema e idioma de la interfaz",
-    "Chủ đề và ngôn ngữ giao diện",
-    "테마 및 인터페이스 언어"
-  ],
-  [
-    "主题仅在本次会话生效，无法保存偏好",
-    "主題僅在本次工作階段生效，無法儲存偏好",
-    "Theme applies to this session only; preference could not be saved",
-    "Thème appliqué à cette session ; préférence non enregistrée",
-    "Design gilt nur für diese Sitzung; Speichern fehlgeschlagen",
-    "Thema geldt alleen voor deze sessie; opslaan mislukt",
-    "El tema solo se aplica a esta sesión; no se pudo guardar",
-    "Chủ đề chỉ áp dụng cho phiên này; không lưu được tùy chọn",
-    "이 세션에만 테마 적용; 환경설정을 저장하지 못했습니다"
   ],
   [
     "二维码图片",
@@ -869,28 +627,6 @@
     "IPv6만 사용"
   ],
   [
-    "仅使用 XTLS 官方稳定发布并校验 SHA-256。应用运行时按周期更新；连接或断网保护期间暂缓，更新失败保留当前组件。",
-    "僅使用 XTLS 官方穩定版本並驗證 SHA-256。App 執行時依週期更新；連線或斷網保護期間暫緩，失敗時保留目前元件。",
-    "Use only XTLS stable releases with SHA-256 verification. Scheduled updates run while the app is open, wait during connection or kill-switch protection, and retain current components on failure.",
-    "Versions stables XTLS uniquement, vérifiées par SHA-256. Les mises à jour planifiées nécessitent l’application ouverte, attendent pendant une connexion ou la protection et conservent les composants en cas d’échec.",
-    "Nur stabile XTLS-Versionen mit SHA-256-Prüfung. Geplante Updates laufen bei geöffneter App, warten bei Verbindung oder aktivem Notausschalter und behalten bei Fehlern die aktuellen Komponenten.",
-    "Alleen stabiele XTLS-releases met SHA-256-controle. Geplande updates vereisen een geopende app, wachten tijdens verbinding of noodstop en behouden huidige onderdelen bij fouten.",
-    "Solo versiones estables de XTLS verificadas con SHA-256. Las actualizaciones programadas requieren la aplicación abierta, esperan durante la conexión o bloqueo y conservan los componentes si fallan.",
-    "Chỉ dùng bản ổn định XTLS có xác minh SHA-256. Cập nhật theo lịch khi ứng dụng mở, tạm hoãn lúc đang kết nối hoặc chặn mạng và giữ thành phần hiện tại nếu thất bại.",
-    "SHA-256으로 검증한 XTLS 안정 버전만 사용합니다. 앱이 열려 있을 때 주기적으로 업데이트하며, 연결 또는 킬 스위치 사용 중에는 미루고 실패 시 기존 구성 요소를 유지합니다."
-  ],
-  [
-    "仅发送你输入的内容",
-    "僅傳送你輸入的內容",
-    "Only your submitted text is sent",
-    "Seul votre texte soumis est envoyé",
-    "Nur eingereichten Text senden",
-    "Alleen uw ingediende tekst wordt verzonden",
-    "Solo se envía el texto que presenta",
-    "Chỉ gửi nội dung bạn nhập",
-    "제출한 텍스트만 전송"
-  ],
-  [
     "从上向下匹配，第一条命中生效。规则修改后点击保存。",
     "從上向下匹配，第一條命中生效。規則修改後點擊保存。",
     "Rules are matched from top to bottom; the first match wins. Save after editing.",
@@ -913,17 +649,6 @@
     "클립보드에서 라우팅 가져오기"
   ],
   [
-    "从左侧选择节点，或点击 + 导入",
-    "從左側選擇節點，或點擊 + 導入",
-    "Select a node on the left, or click + to import",
-    "Choisissez un nœud à gauche ou cliquez sur + pour importer",
-    "Links einen Knoten wählen oder mit + importieren",
-    "Kies links een node of klik op + om te importeren",
-    "Selecciona un nodo a la izquierda o pulsa + para importar",
-    "Chọn nút bên trái hoặc nhấn + để nhập",
-    "왼쪽에서 노드를 선택하거나 +를 눌러 가져오세요"
-  ],
-  [
     "代理",
     "代理",
     "Proxy",
@@ -933,17 +658,6 @@
     "Proxy",
     "Proxy",
     "프록시"
-  ],
-  [
-    "代理、直连与规则顺序",
-    "代理、直連與規則順序",
-    "Proxy, direct access and rule order",
-    "Proxy, accès direct et ordre des règles",
-    "Proxy, Direktzugriff und Regelreihenfolge",
-    "Proxy, directe toegang en regelvolgorde",
-    "Proxy, acceso directo y orden de reglas",
-    "Proxy, kết nối trực tiếp và thứ tự quy tắc",
-    "프록시, 직접 연결 및 규칙 순서"
   ],
   [
     "代理核心异常退出后保持阻断，主动断开才解除。防火墙环境无法确证安全时拒绝连接，不清空其他组件的状态。",
@@ -1023,39 +737,6 @@
     "나"
   ],
   [
-    "你的网络，你的规则",
-    "你的網絡，你的規則",
-    "Your network. Your rules.",
-    "Votre réseau. Vos règles.",
-    "Ihr Netzwerk. Ihre Regeln.",
-    "Uw netwerk. Uw regels.",
-    "Tu red. Tus reglas.",
-    "Mạng của bạn. Quy tắc của bạn.",
-    "나의 네트워크, 나의 규칙."
-  ],
-  [
-    "使用官方 Tor Browser 访问 .onion。先连接本应用的 TUN，再启动 Tor，会话使用 VPN → Tor 路径。Tor 连接和线路状态以 Tor Browser 为准。",
-    "使用官方 Tor Browser 訪問 .onion。先連接本應用的 TUN，再啓動 Tor，會話使用 VPN → Tor 路徑。Tor 連接和線路狀態以 Tor Browser 為準。",
-    "Use official Tor Browser for .onion sites. Connect this app's TUN first, then launch Tor for a VPN → Tor path. Check Tor Browser for Tor circuit and connection status.",
-    "Utilisez Tor Browser officiel pour les sites .onion. Connectez d’abord le TUN de cette application, puis lancez Tor pour suivre VPN → Tor. Consultez Tor Browser pour l’état des circuits et de la connexion.",
-    "Für .onion die offizielle Tor-Browser-Version verwenden. Erst den TUN dieser App verbinden, dann Tor für VPN → Tor starten. Verbindungs- und Schaltkreisstatus zeigt Tor Browser.",
-    "Gebruik de officiële Tor Browser voor .onion. Verbind eerst de TUN van deze app en start daarna Tor voor VPN → Tor. Bekijk de circuit- en verbindingsstatus in Tor Browser.",
-    "Usa Tor Browser oficial para .onion. Conecta primero el TUN de esta app y abre Tor para la ruta VPN → Tor. Consulta los circuitos y la conexión en Tor Browser.",
-    "Dùng Tor Browser chính thức cho .onion. Kết nối TUN của ứng dụng trước, rồi mở Tor theo đường VPN → Tor. Xem trạng thái kết nối và mạch Tor trong Tor Browser.",
-    ".onion 사이트에는 공식 Tor Browser를 사용하세요. 먼저 이 앱의 TUN을 연결한 후 Tor를 실행하면 VPN → Tor 경로를 사용합니다. 회로 및 연결 상태는 Tor Browser에서 확인하세요."
-  ],
-  [
-    "使用官方 Xray Freedom 分片。节点必须使用 TLS 或 REALITY；已有 dialerProxy 的配置会被拒绝。",
-    "使用官方 Xray Freedom 分片。節點必須使用 TLS 或 REALITY；已有 dialerProxy 的配置會被拒絕。",
-    "Uses official Xray Freedom fragmentation. The node must use TLS or REALITY; configurations with an existing dialerProxy are rejected.",
-    "Utilise la fragmentation officielle Xray Freedom. Le nœud doit utiliser TLS ou REALITY ; les configurations possédant déjà dialerProxy sont refusées.",
-    "Verwendet die offizielle Xray-Freedom-Fragmentierung. Der Knoten muss TLS oder REALITY nutzen; Konfigurationen mit vorhandenem dialerProxy werden abgelehnt.",
-    "Gebruikt officiële Xray Freedom-fragmentatie. De node moet TLS of REALITY gebruiken; configuraties met een bestaande dialerProxy worden geweigerd.",
-    "Usa la fragmentación oficial de Xray Freedom. El nodo debe usar TLS o REALITY; se rechazan configuraciones que ya tengan dialerProxy.",
-    "Dùng phân mảnh Xray Freedom chính thức. Nút phải dùng TLS hoặc REALITY; từ chối cấu hình đã có dialerProxy.",
-    "공식 Xray Freedom 분할을 사용합니다. 노드는 TLS 또는 REALITY를 사용해야 하며 기존 dialerProxy가 있는 구성은 거부됩니다."
-  ],
-  [
     "使用所选节点城市位置",
     "使用所選節點城市位置",
     "Use the selected node's city",
@@ -1067,17 +748,6 @@
     "선택한 노드의 도시 사용"
   ],
   [
-    "使用本机 PanAPI",
-    "使用本機 PanAPI",
-    "Use local PanAPI",
-    "Utiliser PanAPI local",
-    "Lokales PanAPI verwenden",
-    "Lokale PanAPI gebruiken",
-    "Usar PanAPI local",
-    "Dùng PanAPI trên máy",
-    "로컬 PanAPI 사용"
-  ],
-  [
     "保存名称",
     "保存名稱",
     "Save name",
@@ -1087,17 +757,6 @@
     "Guardar nombre",
     "Lưu tên",
     "이름 저장"
-  ],
-  [
-    "保存并校验",
-    "保存並校驗",
-    "Save and validate",
-    "Enregistrer et valider",
-    "Speichern und prüfen",
-    "Opslaan en valideren",
-    "Guardar y validar",
-    "Lưu và kiểm tra",
-    "저장 및 검증"
   ],
   [
     "保存当前路由为预设",
@@ -1120,17 +779,6 @@
     "Guardar nivel de registro",
     "Lưu mức nhật ký",
     "로그 수준 저장"
-  ],
-  [
-    "保存来源、刷新节点、查看流量与到期时间。更新失败保留旧节点。",
-    "保存來源、刷新節點、查看流量與到期時間。更新失敗保留舊節點。",
-    "Save sources, refresh nodes, and view usage and expiry. Failed updates preserve existing nodes.",
-    "Enregistrez les sources, actualisez les nœuds et consultez l’usage et l’expiration. Les échecs conservent les nœuds existants.",
-    "Quellen speichern, Knoten aktualisieren sowie Verbrauch und Ablauf prüfen. Bei Fehlern bleiben vorhandene Knoten erhalten.",
-    "Sla bronnen op, vernieuw nodes en bekijk verbruik en vervaldatum. Bij mislukte updates blijven bestaande nodes behouden.",
-    "Guarda fuentes, actualiza nodos y consulta consumo y vencimiento. Si falla una actualización, se conservan los nodos existentes.",
-    "Lưu nguồn, cập nhật nút và xem lưu lượng, hạn dùng. Cập nhật thất bại vẫn giữ các nút hiện có.",
-    "소스를 저장하고 노드를 갱신하며 사용량과 만료일을 확인합니다. 업데이트 실패 시 기존 노드를 유지합니다."
   ],
   [
     "保存虚拟配置",
@@ -1199,17 +847,6 @@
     "이 구독에 안전하지 않은 TLS 허용"
   ],
   [
-    "全球节点",
-    "全球節點",
-    "Global nodes",
-    "Nœuds mondiaux",
-    "Globale Knoten",
-    "Wereldwijde nodes",
-    "Nodos globales",
-    "Máy chủ toàn cầu",
-    "전 세계 노드"
-  ],
-  [
     "全选",
     "全選",
     "Select All",
@@ -1265,17 +902,6 @@
     "세션 닫기 작업이 완료되지 않았습니다"
   ],
   [
-    "关闭日志",
-    "關閉日誌",
-    "Logging off",
-    "Journalisation désactivée",
-    "Protokollierung aus",
-    "Logregistratie uit",
-    "Registro desactivado",
-    "Tắt ghi nhật ký",
-    "로그 끄기"
-  ],
-  [
     "关闭时，IPv6 仍进入隧道后被阻断，避免绕过隧道直连。",
     "關閉時，IPv6 仍進入隧道後被阻斷，避免繞過隧道直連。",
     "When disabled, IPv6 still enters the tunnel and is blocked, preventing direct bypass.",
@@ -1309,28 +935,6 @@
     "가상 세션 닫기"
   ],
   [
-    "内核已启动",
-    "內核已啓動",
-    "Core running",
-    "Noyau actif",
-    "Kern läuft",
-    "Kern actief",
-    "Núcleo activo",
-    "Lõi đang chạy",
-    "코어 실행 중"
-  ],
-  [
-    "内核正在运行，外网连通性尚未验证",
-    "核心正在執行，外網連通性尚未驗證",
-    "Core running; internet reachability unverified",
-    "Moteur actif ; accès Internet non vérifié",
-    "Core aktiv; Internetverbindung ungeprüft",
-    "Kern actief; internetbereikbaarheid niet gecontroleerd",
-    "Núcleo activo; acceso a Internet sin verificar",
-    "Lõi đang chạy; chưa xác minh truy cập Internet",
-    "코어 실행 중; 인터넷 연결 미검증"
-  ],
-  [
     "内核进程已退出",
     "內核進程已退出",
     "Core process exited",
@@ -1340,28 +944,6 @@
     "El proceso del núcleo terminó",
     "Tiến trình lõi đã thoát",
     "코어 프로세스가 종료되었습니다"
-  ],
-  [
-    "准备连接",
-    "準備連接",
-    "Ready to connect",
-    "Prêt à se connecter",
-    "Bereit zum Verbinden",
-    "Klaar om te verbinden",
-    "Listo para conectar",
-    "Sẵn sàng kết nối",
-    "연결 준비 완료"
-  ],
-  [
-    "凭据仅保存在本机",
-    "憑據僅保存在本機",
-    "Credentials stay on this device",
-    "Les identifiants restent sur cet appareil",
-    "Zugangsdaten bleiben auf diesem Gerät",
-    "Inloggegevens blijven op dit apparaat",
-    "Las credenciales permanecen en este dispositivo",
-    "Thông tin xác thực chỉ lưu trên thiết bị này",
-    "인증 정보는 이 기기에만 저장됩니다"
   ],
   [
     "出口 IP 与网络归属",
@@ -1474,17 +1056,6 @@
     "소스 및 노드 삭제"
   ],
   [
-    "删除立即生效。连接期间请先断开，再修改节点。",
-    "刪除立即生效。連接期間請先斷開，再修改節點。",
-    "Deletion takes effect immediately. Disconnect before changing nodes.",
-    "La suppression est immédiate. Déconnectez-vous avant de modifier les nœuds.",
-    "Löschungen wirken sofort. Vor Knotenänderungen die Verbindung trennen.",
-    "Verwijderen gaat direct in. Verbreek de verbinding voordat u nodes wijzigt.",
-    "La eliminación es inmediata. Desconecta antes de modificar los nodos.",
-    "Xóa có hiệu lực ngay. Ngắt kết nối trước khi sửa các nút.",
-    "삭제는 즉시 적용됩니다. 노드를 수정하기 전에 연결을 해제하세요."
-  ],
-  [
     "删除选中节点",
     "刪除選中節點",
     "Delete selected node",
@@ -1496,17 +1067,6 @@
     "선택한 노드 삭제"
   ],
   [
-    "删除需确认。连接期间请先断开，再修改节点。",
-    "刪除需確認。連線期間請先中斷，再修改節點。",
-    "Deletion requires confirmation. Disconnect before editing nodes.",
-    "La suppression nécessite une confirmation. Déconnectez-vous avant de modifier les nœuds.",
-    "Löschen erfordert Bestätigung. Vor Knotenänderungen trennen.",
-    "Verwijderen vereist bevestiging. Verbreek de verbinding voordat u nodes bewerkt.",
-    "La eliminación requiere confirmación. Desconéctese antes de editar nodos.",
-    "Cần xác nhận để xóa. Ngắt kết nối trước khi sửa nút.",
-    "삭제 시 확인이 필요합니다. 노드를 편집하기 전에 연결을 해제하세요."
-  ],
-  [
     "到期时间",
     "到期時間",
     "Expires",
@@ -1516,28 +1076,6 @@
     "Vencimiento",
     "Hết hạn",
     "만료일"
-  ],
-  [
-    "刷新安装状态",
-    "刷新安裝狀態",
-    "Refresh installation status",
-    "Actualiser l’état d’installation",
-    "Installationsstatus aktualisieren",
-    "Installatiestatus vernieuwen",
-    "Actualizar estado de instalación",
-    "Cập nhật trạng thái cài đặt",
-    "설치 상태 새로 고침"
-  ],
-  [
-    "刷新模型列表",
-    "刷新模型列表",
-    "Refresh model list",
-    "Actualiser la liste des modèles",
-    "Modellliste aktualisieren",
-    "Modellenlijst vernieuwen",
-    "Actualizar lista de modelos",
-    "Làm mới danh sách mô hình",
-    "모델 목록 새로 고침"
   ],
   [
     "剪切",
@@ -1672,17 +1210,6 @@
     "인수를 인코딩하지 못했습니다"
   ],
   [
-    "发送意图",
-    "傳送意圖",
-    "Send intent",
-    "Envoyer",
-    "Absicht senden",
-    "Versturen",
-    "Enviar intención",
-    "Gửi yêu cầu",
-    "요청 보내기"
-  ],
-  [
     "取消",
     "取消",
     "Cancel",
@@ -1727,17 +1254,6 @@
     "편집 취소"
   ],
   [
-    "取消请求",
-    "取消請求",
-    "Cancel request",
-    "Annuler la requête",
-    "Anfrage abbrechen",
-    "Verzoek annuleren",
-    "Cancelar solicitud",
-    "Hủy yêu cầu",
-    "요청 취소"
-  ],
-  [
     "取消连接",
     "取消連接",
     "Cancel connection",
@@ -1758,17 +1274,6 @@
     "Dirección comprometida",
     "Địa chỉ bị xâm phạm",
     "침해된 주소"
-  ],
-  [
-    "只记录应用事件，隐藏节点凭据。不自动测速。",
-    "只記錄應用事件，隱藏節點憑據。不自動測速。",
-    "Only app events are recorded; node credentials stay hidden. No automatic speed tests.",
-    "Seuls les événements de l’application sont journalisés ; les identifiants restent masqués. Aucun test automatique de débit.",
-    "Nur App-Ereignisse werden protokolliert; Zugangsdaten bleiben verborgen. Keine automatischen Geschwindigkeitstests.",
-    "Alleen app-gebeurtenissen worden gelogd; nodegegevens blijven verborgen. Geen automatische snelheidstests.",
-    "Solo se registran eventos de la app; las credenciales permanecen ocultas. No hay pruebas automáticas de velocidad.",
-    "Chỉ ghi sự kiện ứng dụng; thông tin xác thực nút được ẩn. Không tự động đo tốc độ.",
-    "앱 이벤트만 기록하며 노드 인증 정보는 숨깁니다. 속도 측정은 자동 실행되지 않습니다."
   ],
   [
     "可用节点",
@@ -1804,28 +1309,6 @@
     "선택 사항 · 제공업체 이름 우선"
   ],
   [
-    "名称（可选）",
-    "名稱（可選）",
-    "Name (optional)",
-    "Nom (facultatif)",
-    "Name (optional)",
-    "Naam (optioneel)",
-    "Nombre (opcional)",
-    "Tên (tùy chọn)",
-    "이름(선택 사항)"
-  ],
-  [
-    "向上轻推白鸽，或直接说出你的意图",
-    "向上輕推白鴿，或直接說出你的意圖",
-    "Slide the dove up, or describe your intent",
-    "Glissez la colombe vers le haut ou décrivez votre intention",
-    "Taube nach oben schieben oder Wunsch eingeben",
-    "Schuif de duif omhoog of beschrijf uw wens",
-    "Deslice la paloma hacia arriba o describa su intención",
-    "Vuốt chim bồ câu lên hoặc nhập yêu cầu",
-    "비둘기를 위로 밀거나 요청 입력"
-  ],
-  [
     "启动虚拟浏览器",
     "啓動虛擬瀏覽器",
     "Launch virtual browser",
@@ -1837,17 +1320,6 @@
     "가상 브라우저 실행"
   ],
   [
-    "启用内置 Tor Browser",
-    "啟用內建 Tor Browser",
-    "Enable bundled Tor Browser",
-    "Activer Tor Browser inclus",
-    "Enthaltenen Tor Browser aktivieren",
-    "Ingebouwde Tor Browser activeren",
-    "Activar Tor Browser incluido",
-    "Bật Tor Browser tích hợp",
-    "포함된 Tor Browser 활성화"
-  ],
-  [
     "启用浏览器定位覆盖",
     "啓用瀏覽器定位覆蓋",
     "Override browser geolocation",
@@ -1857,17 +1329,6 @@
     "Sustituir geolocalización del navegador",
     "Ghi đè vị trí trình duyệt",
     "브라우저 위치 재정의"
-  ],
-  [
-    "回退上一次组件更新",
-    "還原上次元件更新",
-    "Roll back last component update",
-    "Annuler la dernière mise à jour des composants",
-    "Letztes Komponentenupdate zurücksetzen",
-    "Laatste onderdeelupdate terugdraaien",
-    "Revertir la última actualización de componentes",
-    "Hoàn tác cập nhật thành phần gần nhất",
-    "최근 구성 요소 업데이트 되돌리기"
   ],
   [
     "国家",
@@ -1923,28 +1384,6 @@
     "Ciudad",
     "Thành phố",
     "도시"
-  ],
-  [
-    "城市偏好未保存，仅本次有效",
-    "城市偏好未儲存，僅本次有效",
-    "City preference applies to this session only; saving failed",
-    "Ville non enregistrée ; session actuelle uniquement",
-    "Stadt nicht gespeichert; nur für diese Sitzung",
-    "Stad niet opgeslagen; alleen deze sessie",
-    "Ciudad no guardada; solo esta sesión",
-    "Không lưu được thành phố; chỉ dùng phiên này",
-    "도시 저장 실패; 현재 세션에만 적용"
-  ],
-  [
-    "城市待补充",
-    "城市待補充",
-    "City not set",
-    "Ville non définie",
-    "Stadt fehlt",
-    "Stad niet ingesteld",
-    "Ciudad sin definir",
-    "Chưa đặt thành phố",
-    "도시 미설정"
   ],
   [
     "域名",
@@ -2035,17 +1474,6 @@
     "Xray JSON 복사"
   ],
   [
-    "复制内容包含节点凭据，请仅分享给可信的人。",
-    "複製內容包含節點憑據，請僅分享給可信的人。",
-    "Copied content contains node credentials. Share only with people you trust.",
-    "Le contenu copié contient des identifiants de nœud. Ne le partagez qu’avec des personnes de confiance.",
-    "Kopierte Inhalte enthalten Knotenzugangsdaten. Nur mit vertrauenswürdigen Personen teilen.",
-    "De gekopieerde inhoud bevat node-inloggegevens. Deel deze alleen met mensen die u vertrouwt.",
-    "El contenido copiado incluye credenciales del nodo. Compártelo solo con personas de confianza.",
-    "Nội dung sao chép chứa thông tin xác thực nút. Chỉ chia sẻ với người đáng tin cậy.",
-    "복사한 내용에 노드 인증 정보가 포함됩니다. 신뢰하는 사람에게만 공유하세요."
-  ],
-  [
     "复制分享配置",
     "複製分享配置",
     "Copy sharing configuration",
@@ -2066,17 +1494,6 @@
     "Copiar rutas guardadas",
     "Sao chép định tuyến đã lưu",
     "저장된 라우팅 복사"
-  ],
-  [
-    "复制结果",
-    "複製結果",
-    "Copy result",
-    "Copier le résultat",
-    "Ergebnis kopieren",
-    "Resultaat kopiëren",
-    "Copiar resultado",
-    "Sao chép kết quả",
-    "결과 복사"
   ],
   [
     "外观与语言",
@@ -2222,17 +1639,6 @@
     "공식 릴리스의 SHA-256이 유효하지 않아 업데이트를 거부했습니다"
   ],
   [
-    "官方核心统计",
-    "官方核心統計",
-    "Official core counters",
-    "Compteurs du cœur officiel",
-    "Zähler des offiziellen Kerns",
-    "Tellers van officiële kern",
-    "Contadores del núcleo oficial",
-    "Bộ đếm lõi chính thức",
-    "공식 코어 통계"
-  ],
-  [
     "实时流量",
     "即時流量",
     "Live traffic",
@@ -2244,39 +1650,6 @@
     "실시간 트래픽"
   ],
   [
-    "密钥保存在本机系统安全存储中，不会显示。请求不会自动重试；取消后不自动重发。",
-    "密鑰儲存於本機系統安全儲存空間，不會顯示。請求不會自動重試；取消後不會自動重送。",
-    "Keys stay in secure storage on this device and are never displayed. Requests are not retried automatically or resent after cancellation.",
-    "Les clés restent dans le stockage sécurisé de cet appareil et ne sont jamais affichées. Aucun nouvel essai automatique ni renvoi après annulation.",
-    "Schlüssel bleiben im sicheren Speicher dieses Geräts und werden nie angezeigt. Keine automatischen Wiederholungen oder erneuten Sendungen nach Abbruch.",
-    "Sleutels blijven in de beveiligde opslag op dit apparaat en worden nooit getoond. Geen automatische herhaling of verzending na annuleren.",
-    "Las claves permanecen en el almacenamiento seguro del dispositivo y nunca se muestran. No se reintentan solicitudes ni se reenvían tras cancelarlas.",
-    "Khóa được giữ trong bộ nhớ bảo mật trên thiết bị và không hiển thị. Yêu cầu không tự thử lại hay gửi lại sau khi hủy.",
-    "키는 이 기기의 보안 저장소에 보관되며 표시되지 않습니다. 요청은 자동 재시도하거나 취소 후 다시 보내지 않습니다."
-  ],
-  [
-    "密钥已保存到系统安全存储",
-    "密鑰已儲存至系統安全儲存空間",
-    "Key saved in secure system storage",
-    "Clé enregistrée dans le stockage sécurisé du système",
-    "Schlüssel im sicheren Systemspeicher gespeichert",
-    "Sleutel opgeslagen in beveiligde systeemopslag",
-    "Clave guardada en el almacenamiento seguro del sistema",
-    "Khóa đã được lưu trong bộ nhớ bảo mật hệ thống",
-    "키가 시스템 보안 저장소에 저장되었습니다"
-  ],
-  [
-    "密钥已存入 macOS 钥匙串",
-    "密鑰已存入 macOS 鑰匙串",
-    "Key saved in macOS Keychain",
-    "Clé enregistrée dans le trousseau macOS",
-    "Schlüssel im macOS-Schlüsselbund gespeichert",
-    "Sleutel opgeslagen in macOS-sleutelhanger",
-    "Clave guardada en el llavero de macOS",
-    "Đã lưu khóa trong Chuỗi khóa macOS",
-    "macOS 키체인에 키가 저장되었습니다"
-  ],
-  [
     "导入 Xray 配置",
     "導入 Xray 配置",
     "Import Xray configuration",
@@ -2286,17 +1659,6 @@
     "Importar configuración Xray",
     "Nhập cấu hình Xray",
     "Xray 구성 가져오기"
-  ],
-  [
-    "导入你的 Xray 配置",
-    "導入你的 Xray 配置",
-    "Import your Xray configuration",
-    "Importez votre configuration Xray",
-    "Ihre Xray-Konfiguration importieren",
-    "Importeer uw Xray-configuratie",
-    "Importa tu configuración Xray",
-    "Nhập cấu hình Xray của bạn",
-    "Xray 구성을 가져오세요"
   ],
   [
     "导入内容不得超过 4 MB",
@@ -2354,17 +1716,6 @@
     "노드 구성 또는 구독 파일 가져오기"
   ],
   [
-    "导入配置文件",
-    "導入配置文件",
-    "Import configuration file",
-    "Importer un fichier de configuration",
-    "Konfigurationsdatei importieren",
-    "Configuratiebestand importeren",
-    "Importar archivo de configuración",
-    "Nhập tệp cấu hình",
-    "구성 파일 가져오기"
-  ],
-  [
     "尚未查询出口",
     "尚未查詢出口",
     "Exit not queried yet",
@@ -2374,17 +1725,6 @@
     "Salida aún no consultada",
     "Chưa tra cứu đầu ra",
     "출구 정보 조회 전"
-  ],
-  [
-    "尚未添加订阅来源。一次性导入的节点仍在节点列表中。",
-    "尚未添加訂閱來源。一次性導入的節點仍在節點列表中。",
-    "No subscription sources yet. Previously imported nodes remain in the node list.",
-    "Aucune source d’abonnement. Les nœuds déjà importés restent dans la liste.",
-    "Noch keine Abonnementquellen. Bereits importierte Knoten bleiben in der Liste.",
-    "Nog geen abonnementsbronnen. Eerder geïmporteerde nodes blijven in de lijst.",
-    "Aún no hay fuentes de suscripción. Los nodos ya importados permanecen en la lista.",
-    "Chưa có nguồn đăng ký. Các nút đã nhập vẫn nằm trong danh sách.",
-    "구독 소스가 없습니다. 이전에 가져온 노드는 목록에 유지됩니다."
   ],
   [
     "尚未读取",
@@ -2407,28 +1747,6 @@
     "Desconectado",
     "Chưa kết nối",
     "연결되지 않음"
-  ],
-  [
-    "尚未选择节点",
-    "尚未選擇節點",
-    "No node selected",
-    "Aucun nœud sélectionné",
-    "Kein Knoten ausgewählt",
-    "Geen node geselecteerd",
-    "Ningún nodo seleccionado",
-    "Chưa chọn nút",
-    "선택한 노드 없음"
-  ],
-  [
-    "尚未配置 API 密钥",
-    "尚未配置 API 密鑰",
-    "No API key configured",
-    "Aucune clé API configurée",
-    "Kein API-Schlüssel eingerichtet",
-    "Geen API-sleutel ingesteld",
-    "No hay clave API configurada",
-    "Chưa cấu hình khóa API",
-    "API 키가 설정되지 않았습니다"
   ],
   [
     "屏幕与区域",
@@ -2471,7 +1789,7 @@
     "Arbeitsbereich",
     "Werkruimte",
     "Espacio de trabajo",
-    "Không gian làm việc",
+    "Công cụ",
     "작업 공간"
   ],
   [
@@ -2519,17 +1837,6 @@
     "중지됨"
   ],
   [
-    "已内置官方 Tor Browser",
-    "已內建官方 Tor Browser",
-    "Official Tor Browser bundled",
-    "Tor Browser officiel inclus",
-    "Offizieller Tor Browser enthalten",
-    "Officiële Tor Browser inbegrepen",
-    "Tor Browser oficial incluido",
-    "Đã tích hợp Tor Browser chính thức",
-    "공식 Tor Browser 포함"
-  ],
-  [
     "已取消",
     "已取消",
     "Cancelled",
@@ -2563,50 +1870,6 @@
     "선택이 취소되었으며 클립보드에도 QR 이미지가 없습니다"
   ],
   [
-    "已复制完整 Xray JSON",
-    "已複製完整 Xray JSON",
-    "Full Xray JSON copied",
-    "JSON Xray complet copié",
-    "Vollständiges Xray-JSON kopiert",
-    "Volledige Xray-JSON gekopieerd",
-    "JSON completo de Xray copiado",
-    "Đã sao chép JSON Xray đầy đủ",
-    "전체 Xray JSON을 복사했습니다"
-  ],
-  [
-    "已复制完整 Xray JSON（保留全部参数）",
-    "已複製完整 Xray JSON（保留全部參數）",
-    "Full Xray JSON copied with all parameters preserved",
-    "JSON Xray complet copié avec tous les paramètres",
-    "Vollständiges Xray-JSON mit allen Parametern kopiert",
-    "Volledige Xray-JSON met alle parameters gekopieerd",
-    "JSON completo de Xray copiado con todos los parámetros",
-    "Đã sao chép JSON Xray đầy đủ, giữ nguyên mọi tham số",
-    "모든 매개변수를 보존하여 전체 Xray JSON을 복사했습니다"
-  ],
-  [
-    "已复制节点分享链接",
-    "已複製節點分享鏈接",
-    "Node sharing link copied",
-    "Lien de partage du nœud copié",
-    "Knoten-Freigabelink kopiert",
-    "Deellink van node gekopieerd",
-    "Enlace del nodo copiado",
-    "Đã sao chép liên kết chia sẻ nút",
-    "노드 공유 링크를 복사했습니다"
-  ],
-  [
-    "已安装官方 Tor Browser",
-    "已安裝官方 Tor Browser",
-    "Official Tor Browser installed",
-    "Tor Browser officiel installé",
-    "Offizieller Tor Browser installiert",
-    "Officiële Tor Browser geïnstalleerd",
-    "Tor Browser oficial instalado",
-    "Đã cài Tor Browser chính thức",
-    "공식 Tor Browser 설치됨"
-  ],
-  [
     "已完成",
     "已完成",
     "Completed",
@@ -2616,28 +1879,6 @@
     "Completado",
     "Hoàn tất",
     "완료됨"
-  ],
-  [
-    "已导入 Xray 配置 · 自动去重",
-    "已導入 Xray 配置 · 自動去重",
-    "Xray configuration imported; duplicates removed",
-    "Configuration Xray importée ; doublons supprimés",
-    "Xray-Konfiguration importiert; Duplikate entfernt",
-    "Xray-configuratie geïmporteerd; duplicaten verwijderd",
-    "Configuración Xray importada; duplicados eliminados",
-    "Đã nhập cấu hình Xray; đã loại trùng",
-    "Xray 구성을 가져왔으며 중복을 제거했습니다"
-  ],
-  [
-    "已打开官方 Tor Browser 系统安装确认",
-    "已開啟官方 Tor Browser 系統安裝確認",
-    "System installation confirmation opened for official Tor Browser",
-    "Confirmation système ouverte pour installer Tor Browser officiel",
-    "Systembestätigung für offiziellen Tor Browser geöffnet",
-    "Systeembevestiging voor officiële Tor Browser geopend",
-    "Confirmación del sistema abierta para Tor Browser oficial",
-    "Đã mở xác nhận cài đặt Tor Browser chính thức",
-    "공식 Tor Browser 시스템 설치 확인 열림"
   ],
   [
     "已有测速正在进行",
@@ -2717,17 +1958,6 @@
     "{}개 선택됨"
   ],
   [
-    "应用事件与核心日志",
-    "應用事件與核心日誌",
-    "App events and core logs",
-    "Événements et journaux du moteur",
-    "App-Ereignisse und Core-Protokolle",
-    "App-gebeurtenissen en kernlogboeken",
-    "Eventos de la app y registros del núcleo",
-    "Sự kiện ứng dụng và nhật ký lõi",
-    "앱 이벤트 및 코어 로그"
-  ],
-  [
     "应用分组",
     "套用群組",
     "Apply group",
@@ -2783,17 +2013,6 @@
     "앱 버전"
   ],
   [
-    "应用程序版本",
-    "應用程式版本",
-    "Application version",
-    "Version de l’application",
-    "Anwendungsversion",
-    "Appversie",
-    "Versión de la aplicación",
-    "Phiên bản ứng dụng",
-    "앱 버전"
-  ],
-  [
     "应用窗口不可用",
     "應用窗口不可用",
     "The app window is unavailable",
@@ -2814,17 +2033,6 @@
     "Latencia",
     "Độ trễ",
     "지연"
-  ],
-  [
-    "建立连接中",
-    "建立連接中",
-    "Establishing connection",
-    "Établissement de la connexion",
-    "Verbindung wird aufgebaut",
-    "Verbinding opzetten",
-    "Estableciendo conexión",
-    "Đang thiết lập kết nối",
-    "연결 설정 중"
   ],
   [
     "开始测速",
@@ -2849,17 +2057,6 @@
     "현재 전송 속도"
   ],
   [
-    "当前版本",
-    "目前版本",
-    "Installed version",
-    "Version installée",
-    "Installierte Version",
-    "Geïnstalleerde versie",
-    "Versión instalada",
-    "Phiên bản đã cài",
-    "설치된 버전"
-  ],
-  [
     "当前线路",
     "目前線路",
     "Current route",
@@ -2869,17 +2066,6 @@
     "Conexión actual",
     "Tuyến hiện tại",
     "현재 회선"
-  ],
-  [
-    "当前网络路径的 HTTP 延迟",
-    "目前網路路徑的 HTTP 延遲",
-    "HTTP latency over the current network path",
-    "Latence HTTP sur le chemin réseau actuel",
-    "HTTP-Latenz über den aktuellen Netzwerkpfad",
-    "HTTP-latentie via het huidige netwerkpad",
-    "Latencia HTTP en la ruta de red actual",
-    "Độ trễ HTTP qua đường mạng hiện tại",
-    "현재 네트워크 경로의 HTTP 지연 시간"
   ],
   [
     "当前节点测速",
@@ -2893,17 +2079,6 @@
     "현재 노드 측정"
   ],
   [
-    "当前路由模式",
-    "當前路由模式",
-    "Current routing mode",
-    "Mode de routage actuel",
-    "Aktueller Routingmodus",
-    "Huidige routeringsmodus",
-    "Modo de enrutamiento actual",
-    "Chế độ định tuyến hiện tại",
-    "현재 라우팅 모드"
-  ],
-  [
     "当前：{}更新。服务商建议：{}。",
     "當前：{}更新。服務商建議：{}。",
     "Schedule: {}. Provider recommendation: {}.",
@@ -2913,17 +2088,6 @@
     "Frecuencia: {}. Recomendación del proveedor: {}.",
     "Lịch: {}. Khuyến nghị của nhà cung cấp: {}.",
     "주기: {}. 제공업체 권장: {}."
-  ],
-  [
-    "快捷指令",
-    "快捷指令",
-    "Quick commands",
-    "Commandes rapides",
-    "Schnellbefehle",
-    "Snelopdrachten",
-    "Comandos rápidos",
-    "Lệnh nhanh",
-    "빠른 명령"
   ],
   [
     "恢复系统网络",
@@ -2968,28 +2132,6 @@
     "Actualización manual",
     "Cập nhật thủ công",
     "수동 업데이트"
-  ],
-  [
-    "手动输入",
-    "手動輸入",
-    "Enter manually",
-    "Saisir manuellement",
-    "Manuell eingeben",
-    "Handmatig invoeren",
-    "Introducir manualmente",
-    "Nhập thủ công",
-    "직접 입력"
-  ],
-  [
-    "打开 Tor Browser",
-    "打開 Tor Browser",
-    "Open Tor Browser",
-    "Ouvrir Tor Browser",
-    "Tor Browser öffnen",
-    "Tor Browser openen",
-    "Abrir Tor Browser",
-    "Mở Tor Browser",
-    "Tor Browser 열기"
   ],
   [
     "打开系统 VPN 设置",
@@ -3069,17 +2211,6 @@
     "도메인 기준 일치 / AsIs"
   ],
   [
-    "按节点城市显示，不代表实时出口定位",
-    "按節點城市顯示，不代表即時出口定位",
-    "Node cities; not live exit locations",
-    "Villes des nœuds ; pas une géolocalisation en direct",
-    "Knotenstädte; keine Live-Ausgangspositionen",
-    "Nodesteden; geen live uitgangslocaties",
-    "Ciudades de nodos; no ubicación de salida en vivo",
-    "Thành phố máy chủ, không phải vị trí IP trực tiếp",
-    "노드 도시이며 실시간 출구 위치가 아닙니다"
-  ],
-  [
     "按需解析 IP",
     "按需解析 IP",
     "Resolve IP on demand",
@@ -3091,61 +2222,6 @@
     "필요 시 IP 조회"
   ],
   [
-    "接口地址",
-    "接口地址",
-    "Endpoint URL",
-    "Adresse de l’interface",
-    "Endpunkt-URL",
-    "Eindpunt-URL",
-    "URL del servicio",
-    "URL giao diện",
-    "엔드포인트 주소"
-  ],
-  [
-    "接口地址、模型与 API 密钥",
-    "介面位址、模型與 API 金鑰",
-    "Endpoint, model and API key",
-    "Adresse, modèle et clé API",
-    "Adresse, Modell und API-Schlüssel",
-    "Endpoint, model en API-sleutel",
-    "Dirección, modelo y clave API",
-    "Địa chỉ, mô hình và khóa API",
-    "주소, 모델 및 API 키"
-  ],
-  [
-    "接管系统流量 · 首次连接需要系统 VPN 权限",
-    "接管系統流量 · 首次連接需要系統 VPN 權限",
-    "Routes system traffic · The first connection requires system VPN permission",
-    "Achemine le trafic système · La première connexion nécessite l’autorisation VPN du système",
-    "Leitet den Systemverkehr · Erste Verbindung benötigt die VPN-Systemberechtigung",
-    "Leidt systeemverkeer om · De eerste verbinding vereist VPN-toestemming van het systeem",
-    "Dirige el tráfico del sistema · La primera conexión requiere permiso VPN del sistema",
-    "Định tuyến lưu lượng hệ thống · Lần đầu kết nối cần quyền VPN của hệ thống",
-    "시스템 트래픽 전달 · 최초 연결 시 시스템 VPN 권한 필요"
-  ],
-  [
-    "描述你的网络需求",
-    "描述你的網路需求",
-    "Describe your network needs",
-    "Décrivez vos besoins réseau",
-    "Netzwerkwunsch beschreiben",
-    "Beschrijf uw netwerkbehoefte",
-    "Describa sus necesidades de red",
-    "Mô tả nhu cầu mạng",
-    "네트워크 요구 사항 입력"
-  ],
-  [
-    "描述你的网络需求，或输入 / 指令",
-    "描述你的網路需求，或輸入 / 指令",
-    "Describe an intent, or type / for commands",
-    "Décrivez une intention, ou tapez /",
-    "Wunsch eingeben oder / für Befehle",
-    "Beschrijf een wens of typ /",
-    "Describa una intención o escriba /",
-    "Nhập yêu cầu hoặc gõ / để xem lệnh",
-    "요청을 입력하거나 /로 명령 열기"
-  ],
-  [
     "提示",
     "提示",
     "Notice",
@@ -3155,17 +2231,6 @@
     "Aviso",
     "Thông báo",
     "안내"
-  ],
-  [
-    "搜索城市",
-    "搜尋城市",
-    "Search cities",
-    "Rechercher une ville",
-    "Stadt suchen",
-    "Stad zoeken",
-    "Buscar ciudades",
-    "Tìm thành phố",
-    "도시 검색"
   ],
   [
     "搜索节点",
@@ -3188,17 +2253,6 @@
     "Deshacer",
     "Hoàn tác",
     "실행 취소"
-  ],
-  [
-    "撤销未保存修改",
-    "撤銷未保存修改",
-    "Discard unsaved changes",
-    "Annuler les modifications non enregistrées",
-    "Ungespeicherte Änderungen verwerfen",
-    "Niet-opgeslagen wijzigingen verwerpen",
-    "Descartar cambios sin guardar",
-    "Bỏ thay đổi chưa lưu",
-    "저장하지 않은 변경 취소"
   ],
   [
     "操作失败",
@@ -3287,28 +2341,6 @@
     "Puntuación de riesgo del proveedor",
     "Điểm rủi ro từ nhà cung cấp",
     "제공업체 위험 점수"
-  ],
-  [
-    "文件支持 JSON、节点列表与订阅网址",
-    "文件支持 JSON、節點列表與訂閱網址",
-    "Files can contain JSON, node lists, or subscription URLs",
-    "Les fichiers peuvent contenir du JSON, des listes de nœuds ou des URL d’abonnement",
-    "Dateien können JSON, Knotenlisten oder Abonnement-URLs enthalten",
-    "Bestanden kunnen JSON, nodelijsten of abonnements-URL’s bevatten",
-    "Los archivos pueden contener JSON, listas de nodos o URL de suscripción",
-    "Tệp có thể chứa JSON, danh sách nút hoặc URL đăng ký",
-    "JSON, 노드 목록 또는 구독 URL이 포함된 파일을 지원합니다"
-  ],
-  [
-    "文本翻译",
-    "文本翻譯",
-    "Translate text",
-    "Traduire un texte",
-    "Text übersetzen",
-    "Tekst vertalen",
-    "Traducir texto",
-    "Dịch văn bản",
-    "텍스트 번역"
   ],
   [
     "断开并退出",
@@ -3410,17 +2442,6 @@
     "언어 설정을 저장하지 못했지만 현재 세션에는 적용했습니다"
   ],
   [
-    "无法写入 macOS 钥匙串",
-    "無法寫入 macOS 鑰匙串",
-    "Cannot write to macOS Keychain",
-    "Impossible d’écrire dans le trousseau macOS",
-    "Schreiben in den macOS-Schlüsselbund fehlgeschlagen",
-    "Kan niet schrijven naar macOS-sleutelhanger",
-    "No se puede escribir en el llavero de macOS",
-    "Không thể ghi vào Chuỗi khóa macOS",
-    "macOS 키체인에 쓸 수 없습니다"
-  ],
-  [
     "无法写入剪贴板",
     "無法寫入剪貼板",
     "Cannot write to the clipboard",
@@ -3430,17 +2451,6 @@
     "No se puede escribir en el portapapeles",
     "Không thể ghi vào bảng nhớ tạm",
     "클립보드에 쓸 수 없습니다"
-  ],
-  [
-    "无法启用内置官方 Tor Browser",
-    "無法啟用內建官方 Tor Browser",
-    "Could not enable bundled official Tor Browser",
-    "Impossible d’activer Tor Browser officiel inclus",
-    "Enthaltener offizieller Tor Browser kann nicht aktiviert werden",
-    "Kan officiële ingebouwde Tor Browser niet activeren",
-    "No se pudo activar Tor Browser oficial incluido",
-    "Không thể bật Tor Browser chính thức tích hợp",
-    "포함된 공식 Tor Browser를 활성화할 수 없습니다"
   ],
   [
     "无法复制路由配置",
@@ -3476,17 +2486,6 @@
     "세션 상태를 읽을 수 없습니다"
   ],
   [
-    "无法读取本机 PanAPI 凭据",
-    "無法讀取本機 PanAPI 憑據",
-    "Cannot read local PanAPI credentials",
-    "Impossible de lire les identifiants PanAPI locaux",
-    "Lokale PanAPI-Zugangsdaten konnten nicht gelesen werden",
-    "Kan lokale PanAPI-inloggegevens niet lezen",
-    "No se pueden leer las credenciales PanAPI locales",
-    "Không thể đọc thông tin xác thực PanAPI trên máy",
-    "로컬 PanAPI 인증 정보를 읽을 수 없습니다"
-  ],
-  [
     "无法读取语言设置",
     "無法讀取語言設置",
     "Unable to read language preferences",
@@ -3509,17 +2508,6 @@
     "라우팅 사전 설정을 읽을 수 없습니다"
   ],
   [
-    "无法连接 PanAPI；请检查服务、模型和 VPN",
-    "無法連接 PanAPI；請檢查服務、模型和 VPN",
-    "Cannot connect to PanAPI; check the service, model, and VPN",
-    "Connexion à PanAPI impossible ; vérifiez le service, le modèle et le VPN",
-    "Keine Verbindung zu PanAPI; Dienst, Modell und VPN prüfen",
-    "Kan niet verbinden met PanAPI; controleer dienst, model en VPN",
-    "No se puede conectar con PanAPI; revisa servicio, modelo y VPN",
-    "Không thể kết nối PanAPI; kiểm tra dịch vụ, mô hình và VPN",
-    "PanAPI에 연결할 수 없습니다. 서비스, 모델 및 VPN을 확인하세요"
-  ],
-  [
     "无法连接 XTLS 官方发布源",
     "無法連線至 XTLS 官方發布來源",
     "Cannot reach the official XTLS release source",
@@ -3531,28 +2519,6 @@
     "XTLS 공식 릴리스 소스에 연결할 수 없습니다"
   ],
   [
-    "无遥测",
-    "無遙測",
-    "No telemetry",
-    "Sans télémétrie",
-    "Keine Telemetrie",
-    "Geen telemetrie",
-    "Sin telemetría",
-    "Không thu thập dữ liệu đo từ xa",
-    "원격 분석 없음"
-  ],
-  [
-    "无需 API 密钥",
-    "無需 API 金鑰",
-    "No API key required",
-    "Sans clé API",
-    "Kein API-Schlüssel erforderlich",
-    "Geen API-sleutel vereist",
-    "Sin clave API",
-    "Không cần khóa API",
-    "API 키 불필요"
-  ],
-  [
     "日志",
     "日誌",
     "Logs",
@@ -3562,17 +2528,6 @@
     "Registros",
     "Nhật ký",
     "로그"
-  ],
-  [
-    "日志级别已保存，下次连接生效",
-    "日誌級別已保存，下次連接生效",
-    "Log level saved. It takes effect on the next connection.",
-    "Niveau de journalisation enregistré. Il s’appliquera à la prochaine connexion.",
-    "Protokollstufe gespeichert. Sie gilt ab der nächsten Verbindung.",
-    "Logniveau opgeslagen. Het geldt vanaf de volgende verbinding.",
-    "Nivel de registro guardado. Se aplica en la próxima conexión.",
-    "Đã lưu mức nhật ký. Có hiệu lực ở lần kết nối tiếp theo.",
-    "로그 수준을 저장했습니다. 다음 연결부터 적용됩니다."
   ],
   [
     "时区 / IANA",
@@ -3606,61 +2561,6 @@
     "Mostrar todo",
     "Hiện tất cả",
     "모두 보기"
-  ],
-  [
-    "显示应用事件与核心日志；已掩码节点凭据。不自动测速。",
-    "顯示應用事件與核心日誌；已掩碼節點憑據。不自動測速。",
-    "Application events and core logs are shown with node credentials masked. Speed tests never run automatically.",
-    "Les événements et journaux du noyau masquent les identifiants des nœuds. Les tests de débit ne s’exécutent jamais automatiquement.",
-    "App-Ereignisse und Kernprotokolle zeigen Knotenzugangsdaten maskiert an. Geschwindigkeitstests starten niemals automatisch.",
-    "App-gebeurtenissen en kernlogboeken tonen gemaskeerde node-inloggegevens. Snelheidstests starten nooit automatisch.",
-    "Los eventos y registros del núcleo ocultan las credenciales de los nodos. Las pruebas de velocidad nunca se ejecutan automáticamente.",
-    "Sự kiện ứng dụng và nhật ký lõi được che thông tin xác thực nút. Không tự động chạy phép đo tốc độ.",
-    "앱 이벤트와 코어 로그의 노드 인증 정보는 마스킹됩니다. 속도 측정은 자동 실행되지 않습니다."
-  ],
-  [
-    "暂不允许 geodata 自动下载或写入文件；权限助手仅使用已校验的内置地理数据",
-    "暫不允許 geodata 自動下載或寫入檔案；權限助手僅使用已驗證的內建地理資料",
-    "Custom geodata downloads or file writes are not permitted. The helper uses verified geographic data.",
-    "Les téléchargements geodata personnalisés et écritures de fichiers ne sont pas autorisés. L’assistant utilise des données géographiques vérifiées.",
-    "Eigene geodata-Downloads und Dateizugriffe sind nicht erlaubt. Der Helfer nutzt geprüfte Geodaten.",
-    "Aangepaste geodata-downloads en bestandsschrijfacties zijn niet toegestaan. De helper gebruikt geverifieerde geografische gegevens.",
-    "No se permiten descargas geodata personalizadas ni escrituras de archivos. El asistente usa datos geográficos verificados.",
-    "Không cho phép tải geodata tùy chỉnh hoặc ghi tệp. Trình trợ giúp chỉ dùng dữ liệu địa lý đã xác minh.",
-    "사용자 지정 geodata 다운로드나 파일 쓰기는 허용되지 않습니다. 도우미는 검증된 지리 데이터를 사용합니다."
-  ],
-  [
-    "暂无已结束会话",
-    "尚無已結束的工作階段",
-    "No completed sessions yet",
-    "Aucune session terminée",
-    "Noch keine abgeschlossenen Sitzungen",
-    "Nog geen voltooide sessies",
-    "Aún no hay sesiones finalizadas",
-    "Chưa có phiên đã kết thúc",
-    "완료된 세션 없음"
-  ],
-  [
-    "暗网 / Tor",
-    "暗網 / Tor",
-    "Dark web / Tor",
-    "Web caché / Tor",
-    "Darknet / Tor",
-    "Darkweb / Tor",
-    "Web oscura / Tor",
-    "Web tối / Tor",
-    "다크웹 / Tor"
-  ],
-  [
-    "更新任务正在运行",
-    "更新工作正在執行",
-    "An update is already running",
-    "Une mise à jour est déjà en cours",
-    "Ein Update läuft bereits",
-    "Er wordt al bijgewerkt",
-    "Ya hay una actualización en curso",
-    "Một tác vụ cập nhật đang chạy",
-    "업데이트가 이미 진행 중입니다"
   ],
   [
     "更新周期",
@@ -3729,28 +2629,6 @@
     "최신 버전"
   ],
   [
-    "最近 60 次流量采样",
-    "最近 60 次流量取樣",
-    "Last 60 traffic samples",
-    "60 derniers échantillons de trafic",
-    "Letzte 60 Verkehrsmessungen",
-    "Laatste 60 verkeersmetingen",
-    "Últimas 60 muestras de tráfico",
-    "60 mẫu lưu lượng gần nhất",
-    "최근 트래픽 표본 60개"
-  ],
-  [
-    "最近的核心会话",
-    "最近的核心工作階段",
-    "Recent core sessions",
-    "Sessions récentes du cœur",
-    "Letzte Kernsitzungen",
-    "Recente kernsessies",
-    "Sesiones recientes del núcleo",
-    "Các phiên lõi gần đây",
-    "최근 코어 세션"
-  ],
-  [
     "未保存的修改和当前页面内容将被丢弃。",
     "未儲存的修改與目前頁面內容將被捨棄。",
     "Unsaved changes and current page content will be discarded.",
@@ -3806,17 +2684,6 @@
     "지원되는 Chromium 브라우저를 찾지 못했습니다"
   ],
   [
-    "未找到本机 PanAPI 凭据",
-    "未找到本機 PanAPI 憑據",
-    "Local PanAPI credentials not found",
-    "Identifiants PanAPI locaux introuvables",
-    "Lokale PanAPI-Zugangsdaten nicht gefunden",
-    "Lokale PanAPI-inloggegevens niet gevonden",
-    "No se encontraron credenciales PanAPI locales",
-    "Không tìm thấy thông tin xác thực PanAPI trên máy",
-    "로컬 PanAPI 인증 정보를 찾지 못했습니다"
-  ],
-  [
     "未提供",
     "未提供",
     "Not provided",
@@ -3861,17 +2728,6 @@
     "감지되지 않음"
   ],
   [
-    "未识别的快捷指令，请使用指令列表",
-    "無法識別快捷指令，請使用指令清單",
-    "Unknown command; use the command list",
-    "Commande inconnue ; utilisez la liste",
-    "Unbekannter Befehl; Befehlsliste verwenden",
-    "Onbekende opdracht; gebruik de lijst",
-    "Comando desconocido; use la lista",
-    "Lệnh không xác định; dùng danh sách lệnh",
-    "알 수 없는 명령입니다. 명령 목록을 사용하세요."
-  ],
-  [
     "未连接",
     "未連接",
     "Disconnected",
@@ -3905,17 +2761,6 @@
     "로컬 프록시"
   ],
   [
-    "本地快捷指令",
-    "本機快捷指令",
-    "Local command",
-    "Commande locale",
-    "Lokaler Befehl",
-    "Lokale opdracht",
-    "Comando local",
-    "Lệnh cục bộ",
-    "로컬 명령"
-  ],
-  [
     "本机",
     "本機",
     "Local",
@@ -3925,39 +2770,6 @@
     "Local",
     "Cục bộ",
     "로컬"
-  ],
-  [
-    "本机 PanAPI 凭据权限不安全",
-    "本機 PanAPI 憑據權限不安全",
-    "Local PanAPI credential permissions are unsafe",
-    "Les autorisations des identifiants PanAPI locaux ne sont pas sûres",
-    "Unsichere Dateirechte für lokale PanAPI-Zugangsdaten",
-    "Onveilige rechten voor lokale PanAPI-inloggegevens",
-    "Los permisos de credenciales PanAPI locales no son seguros",
-    "Quyền truy cập thông tin xác thực PanAPI trên máy không an toàn",
-    "로컬 PanAPI 인증 정보의 권한이 안전하지 않습니다"
-  ],
-  [
-    "本机会把现有 PanAPI 凭据保存到钥匙串，不会显示密钥。请求不会自动重试；取消后不自动重发。",
-    "本機會把現有 PanAPI 憑據保存到鑰匙串，不會顯示密鑰。請求不會自動重試；取消後不自動重發。",
-    "Existing local PanAPI credentials are saved to Keychain without displaying the key. Requests are not retried automatically or resent after cancellation.",
-    "Les identifiants PanAPI locaux sont enregistrés dans le trousseau sans afficher la clé. Aucune nouvelle tentative automatique ni renvoi après annulation.",
-    "Vorhandene lokale PanAPI-Zugangsdaten werden ohne Schlüsselanzeige im Schlüsselbund gespeichert. Keine automatische Wiederholung oder erneute Sendung nach Abbruch.",
-    "Bestaande lokale PanAPI-inloggegevens worden zonder sleutelweergave in de sleutelhanger opgeslagen. Verzoeken worden niet automatisch herhaald, ook niet na annulering.",
-    "Las credenciales PanAPI locales se guardan en el llavero sin mostrar la clave. No se reintentan solicitudes ni se reenvían tras cancelarlas automáticamente.",
-    "Thông tin xác thực PanAPI hiện có trên máy được lưu vào Chuỗi khóa mà không hiển thị khóa. Yêu cầu không tự thử lại hoặc gửi lại sau khi hủy.",
-    "기존 로컬 PanAPI 인증 정보를 키를 표시하지 않고 키체인에 저장합니다. 요청은 자동 재시도되거나 취소 후 다시 전송되지 않습니다."
-  ],
-  [
-    "本机回环接口直接连接；远程 HTTPS 接口仅通过 OpenGodAI FreeVPN 请求。",
-    "本機回環接口直接連接；遠程 HTTPS 接口僅通過 OpenGodAI FreeVPN 請求。",
-    "Local loopback endpoints connect directly; remote HTTPS endpoints are requested only through OpenGodAI FreeVPN.",
-    "Les interfaces locales de boucle se connectent directement ; les interfaces HTTPS distantes passent uniquement par OpenGodAI FreeVPN.",
-    "Lokale Loopback-Endpunkte werden direkt erreicht; entfernte HTTPS-Endpunkte nur über OpenGodAI FreeVPN.",
-    "Lokale loopback-eindpunten verbinden rechtstreeks; externe HTTPS-eindpunten worden alleen via OpenGodAI FreeVPN benaderd.",
-    "Los servicios de bucle local se conectan directamente; los servicios HTTPS remotos solo se consultan mediante OpenGodAI FreeVPN.",
-    "Giao diện loopback trên máy kết nối trực tiếp; giao diện HTTPS từ xa chỉ được gọi qua OpenGodAI FreeVPN.",
-    "로컬 루프백 엔드포인트는 직접 연결하며 원격 HTTPS 엔드포인트는 OpenGodAI FreeVPN으로만 요청합니다."
   ],
   [
     "本次上传",
@@ -3982,39 +2794,6 @@
     "이번 세션 다운로드"
   ],
   [
-    "术语表",
-    "術語表",
-    "Glossary",
-    "Glossaire",
-    "Glossar",
-    "Woordenlijst",
-    "Glosario",
-    "Bảng thuật ngữ",
-    "용어집"
-  ],
-  [
-    "术语表最多 4 KB，每行使用原词 = 译词",
-    "術語表最多 4 KB，每行使用原詞 = 譯詞",
-    "Glossary limit: 4 KB. Use source = translation on each line.",
-    "Glossaire : 4 Ko maximum. Utilisez terme = traduction sur chaque ligne.",
-    "Glossar: maximal 4 KB. Pro Zeile Original = Übersetzung verwenden.",
-    "Woordenlijst: maximaal 4 KB. Gebruik bron = vertaling per regel.",
-    "Glosario: máximo 4 KB. Usa original = traducción en cada línea.",
-    "Thuật ngữ tối đa 4 KB. Mỗi dòng dùng từ gốc = bản dịch.",
-    "용어집은 최대 4KB입니다. 한 줄에 원문 = 번역 형식을 사용하세요."
-  ],
-  [
-    "术语表（每行：原词 = 译词）",
-    "術語表（每行：原詞 = 譯詞）",
-    "Glossary (one source = translation per line)",
-    "Glossaire (un terme = traduction par ligne)",
-    "Glossar (Original = Übersetzung pro Zeile)",
-    "Woordenlijst (bron = vertaling per regel)",
-    "Glosario (original = traducción por línea)",
-    "Thuật ngữ (mỗi dòng: từ gốc = bản dịch)",
-    "용어집(한 줄에 원문 = 번역)"
-  ],
-  [
     "机房 / Hosting",
     "機房 / Hosting",
     "Datacenter / hosting",
@@ -4024,28 +2803,6 @@
     "Centro de datos / alojamiento",
     "Trung tâm dữ liệu / lưu trữ",
     "데이터 센터 / 호스팅"
-  ],
-  [
-    "查看当前节点的出口信息与实际吞吐量。仅使用 OpenGodAI FreeVPN 的活动连接。",
-    "查看當前節點的出口信息與實際吞吐量。僅使用 OpenGodAI FreeVPN 的活動連接。",
-    "View the current exit and measured throughput. Uses only OpenGodAI FreeVPN's active connection.",
-    "Consultez la sortie actuelle et le débit mesuré. Seule la connexion active d’OpenGodAI FreeVPN est utilisée.",
-    "Aktuellen Ausgang und gemessenen Durchsatz anzeigen. Nutzt ausschließlich die aktive Verbindung von OpenGodAI FreeVPN.",
-    "Bekijk de huidige uitgang en gemeten doorvoer. Gebruikt alleen de actieve verbinding van OpenGodAI FreeVPN.",
-    "Consulta la salida actual y el rendimiento medido. Solo usa la conexión activa de OpenGodAI FreeVPN.",
-    "Xem đầu ra hiện tại và thông lượng đo được. Chỉ dùng kết nối đang hoạt động của OpenGodAI FreeVPN.",
-    "현재 출구와 측정된 처리량을 확인합니다. OpenGodAI FreeVPN의 활성 연결만 사용합니다."
-  ],
-  [
-    "查看流量历史",
-    "查看流量紀錄",
-    "View traffic history",
-    "Voir l’historique du trafic",
-    "Datenverkehrsverlauf anzeigen",
-    "Verkeersgeschiedenis bekijken",
-    "Ver historial de tráfico",
-    "Xem lịch sử lưu lượng",
-    "트래픽 기록 보기"
   ],
   [
     "查询中…",
@@ -4092,17 +2849,6 @@
     "매개변수 검증 및 저장"
   ],
   [
-    "核心与规则更新",
-    "核心與規則更新",
-    "Core and rule updates",
-    "Mises à jour du cœur et des règles",
-    "Kern- und Regelupdates",
-    "Kern- en regelupdates",
-    "Actualizaciones del núcleo y reglas",
-    "Cập nhật lõi và quy tắc",
-    "코어 및 규칙 업데이트"
-  ],
-  [
     "核心异常退出或线路没有响应时自动重连",
     "核心意外結束或線路沒有回應時自動重新連線",
     "Reconnect after a core crash or when the line stops responding",
@@ -4114,17 +2860,6 @@
     "코어 충돌 또는 회선 무응답 시 자동 재연결"
   ],
   [
-    "核心日志级别",
-    "核心日誌級別",
-    "Core log level",
-    "Niveau des journaux du noyau",
-    "Kern-Protokollstufe",
-    "Logniveau van de kern",
-    "Nivel de registro del núcleo",
-    "Mức nhật ký lõi",
-    "코어 로그 수준"
-  ],
-  [
     "桌面",
     "桌面",
     "Desktop",
@@ -4134,17 +2869,6 @@
     "Escritorio",
     "Máy tính",
     "데스크톱"
-  ],
-  [
-    "检查并更新",
-    "檢查並更新",
-    "Check and update",
-    "Vérifier et mettre à jour",
-    "Prüfen und aktualisieren",
-    "Controleren en bijwerken",
-    "Comprobar y actualizar",
-    "Kiểm tra và cập nhật",
-    "확인 및 업데이트"
   ],
   [
     "检查网络",
@@ -4180,17 +2904,6 @@
     "모델"
   ],
   [
-    "模型列表已刷新",
-    "模型列表已刷新",
-    "Model list refreshed",
-    "Liste des modèles actualisée",
-    "Modellliste aktualisiert",
-    "Modellenlijst vernieuwd",
-    "Lista de modelos actualizada",
-    "Đã làm mới danh sách mô hình",
-    "모델 목록을 새로 고쳤습니다"
-  ],
-  [
     "正在取消",
     "正在取消",
     "Cancelling",
@@ -4202,17 +2915,6 @@
     "취소 중"
   ],
   [
-    "正在启动本地 SOCKS5 · 127.0.0.1:10808",
-    "正在啓動本地 SOCKS5 · 127.0.0.1:10808",
-    "Starting local SOCKS5 · 127.0.0.1:10808",
-    "Démarrage du SOCKS5 local · 127.0.0.1:10808",
-    "Lokales SOCKS5 wird gestartet · 127.0.0.1:10808",
-    "Lokale SOCKS5 starten · 127.0.0.1:10808",
-    "Iniciando SOCKS5 local · 127.0.0.1:10808",
-    "Đang khởi động SOCKS5 cục bộ · 127.0.0.1:10808",
-    "로컬 SOCKS5 시작 중 · 127.0.0.1:10808"
-  ],
-  [
     "正在处理",
     "正在處理",
     "Processing",
@@ -4222,28 +2924,6 @@
     "Procesando",
     "Đang xử lý",
     "처리 중"
-  ],
-  [
-    "正在处理第 {} 段，共 {} 段",
-    "正在處理第 {} 段，共 {} 段",
-    "Processing part {} of {}",
-    "Traitement de la partie {} sur {}",
-    "Teil {} von {} wird verarbeitet",
-    "Deel {} van {} wordt verwerkt",
-    "Procesando parte {} de {}",
-    "Đang xử lý phần {} trên {}",
-    "{}번째 부분 처리 중(총 {}개)"
-  ],
-  [
-    "正在思考",
-    "正在思考",
-    "Thinking",
-    "Réflexion en cours",
-    "Denke nach",
-    "Bezig met nadenken",
-    "Pensando",
-    "Đang suy nghĩ",
-    "생각 중"
   ],
   [
     "正在断开",
@@ -4279,39 +2959,6 @@
     "검증 중…"
   ],
   [
-    "正在检查实际连接",
-    "正在檢查實際連線",
-    "Checking the active connection",
-    "Vérification de la connexion active",
-    "Aktive Verbindung wird geprüft",
-    "Actieve verbinding controleren",
-    "Comprobando la conexión activa",
-    "Đang kiểm tra kết nối thực tế",
-    "실제 연결 확인 중"
-  ],
-  [
-    "正在检测节点实际延迟",
-    "正在檢測節點實際延遲",
-    "Measuring node latency",
-    "Mesure de la latence des nœuds",
-    "Knotenlatenz wird gemessen",
-    "Latentie van nodes meten",
-    "Midiendo la latencia de los nodos",
-    "Đang đo độ trễ thực tế của nút",
-    "노드의 실제 지연 시간 측정 중"
-  ],
-  [
-    "正在申请系统 TUN 权限 · 流量由官方 Xray 处理",
-    "正在申請系統 TUN 權限 · 流量由官方 Xray 處理",
-    "Requesting system TUN permission · Traffic is handled by official Xray",
-    "Demande d’autorisation TUN du système · Trafic géré par Xray officiel",
-    "TUN-Systemberechtigung wird angefordert · Offizielles Xray verarbeitet den Verkehr",
-    "TUN-systeemtoestemming aanvragen · Verkeer wordt verwerkt door officieel Xray",
-    "Solicitando permiso TUN del sistema · Xray oficial procesa el tráfico",
-    "Đang yêu cầu quyền TUN hệ thống · Xray chính thức xử lý lưu lượng",
-    "시스템 TUN 권한 요청 중 · 공식 Xray가 트래픽 처리"
-  ],
-  [
     "正在连接",
     "正在連接",
     "Connecting",
@@ -4321,17 +2968,6 @@
     "Conectando",
     "Đang kết nối",
     "연결 중"
-  ],
-  [
-    "正在连接并验证节点",
-    "正在連線並驗證節點",
-    "Connecting and verifying the node",
-    "Connexion et vérification du nœud",
-    "Knoten wird verbunden und geprüft",
-    "Node verbinden en controleren",
-    "Conectando y verificando el nodo",
-    "Đang kết nối và xác minh nút",
-    "노드 연결 및 검증 중"
   ],
   [
     "正在重连",
@@ -4354,17 +2990,6 @@
     "Esta acción no se puede deshacer. ¿Continuar?",
     "Không thể hoàn tác thao tác này. Tiếp tục?",
     "이 작업은 취소할 수 없습니다. 계속하시겠습니까?"
-  ],
-  [
-    "此订阅已存在，请使用刷新",
-    "此訂閱已存在，請使用刷新",
-    "This subscription already exists; use Refresh",
-    "Cet abonnement existe déjà ; utilisez Actualiser",
-    "Dieses Abonnement existiert bereits; Aktualisieren verwenden",
-    "Dit abonnement bestaat al; gebruik Vernieuwen",
-    "Esta suscripción ya existe; usa Actualizar",
-    "Đăng ký này đã tồn tại; hãy dùng Cập nhật",
-    "이미 있는 구독입니다. 업데이트를 사용하세요"
   ],
   [
     "此配置无法无损转换为通用分享链接，请导出完整 Xray JSON",
@@ -4620,17 +3245,6 @@
     "어둡게"
   ],
   [
-    "添加 push.apple.com 域名与 17.0.0.0/8 的 TCP 5223 直连规则；不代表排除所有 Apple 或蜂窝系统服务。",
-    "添加 push.apple.com 域名與 17.0.0.0/8 的 TCP 5223 直連規則；不代表排除所有 Apple 或蜂窩系統服務。",
-    "Adds direct rules for push.apple.com and TCP 5223 on 17.0.0.0/8; this does not exclude all Apple or cellular system services.",
-    "Ajoute des routes directes pour push.apple.com et TCP 5223 sur 17.0.0.0/8 ; cela n’exclut pas tous les services Apple ou cellulaires.",
-    "Fügt direkte Regeln für push.apple.com und TCP 5223 in 17.0.0.0/8 hinzu; nicht alle Apple- oder Mobilfunk-Systemdienste werden ausgeschlossen.",
-    "Voegt directe regels toe voor push.apple.com en TCP 5223 op 17.0.0.0/8; dit sluit niet alle Apple- of mobiele systeemdiensten uit.",
-    "Añade rutas directas para push.apple.com y TCP 5223 en 17.0.0.0/8; no excluye todos los servicios de Apple ni los servicios móviles del sistema.",
-    "Thêm quy tắc trực tiếp cho push.apple.com và TCP 5223 trên 17.0.0.0/8; không loại trừ mọi dịch vụ Apple hoặc dịch vụ di động hệ thống.",
-    "push.apple.com 및 17.0.0.0/8의 TCP 5223에 직접 연결 규칙을 추가합니다. 모든 Apple 또는 셀룰러 시스템 서비스를 제외하는 것은 아닙니다."
-  ],
-  [
     "添加规则",
     "添加規則",
     "Add a rule",
@@ -4664,39 +3278,6 @@
     "연결 추가"
   ],
   [
-    "添加连接 / IMPORT",
-    "添加連接 / IMPORT",
-    "Add connection / IMPORT",
-    "Ajouter une connexion / IMPORT",
-    "Verbindung hinzufügen / IMPORT",
-    "Verbinding toevoegen / IMPORT",
-    "Añadir conexión / IMPORTAR",
-    "Thêm kết nối / NHẬP",
-    "연결 추가 / 가져오기"
-  ],
-  [
-    "清空内容",
-    "清空內容",
-    "Clear content",
-    "Effacer le contenu",
-    "Inhalt leeren",
-    "Inhoud wissen",
-    "Borrar contenido",
-    "Xóa nội dung",
-    "내용 지우기"
-  ],
-  [
-    "清空日志",
-    "清空日誌",
-    "Clear logs",
-    "Effacer les journaux",
-    "Protokolle leeren",
-    "Logboeken wissen",
-    "Borrar registros",
-    "Xóa nhật ký",
-    "로그 지우기"
-  ],
-  [
     "清除选择",
     "清除選取",
     "Clear selection",
@@ -4706,17 +3287,6 @@
     "Borrar selección",
     "Bỏ chọn",
     "선택 해제"
-  ],
-  [
-    "版本、内核与隐私说明",
-    "版本、核心與隱私說明",
-    "Version, core and privacy",
-    "Version, moteur et confidentialité",
-    "Version, Core und Datenschutz",
-    "Versie, kern en privacy",
-    "Versión, núcleo y privacidad",
-    "Phiên bản, lõi và quyền riêng tư",
-    "버전, 코어 및 개인정보 보호"
   ],
   [
     "状态解析失败",
@@ -4763,17 +3333,6 @@
     "비워 두면 기본 User-Agent를 사용합니다. 저장만으로 요청하지 않으며 다음 수동 또는 예약 업데이트에 적용합니다."
   ],
   [
-    "留空保留已存密钥",
-    "留空保留已存密鑰",
-    "Leave blank to keep the saved key",
-    "Laissez vide pour conserver la clé",
-    "Leer lassen, um den gespeicherten Schlüssel zu behalten",
-    "Laat leeg om de opgeslagen sleutel te behouden",
-    "Déjalo vacío para conservar la clave guardada",
-    "Để trống để giữ khóa đã lưu",
-    "비워 두면 저장된 키를 유지합니다"
-  ],
-  [
     "登录时启动应用",
     "登錄時啓動應用",
     "Launch app at login",
@@ -4783,17 +3342,6 @@
     "Iniciar la app al iniciar sesión",
     "Mở ứng dụng khi đăng nhập",
     "로그인 시 앱 시작"
-  ],
-  [
-    "目标分组（留空取消分组）",
-    "目標群組（留空取消分組）",
-    "Target group (blank to ungroup)",
-    "Groupe cible (vide pour retirer le groupe)",
-    "Zielgruppe (leer zum Aufheben)",
-    "Doelgroep (leeg om groep te verwijderen)",
-    "Grupo de destino (vacío para quitar grupo)",
-    "Nhóm đích (để trống để bỏ nhóm)",
-    "대상 그룹(비우면 그룹 해제)"
   ],
   [
     "直连",
@@ -4838,17 +3386,6 @@
     "¿Eliminar permanentemente los {} nodos seleccionados?",
     "Xóa vĩnh viễn {} nút đã chọn?",
     "선택한 노드 {}개를 영구 삭제할까요?"
-  ],
-  [
-    "确认添加",
-    "確認添加",
-    "Add connection",
-    "Ajouter une connexion",
-    "Verbindung hinzufügen",
-    "Verbinding toevoegen",
-    "Añadir conexión",
-    "Thêm kết nối",
-    "연결 추가"
   ],
   [
     "离开当前页面？",
@@ -4928,17 +3465,6 @@
     "시작 준비 완료"
   ],
   [
-    "等待核心统计",
-    "等待核心統計",
-    "Waiting for core counters",
-    "En attente des compteurs du cœur",
-    "Warten auf Kernzähler",
-    "Wachten op kerntellers",
-    "Esperando contadores del núcleo",
-    "Đang chờ bộ đếm lõi",
-    "코어 통계 대기 중"
-  ],
-  [
     "管理",
     "管理",
     "Manage",
@@ -4948,17 +3474,6 @@
     "Gestionar",
     "Quản lý",
     "관리"
-  ],
-  [
-    "管理节点 / NODE",
-    "管理節點 / NODE",
-    "Manage nodes / NODE",
-    "Gérer les nœuds / NODE",
-    "Knoten verwalten / NODE",
-    "Nodes beheren / NODE",
-    "Gestionar nodos / NODO",
-    "Quản lý nút / NÚT",
-    "노드 관리"
   ],
   [
     "管理订阅",
@@ -4981,17 +3496,6 @@
     "Pegar",
     "Dán",
     "붙여넣기"
-  ],
-  [
-    "系统已有 VPN 正在连接。请先断开 v2RayTun／V2Box，再连接 OpenGodAI FreeVPN",
-    "系統已有 VPN 正在連接。請先斷開 v2RayTun／V2Box，再連接 OpenGodAI FreeVPN",
-    "Another system VPN is connected. Disconnect v2RayTun or V2Box before connecting OpenGodAI FreeVPN",
-    "Un autre VPN système est connecté. Déconnectez v2RayTun ou V2Box avant de connecter OpenGodAI FreeVPN",
-    "Ein anderes System-VPN ist verbunden. Vor OpenGodAI FreeVPN zuerst v2RayTun oder V2Box trennen",
-    "Een ander systeem-VPN is verbonden. Verbreek v2RayTun of V2Box voordat u OpenGodAI FreeVPN verbindt",
-    "Hay otro VPN del sistema conectado. Desconecta v2RayTun o V2Box antes de conectar OpenGodAI FreeVPN",
-    "Một VPN hệ thống khác đang kết nối. Ngắt v2RayTun hoặc V2Box trước khi kết nối OpenGodAI FreeVPN",
-    "다른 시스템 VPN이 연결되어 있습니다. OpenGodAI FreeVPN 연결 전에 v2RayTun 또는 V2Box를 해제하세요"
   ],
   [
     "系统断网保护（macOS TUN）",
@@ -5049,17 +3553,6 @@
     "위도"
   ],
   [
-    "组件更新",
-    "元件更新",
-    "Component updates",
-    "Mises à jour des composants",
-    "Komponentenupdates",
-    "Componentupdates",
-    "Actualizaciones de componentes",
-    "Cập nhật thành phần",
-    "구성 요소 업데이트"
-  ],
-  [
     "经度",
     "經度",
     "Longitude",
@@ -5069,17 +3562,6 @@
     "Longitud",
     "Kinh độ",
     "경도"
-  ],
-  [
-    "结果已复制",
-    "結果已複製",
-    "Result copied",
-    "Résultat copié",
-    "Ergebnis kopiert",
-    "Resultaat gekopieerd",
-    "Resultado copiado",
-    "Đã sao chép kết quả",
-    "결과를 복사했습니다"
   ],
   [
     "结果是当前线路到 Cloudflare 的单连接 HTTPS 测量，不代表所有网站的最高速度；上传进度为已提交字节，完成响应后才生成最终结果。连接中断或切换节点会停止测量。",
@@ -5181,17 +3663,6 @@
     "네트워크 도구"
   ],
   [
-    "网络控制",
-    "網絡控制",
-    "Network control",
-    "Contrôle du réseau",
-    "Netzwerksteuerung",
-    "Netwerkbeheer",
-    "Control de red",
-    "Điều khiển mạng",
-    "네트워크 제어"
-  ],
-  [
     "网络类型",
     "網絡類型",
     "Network type",
@@ -5223,94 +3694,6 @@
     "Diagnóstico de red",
     "Chẩn đoán mạng",
     "네트워크 진단"
-  ],
-  [
-    "翻译、错误解释与 Xray 配置建议。仅发送你主动提交的内容。",
-    "翻譯、錯誤解釋與 Xray 配置建議。僅發送你主動提交的內容。",
-    "Translation, error explanations, and Xray configuration advice. Only content you submit is sent.",
-    "Traduction, explication d’erreurs et conseils Xray. Seul le contenu que vous soumettez est envoyé.",
-    "Übersetzungen, Fehlererklärungen und Xray-Konfigurationstipps. Nur ausdrücklich eingereichte Inhalte werden gesendet.",
-    "Vertaling, foutuitleg en Xray-configuratieadvies. Alleen inhoud die u indient wordt verzonden.",
-    "Traducción, explicación de errores y consejos de Xray. Solo se envía el contenido que tú envías.",
-    "Dịch, giải thích lỗi và gợi ý cấu hình Xray. Chỉ gửi nội dung bạn chủ động nộp.",
-    "번역, 오류 설명 및 Xray 구성 제안입니다. 직접 제출한 내용만 전송합니다."
-  ],
-  [
-    "翻译、错误解释与配置建议",
-    "翻譯、錯誤解釋與設定建議",
-    "Translation, error help and configuration advice",
-    "Traduction, aide aux erreurs et conseils",
-    "Übersetzung, Fehlerhilfe und Konfigurationstipps",
-    "Vertaling, foutuitleg en configuratieadvies",
-    "Traducción, ayuda con errores y configuración",
-    "Dịch, giải thích lỗi và gợi ý cấu hình",
-    "번역, 오류 설명 및 구성 제안"
-  ],
-  [
-    "自动旋转",
-    "自動旋轉",
-    "Auto rotate",
-    "Rotation automatique",
-    "Automatisch drehen",
-    "Automatisch draaien",
-    "Giro automático",
-    "Tự động xoay",
-    "자동 회전"
-  ],
-  [
-    "自动更新在应用运行时执行。VPN 活动期间延后；下次启动会补查到期任务，不会改变当前连接。",
-    "自動更新在應用運行時執行。VPN 活動期間延後；下次啓動會補查到期任務，不會改變當前連接。",
-    "Automatic updates run while the app is open. They wait during an active VPN session; overdue work is checked on the next launch without changing the current connection.",
-    "Les mises à jour automatiques s’exécutent lorsque l’application est ouverte. Elles attendent la fin d’une session VPN active ; les tâches en retard sont vérifiées au prochain lancement sans modifier la connexion actuelle.",
-    "Automatische Updates laufen bei geöffneter App. Während einer VPN-Sitzung warten sie; überfällige Aufgaben werden beim nächsten Start geprüft, ohne die aktuelle Verbindung zu ändern.",
-    "Automatische updates draaien zolang de app open is. Ze wachten tijdens een actieve VPN-sessie; achterstallige taken worden bij de volgende start gecontroleerd zonder de huidige verbinding te wijzigen.",
-    "Las actualizaciones automáticas se ejecutan con la app abierta. Esperan mientras el VPN está activo; las tareas pendientes se revisan al siguiente inicio sin alterar la conexión actual.",
-    "Tự động cập nhật khi ứng dụng đang mở. Tạm hoãn trong phiên VPN hoạt động; tác vụ quá hạn được kiểm tra ở lần mở tiếp theo mà không thay đổi kết nối hiện tại.",
-    "앱이 실행 중일 때 자동 업데이트합니다. VPN 활성 세션 중에는 연기하며, 다음 실행 시 현재 연결을 바꾸지 않고 지연된 작업을 확인합니다."
-  ],
-  [
-    "自动识别节点与订阅，凭据仅保存在本机。",
-    "自動識別節點與訂閱，憑據僅保存在本機。",
-    "Automatically detects nodes and subscriptions. Credentials stay on this device.",
-    "Détecte automatiquement les nœuds et abonnements. Les identifiants restent sur cet appareil.",
-    "Erkennt Knoten und Abonnements automatisch. Zugangsdaten bleiben auf diesem Gerät.",
-    "Herkent automatisch nodes en abonnementen. Inloggegevens blijven op dit apparaat.",
-    "Detecta nodos y suscripciones automáticamente. Las credenciales permanecen en este dispositivo.",
-    "Tự động nhận diện nút và đăng ký. Thông tin xác thực chỉ lưu trên thiết bị này.",
-    "노드와 구독을 자동으로 인식합니다. 인증 정보는 이 기기에만 저장됩니다."
-  ],
-  [
-    "自动读取剪贴板",
-    "自動讀取剪貼板",
-    "Read the clipboard",
-    "Lire le presse-papiers",
-    "Zwischenablage lesen",
-    "Klembord lezen",
-    "Leer portapapeles",
-    "Đọc bảng nhớ tạm",
-    "클립보드 읽기"
-  ],
-  [
-    "自动读取节点名称",
-    "自動讀取節點名稱",
-    "Read node names automatically",
-    "Lire automatiquement le nom des nœuds",
-    "Knotennamen automatisch lesen",
-    "Nodenamen automatisch lezen",
-    "Leer nombres de nodo automáticamente",
-    "Tự đọc tên nút",
-    "노드 이름 자동 읽기"
-  ],
-  [
-    "自动连接、重连与断网保护",
-    "自動連線、重連與斷網保護",
-    "Auto-connect, reconnect and network protection",
-    "Connexion automatique, reconnexion et protection réseau",
-    "Automatische Verbindung, Wiederverbindung und Netzwerkschutz",
-    "Automatisch verbinden, opnieuw verbinden en netwerkbeveiliging",
-    "Conexión automática, reconexión y protección de red",
-    "Tự kết nối, kết nối lại và bảo vệ mạng",
-    "자동 연결, 재연결 및 네트워크 보호"
   ],
   [
     "自动连接仅在应用启动时尝试，仍遵守系统权限及其他 VPN 冲突检查。",
@@ -5346,28 +3729,6 @@
     "사용자 규칙 · 일치하지 않는 트래픽은 프록시 사용"
   ],
   [
-    "自由，从这里开始",
-    "自由，從這裡開始",
-    "Freedom starts here",
-    "La liberté commence ici",
-    "Freiheit beginnt hier",
-    "Vrijheid begint hier",
-    "La libertad empieza aquí",
-    "Tự do bắt đầu từ đây",
-    "자유는 여기서 시작됩니다"
-  ],
-  [
-    "自由，已连接",
-    "自由，已連線",
-    "Freedom, connected",
-    "Liberté connectée",
-    "Freiheit, verbunden",
-    "Vrijheid, verbonden",
-    "Libertad conectada",
-    "Tự do, đã kết nối",
-    "자유롭게, 연결됨"
-  ],
-  [
     "节点",
     "節點",
     "Nodes",
@@ -5377,17 +3738,6 @@
     "Nodos",
     "Nút",
     "노드"
-  ],
-  [
-    "节点、订阅链接或配置",
-    "節點、訂閱鏈接或配置",
-    "Node, subscription link, or configuration",
-    "Nœud, lien d’abonnement ou configuration",
-    "Knoten, Abonnementlink oder Konfiguration",
-    "Node, abonnementslink of configuratie",
-    "Nodo, enlace de suscripción o configuración",
-    "Nút, liên kết đăng ký hoặc cấu hình",
-    "노드, 구독 링크 또는 구성"
   ],
   [
     "节点不存在",
@@ -5423,17 +3773,6 @@
     "노드 매개변수를 저장했습니다"
   ],
   [
-    "节点名称已更新",
-    "節點名稱已更新",
-    "Node name updated",
-    "Nom du nœud mis à jour",
-    "Knotenname aktualisiert",
-    "Nodenaam bijgewerkt",
-    "Nombre del nodo actualizado",
-    "Đã cập nhật tên nút",
-    "노드 이름을 업데이트했습니다"
-  ],
-  [
     "节点地球",
     "節點地球",
     "Node globe",
@@ -5443,17 +3782,6 @@
     "Globo de nodos",
     "Địa cầu máy chủ",
     "노드 지구본"
-  ],
-  [
-    "节点已删除",
-    "節點已刪除",
-    "Node deleted",
-    "Nœud supprimé",
-    "Knoten gelöscht",
-    "Node verwijderd",
-    "Nodo eliminado",
-    "Đã xóa nút",
-    "노드를 삭제했습니다"
   ],
   [
     "节点已有链式拨号配置，不能同时启用全局 TLS 分片",
@@ -5467,17 +3795,6 @@
     "노드가 이미 체인 연결을 사용하므로 전역 TLS 분할을 동시에 켤 수 없습니다"
   ],
   [
-    "节点管理",
-    "節點管理",
-    "Manage nodes",
-    "Gérer les nœuds",
-    "Knoten verwalten",
-    "Nodes beheren",
-    "Gestionar nodos",
-    "Quản lý nút",
-    "노드 관리"
-  ],
-  [
     "节点详情",
     "節點詳細資訊",
     "Node details",
@@ -5487,28 +3804,6 @@
     "Detalles del nodo",
     "Chi tiết nút",
     "노드 세부 정보"
-  ],
-  [
-    "节点选择已变化，已清空编辑内容",
-    "節點選擇已變化，已清空編輯內容",
-    "The selected node changed; the editor has been cleared",
-    "Le nœud sélectionné a changé ; l’éditeur a été vidé",
-    "Ausgewählter Knoten geändert; Editor wurde geleert",
-    "De geselecteerde node is gewijzigd; de editor is gewist",
-    "Cambió el nodo seleccionado; se vació el editor",
-    "Nút đã chọn thay đổi; trình chỉnh sửa đã được xóa",
-    "선택한 노드가 변경되어 편집 내용을 지웠습니다"
-  ],
-  [
-    "节点配置已更新",
-    "節點配置已更新",
-    "Node configuration updated",
-    "Configuration du nœud mise à jour",
-    "Knotenkonfiguration aktualisiert",
-    "Nodeconfiguratie bijgewerkt",
-    "Configuración del nodo actualizada",
-    "Đã cập nhật cấu hình nút",
-    "노드 구성을 업데이트했습니다"
   ],
   [
     "虚拟会话已关闭",
@@ -5564,17 +3859,6 @@
     "Dispositivo virtual",
     "Thiết bị ảo",
     "가상 기기"
-  ],
-  [
-    "虚拟设备与位置",
-    "虛擬設備與位置",
-    "Virtual device and location",
-    "Appareil et position virtuels",
-    "Virtuelles Gerät und Standort",
-    "Virtueel apparaat en locatie",
-    "Dispositivo y ubicación virtuales",
-    "Thiết bị và vị trí ảo",
-    "가상 기기 및 위치"
   ],
   [
     "虚拟设备配置已保存，重新启动虚拟会话后生效",
@@ -5674,17 +3958,6 @@
     "Opciones de resolución",
     "Tùy chọn phân giải",
     "해석 옵션"
-  ],
-  [
-    "解释这段错误",
-    "解釋這段錯誤",
-    "Explain this error",
-    "Expliquer cette erreur",
-    "Diesen Fehler erklären",
-    "Deze fout uitleggen",
-    "Explicar este error",
-    "Giải thích lỗi này",
-    "오류 설명"
   ],
   [
     "解除断网保护",
@@ -5808,17 +4081,6 @@
     "구독 서버에서 오류를 반환했습니다"
   ],
   [
-    "订阅来源",
-    "訂閱來源",
-    "Subscription sources",
-    "Sources d’abonnement",
-    "Abonnementquellen",
-    "Abonnementsbronnen",
-    "Fuentes de suscripción",
-    "Nguồn đăng ký",
-    "구독 소스"
-  ],
-  [
     "订阅管理",
     "訂閱管理",
     "Subscription management",
@@ -5839,17 +4101,6 @@
     "URL de suscripción no válida",
     "URL đăng ký không hợp lệ",
     "잘못된 구독 URL입니다"
-  ],
-  [
-    "订阅节点已更新",
-    "訂閱節點已更新",
-    "Subscription nodes updated",
-    "Nœuds d’abonnement mis à jour",
-    "Abonnementknoten aktualisiert",
-    "Abonnementsnodes bijgewerkt",
-    "Nodos de suscripción actualizados",
-    "Đã cập nhật nút đăng ký",
-    "구독 노드를 업데이트했습니다"
   ],
   [
     "订阅节点未更新；请先断开连接并确认订阅包含有效的官方 Xray 节点。原有节点已保留",
@@ -5984,17 +4235,6 @@
     "진단 요청이 실패했거나 시간이 초과되었습니다"
   ],
   [
-    "试着说",
-    "試著說",
-    "Try asking",
-    "Essayez",
-    "Zum Beispiel",
-    "Probeer",
-    "Pruebe",
-    "Thử nhập",
-    "예시 요청"
-  ],
-  [
     "语言",
     "語言",
     "Language",
@@ -6039,28 +4279,6 @@
     "잘못된 언어 설정 파일입니다"
   ],
   [
-    "语言选择已保存",
-    "語言選擇已保存",
-    "Language preference saved",
-    "Préférence de langue enregistrée",
-    "Spracheinstellung gespeichert",
-    "Taalvoorkeur opgeslagen",
-    "Preferencia de idioma guardada",
-    "Đã lưu tùy chọn ngôn ngữ",
-    "언어 설정을 저장했습니다"
-  ],
-  [
-    "请先保存 PanAPI 密钥",
-    "請先保存 PanAPI 密鑰",
-    "Save the PanAPI key first",
-    "Enregistrez d’abord la clé PanAPI",
-    "Zuerst den PanAPI-Schlüssel speichern",
-    "Sla eerst de PanAPI-sleutel op",
-    "Guarda primero la clave PanAPI",
-    "Lưu khóa PanAPI trước",
-    "먼저 PanAPI 키를 저장하세요"
-  ],
-  [
     "请先保存修改，再启动浏览器。",
     "請先儲存修改，再啟動瀏覽器。",
     "Save changes before launching the browser.",
@@ -6072,17 +4290,6 @@
     "브라우저를 시작하기 전에 변경 사항을 저장하세요."
   ],
   [
-    "请先恢复系统网络，再更新核心或数据",
-    "請先恢復系統網路，再更新核心或資料",
-    "Restore system networking before updating core or data",
-    "Rétablissez le réseau système avant de mettre à jour le cœur ou les données",
-    "Vor Kern- oder Datenupdates das Systemnetzwerk wiederherstellen",
-    "Herstel het systeemnetwerk voordat u kern of gegevens bijwerkt",
-    "Restaura la red del sistema antes de actualizar el núcleo o los datos",
-    "Khôi phục mạng hệ thống trước khi cập nhật lõi hoặc dữ liệu",
-    "코어나 데이터를 업데이트하기 전에 시스템 네트워크를 복원하세요"
-  ],
-  [
     "请先断开连接",
     "請先斷開連接",
     "Disconnect first",
@@ -6092,17 +4299,6 @@
     "Desconecta primero",
     "Hãy ngắt kết nối trước",
     "먼저 연결을 해제하세요"
-  ],
-  [
-    "请先断开连接再修改日志级别",
-    "請先斷開連接再修改日誌級別",
-    "Disconnect before changing the log level.",
-    "Déconnectez-vous avant de modifier le niveau de journalisation.",
-    "Vor dem Ändern der Protokollstufe die Verbindung trennen.",
-    "Verbreek de verbinding voordat u het logniveau wijzigt.",
-    "Desconecta antes de cambiar el nivel de registro.",
-    "Ngắt kết nối trước khi thay đổi mức nhật ký.",
-    "로그 수준 변경 전에 연결을 해제하세요."
   ],
   [
     "请先连接 OpenGodAI FreeVPN，再启动虚拟浏览器会话",
@@ -6127,17 +4323,6 @@
     "진단 전에 OpenGodAI FreeVPN을 연결하세요"
   ],
   [
-    "请先连接本应用的节点，再查询 IP 或开始测速。",
-    "請先連接本應用的節點，再查詢 IP 或開始測速。",
-    "Connect a node in this app before querying IP information or testing speed.",
-    "Connectez un nœud dans cette application avant de consulter l’IP ou de mesurer le débit.",
-    "Vor IP-Abfragen oder Geschwindigkeitstests einen Knoten in dieser App verbinden.",
-    "Verbind een node in deze app voordat u IP-gegevens opvraagt of de snelheid test.",
-    "Conecta un nodo en esta app antes de consultar la IP o medir la velocidad.",
-    "Kết nối một nút trong ứng dụng trước khi truy vấn IP hoặc đo tốc độ.",
-    "IP 조회나 속도 측정 전에 이 앱에서 노드를 연결하세요."
-  ],
-  [
     "请先选择节点",
     "請先選擇節點",
     "Select a node first",
@@ -6160,17 +4345,6 @@
     "OpenGodAI FreeVPN 앱에서 열어주세요"
   ],
   [
-    "请在系统中允许安装内置 Tor Browser，然后返回再次启用",
-    "請在系統中允許安裝內建 Tor Browser，然後返回再次啟用",
-    "Allow installation in system settings, then return to enable Tor Browser",
-    "Autorisez l’installation dans les réglages système, puis revenez activer Tor Browser",
-    "Installation in Systemeinstellungen erlauben, dann Tor Browser aktivieren",
-    "Sta installatie toe in systeeminstellingen en activeer Tor Browser opnieuw",
-    "Permite la instalación en ajustes del sistema y vuelve a activar Tor Browser",
-    "Cho phép cài đặt trong hệ thống rồi quay lại bật Tor Browser",
-    "시스템 설정에서 설치를 허용한 후 Tor Browser를 활성화하세요"
-  ],
-  [
     "请求设置",
     "請求設定",
     "Request settings",
@@ -6191,28 +4365,6 @@
     "Espera a que termine la consulta IP antes de medir la velocidad",
     "Chờ truy vấn IP hoàn tất trước khi đo tốc độ",
     "IP 조회가 끝난 후 속도를 측정하세요"
-  ],
-  [
-    "请输入内容，最多 32 KB",
-    "請輸入內容，最多 32 KB",
-    "Enter content, up to 32 KB",
-    "Saisissez du contenu, jusqu’à 32 Ko",
-    "Inhalt eingeben, höchstens 32 KB",
-    "Voer inhoud in, maximaal 32 KB",
-    "Introduce contenido, hasta 32 KB",
-    "Nhập nội dung, tối đa 32 KB",
-    "최대 32 KB의 내용을 입력하세요"
-  ],
-  [
-    "请输入内容，最多 64 KB",
-    "請輸入內容，最多 64 KB",
-    "Enter text, up to 64 KB",
-    "Saisissez un texte de 64 Ko maximum",
-    "Text eingeben, maximal 64 KB",
-    "Voer tekst in, maximaal 64 KB",
-    "Introduce texto, máximo 64 KB",
-    "Nhập nội dung, tối đa 64 KB",
-    "내용을 입력하세요. 최대 64KB"
   ],
   [
     "请选择预设",
@@ -6248,28 +4400,6 @@
     "디버그"
   ],
   [
-    "调试日志包含更多连接信息。保存后下次连接生效，导出或分享前请检查内容。",
-    "調試日誌包含更多連接信息。保存後下次連接生效，導出或分享前請檢查內容。",
-    "Debug logs contain more connection details. Changes apply on the next connection. Review logs before exporting or sharing them.",
-    "Les journaux de débogage contiennent davantage de détails de connexion. Les changements s’appliquent à la prochaine connexion. Vérifiez les journaux avant de les exporter ou de les partager.",
-    "Debugprotokolle enthalten mehr Verbindungsdetails. Änderungen gelten ab der nächsten Verbindung. Vor Export oder Freigabe die Protokolle prüfen.",
-    "Debuglogboeken bevatten meer verbindingsgegevens. Wijzigingen gelden vanaf de volgende verbinding. Controleer de logboeken vóór exporteren of delen.",
-    "Los registros de depuración contienen más detalles de conexión. Los cambios se aplican en la próxima conexión. Revisa los registros antes de exportar o compartir.",
-    "Nhật ký gỡ lỗi chứa thêm chi tiết kết nối. Thay đổi áp dụng ở lần kết nối tiếp theo. Kiểm tra nhật ký trước khi xuất hoặc chia sẻ.",
-    "디버그 로그에는 연결 세부 정보가 더 많이 포함됩니다. 변경은 다음 연결부터 적용됩니다. 내보내거나 공유하기 전에 내용을 확인하세요."
-  ],
-  [
-    "资源与能力",
-    "資源與能力",
-    "Resources and capabilities",
-    "Ressources et fonctions",
-    "Ressourcen und Funktionen",
-    "Bronnen en functies",
-    "Recursos y funciones",
-    "Tài nguyên và khả năng",
-    "리소스 및 기능"
-  ],
-  [
     "跟随系统",
     "跟隨系統",
     "System",
@@ -6303,17 +4433,6 @@
     "잘못된 라우팅 JSON입니다"
   ],
   [
-    "路由与流量规则",
-    "路由與流量規則",
-    "Routing and traffic rules",
-    "Routage et règles de trafic",
-    "Routing und Verkehrsregeln",
-    "Routering en verkeersregels",
-    "Enrutamiento y reglas de tráfico",
-    "Định tuyến và quy tắc lưu lượng",
-    "라우팅 및 트래픽 규칙"
-  ],
-  [
     "路由动作仅支持 proxy / direct / block",
     "路由動作僅支持 proxy / direct / block",
     "Routing actions support only proxy / direct / block",
@@ -6323,17 +4442,6 @@
     "Las acciones solo admiten proxy / direct / block",
     "Hành động định tuyến chỉ hỗ trợ proxy / direct / block",
     "라우팅 동작은 proxy / direct / block만 지원합니다"
-  ],
-  [
-    "路由包含其他配置专用的入站标签，未修改现有路由",
-    "路由包含其他配置專用的入站標籤，未修改現有路由",
-    "Routing contains inbound tags specific to another configuration; existing routing is unchanged",
-    "Le routage contient des étiquettes entrantes propres à une autre configuration ; aucune modification",
-    "Routing enthält Eingangstags einer anderen Konfiguration; bestehendes Routing bleibt unverändert",
-    "Routering bevat ingangstags van een andere configuratie; bestaande routering is ongewijzigd",
-    "Hay etiquetas de entrada de otra configuración; las rutas existentes no han cambiado",
-    "Định tuyến chứa nhãn đầu vào riêng của cấu hình khác; định tuyến hiện tại không thay đổi",
-    "다른 구성 전용 인바운드 태그가 있어 기존 라우팅을 변경하지 않았습니다"
   ],
   [
     "路由导入任务失败",
@@ -6378,17 +4486,6 @@
     "Las reglas de rutas deben ser objetos",
     "Quy tắc định tuyến phải là đối tượng",
     "라우팅 규칙은 객체여야 합니다"
-  ],
-  [
-    "路由配置不得超过 1 MB",
-    "路由配置不得超過 1 MB",
-    "Routing configuration must not exceed 1 MB",
-    "La configuration de routage ne doit pas dépasser 1 Mo",
-    "Routingkonfiguration darf 1 MB nicht überschreiten",
-    "Routeringsconfiguratie mag niet groter zijn dan 1 MB",
-    "La configuración de rutas no debe superar 1 MB",
-    "Cấu hình định tuyến không được vượt quá 1 MB",
-    "라우팅 구성은 1 MB를 초과할 수 없습니다"
   ],
   [
     "路由配置已复制到剪贴板",
@@ -6490,50 +4587,6 @@
     "라우팅 사전 설정 인코딩에 실패했습니다"
   ],
   [
-    "轻触探索，输入即达",
-    "輕觸探索，輸入即達",
-    "Explore by touch. Reach it with intent.",
-    "Explorez au toucher, accédez par intention.",
-    "Entdecken per Berührung, erreichen per Eingabe.",
-    "Ontdek door aanraking, bereik met een opdracht.",
-    "Explore con un toque, acceda con su intención.",
-    "Chạm để khám phá, nhập để truy cập.",
-    "터치로 탐색하고 입력으로 이동"
-  ],
-  [
-    "输入内容",
-    "輸入內容",
-    "Input text",
-    "Texte à traiter",
-    "Eingabetext",
-    "Invoertekst",
-    "Texto de entrada",
-    "Nội dung đầu vào",
-    "입력 내용"
-  ],
-  [
-    "输入待翻译文本、脱敏报错或配置问题",
-    "輸入待翻譯文本、脫敏報錯或配置問題",
-    "Enter text to translate, a redacted error, or a configuration question",
-    "Saisissez un texte à traduire, une erreur anonymisée ou une question de configuration",
-    "Text, bereinigte Fehlermeldung oder Konfigurationsfrage eingeben",
-    "Voer te vertalen tekst, een geanonimiseerde fout of configuratievraag in",
-    "Introduce texto, un error sin datos privados o una pregunta de configuración",
-    "Nhập văn bản cần dịch, lỗi đã ẩn dữ liệu nhạy cảm hoặc câu hỏi cấu hình",
-    "번역할 텍스트, 민감 정보를 지운 오류 또는 구성 질문을 입력하세요"
-  ],
-  [
-    "输出语言",
-    "輸出語言",
-    "Output language",
-    "Langue de sortie",
-    "Ausgabesprache",
-    "Uitvoertaal",
-    "Idioma de salida",
-    "Ngôn ngữ đầu ra",
-    "출력 언어"
-  ],
-  [
     "运行平台",
     "執行平台",
     "Platform",
@@ -6578,17 +4631,6 @@
     "이 결과는 이전 연결의 정보입니다. 현재 출구를 다시 조회하세요."
   ],
   [
-    "远程 AI 需要先连接 OpenGodAI FreeVPN",
-    "遠程 AI 需要先連接 OpenGodAI FreeVPN",
-    "Connect OpenGodAI FreeVPN before using remote AI",
-    "Connectez OpenGodAI FreeVPN avant d’utiliser l’IA distante",
-    "Vor Nutzung entfernter KI OpenGodAI FreeVPN verbinden",
-    "Verbind OpenGodAI FreeVPN voordat u externe AI gebruikt",
-    "Conecta OpenGodAI FreeVPN antes de usar IA remota",
-    "Kết nối OpenGodAI FreeVPN trước khi dùng AI từ xa",
-    "원격 AI 사용 전에 OpenGodAI FreeVPN을 연결하세요"
-  ],
-  [
     "远程 DNS / DoH",
     "遠程 DNS / DoH",
     "Remote DNS / DoH",
@@ -6631,28 +4673,6 @@
     "Conecte VPN para consultar y medir la velocidad",
     "Kết nối VPN để tra cứu và đo tốc độ",
     "VPN 연결 후 조회 및 속도 측정 가능"
-  ],
-  [
-    "连接与系统行为",
-    "連接與系統行為",
-    "Connection and system behavior",
-    "Connexion et comportement système",
-    "Verbindungs- und Systemverhalten",
-    "Verbindings- en systeemgedrag",
-    "Conexión y comportamiento del sistema",
-    "Kết nối và hành vi hệ thống",
-    "연결 및 시스템 동작"
-  ],
-  [
-    "连接已断开 · 系统网络设置已交回",
-    "連接已斷開 · 系統網絡設置已交回",
-    "Disconnected · System network settings restored",
-    "Déconnecté · Paramètres réseau du système restaurés",
-    "Getrennt · System-Netzwerkeinstellungen wiederhergestellt",
-    "Verbinding verbroken · Systeemnetwerkinstellingen hersteld",
-    "Desconectado · Ajustes de red del sistema restaurados",
-    "Đã ngắt kết nối · Đã khôi phục cài đặt mạng hệ thống",
-    "연결 해제됨 · 시스템 네트워크 설정 복원됨"
   ],
   [
     "连接异常",
@@ -6732,17 +4752,6 @@
     "연결 설정"
   ],
   [
-    "连接资源",
-    "連線資源",
-    "Connection resources",
-    "Ressources de connexion",
-    "Verbindungsressourcen",
-    "Verbindingsbronnen",
-    "Recursos de conexión",
-    "Tài nguyên kết nối",
-    "연결 리소스"
-  ],
-  [
     "连接选项",
     "連線選項",
     "Connection options",
@@ -6752,17 +4761,6 @@
     "Opciones de conexión",
     "Tùy chọn kết nối",
     "연결 옵션"
-  ],
-  [
-    "连接验证通过",
-    "連線驗證通過",
-    "Connection verified",
-    "Connexion vérifiée",
-    "Verbindung geprüft",
-    "Verbinding geverifieerd",
-    "Conexión verificada",
-    "Đã xác minh kết nối",
-    "연결 검증 완료"
   ],
   [
     "选择二维码图片",
@@ -6809,17 +4807,6 @@
     "노드 또는 구독 QR 이미지 선택"
   ],
   [
-    "选择节点，点击连接",
-    "選擇節點，點擊連接",
-    "Select a node and connect",
-    "Choisissez un nœud et connectez-vous",
-    "Knoten auswählen und verbinden",
-    "Kies een node en maak verbinding",
-    "Elige un nodo y conecta",
-    "Chọn nút rồi kết nối",
-    "노드를 선택하고 연결하세요"
-  ],
-  [
     "选择路由预设",
     "選擇路由預設",
     "Select routing preset",
@@ -6840,17 +4827,6 @@
     "Ajustes generales",
     "Cài đặt chung",
     "일반 설정"
-  ],
-  [
-    "通过 VPN 启动官方 Tor Browser",
-    "透過 VPN 啟動官方 Tor Browser",
-    "Launch official Tor Browser through VPN",
-    "Ouvrir le navigateur Tor officiel via le VPN",
-    "Offiziellen Tor-Browser über VPN starten",
-    "Officiële Tor-browser starten via VPN",
-    "Iniciar el navegador Tor oficial mediante VPN",
-    "Khởi chạy Tor Browser chính thức qua VPN",
-    "VPN을 통해 공식 Tor Browser 실행"
   ],
   [
     "配置与节点列表",
@@ -6875,17 +4851,6 @@
     "격리된 브라우저 세션의 기기 모델, OS 및 브라우저 식별 정보, 화면, 언어, 시간대, 위치를 설정합니다."
   ],
   [
-    "配置建议",
-    "配置建議",
-    "Configuration advice",
-    "Conseils de configuration",
-    "Konfigurationstipps",
-    "Configuratieadvies",
-    "Consejos de configuración",
-    "Gợi ý cấu hình",
-    "구성 제안"
-  ],
-  [
     "重做",
     "重做",
     "Redo",
@@ -6897,17 +4862,6 @@
     "다시 실행"
   ],
   [
-    "链接或配置文本",
-    "鏈接或配置文本",
-    "Link or configuration text",
-    "Lien ou texte de configuration",
-    "Link oder Konfigurationstext",
-    "Link of configuratietekst",
-    "Enlace o texto de configuración",
-    "Liên kết hoặc văn bản cấu hình",
-    "링크 또는 구성 텍스트"
-  ],
-  [
     "错误",
     "錯誤",
     "Error",
@@ -6917,28 +4871,6 @@
     "Error",
     "Lỗi",
     "오류"
-  ],
-  [
-    "错误解释",
-    "錯誤解釋",
-    "Explain an error",
-    "Expliquer une erreur",
-    "Fehler erklären",
-    "Fout uitleggen",
-    "Explicar un error",
-    "Giải thích lỗi",
-    "오류 설명"
-  ],
-  [
-    "长文本自动分段；术语仅随本次请求发送，不保存在设置中。",
-    "長文自動分段；術語僅隨本次請求傳送，不儲存在設定中。",
-    "Long text is split automatically. Glossary entries are sent only with this request and are not saved in settings.",
-    "Les textes longs sont découpés automatiquement. Le glossaire est envoyé uniquement avec cette requête, sans être enregistré dans les paramètres.",
-    "Lange Texte werden automatisch aufgeteilt. Glossareinträge werden nur mit dieser Anfrage gesendet und nicht gespeichert.",
-    "Lange tekst wordt automatisch opgesplitst. Woordenlijstitems worden alleen met dit verzoek verzonden en niet opgeslagen.",
-    "Los textos largos se dividen automáticamente. El glosario solo se envía con esta solicitud y no se guarda en ajustes.",
-    "Văn bản dài được tự động chia đoạn. Thuật ngữ chỉ được gửi cùng yêu cầu này, không lưu trong cài đặt.",
-    "긴 글은 자동으로 나눕니다. 용어는 이번 요청에만 전송되며 설정에 저장되지 않습니다."
   ],
   [
     "阻断",
@@ -7007,39 +4939,6 @@
     "가상 프로필이 적용된 격리 브라우저를 열었습니다"
   ],
   [
-    "隧道、DNS 与连接行为",
-    "隧道、DNS 與連線行為",
-    "Tunnel, DNS and connection behavior",
-    "Tunnel, DNS et comportement de connexion",
-    "Tunnel, DNS und Verbindungsverhalten",
-    "Tunnel, DNS en verbindingsgedrag",
-    "Túnel, DNS y comportamiento de conexión",
-    "Đường hầm, DNS và hành vi kết nối",
-    "터널, DNS 및 연결 동작"
-  ],
-  [
-    "隧道参数",
-    "隧道參數",
-    "Tunnel parameters",
-    "Paramètres du tunnel",
-    "Tunnelparameter",
-    "Tunnelparameters",
-    "Parámetros del túnel",
-    "Tham số đường hầm",
-    "터널 매개변수"
-  ],
-  [
-    "隧道已连接",
-    "隧道已連接",
-    "Tunnel online",
-    "Tunnel connecté",
-    "Tunnel verbunden",
-    "Tunnel verbonden",
-    "Túnel conectado",
-    "Đường hầm đã kết nối",
-    "터널 연결됨"
-  ],
-  [
     "隧道设置",
     "隧道設定",
     "Tunnel settings",
@@ -7049,17 +4948,6 @@
     "Ajustes del túnel",
     "Cài đặt đường hầm",
     "터널 설정"
-  ],
-  [
-    "需要 API 密钥",
-    "需要 API 金鑰",
-    "Require API key",
-    "Clé API requise",
-    "API-Schlüssel erforderlich",
-    "API-sleutel vereist",
-    "Requiere clave API",
-    "Yêu cầu khóa API",
-    "API 키 필요"
   ],
   [
     "顺序：DNS 劫持 → IPv6 策略 → 局域网 → 自定义规则 → 地区规则 → 默认路由。",
@@ -7172,28 +5060,6 @@
     "(10분 이내 캐시)"
   ],
   [
-    "诊断与测速需手动触发。",
-    "診斷與測速需手動觸發。",
-    "Diagnostics and speed tests run when requested.",
-    "Les diagnostics et les tests de débit sont lancés à votre demande.",
-    "Diagnosen und Geschwindigkeitstests starten auf Anforderung.",
-    "Diagnostiek en snelheidstests starten op verzoek.",
-    "El diagnóstico y las pruebas de velocidad se ejecutan a petición.",
-    "Chẩn đoán và kiểm tra tốc độ chỉ chạy khi được yêu cầu.",
-    "진단 및 속도 테스트는 요청 시 실행됩니다."
-  ],
-  [
-    "随核心内置",
-    "隨核心內置",
-    "Bundled with core",
-    "Fourni avec le cœur",
-    "Im Core enthalten",
-    "Bij kern geleverd",
-    "Incluido con el núcleo",
-    "Kèm lõi",
-    "코어에 포함"
-  ],
-  [
     "处理中",
     "處理中",
     "Working…",
@@ -7203,50 +5069,6 @@
     "Procesando…",
     "Đang xử lý…",
     "처리 중…"
-  ],
-  [
-    "断开后更新",
-    "中斷後更新",
-    "Disconnect to update",
-    "Déconnecter pour mettre à jour",
-    "Zum Aktualisieren trennen",
-    "Verbreek om bij te werken",
-    "Desconecta para actualizar",
-    "Ngắt kết nối để cập nhật",
-    "연결 해제 후 업데이트"
-  ],
-  [
-    "恢复网络后更新",
-    "恢復網路後更新",
-    "Restore network to update",
-    "Rétablir le réseau pour mettre à jour",
-    "Netzwerk zum Aktualisieren wiederherstellen",
-    "Herstel netwerk om bij te werken",
-    "Restaura la red para actualizar",
-    "Khôi phục mạng để cập nhật",
-    "네트워크 복원 후 업데이트"
-  ],
-  [
-    "随应用更新",
-    "隨應用更新",
-    "Updated with app",
-    "Mis à jour avec l’application",
-    "Mit der App aktualisiert",
-    "Bijgewerkt met app",
-    "Se actualiza con la app",
-    "Cập nhật cùng ứng dụng",
-    "앱과 함께 업데이트"
-  ],
-  [
-    "更新应用",
-    "更新應用",
-    "Update app",
-    "Mettre à jour l’application",
-    "App aktualisieren",
-    "App bijwerken",
-    "Actualizar app",
-    "Cập nhật ứng dụng",
-    "앱 업데이트"
   ],
   [
     "搜索设置",
@@ -7302,17 +5124,6 @@
     "Actualizaciones de la aplicación",
     "Cập nhật ứng dụng",
     "앱 업데이트"
-  ],
-  [
-    "从 GitHub 下载更新",
-    "從 GitHub 下載更新",
-    "Download update from GitHub",
-    "Télécharger la mise à jour sur GitHub",
-    "Update von GitHub herunterladen",
-    "Update downloaden van GitHub",
-    "Descargar actualización desde GitHub",
-    "Tải bản cập nhật từ GitHub",
-    "GitHub에서 업데이트 다운로드"
   ],
   [
     "节点与订阅",
@@ -7698,17 +5509,6 @@
     "Editar regla",
     "Sửa quy tắc",
     "규칙 편집"
-  ],
-  [
-    "复制规则",
-    "複製規則",
-    "Duplicate rule",
-    "Dupliquer la règle",
-    "Regel duplizieren",
-    "Regel dupliceren",
-    "Duplicar regla",
-    "Nhân đôi quy tắc",
-    "규칙 복제"
   ],
   [
     "应用到草稿",
@@ -11165,28 +8965,6 @@
     "코어에서 통계가 활성화되지 않았습니다"
   ],
   [
-    "无法读取核心统计",
-    "無法讀取核心統計",
-    "Unable to read the core statistics",
-    "Impossible de lire les statistiques du noyau",
-    "Kernstatistik konnte nicht gelesen werden",
-    "Kan de kernstatistieken niet lezen",
-    "No se pueden leer las estadísticas del núcleo",
-    "Không thể đọc thống kê của lõi",
-    "코어 통계를 읽을 수 없습니다"
-  ],
-  [
-    "核心统计格式无效",
-    "核心統計格式無效",
-    "Invalid core statistics format",
-    "Format des statistiques du noyau invalide",
-    "Ungültiges Format der Kernstatistik",
-    "Ongeldige indeling van de kernstatistieken",
-    "Formato de las estadísticas del núcleo no válido",
-    "Định dạng thống kê của lõi không hợp lệ",
-    "코어 통계 형식이 잘못되었습니다"
-  ],
-  [
     "统计已经初始化",
     "統計已經初始化",
     "Statistics are already initialized",
@@ -12307,5 +10085,269 @@
     "Para iniciar la VPN se necesita autorización de administrador",
     "Cần quyền quản trị viên để khởi động VPN",
     "VPN을 시작하려면 관리자 권한 승인이 필요합니다"
+  ],
+  [
+    "统计",
+    "統計",
+    "Statistics",
+    "Statistiques",
+    "Statistik",
+    "Statistieken",
+    "Estadísticas",
+    "Thống kê",
+    "통계"
+  ],
+  [
+    "规则",
+    "規則",
+    "Rules",
+    "Règles",
+    "Regeln",
+    "Regels",
+    "Reglas",
+    "Quy tắc",
+    "규칙"
+  ],
+  [
+    "策略",
+    "策略",
+    "Policies",
+    "Politiques",
+    "Richtlinien",
+    "Beleid",
+    "Políticas",
+    "Chính sách",
+    "정책"
+  ],
+  [
+    "网络",
+    "網路",
+    "Network",
+    "Réseau",
+    "Netzwerk",
+    "Netwerk",
+    "Red",
+    "Mạng",
+    "네트워크"
+  ],
+  [
+    "查看全部",
+    "檢視全部",
+    "View all",
+    "Tout afficher",
+    "Alle anzeigen",
+    "Alles tonen",
+    "Ver todo",
+    "Xem tất cả",
+    "모두 보기"
+  ],
+  [
+    "连接数",
+    "連線數",
+    "Connections",
+    "Connexions",
+    "Verbindungen",
+    "Verbindingen",
+    "Conexiones",
+    "Số kết nối",
+    "연결 수"
+  ],
+  [
+    "已拦截",
+    "已攔截",
+    "Blocked",
+    "Bloquées",
+    "Blockiert",
+    "Geblokkeerd",
+    "Bloqueadas",
+    "Đã chặn",
+    "차단됨"
+  ],
+  [
+    "DNS 查询",
+    "DNS 查詢",
+    "DNS queries",
+    "Requêtes DNS",
+    "DNS-Anfragen",
+    "DNS-verzoeken",
+    "Consultas DNS",
+    "Truy vấn DNS",
+    "DNS 쿼리"
+  ],
+  [
+    "DNS 服务器",
+    "DNS 伺服器",
+    "DNS servers",
+    "Serveurs DNS",
+    "DNS-Server",
+    "DNS-servers",
+    "Servidores DNS",
+    "Máy chủ DNS",
+    "DNS 서버"
+  ],
+  [
+    "峰值",
+    "峰值",
+    "Peak",
+    "Pic",
+    "Spitze",
+    "Piek",
+    "Pico",
+    "Đỉnh",
+    "최고"
+  ],
+  [
+    "其他",
+    "其他",
+    "Other",
+    "Autres",
+    "Andere",
+    "Overige",
+    "Otros",
+    "Khác",
+    "기타"
+  ],
+  [
+    "其余连接",
+    "其餘連線",
+    "Everything else",
+    "Tout le reste",
+    "Alles Übrige",
+    "Al het overige",
+    "Todo lo demás",
+    "Phần còn lại",
+    "나머지 연결"
+  ],
+  [
+    "局域网",
+    "區域網路",
+    "Local network",
+    "Réseau local",
+    "Lokales Netzwerk",
+    "Lokaal netwerk",
+    "Red local",
+    "Mạng nội bộ",
+    "로컬 네트워크"
+  ],
+  [
+    "自定义规则",
+    "自訂規則",
+    "Custom rule",
+    "Règle personnalisée",
+    "Eigene Regel",
+    "Eigen regel",
+    "Regla personalizada",
+    "Quy tắc tùy chỉnh",
+    "사용자 규칙"
+  ],
+  [
+    "{} 次",
+    "{} 次",
+    "{} times",
+    "{} fois",
+    "{}-mal",
+    "{} keer",
+    "{} veces",
+    "{} lần",
+    "{}회"
+  ],
+  [
+    "向前",
+    "向前",
+    "Previous",
+    "Précédent",
+    "Zurückblättern",
+    "Vorige",
+    "Anterior",
+    "Trước",
+    "이전"
+  ],
+  [
+    "向后",
+    "向後",
+    "Next",
+    "Suivant",
+    "Weiterblättern",
+    "Volgende",
+    "Siguiente",
+    "Tiếp",
+    "다음"
+  ],
+  [
+    "连接后显示本次会话的统计",
+    "連線後顯示本次工作階段的統計",
+    "Connect to see statistics for this session",
+    "Connectez-vous pour voir les statistiques de cette session",
+    "Verbinden, um die Statistik dieser Sitzung zu sehen",
+    "Maak verbinding om de statistieken van deze sessie te zien",
+    "Conéctese para ver las estadísticas de esta sesión",
+    "Kết nối để xem thống kê của phiên này",
+    "연결하면 이번 세션의 통계가 표시됩니다"
+  ],
+  [
+    "统计只保存在内存中，断开后清除。",
+    "統計只保存在記憶體中，中斷連線後清除。",
+    "Statistics stay in memory only and are cleared when you disconnect.",
+    "Les statistiques restent uniquement en mémoire et sont effacées à la déconnexion.",
+    "Die Statistik bleibt nur im Arbeitsspeicher und wird beim Trennen gelöscht.",
+    "Statistieken blijven alleen in het geheugen en worden gewist zodra u de verbinding verbreekt.",
+    "Las estadísticas solo permanecen en memoria y se borran al desconectar.",
+    "Thống kê chỉ nằm trong bộ nhớ và bị xóa khi ngắt kết nối.",
+    "통계는 메모리에만 유지되며 연결을 끊으면 삭제됩니다."
+  ],
+  [
+    "没有命中任何规则的连接不计入连接数和域名。",
+    "沒有命中任何規則的連線不計入連線數和網域。",
+    "Connections that match no rule are not counted in connections or domains.",
+    "Les connexions qui ne correspondent à aucune règle ne sont pas comptées dans les connexions ni les domaines.",
+    "Verbindungen, auf die keine Regel zutrifft, werden bei Verbindungen und Domains nicht mitgezählt.",
+    "Verbindingen die met geen enkele regel overeenkomen, tellen niet mee bij verbindingen en domeinen.",
+    "Las conexiones que no coinciden con ninguna regla no se cuentan en conexiones ni dominios.",
+    "Các kết nối không khớp quy tắc nào sẽ không được tính vào số kết nối và tên miền.",
+    "어떤 규칙에도 해당하지 않는 연결은 연결 수와 도메인에 포함되지 않습니다."
+  ],
+  [
+    "最近三分钟的下载和上传速度",
+    "最近三分鐘的下載和上傳速度",
+    "Download and upload speed over the last three minutes",
+    "Débit descendant et montant des trois dernières minutes",
+    "Download- und Upload-Geschwindigkeit der letzten drei Minuten",
+    "Download- en uploadsnelheid van de afgelopen drie minuten",
+    "Velocidad de descarga y subida de los últimos tres minutos",
+    "Tốc độ tải xuống và tải lên trong ba phút gần nhất",
+    "최근 3분간의 다운로드 및 업로드 속도"
+  ],
+  [
+    "直连地区",
+    "直連地區",
+    "Direct regions",
+    "Régions en direct",
+    "Direkte Regionen",
+    "Directe regio's",
+    "Regiones directas",
+    "Khu vực kết nối trực tiếp",
+    "직접 연결 지역"
+  ],
+  [
+    "添加地区",
+    "新增地區",
+    "Add a region",
+    "Ajouter une région",
+    "Region hinzufügen",
+    "Regio toevoegen",
+    "Añadir una región",
+    "Thêm khu vực",
+    "지역 추가"
+  ],
+  [
+    "所选地区的网站和 IP 不经过代理，可添加多个。规则加入上面的列表，保存后生效。",
+    "所選地區的網站和 IP 不經過代理，可新增多個。規則加入上方清單，儲存後生效。",
+    "Sites and IP addresses of these regions bypass the proxy. You can add several. The rules join the list above and apply once saved.",
+    "Les sites et adresses IP de ces régions ne passent pas par le proxy. Vous pouvez en ajouter plusieurs. Les règles rejoignent la liste ci-dessus et s’appliquent après l’enregistrement.",
+    "Websites und IP-Adressen dieser Regionen umgehen den Proxy. Mehrere Regionen sind möglich. Die Regeln erscheinen in der Liste oben und gelten nach dem Speichern.",
+    "Sites en IP-adressen van deze regio's gaan niet via de proxy. U kunt er meerdere toevoegen. De regels komen in de lijst hierboven en gelden na het opslaan.",
+    "Los sitios y direcciones IP de estas regiones no pasan por el proxy. Puede añadir varias. Las reglas se suman a la lista de arriba y se aplican al guardar.",
+    "Trang web và địa chỉ IP của các khu vực này không đi qua proxy. Có thể thêm nhiều khu vực. Quy tắc được thêm vào danh sách phía trên và có hiệu lực sau khi lưu.",
+    "이 지역의 사이트와 IP는 프록시를 거치지 않습니다. 여러 지역을 추가할 수 있습니다. 규칙은 위 목록에 추가되며 저장하면 적용됩니다."
   ]
 ]

@@ -16,6 +16,8 @@ Diese Richtlinie gilt für den OpenGodAI-FreeVPN-Client. OpenGodAI (@opengodai) 
 
 Knotenadressen, Zugangsdaten, Abonnement-URLs, DNS und Routing dienen gewählten Verbindungen. Sprache, Design und Browserpräferenzen personalisieren die Anwendung. Verbindungszustand, Adresscache und Wiederherstellungsdaten ermöglichen Betrieb und sicheres Beenden. Zähler und Testergebnisse dienen der Sitzung; die VPN-Ebene speichert keine Surf-, DNS-Abfrage- oder historischen Verkehrsprotokolle.
 
+Während der Verbindung zeigt die Statistikseite die in dieser Sitzung kontaktierten Domains oder Adressen, die angewendeten Regeln und die Zahl der Verbindungen. Diese Angaben liegen nur im Arbeitsspeicher Ihres Geräts, werden beim Trennen gelöscht und weder in eine Datei geschrieben noch an Dritte gesendet.
+
 ## 3. Netzwerkanfragen
 
 Die Startseite liest nur lokal gespeicherte Latenzwerte und kontaktiert keinen Testdienst regelmäßig. Manuelles Aktualisieren oder Prüfen aller Knoten startet Messungen. Beim Verbinden bleibt die notwendige Erreichbarkeitsprüfung aktiv.

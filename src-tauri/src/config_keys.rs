@@ -99,7 +99,7 @@ pub(crate) fn validate_security_keys(config: &Value) -> Result<(), String> {
     canonical_fields(&config["routing"], &["rules", "balancers"])?;
     if let Some(rules) = config["routing"]["rules"].as_array() {
         for rule in rules {
-            canonical_fields(rule, &["outboundTag", "balancerTag", "ip"])?;
+            canonical_fields(rule, &["outboundTag", "balancerTag", "ip", "webhook"])?;
         }
     }
     if let Some(pools) = config["routing"]["balancers"].as_array() {

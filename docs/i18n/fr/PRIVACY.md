@@ -16,6 +16,8 @@ Cette politique concerne le client OpenGodAI FreeVPN, maintenu individuellement 
 
 Adresses, identifiants de connexion, abonnements, DNS et routage servent aux connexions choisies. Langue, thème et préférences du navigateur personnalisent l’application. État de connexion, cache d’adresses et données de restauration permettent son fonctionnement et son arrêt sûr. Compteurs et résultats concernent la session ; la couche VPN ne conserve pas de journaux de navigation, de requêtes DNS ou d’historique du trafic.
 
+Pendant la connexion, la page Statistiques affiche les domaines ou adresses contactés pendant la session, les règles appliquées et le nombre de connexions. Ces données restent uniquement dans la mémoire de votre appareil, sont effacées à la déconnexion et ne sont ni enregistrées dans un fichier ni transmises.
+
 ## 3. Requêtes réseau
 
 La page d’accueil lit uniquement la latence locale en cache, sans contacter périodiquement un service de test. Une actualisation manuelle ou un test de tous les nœuds déclenche les mesures. La connexion conserve la vérification de disponibilité nécessaire.

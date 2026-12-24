@@ -232,12 +232,13 @@ pub fn NetworkPane(
       <Show when=move||routing><div class="feature-card"><h4>{move || tr("流量模式")}</h4><div class="form-grid"><label>{move || tr("默认路由")}<select prop:value=move||draft.get().routing_mode on:change=move|e|draft.update(|s|s.routing_mode=event_target_value(&e))><option value="global">{move || tr("默认代理")}</option><option value="bypass_cn">{move || tr("绕过中国大陆")}</option><option value="custom">{move || tr("自定义规则，未匹配走代理")}</option><option value="direct">{move || tr("默认直连")}</option></select></label><label>{move || tr("域名匹配策略")}<select prop:value=move||draft.get().domain_strategy on:change=move|e|draft.update(|s|s.domain_strategy=event_target_value(&e))><option value="AsIs">{move || tr("按域名匹配 / AsIs")}</option><option value="IPIfNonMatch">{move || tr("未匹配时解析 IP")}</option><option value="IPOnDemand">{move || tr("按需解析 IP")}</option></select></label></div><label class="check-row"><input type="checkbox" prop:checked=move||draft.get().bypass_lan on:change=move|e|draft.update(|s|s.bypass_lan=event_target_checked(&e))/><span>{move || tr("绕过局域网与私有地址")}</span></label><p class="field-help">{move || tr("顺序：DNS 劫持 → IPv6 策略 → 局域网 → 自定义规则 → 地区规则 → 默认路由。")}</p><label class="check-row"><input type="checkbox" prop:checked=move||draft.get().dns_blocking on:change=move|e|draft.update(|s|s.dns_blocking=event_target_checked(&e))/><span>{move || tr("DNS 提前阻断")}</span></label><p class="field-help">{move || tr("对最前面的纯域名阻断规则提前拒绝 DNS 查询，优先于 IP 直连；启用 Apple 推送直连时不应用。应用自带加密 DNS 或系统严格私人 DNS 可能绕过此过滤。")}</p></div>
 
       <Show when=move||!snapshot.get().platform.starts_with("android")><div class="feature-card"><label class="check-row"><input type="checkbox" prop:checked=move||draft.get().exclude_apns on:change=move|e|draft.update(|s|s.exclude_apns=event_target_checked(&e))/><span>{move||tr("Apple 推送直连规则")}</span></label></div></Show>
-      <div class="feature-card"><h4>{move || tr("规则顺序")}</h4><p class="field-help">{move || tr("从上向下匹配，第一条命中生效。规则修改后点击保存。")}</p>{move||draft.get().rules.into_iter().enumerate().map(|(index,r)|{
+      <div class="feature-card"><h4>{move || tr("规则顺序")}</h4><p class="field-help">{move || tr("从上向下匹配，第一条命中生效。规则修改后点击保存。")}</p>{move||{let rules=draft.get().rules;let count=rules.len();rules.into_iter().enumerate().map(move|(index,r)|{
         let title=if r.name.is_empty(){tf("规则 {}",&[(index+1).to_string()])}else{r.name.clone()};let items=r.domains.iter().chain(r.ips.iter()).cloned().chain([r.port.clone(),r.network.clone()]).filter(|v|!v.is_empty()).collect::<Vec<_>>();let mut values=items.iter().take(4).cloned().collect::<Vec<_>>().join(", ");if items.len()>4{values.push_str(&format!(" … (+{})",items.len()-4));}
-        view!{<div class="route-row"><label class="check-row"><input type="checkbox" prop:checked=r.enabled on:change=move|e|draft.update(|s|if let Some(r)=s.rules.get_mut(index){r.enabled=event_target_checked(&e)})/><span>{title}{r.team_revision.as_ref().map(|v|format!(" · {v}"))}</span></label><code>{values}</code><span class="value-tag">{match r.action.as_str(){"direct"=>tr("直连"),"block"=>tr("阻断"),_=>tr("代理")}}</span><div class="row-actions"><button on:click=move |_|editing_rule.set(Some(index))>{move||tr("编辑")}</button><button on:click=move |_|draft.update(|s|{
+        let action=r.action.clone();let label=title.clone();
+        view!{<div class="route-row" class:off=!r.enabled><div class="route-text"><strong>{title}{r.team_revision.as_ref().map(|v|format!(" · {v}"))}</strong><code>{values}</code></div><span class="value-tag" data-action=action.clone()>{match action.as_str(){"direct"=>tr("直连"),"block"=>tr("阻断"),_=>tr("代理")}}</span><input type="checkbox" class="route-switch" aria-label=label prop:checked=r.enabled on:change=move|e|draft.update(|s|if let Some(r)=s.rules.get_mut(index){r.enabled=event_target_checked(&e)})/><div class="row-actions"><button on:click=move |_|editing_rule.set(Some(index))>{move||tr("编辑")}</button><button on:click=move |_|draft.update(|s|{
             if let Some(mut copy)=s.rules.get(index).cloned(){copy.team_revision=None;s.rules.insert(index+1,copy);}
-        })>{move||tr("复制规则")}</button><button title=move || tr("上移") disabled=index==0 on:click=move |_|draft.update(|s|{if index>0{s.rules.swap(index,index-1)}})>"↑"</button><button title=move || tr("下移") on:click=move |_|draft.update(|s|{if index+1<s.rules.len(){s.rules.swap(index,index+1)}})>"↓"</button><button class="danger-button" on:click=move |_|draft.update(|s|{s.rules.remove(index);})>{move || tr("删除")}</button></div></div>}
-      }).collect_view()}</div><details class="disclosure"><summary>{move || tr("添加规则")}</summary><div class="form-grid"><label>{move || tr("规则名称")}<input placeholder=move || tr("可选") prop:value=move||rule_name.get() on:input=move|e|rule_name.set(event_target_value(&e))/></label><label>{move || tr("匹配类型")}<select prop:value=move||rule_kind.get() on:change=move|e|rule_kind.set(event_target_value(&e))><option value="domain">{move || tr("域名")}</option><option value="ip">"IP / CIDR"</option><option value="port">{move || tr("端口")}</option><option value="network">{move || tr("网络类型")}</option></select></label><label>{move || tr("匹配值")}<textarea spellcheck="false" autocapitalize="none" class="short-textarea" placeholder=move || tr("域名/IP 每行一项；端口如 80,443；网络 tcp 或 udp") prop:value=move||rule_values.get() on:input=move|e|rule_values.set(event_target_value(&e))/></label><label>{move || tr("动作")}<select prop:value=move||rule_action.get() on:change=move|e|rule_action.set(event_target_value(&e))><option value="proxy">{move || tr("代理")}</option><option value="direct">{move || tr("直连")}</option><option value="block">{move || tr("阻断")}</option></select></label></div><button class="secondary-button" disabled=move||rule_values.get().trim().is_empty() on:click=move |_|{
+        })>{move||tr("复制")}</button><button class="danger-button" on:click=move |_|draft.update(|s|{s.rules.remove(index);})>{move || tr("删除")}</button><span class="route-order"><button title=move || tr("上移") aria-label=move||tr("上移") disabled=index==0 on:click=move |_|draft.update(|s|{if index>0{s.rules.swap(index,index-1)}})><crate::Icon name="up"/></button><button title=move || tr("下移") aria-label=move||tr("下移") disabled=index+1==count on:click=move |_|draft.update(|s|{if index+1<s.rules.len(){s.rules.swap(index,index+1)}})><crate::Icon name="down"/></button></span></div></div>}
+      }).collect_view()}}</div><DirectRegions draft=draft/><details class="disclosure"><summary>{move || tr("添加规则")}</summary><div class="form-grid"><label>{move || tr("规则名称")}<input placeholder=move || tr("可选") prop:value=move||rule_name.get() on:input=move|e|rule_name.set(event_target_value(&e))/></label><label>{move || tr("匹配类型")}<select prop:value=move||rule_kind.get() on:change=move|e|rule_kind.set(event_target_value(&e))><option value="domain">{move || tr("域名")}</option><option value="ip">"IP / CIDR"</option><option value="port">{move || tr("端口")}</option><option value="network">{move || tr("网络类型")}</option></select></label><label>{move || tr("匹配值")}<textarea spellcheck="false" autocapitalize="none" class="short-textarea" placeholder=move || tr("域名/IP 每行一项；端口如 80,443；网络 tcp 或 udp") prop:value=move||rule_values.get() on:input=move|e|rule_values.set(event_target_value(&e))/></label><label>{move || tr("动作")}<select prop:value=move||rule_action.get() on:change=move|e|rule_action.set(event_target_value(&e))><option value="proxy">{move || tr("代理")}</option><option value="direct">{move || tr("直连")}</option><option value="block">{move || tr("阻断")}</option></select></label></div><button class="secondary-button" disabled=move||rule_values.get().trim().is_empty() on:click=move |_|{
         let values=rule_values.get();let entries=values.lines().map(str::trim).filter(|s|!s.is_empty()).map(str::to_owned).collect();
         let mut rule=RouteRule{name:rule_name.get(),action:rule_action.get(),..Default::default()};match rule_kind.get().as_str(){"domain"=>rule.domains=entries,"ip"=>rule.ips=entries,"port"=>rule.port=values.trim().into(),_=>rule.network=values.trim().into()};draft.update(|s|s.rules.push(rule));rule_values.set(String::new());rule_name.set(String::new());message.set(tr("规则已加入草稿，请保存应用").into());
       }>{move || tr("加入规则")}</button></details><details class="disclosure"><summary>{move || tr("路由预设与剪贴板")}</summary><RoutePresets snapshot=snapshot draft=draft error=error working=working/></details></Show>
@@ -245,6 +246,53 @@ pub fn NetworkPane(
     </fieldset>{move || editing_rule.get().and_then(|index| draft.get_untracked().rules.get(index).cloned().map(|original|view! {
         <RouteEditor original=original index=index draft=draft editing=editing_rule/>
     }))}</section>}
+}
+
+/// The region's name in the interface language, as the system writes it.
+fn region_name(code: &str) -> String {
+    use js_sys::Intl::{DisplayNames, DisplayNamesOptions, DisplayNamesType};
+    let options = DisplayNamesOptions::new();
+    options.set_type(DisplayNamesType::Region);
+    let locale = js_sys::Array::of1(&crate::i18n::current().code().into());
+    DisplayNames::new(&locale, &options)
+        .of(code)
+        .map_or_else(|| code.to_owned(), String::from)
+}
+
+/// Adds the rules of one region after another; they stay editable like any other rule.
+#[component]
+fn DirectRegions(draft: RwSignal<NetworkSettings>) -> impl IntoView {
+    use ai_free_vpn_model::regions::{REGIONS, direct, listed};
+    let add = move |event| {
+        let code = event_target_value(&event);
+        if REGIONS.contains(&code.as_str()) {
+            draft.update(|s| {
+                if !listed(&s.rules, &code) {
+                    s.rules.extend(direct(&code, &region_name(&code)));
+                }
+            });
+        }
+    };
+    let options = move || {
+        let rules = draft.with(|s| s.rules.clone());
+        let mut regions = REGIONS
+            .iter()
+            .filter(|code| !listed(&rules, code))
+            .map(|code| (region_name(code), *code))
+            .collect::<Vec<_>>();
+        regions.sort();
+        regions
+            .into_iter()
+            .map(|(name, code)| view! {<option value=code>{name}</option>})
+            .collect_view()
+    };
+    let left =
+        Memo::new(move |_| draft.with(|s| REGIONS.iter().any(|code| !listed(&s.rules, code))));
+    view! {<Show when=move || left.get()><div class="feature-card direct-regions"><h4>{move || tr("直连地区")}</h4>
+    <p class="field-help">{move || tr("所选地区的网站和 IP 不经过代理，可添加多个。规则加入上面的列表，保存后生效。")}</p>
+    <select aria-label=move || tr("添加地区") prop:value=move || {draft.track(); ""} on:change=add>
+        <option value="">{move || tr("添加地区")}</option>{options}
+    </select></div></Show>}
 }
 
 fn replace_edited_rule(

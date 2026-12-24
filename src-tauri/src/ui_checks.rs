@@ -71,6 +71,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
  case 'set_app_language':fixture.language=args.language;return null;
  case 'get_updates':if(fixture.failUpdates)throw Error('E_FIXTURE_UPDATES');return {{core:{{cadence:'manual',installed:'26.12.22'}},data:{{cadence:'manual',installed:'bundled'}},rollbackAvailable:false,appVersion:'0.1.0'}};
  case 'open_repository':case 'open_releases':await new Promise(r=>setTimeout(r,fixture.externalDelay||0));if(fixture.failExternal)throw Error('E_FIXTURE_EXTERNAL');return null;
+ case 'get_session_stats':return fixture.session??{{available:false,complete:true,connections:0,blocked:0,dnsQueries:0,dnsServers:[],rules:[],hosts:[],policies:[]}};
  case 'get_route_presets':case 'get_traffic_history':return [];
  case 'get_subscriptions':return [{{id:'fixture-source',name:'离线订阅',count:1,lastUpdated:null,error:null,traffic:{{upload:null,download:null,total:null,expire:null}},updateIntervalHours:null,cadence:'manual',nextUpdate:null,requestOptions:{{userAgent:'',allowInsecure:false}}}}];
  case 'get_speed_status':return {{phase:'idle',completedBytes:0,totalBytes:0,currentMbps:null,elapsedMs:0,error:null}};
@@ -358,6 +359,72 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         );
         pause();
     }
+    /// Five rules are in view, the others follow sideways or all at once.
+    fn statistics(c: &mut Cdp, session: &str, width: u32) {
+        let before = eval(c, session, "fixture.snapshot.state");
+        let rules: Vec<_> = (0..12)
+        .map(|n| json!({"kind":"rule","label":format!("rule-{n}.example"),"policy":"proxy","count":120 - n}))
+        .collect();
+        let hosts: Vec<_> = (0..9)
+        .map(|n| json!({"host":format!("host-{n}.a-rather-long-name.example.com"),"policy":"direct","count":90 - n}))
+        .collect();
+        let data = json!({"available":true,"complete":true,"connections":9940,"blocked":7,"dnsQueries":31,"dnsServers":["1.1.1.1"],"rules":rules,"hosts":hosts,"policies":[{"name":"LINE-1","bytes":3_000_000},{"name":"direct","bytes":1_000_000}]});
+        eval(
+            c,
+            session,
+            &format!("fixture.session={data};fixture.snapshot.state='connected'"),
+        );
+        click(c, session, "连接");
+        let start = Instant::now();
+        click(c, session, "统计");
+        while eval(c, session, "document.querySelectorAll('.rule-card').length") != 12 {
+            assert!(start.elapsed() < Duration::from_secs(12), "no statistics");
+            pause();
+        }
+        let seen = "(()=>{const s=document.querySelector('.rule-strip').getBoundingClientRect();return [...document.querySelectorAll('.rule-card')].filter(e=>{const r=e.getBoundingClientRect();return r.left>=s.left-1&&r.right<=s.right+1}).map(e=>e.querySelector('strong').textContent)})()";
+        let first = eval(c, session, seen);
+        assert_eq!(first.as_array().unwrap().len(), 5, "{width}: {first}");
+        assert_eq!(first[0], "rule-0.example");
+        eval(
+            c,
+            session,
+            "(()=>{const s=document.querySelector('.rule-strip');s.scrollTo({left:s.scrollWidth,behavior:'instant'});return true})()",
+        );
+        pause();
+        let last = eval(c, session, seen);
+        assert_eq!(last.as_array().unwrap().len(), 5, "{width}: {last}");
+        assert_eq!(last[4], "rule-11.example");
+        assert_eq!(
+            eval(
+                c,
+                session,
+                "document.querySelectorAll('#session-hosts li').length"
+            ),
+            5
+        );
+        eval(
+            c,
+            session,
+            "(()=>{document.querySelectorAll('.view-all').forEach(e=>e.click());return true})()",
+        );
+        pause();
+        assert_eq!(
+            eval(
+                c,
+                session,
+                "(()=>{const p=document.querySelector('.workspace');return [document.querySelectorAll('#session-hosts li').length,document.querySelector('.rule-strip')===null,p.scrollWidth<=p.clientWidth,[...document.querySelectorAll('.use-list li>*')].every(e=>e.getBoundingClientRect().right<=innerWidth)]})()"
+            ),
+            json!([9, true, true, true]),
+            "{width}"
+        );
+        eval(
+            c,
+            session,
+            &format!("fixture.session=undefined;fixture.snapshot.state={before}"),
+        );
+        click(c, session, "连接");
+        std::thread::sleep(Duration::from_millis(1700));
+    }
     fn shot(c: &mut Cdp, session: &str, output: &Path, name: &str) {
         let value = c
             .call(
@@ -513,7 +580,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
     // Real three-destination navigation, with no AI menu or input surface.
     for (index, locale) in locales.iter().enumerate() {
         language(&mut c, session, locale);
-        for root in ["连接", "工作台", "设置"] {
+        for root in ["连接", "统计", "工作台", "设置"] {
             click(&mut c, session, &label(root, index));
             if root == "连接" {
                 assert_eq!(
@@ -662,7 +729,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
                     session,
                     "document.querySelectorAll('.rail button').length"
                 ),
-                3
+                4
             );
             if root == "工作台" || root == "设置" {
                 c.call(
@@ -1412,7 +1479,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         ),
         ("subscriptions", vec!["连接", "节点与订阅", "订阅"]),
         ("diagnostics", vec!["工作台", "网络诊断"]),
-        ("traffic", vec!["工作台", "实时流量"]),
+        ("traffic", vec!["统计"]),
         ("virtual", vec!["工作台", "虚拟浏览器"]),
         ("network", vec!["设置", "网络设置"]),
         ("dns", vec!["设置", "网络设置", "DNS 设置"]),
@@ -1443,6 +1510,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
                 ),
             );
             pause();
+            statistics(&mut c, session, width);
             for (slug, path) in &pages {
                 for item in path {
                     click(&mut c, session, item);
@@ -1457,7 +1525,11 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
                     session,
                     r#"(()=>{const visible=e=>e&&e.getClientRects().length&&getComputedStyle(e).display!=='none';const tabs=[...document.querySelectorAll('.rail button')].filter(visible);const p=document.querySelector('.node-sidebar.mobile-visible')||document.querySelector('.workspace');const widths=tabs.map(e=>e.getBoundingClientRect().width);return {tabs:tabs.map(e=>e.textContent),equal:Math.max(...widths)-Math.min(...widths)<2,overflow:p.scrollWidth>p.clientWidth,targets:tabs.every(e=>e.getBoundingClientRect().width>=48&&e.getBoundingClientRect().height>=48),gesture:Math.min(...tabs.map(e=>innerHeight-e.getBoundingClientRect().bottom)),dock:!!visible(document.querySelector('.intent-dock')),error:document.querySelector('[role=alert]')?.textContent||''}})()"#,
                 );
-                assert_eq!(state["tabs"], json!(["连接", "工作台", "设置"]), "{state}");
+                assert_eq!(
+                    state["tabs"],
+                    json!(["连接", "统计", "工作台", "设置"]),
+                    "{state}"
+                );
                 assert_eq!(state["equal"], true, "{state}");
                 assert_eq!(state["targets"], true, "{state}");
                 assert_eq!(state["overflow"], false, "{width}/{theme}/{slug}:{state}");
@@ -1488,6 +1560,32 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
                     &output,
                     &format!("android-{width}-{theme}-{slug}.png"),
                 );
+                if *slug == "routing" {
+                    let rows = "document.querySelectorAll('.route-row').length";
+                    let before = eval(&mut c, session, rows).as_u64().unwrap();
+                    eval(
+                        &mut c,
+                        session,
+                        "(()=>{const s=document.querySelector('.direct-regions select');s.value='RU';s.dispatchEvent(new Event('change',{bubbles:true}));return true})()",
+                    );
+                    pause();
+                    assert_eq!(eval(&mut c, session, rows), before + 2);
+                    assert_eq!(
+                        eval(
+                            &mut c,
+                            session,
+                            "[...document.querySelectorAll('.direct-regions option')].map(e=>e.value).sort()"
+                        ),
+                        json!(["", "CN", "IR"])
+                    );
+                    eval(
+                        &mut c,
+                        session,
+                        "(()=>{document.querySelector('.sticky-actions .secondary-button').click();return true})()",
+                    );
+                    pause();
+                    assert_eq!(eval(&mut c, session, rows), before);
+                }
                 if ["virtual", "subscriptions", "routing"].contains(slug) {
                     eval(
                         &mut c,
@@ -2020,19 +2118,6 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
             "Ashburn"
         );
         if state == "connected" {
-            eval(
-                &mut c,
-                session,
-                "document.querySelector('.native-traffic').open=true",
-            );
-            assert_eq!(
-                eval(
-                    &mut c,
-                    session,
-                    "document.querySelector('.native-traffic').textContent.includes('下载速率')||document.querySelector('.native-traffic').textContent.includes('上传速率')"
-                ),
-                false
-            );
             assert_eq!(
                 eval(
                     &mut c,

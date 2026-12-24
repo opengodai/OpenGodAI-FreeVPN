@@ -17,7 +17,8 @@ Repository und GitHub-Veröffentlichungen sind privat. Downloads erfordern ein b
 Funktionen hängen von installierter Version und Systemunterstützung ab.
 
 - Verbindung: Knoten und Abonnements gemeinsam verwalten, mit Import, Suche und Gruppen. Am Desktop können Sie die Latenz aller Knoten mit einem Klick prüfen.
-- Arbeitsbereich: Netzwerkdiagnose, aktueller Datenverkehr und virtueller Browser.
+- Statistik: Geschwindigkeit, Datenverkehr je Leitung, angewendete Regeln und kontaktierte Domains der aktuellen Sitzung, nur im Arbeitsspeicher und beim Trennen gelöscht.
+- Arbeitsbereich: Netzwerkdiagnose und virtueller Browser.
 - Einstellungen: Netzwerk, DNS, Routing, Designs und neun Sprachen; Produktinformationen, Updates und Datenschutz sind zusammengefasst.
 - Länder- und Regionsflaggen behalten ihre Originalproportionen. Ei und Taube lassen sich ohne Verbindungsaktion verschieben.
 - Knoten über das Desktopsymbol wechseln; Grün zeigt eine erfolgreich geprüfte Verbindung des aktuellen Knotens an.

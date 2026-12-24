@@ -14,7 +14,7 @@ mod helper_errors;
 mod http_latency;
 #[cfg(not(target_os = "ios"))]
 mod importer;
-#[cfg(not(any(target_os = "android", target_os = "ios")))]
+mod insights;
 mod line_watch;
 #[cfg(target_os = "macos")]
 mod local_control;
@@ -229,6 +229,7 @@ pub fn run() {
             get_ip_info,
             run_speed_test,
             cancel_speed_test,
+            get_session_stats,
             get_speed_status,
             get_latency,
             measure_latency,

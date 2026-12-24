@@ -192,7 +192,7 @@ pub(crate) fn parent(page: &str) -> &'static str {
         "node-detail" => "nodes",
         "privacy" | "terms" | "developer" => "about",
         "nodes" | "subscriptions" => "connect",
-        "diagnostics" | "traffic" | "virtual" | "tor" | "logs" => "tools",
+        "diagnostics" | "virtual" | "tor" | "logs" => "tools",
         "network" | "routing" | "appearance" | "updates" | "about" => "settings",
         _ => "connect",
     }
@@ -238,7 +238,7 @@ pub(crate) fn NetworkMenu(
         <section class="menu-page">
             <div class="menu-group">
                 <MenuRow page target="dns" icon="dns" label="DNS 设置" description="解析服务器与查询策略"/>
-                <MenuRow page target="tunnel" icon="connect" label="隧道设置" description="MTU、IPv6、端口与嗅探"/>
+                <MenuRow page target="tunnel" icon="tunnel" label="隧道设置" description="MTU、IPv6、端口与嗅探"/>
                 <Show when=move||snapshot.with(|s|has_behavior(&s.capabilities))><MenuRow page target="behavior" icon="shield" label="连接行为"/></Show>
             </div>
         </section>
@@ -269,7 +269,6 @@ pub(crate) fn ToolsMenu(page: RwSignal<&'static str>) -> impl IntoView {
     view! {<section class="menu-page workbench-page">
             <h3>{move || tr("网络工具")}</h3><div class="menu-group">
                 <MenuRow page target="diagnostics" icon="diagnostics" label="网络诊断" description="出口信息与手动测速"/>
-                <MenuRow page target="traffic" icon="diagnostics" label="实时流量"/>
             </div>
             <h3>{move || tr("扩展工具")}</h3><div class="menu-group">
                 <MenuRow page target="virtual" icon="devices" label="虚拟浏览器" description="独立浏览环境与位置设置"/>
@@ -344,15 +343,15 @@ pub(crate) fn SettingsMenu(
         <section class="menu-page settings-menu">
             <label class="settings-search"><Icon name="search"/><input node_ref=search type="search" aria-label=move || tr("搜索设置") placeholder=move || tr("搜索设置") prop:value=move || query.get() on:input=move |e|query.set(event_target_value(&e))/><Show when=move || !query.get().is_empty()><button type="button" aria-label=move ||tr("清除搜索") on:click=move |_|{query.set(String::new());if let Some(input)=search.get(){let _=input.focus();}}><Icon name="close"/></button></Show></label>
             <Show when=move || network() || routing() || dns() || tunnel() || behavior()><h3>{move || tr("连接设置")}</h3><div class="menu-group">
-                <Show when=network><MenuRow page target="network" icon="settings" label="网络设置" value=Signal::derive(move || snapshot.with(|s| if s.mode=="socks" {"SOCKS5".into()}else{"TUN".into()}))/></Show>
+                <Show when=network><MenuRow page target="network" icon="network" label="网络设置" value=Signal::derive(move || snapshot.with(|s| if s.mode=="socks" {"SOCKS5".into()}else{"TUN".into()}))/></Show>
                 <Show when=routing><MenuRow page target="routing" icon="routing" label="分流规则" value=Signal::derive(move || snapshot.with(|s|if s.profiles.iter().any(|p|p.full_config&&s.selected_id.as_ref()==Some(&p.id)){String::new()}else{tr(match s.network.routing_mode.as_str(){"bypass_cn"=>"绕过中国大陆","custom"=>"自定义规则，未匹配走代理","direct"=>"默认直连",_=>"默认代理"})})) /></Show>
                 <Show when=dns><MenuRow page target="dns" icon="dns" label="DNS 设置" search_result=true/></Show>
-                <Show when=tunnel><MenuRow page target="tunnel" icon="connect" label="隧道设置" search_result=true/></Show>
+                <Show when=tunnel><MenuRow page target="tunnel" icon="tunnel" label="隧道设置" search_result=true/></Show>
                 <Show when=behavior><MenuRow page target="behavior" icon="shield" label="连接行为" search_result=true/></Show>
             </div></Show>
             <Show when=move || appearance() || updates() || about() || repository()><h3>{move || tr("通用设置")}</h3><div class="menu-group">
                 <Show when=appearance><MenuRow page target="appearance" icon="appearance" label="外观与语言" value=Signal::derive(move ||tr(match theme.get().as_str(){"light"=>"浅色","system"=>"跟随系统",_=>"深色"}))/></Show>
-                <Show when=move||updates()||about()||repository()><MenuRow page target="about" icon="updates" label="关于与更新" value=Signal::derive(||env!("CARGO_PKG_VERSION").into())/></Show>
+                <Show when=move||updates()||about()||repository()><MenuRow page target="about" icon="about" label="关于与更新" value=Signal::derive(||env!("CARGO_PKG_VERSION").into())/></Show>
             </div></Show>
             <Show when=move || !(network()||routing()||appearance()||updates()||about()||repository()||dns()||tunnel()||behavior())><p class="settings-empty" role="status">{move ||tr("没有匹配的设置")}</p></Show>
         </section>
@@ -376,7 +375,7 @@ pub(crate) fn About(
                 <div><dt>{move||tr("联系邮箱")}</dt><dd class="contact-email">"OpenGodAI@gmail.com"</dd></div>
                 <div><dt>{move||tr("版权信息")}</dt><dd>"© 2026 OpenGodAI"</dd></div>
             </dl></div>
-            <div class="menu-group about-links"><crate::updates_ui::UpdatesPane error/><MenuRow page target="privacy" icon="shield" label="隐私协议"/><MenuRow page target="terms" icon="shield" label="使用条款"/><MenuRow page target="developer" icon="shield" label="开发者声明"/></div>
+            <div class="menu-group about-links"><crate::updates_ui::UpdatesPane error/><MenuRow page target="privacy" icon="lock" label="隐私协议"/><MenuRow page target="terms" icon="terms" label="使用条款"/><MenuRow page target="developer" icon="developer" label="开发者声明"/></div>
         </section>
     }
 }

@@ -17,7 +17,8 @@ The repository and GitHub releases are private. Downloads require an authorized 
 Features depend on the installed version and platform support.
 
 - Connection: manage nodes and subscriptions together, with import, search and groups. On desktop, check latency for all nodes in one click.
-- Workbench: network diagnostics, live traffic and a virtual browser.
+- Statistics: speed, traffic per line, matched rules and contacted domains of the current session, held in memory only and cleared on disconnect.
+- Workspace: network diagnostics and a virtual browser.
 - Settings: network, DNS, routing, themes and nine languages; product information, updates and privacy are grouped together.
 - Country and region flags retain their original proportions. Drag the egg or dove without triggering a connection.
 - Switch nodes from the desktop tray; green indicates that the current node has passed connection verification.

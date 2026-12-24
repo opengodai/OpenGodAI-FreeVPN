@@ -16,6 +16,8 @@ Esta política cubre el cliente OpenGodAI FreeVPN. OpenGodAI (@opengodai) mantie
 
 Direcciones, credenciales, enlaces de suscripción, DNS y rutas permiten las conexiones elegidas. Idioma, tema y preferencias del navegador personalizan la aplicación. Estado, caché de direcciones y datos de restauración permiten funcionar y cerrar con seguridad. Contadores y resultados corresponden a la sesión; la capa VPN no guarda registros de navegación, consultas DNS o tráfico histórico.
 
+Durante la conexión, la página Estadísticas muestra los dominios o direcciones contactados en esta sesión, las reglas aplicadas y el número de conexiones. Estos datos permanecen solo en la memoria del dispositivo, se borran al desconectar y no se guardan en archivos ni se envían a nadie.
+
 ## 3. Solicitudes de red
 
 La página principal solo lee la latencia local en caché y no contacta periódicamente con un servicio de prueba. La actualización manual o la comprobación de todos los nodos inicia las mediciones. Al conectar se mantiene la comprobación necesaria de disponibilidad.

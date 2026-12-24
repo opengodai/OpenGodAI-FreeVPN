@@ -11,7 +11,8 @@ Onafhankelijk ontwikkeld en onderhouden door één ontwikkelaar: **[OpenGodAI (@
 Functies hangen af van de geïnstalleerde versie en platformondersteuning.
 
 - Verbinding: nodes en abonnementen samen beheren, met importeren, zoeken en groepen. Op de desktop controleer je met één klik de latentie van alle nodes.
-- Werkruimte: netwerkdiagnose, live verkeer en een virtuele browser.
+- Statistieken: snelheid, verkeer per lijn, toegepaste regels en benaderde domeinen van de huidige sessie, alleen in het geheugen en gewist bij het verbreken.
+- Werkruimte: netwerkdiagnose en een virtuele browser.
 - Instellingen: netwerk, DNS, routering, thema’s en negen talen; productinformatie, updates en privacy staan bij elkaar.
 - Land- en regiovlaggen behouden hun oorspronkelijke verhoudingen. Sleep het ei of de duif zonder een verbinding te starten.
 - Wissel van node via het systeemvak; groen betekent dat de verbinding van de huidige node is geverifieerd.

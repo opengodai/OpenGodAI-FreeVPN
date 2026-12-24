@@ -16,6 +16,8 @@ This policy covers the OpenGodAI FreeVPN client. OpenGodAI (@opengodai) independ
 
 Node addresses, credentials, subscription URLs, DNS and routing settings establish your selected connections. Language, theme and browser preferences personalize the app. Connection state, address caches and restoration records support operation and safe shutdown. Live counters and test results serve the current session; the VPN layer does not persist browsing, DNS-query or historical traffic logs.
 
+While you are connected, the Statistics page shows the domains or addresses contacted in this session, the rules that matched and the number of connections. This is held only in the memory of your device, is cleared when you disconnect, and is neither written to a file nor sent to anyone.
+
 ## 3. Network requests
 
 The home page reads cached on-device latency only and does not periodically contact a test service. Manual latency refresh and all-node checks initiate tests. Connecting still performs the necessary availability check.

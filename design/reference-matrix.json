@@ -2,6 +2,7 @@
   "deliveryBoundary": "Current source documentation; physical-device acceptance confirmed by the developer on 2026-11-20",
   "entryPoints": [
     "连接",
+    "统计",
     "工作台",
     "设置"
   ],
@@ -24,7 +25,6 @@
     "Egg and dove can be dragged across the usable workspace without dispatching a connection action; position is preserved during lifecycle changes",
     "Tray nodes retain profile identity, display complete original-proportion flag artwork and route selection through the connection controller"
   ],
-  "legacyStyles": "web/app.css, web/terminal.css, web/mobile.css and web/navigation.css are retained for history but are not linked by web/index.html",
   "pages": {
     "about": {
       "label": "关于与更新",
@@ -134,9 +134,8 @@
       "label": "工作台"
     },
     "traffic": {
-      "label": "实时流量",
-      "parent": "tools",
-      "purpose": "Current-session counters and in-memory traffic samples; no history persistence"
+      "label": "统计",
+      "purpose": "Current-session connections, speed, ways out, matched rules, contacted hosts and DNS; held in memory only and cleared on disconnect"
     },
     "tunnel": {
       "label": "隧道设置",

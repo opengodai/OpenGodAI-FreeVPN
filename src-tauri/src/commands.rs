@@ -161,6 +161,11 @@ pub(crate) fn cancel_speed_test() -> ai_free_vpn_model::diagnostics::SpeedProgre
 }
 
 #[tauri::command]
+pub(crate) fn get_session_stats() -> ai_free_vpn_model::traffic::Session {
+    traffic_stats::session()
+}
+
+#[tauri::command]
 pub(crate) fn get_speed_status() -> ai_free_vpn_model::diagnostics::SpeedProgress {
     #[cfg(target_os = "ios")]
     {

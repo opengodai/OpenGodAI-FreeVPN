@@ -849,7 +849,7 @@ mod tests {
         let server = std::thread::spawn(move || {
             let (mut s, _) = listener.accept().unwrap();
             let mut buf = [0; 4096];
-            s.read(&mut buf).unwrap();
+            assert!(s.read(&mut buf).unwrap() > 0);
             s.write_all(
                 b"HTTP/1.1 503 Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
             )
