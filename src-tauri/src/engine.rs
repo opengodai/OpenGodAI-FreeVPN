@@ -359,15 +359,10 @@ impl Engine {
         let _ = fs::remove_file(self.root.join("runtime/endpoint-cache.json"));
         Ok(unusable)
     }
-    /// A connection without a core, for tests of what it holds back.
+    /// The state of a connection without a core, for tests of what it holds back.
     #[cfg(test)]
-    pub(crate) fn pretend_connected(&mut self, connected: bool) {
-        self.state = if connected {
-            "connected"
-        } else {
-            "disconnected"
-        }
-        .into();
+    pub(crate) fn pretend(&mut self, state: &str) {
+        self.state = state.into();
     }
     pub(crate) fn ensure_stopped(&self) -> Result<(), String> {
         if self.child.is_some()

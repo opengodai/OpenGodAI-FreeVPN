@@ -112,8 +112,11 @@ mod desktop {
     use std::{
         collections::BTreeSet,
         path::Path,
-        sync::{Arc, Mutex},
-        time::{SystemTime, UNIX_EPOCH},
+        sync::{
+            Arc, Mutex,
+            atomic::{AtomicBool, Ordering},
+        },
+        time::{Duration, SystemTime, UNIX_EPOCH},
     };
 
     const MAX_SOURCES: usize = 128;
@@ -123,6 +126,8 @@ mod desktop {
     static OPERATION: Mutex<()> = Mutex::new(());
     /// Sources whose update would change the line in use. They wait for the connection to end.
     static WAITING: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+    /// Whether the scheduler found a connection when it last looked.
+    static CONNECTED: AtomicBool = AtomicBool::new(false);
 
     #[derive(Clone, Serialize, Deserialize)]
     struct Source {
@@ -517,10 +522,24 @@ mod desktop {
             return false;
         };
         let mut waiting = WAITING.lock().unwrap_or_else(|lock| lock.into_inner());
-        if matches!(state.as_str(), "disconnected" | "error") {
-            waiting.clear();
+        match state.as_str() {
+            "connecting" | "reconnecting" | "disconnecting" => return false,
+            "disconnected" | "error" => waiting.clear(),
+            _ => {}
         }
         let timestamp = now();
+        // What could not be reached before may be reachable by way of a new connection.
+        let connected = state == "connected";
+        if !CONNECTED.swap(connected, Ordering::AcqRel) && connected {
+            for source in store
+                .sources
+                .iter_mut()
+                .filter(|source| source.failures > 0)
+            {
+                let next = &mut source.summary.next_update;
+                *next = next.map(|due| due.min(timestamp));
+            }
+        }
         let due = store.sources.iter().position(|source| {
             let summary = &source.summary;
             summary.cadence != Cadence::Manual
@@ -549,6 +568,10 @@ mod desktop {
         std::thread::Builder::new()
             .name("subscription-scheduler".into())
             .spawn(move || {
+                // A connection that starts together with the application comes first.
+                if cfg!(not(target_os = "android")) {
+                    std::thread::sleep(Duration::from_secs(30));
+                }
                 loop {
                     let Some(engine) = engine.upgrade() else {
                         break;
@@ -556,7 +579,7 @@ mod desktop {
                     let more = tick(&root, &engine);
                     drop(engine);
                     let pause = if more { 2 } else { 60 };
-                    std::thread::sleep(std::time::Duration::from_secs(pause));
+                    std::thread::sleep(Duration::from_secs(pause));
                 }
             })
             .map(|_| ())
@@ -847,7 +870,7 @@ mod desktop {
             {
                 let mut engine = engine.lock().unwrap();
                 engine.select(&near).unwrap();
-                engine.pretend_connected(true);
+                engine.pretend("connected");
             }
             let names = |engine: &Arc<Mutex<Engine>>| -> Vec<String> {
                 let snapshot = engine.lock().unwrap().snapshot();
@@ -881,7 +904,7 @@ mod desktop {
             assert!(turn(&root, &engine));
             assert!(!turn(&root, &engine) && !turn(&root, &engine));
             assert_eq!(count() - before, 1);
-            engine.lock().unwrap().pretend_connected(false);
+            engine.lock().unwrap().pretend("disconnected");
             assert!(turn(&root, &engine));
             let snapshot = engine.lock().unwrap().snapshot();
             let selected = snapshot
@@ -890,6 +913,42 @@ mod desktop {
                 .find(|p| Some(&p.id) == snapshot.selected_id.as_ref());
             assert_eq!(selected.unwrap().name, "Near");
             assert_ne!(snapshot.selected_id, Some(near));
+            std::fs::remove_dir_all(root).unwrap();
+        }
+
+        #[test]
+        fn a_new_connection_tries_a_failed_update_again_once() {
+            let _alone = SCHEDULER.lock().unwrap_or_else(|lock| lock.into_inner());
+            CONNECTED.store(false, Ordering::Release);
+            let root = std::env::temp_dir().join(format!("freevpn-again-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&root);
+            let engine = Arc::new(Mutex::new(
+                Engine::new(root.join("no-resource"), root.clone()).unwrap(),
+            ));
+            let lines = Arc::new(Mutex::new(vec![NEAR]));
+            let (url, asked) = provider(&lines);
+            for name in ["failed", "fine"] {
+                add(&root, &engine, &format!("{url}/{name}"), name).unwrap();
+            }
+            let mut store = Store::load(&root).unwrap();
+            for source in &mut store.sources {
+                source.summary.cadence = Cadence::Daily;
+                source.summary.next_update = Some(now() + 3600);
+            }
+            store.sources[0].failures = 3;
+            store.save(&root).unwrap();
+            let count = || asked.load(Ordering::SeqCst);
+            let before = count();
+            let state = |text: &str| engine.lock().unwrap().pretend(text);
+            for waiting in ["disconnected", "connecting"] {
+                state(waiting);
+                assert!(!turn(&root, &engine), "{waiting}");
+            }
+            assert_eq!(count() - before, 0);
+            state("connected");
+            assert!(turn(&root, &engine));
+            assert!(!turn(&root, &engine));
+            assert_eq!(count() - before, 1);
             std::fs::remove_dir_all(root).unwrap();
         }
 

@@ -235,6 +235,8 @@ async fn sample(
     if !guarded {
         bind_physical(&mut config)?;
     }
+    #[cfg(not(target_os = "macos"))]
+    let _ = (guarded, &mut config);
     let changed = || {
         engine.try_lock().ok().is_some_and(|e| {
             e.connection_revision() != revision
