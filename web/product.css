@@ -737,8 +737,14 @@ summary { list-style:none; }summary::-webkit-details-marker { display:none; }
 .workspace>.error-banner { position:sticky; top:80px; z-index:2; }
 @media(max-width:759px) { .workspace>.error-banner { top:calc(60px + env(safe-area-inset-top)); } }
 .geodata-transfer button { flex:0 0 auto; white-space:nowrap; }
-.connection-resources [data-destination=exit] .menu-detail { max-width:60%; }
-.connection-resources .menu-detail { padding-left:2px; }
+/* Phones: the label keeps its words whole, and the name gets the room that is left. */
+@media(max-width:480px) {
+ .app-shell .connection-resources .menu-copy { gap:10px; }.app-shell .connection-resources .menu-copy strong { flex:1 1 0; min-width:min-content; overflow-wrap:normal; word-break:keep-all; }
+ .app-shell .connection-resources .menu-detail { max-width:62%; }
+}
+.connection-resources [data-destination=exit] strong { white-space:nowrap; }
+.connection-resources .menu-detail { padding-left:2px; margin-left:-2px; }
+.settings-menu .menu-copy { min-width:min-content; }.settings-menu .menu-copy strong { overflow-wrap:normal; }
 .subscription-failed { color:var(--error); }
 .subscription-all { display:grid; gap:12px; justify-items:start; }.subscription-all .field-help { margin:0; }
 .subscription-all .inline-label { display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 16px; width:100%; margin:0; }

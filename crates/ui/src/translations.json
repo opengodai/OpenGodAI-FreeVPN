@@ -10915,7 +10915,7 @@
     "{} 条分流规则需要的地理数据不在此设备上。请在分流规则中更新地理数据，或停用这些规则，然后才能连接。",
     "{} 條分流規則需要的地理資料不在此裝置上。請在分流規則中更新地理資料，或停用這些規則，然後才能連線。",
     "Routing rules that need geodata missing on this device: {}. Update the geodata under routing rules or turn these rules off before you connect.",
-    "Règles de routage dont les données géographiques manquent sur cet appareil : {}. Mettez-les à jour dans les règles de routage ou désactivez ces règles avant de vous connecter.",
+    "Règles de routage dont les données géographiques manquent sur cet appareil : {}. Mettez à jour ces données dans les règles de routage ou désactivez ces règles avant de vous connecter.",
     "Routingregeln, deren Geodaten auf diesem Gerät fehlen: {}. Aktualisieren Sie die Geodaten in den Routingregeln oder schalten Sie diese Regeln aus, bevor Sie sich verbinden.",
     "Routeringsregels waarvan de geodata op dit apparaat ontbreekt: {}. Werk de geodata bij onder routeringsregels of zet deze regels uit voordat u verbinding maakt.",
     "Reglas de enrutamiento cuyos datos geográficos faltan en este dispositivo: {}. Actualízalos en las reglas de enrutamiento o desactiva estas reglas antes de conectarte.",

@@ -87,7 +87,9 @@ pub(crate) fn Page(
         error.set(String::new());
         leptos::task::spawn_local(async move {
             match choose(id, snapshot).await {
-                Ok(()) => go(page, "connect"),
+                // The person may have gone elsewhere meanwhile.
+                Ok(()) if page.get_untracked() == "exit" => go(page, "connect"),
+                Ok(()) => (),
                 Err(cause) => error.set(cause),
             }
             busy.set(false);
