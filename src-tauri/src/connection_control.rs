@@ -548,11 +548,12 @@ impl Driver for EngineDriver {
         Engine::start_shared(&self.0).map(|_| ())
     }
     fn verify(&self, cancelled: &dyn Fn() -> bool) -> Result<(), String> {
-        until_cancelled(
-            crate::diagnostics::verify_connection(self.0.clone()),
-            cancelled,
-        )
-        .map(|_| ())
+        let verification = crate::diagnostics::verify_connection(self.0.clone());
+        match until_cancelled(verification, cancelled) {
+            // The service turned this exit away, but its answer came back through the line.
+            Err(code) if code.starts_with("E_HTTP_") => Ok(()),
+            verified => verified.map(|_| ()),
+        }
     }
     fn answers(&self, cancelled: &dyn Fn() -> bool) -> Result<bool, String> {
         until_cancelled(crate::diagnostics::line_answers(self.0.clone()), cancelled)

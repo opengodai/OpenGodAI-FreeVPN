@@ -202,6 +202,7 @@ fn Restore(
     let fact = |label: &'static str, value: String| view! {<div><dt>{move||tr(label)}</dt><dd>{value}</dd></div>};
     view! {<div class="feature-card"><h4>{move||tr("恢复")}</h4>
         <p class="field-help">{move||tr("恢复会用备份替换当前的全部节点、订阅、设置和分流规则。")}</p>
+        <Show when=blocked><p class="field-help">{move||tr("请先断开连接再修改配置")}</p></Show>
         <button class="secondary-button" disabled=move||working.get() on:click=choose>{move||tr("选择备份文件")}</button>
         <Show when=move||name.get().is_some()><p class="backup-file"><crate::Icon name="file"/><span>{move||name.get().unwrap_or_default()}</span></p></Show>
         <Show when=move||name.get().is_some()&&shown.get().is_none()>
@@ -216,7 +217,6 @@ fn Restore(
             {fact("分流规则",s.rules.to_string())}
         </dl>{lacks(s.left_out,s.waiting).into_iter().map(|note|view!{<p class="field-help" role="status">{note}</p>}).collect_view()}})}
         <Show when=move||shown.get().is_some()>
-            <Show when=blocked><p class="field-help">{move||tr("请先断开连接再修改配置")}</p></Show>
             <ConfirmAction label="恢复此备份" detail="当前的节点、订阅、设置和分流规则将被替换，无法撤销。" confirm="替换当前数据" disabled=Signal::derive(move||working.get()||blocked()) on_confirm=restore/>
         </Show>
         {move||result.get().map(|r|view!{<div role="status"><p class="success-message">{tr("备份已恢复")}</p>{notes(&r).into_iter().map(|note|view!{<p class="field-help">{note}</p>}).collect_view()}</div>})}

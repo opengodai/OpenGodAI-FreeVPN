@@ -116,7 +116,7 @@ pub(super) fn members<'a>(store: &'a Store, entry: &Profile) -> Vec<&'a Profile>
 pub(super) fn lines<'a>(store: &'a Store, entry: &Profile) -> Vec<&'a Profile> {
     let mut lines = members(store, entry);
     if let Some(exit) = store.exit.as_ref().and_then(|exit| store.node(&exit.id)) {
-        lines.retain(|line| line.outbound != exit.outbound && exit::reaches(line, exit));
+        lines.retain(|line| !exit::same(line, exit) && exit::reaches(line, exit));
     }
     lines
 }

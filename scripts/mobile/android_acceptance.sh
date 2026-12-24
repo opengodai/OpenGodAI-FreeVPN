@@ -44,6 +44,9 @@ case "${1:-fixtures}" in
   exit)
     methods="$class#releaseFinalExitThroughTheSelectedNode"
     ;;
+  subscriptions)
+    methods="$class#releaseSubscriptionsUpdateWhileConnected"
+    ;;
   silent)
     # Takes up to three minutes: the line is asked once a minute.
     methods="$class#releaseSilentLineIsNamed"
@@ -82,7 +85,7 @@ case "${1:-fixtures}" in
     "$adb_bin" -s "$serial" shell test -s /data/local/tmp/ai-free-vpn-nodecheck.json
     methods="$class#releaseOnlyAklAndIadLiveNodeAcceptance"
     ;;
-  *) echo 'Usage: android_acceptance.sh [dns|fixtures|visual-state|navigation|alignment|parity|tls|legal|showcase|isolation|icon|backup|exit|silent|camera-fixture|akl-iad]' >&2; exit 1 ;;
+  *) echo 'Usage: android_acceptance.sh [dns|fixtures|visual-state|navigation|alignment|parity|tls|legal|showcase|isolation|icon|backup|exit|subscriptions|silent|camera-fixture|akl-iad]' >&2; exit 1 ;;
 esac
 result_file=$(mktemp)
 trap 'unlink "$result_file"' EXIT HUP INT TERM

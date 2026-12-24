@@ -10,7 +10,7 @@ Onafhankelijk ontwikkeld en onderhouden door één ontwikkelaar: **[OpenGodAI (@
 
 Functies hangen af van de geïnstalleerde versie en platformondersteuning.
 
-- Verbinding: nodes en abonnementen samen beheren, met importeren, zoeken en groepen. Op de desktop controleer je met één klik de latentie van alle nodes. Een tweede node kan als laatste uitgang dienen.
+- Verbinding: nodes en abonnementen samen beheren, met importeren, zoeken en groepen. Werk alle abonnementen met één knop of volgens een schema bij. Op de desktop controleer je met één klik de latentie van alle nodes. Een tweede node kan als laatste uitgang dienen.
 - Statistieken: snelheid, verkeer per lijn, toegepaste regels en benaderde domeinen van de huidige sessie, alleen in het geheugen en gewist bij het verbreken.
 - Werkruimte: netwerkdiagnose en een virtuele browser.
 - Instellingen: netwerk, DNS, routering, thema’s en negen talen; productinformatie, updates en privacy staan bij elkaar. Gegevens zijn te bewaren in een met wachtwoord versleuteld bestand en te herstellen.
@@ -25,7 +25,8 @@ Functies hangen af van de geïnstalleerde versie en platformondersteuning.
 - Back-up en herstel: sla nodes, abonnementen, instellingen en routeringsregels op in één met wachtwoord versleuteld bestand en herstel het op een ander apparaat.
 - Statistieken: snelheid, verkeer per lijn, toegepaste regels en benaderde domeinen van de huidige sessie, alleen in het geheugen en gewist bij het verbreken.
 - Routeringsregels: voeg regio’s met directe verbinding toe (vasteland van China, Iran, Rusland). Geïmporteerde geodata is bij te werken, met voortgang en annuleren.
-- Automatische selectie: linkabonnementen krijgen een item met deze naam in de nodelijst. Kies het om de lijn met de laagste vertraging te gebruiken en te zien welke lijn in gebruik is. Bij een bestaand abonnement verschijnt het na één update.
+- Automatische selectie: linkabonnementen met meerdere lijnen krijgen een item met deze naam in de nodelijst. Kies het om de lijn met de laagste latentie te gebruiken en te zien welke lijn in gebruik is. Bij een bestaand abonnement verschijnt het na één update.
+- Abonnementen bijwerken: werk alle abonnementen met één knop bij of stel voor alle één automatisch schema in (op Android terwijl de app open is). U kunt abonnementen ook tijdens de verbinding toevoegen en bijwerken.
 - Stabielere verbindingen: u krijgt een melding als een lijn niet meer reageert, en met automatisch opnieuw verbinden of automatische selectie herstelt de verbinding zichzelf.
 - Opgelost: abonnementsupdates op Android die op sommige netwerken mislukten of niet eindigden; de macOS-noodstop die niet startte; verloren numerieke precisie bij JSON-export; een gekozen lijn die na een abonnementsupdate veranderde.
 - Interface: app-pictogram op een zwarte achtergrond, de automatische configuratie van een aanbieder bovenaan de nodelijst, leesbare foutmeldingen in negen talen, herziene instellingen en telefoonweergave.

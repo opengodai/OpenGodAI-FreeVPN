@@ -16,7 +16,7 @@ Tệp cài đặt, mã nguồn tương ứng và tệp xác minh có trên trang
 
 Tính năng phụ thuộc vào phiên bản đã cài và khả năng hỗ trợ của hệ thống.
 
-- Kết nối: quản lý nút và đăng ký cùng nơi, hỗ trợ nhập, tìm kiếm và nhóm các nút. Trên máy tính, bạn có thể kiểm tra độ trễ của tất cả các nút bằng một lần nhấp. Có thể chọn thêm một nút làm lối ra cuối.
+- Kết nối: quản lý nút và đăng ký cùng nơi, hỗ trợ nhập, tìm kiếm và nhóm các nút. Cập nhật tất cả đăng ký bằng một nút hoặc theo lịch. Trên máy tính, bạn có thể kiểm tra độ trễ của tất cả các nút bằng một lần nhấp. Có thể chọn thêm một nút làm lối ra cuối.
 - Thống kê: tốc độ, lưu lượng theo đường truyền, quy tắc được áp dụng và tên miền đã truy cập trong phiên hiện tại, chỉ nằm trong bộ nhớ và bị xóa khi ngắt kết nối.
 - Công cụ: chẩn đoán mạng và trình duyệt ảo.
 - Cài đặt: mạng, DNS, định tuyến, giao diện và chín ngôn ngữ; thông tin ứng dụng, cập nhật và quyền riêng tư được nhóm chung. Dữ liệu có thể được sao lưu vào tệp mã hóa bằng mật khẩu và khôi phục.

@@ -209,11 +209,12 @@ pub(crate) async fn measure_latency(
 
 #[tauri::command]
 pub(crate) async fn save_network(
+    app: tauri::AppHandle,
     settings: ai_free_vpn_model::NetworkSettings,
     state: State<'_, AppState>,
 ) -> Result<Snapshot, String> {
     let engine = state.0.clone();
-    tauri::async_runtime::spawn_blocking(move || {
+    let snapshot = tauri::async_runtime::spawn_blocking(move || {
         // Switching a rule on can need data that is not on this device, for example after settings
         // came from a backup. Rules that wait for theirs already do not make other saves wait.
         #[cfg(not(target_os = "ios"))]
@@ -231,7 +232,9 @@ pub(crate) async fn save_network(
         Ok(engine.snapshot())
     })
     .await
-    .map_err(|_| "网络设置保存任务未完成")?
+    .map_err(|_| "网络设置保存任务未完成")??;
+    crate::forget_outcome(&app);
+    Ok(snapshot)
 }
 
 #[tauri::command]
@@ -369,6 +372,28 @@ pub(crate) async fn set_subscription_schedule(
             .app_data_dir()
             .map_err(|_| "无法定位私有订阅目录")?;
         tauri::async_runtime::spawn_blocking(move || subscriptions::schedule(&root, &id, cadence))
+            .await
+            .map_err(|_| "保存订阅更新计划未完成")?
+    }
+}
+
+#[tauri::command]
+pub(crate) async fn set_all_subscription_schedules(
+    app: tauri::AppHandle,
+    cadence: subscriptions::Cadence,
+) -> Result<Vec<subscriptions::SubscriptionSummary>, String> {
+    #[cfg(target_os = "ios")]
+    {
+        let _ = (app, cadence);
+        Err("订阅调度当前先支持桌面".into())
+    }
+    #[cfg(not(target_os = "ios"))]
+    {
+        let root = app
+            .path()
+            .app_data_dir()
+            .map_err(|_| "无法定位私有订阅目录")?;
+        tauri::async_runtime::spawn_blocking(move || subscriptions::schedule_all(&root, cadence))
             .await
             .map_err(|_| "保存订阅更新计划未完成")?
     }
@@ -526,9 +551,7 @@ pub(crate) async fn set_final_exit(
     })
     .await
     .map_err(|_| "E_STATE_BUSY")??;
-    #[cfg(not(any(target_os = "android", target_os = "ios")))]
-    app.state::<Arc<connection_control::Controller>>().forget();
-    let _ = app;
+    crate::forget_outcome(&app);
     Ok(snapshot)
 }
 

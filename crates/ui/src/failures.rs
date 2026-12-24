@@ -160,7 +160,7 @@ pub(crate) fn record(operation: &str, cause: &str, _secrets: &[String]) -> Strin
 fn general(cause: &str) -> Option<&'static str> {
     Some(match cause {
         "E_STATE_BUSY" => "应用正忙，请稍后重试。",
-        "E_TIMEOUT" => "操作超时，请重试。",
+        "E_TIMEOUT" | "E_CANCELLED_OR_TIMEOUT" => "操作超时，请重试。",
         "E_CANCELLED" => "操作已取消。",
         "E_SUPERSEDED" | "E_ANDROID_SUPERSEDED" => "此操作已被更新的操作取代。",
         "E_CHANGED" => "配置已变化，请重试。",
@@ -177,7 +177,12 @@ fn general(cause: &str) -> Option<&'static str> {
         }
         "E_ANDROID_PERMISSION_PENDING" => "正在等待 VPN 权限确认。",
         "E_ANDROID_LOCAL_NETWORK" => "此节点位于本地网络，需要允许本地网络权限。",
-        "E_ANDROID_CONFIG" | "E_ANDROID_CONFIG_SIZE" => "节点配置无法用于 Android VPN。",
+        "E_ANDROID_CONFIG" | "E_ANDROID_CONFIG_SIZE" | "E_ANDROID_CORE_START" => {
+            "节点配置无法用于 Android VPN。"
+        }
+        "E_ANDROID_PACKAGE_NAME" => {
+            "应用包名格式不正确，请每行填写一个完整包名，例如 com.example.app。"
+        }
         "E_ANDROID_LINE_SILENT" => "当前线路没有响应，请重新连接或更换线路",
         "E_ANDROID_REVOKED" => "Android 已收回 VPN 权限，可能启动了其他 VPN。请重新连接。",
         "E_ANDROID_STOPPED" => "VPN 内核已停止，请重新连接。",
@@ -198,7 +203,8 @@ pub(crate) fn display_for(operation: &str, cause: &str) -> String {
     // A running listener can still fail the external reachability check.
     // Only append known, application-owned codes to translated messages.
     let connection = match cause {
-        "E_CONNECT" | "E_CONNECT_TIMEOUT" => Some(crate::i18n::tr("连接尚未验证")),
+        "E_CONNECT" | "E_CONNECT_TIMEOUT" | "E_REQUEST" | "E_RESPONSE" | "E_RESPONSE_SIZE"
+        | "E_PROXY" => Some(crate::i18n::tr("连接尚未验证")),
         "E_CORE_EXIT" => Some(crate::i18n::tr("内核进程已退出")),
         "E_GUARD_ACTIVE" => Some(crate::i18n::tr(
             "断网保护已保留。重试连接，或主动解除保护以恢复普通网络。",
@@ -214,8 +220,8 @@ pub(crate) fn display_for(operation: &str, cause: &str) -> String {
     let message = match cause {
         "E_ROUTE_DOMAIN_FORMAT" => Some("域名规则格式无效。请检查域名及前缀，每行填写一项。"),
         "E_ROUTE_ASSET_QUOTA" => Some("规则缓存已满，请删除不再使用的预设后重试。"),
-        "E_ROUTE_ASSET_DOWNLOAD" | "E_ROUTE_ASSET_HTTP" => Some("规则数据下载失败，原配置未修改。"),
-        "E_ROUTE_ASSET_DIGEST" | "E_ROUTE_ASSET_MISSING" => Some("规则数据校验失败，请重新导入。"),
+        "E_ROUTE_ASSET_DOWNLOAD" | "E_ROUTE_ASSET_HTTP" => Some("地理数据下载失败，原配置未修改。"),
+        "E_ROUTE_ASSET_DIGEST" | "E_ROUTE_ASSET_MISSING" => Some("地理数据校验失败，请重新导入。"),
         "E_ROUTE_ASSET_ABSENT" => Some(
             "此设备缺少分流规则需要的地理数据。请在分流规则中更新地理数据，或停用需要它的规则。",
         ),

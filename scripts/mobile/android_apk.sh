@@ -26,5 +26,6 @@ ditto legal src-tauri/gen/android/app/src/main/assets/legal/notices
 ditto native/licenses src-tauri/gen/android/app/src/main/assets/legal/native
 cp design/geography/NOTICE.txt src-tauri/gen/android/app/src/main/assets/legal/geography-NOTICE.txt
 # Only data belongs in the mobile package; libXray supplies its native core.
-rm -f src-tauri/gen/android/app/src/main/assets/xray/xray src-tauri/gen/android/app/src/main/assets/xray/xray.exe
+# An older build left the manifest of a desktop core beside it.
+rm -f src-tauri/gen/android/app/src/main/assets/xray/xray src-tauri/gen/android/app/src/main/assets/xray/xray.exe src-tauri/gen/android/app/src/main/assets/xray/manifest.json
 exec cargo-tauri android build --target aarch64 --apk --split-per-abi --ci -- --locked

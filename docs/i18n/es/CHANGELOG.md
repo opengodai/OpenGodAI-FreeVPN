@@ -10,7 +10,7 @@ Desarrollado y mantenido de forma independiente por una sola persona: **[OpenGod
 
 Las funciones dependen de la versión instalada y del sistema.
 
-- Conexión: gestiona nodos y suscripciones juntos, con importación, búsqueda y grupos. En la versión de escritorio puedes medir la latencia de todos los nodos con un clic. Un segundo nodo puede servir de salida final.
+- Conexión: gestiona nodos y suscripciones juntos, con importación, búsqueda y grupos. Actualiza todas las suscripciones con un botón o de forma periódica. En la versión de escritorio puedes medir la latencia de todos los nodos con un clic. Un segundo nodo puede servir de salida final.
 - Estadísticas: velocidad, tráfico por línea, reglas aplicadas y dominios contactados en la sesión actual, solo en memoria y borrados al desconectar.
 - Espacio de trabajo: diagnóstico de red y navegador virtual.
 - Ajustes: red, DNS, enrutamiento, temas y nueve idiomas; información, actualizaciones y privacidad agrupadas. Los datos se pueden guardar en un archivo cifrado con contraseña y restaurar.
@@ -21,11 +21,12 @@ Las funciones dependen de la versión instalada y del sistema.
 
 0.1.20 incluye todo lo nuevo desde 0.1.18:
 
-- Salida final: elija un segundo nodo como salida. El tráfico va primero al nodo elegido y llega a los sitios desde la salida final.
-- Copia y restauración: guarde nodos, suscripciones, ajustes y reglas de enrutamiento en un archivo cifrado con contraseña y restáurelo en otro dispositivo.
+- Salida final: elige un segundo nodo como salida. El tráfico va primero al nodo elegido y llega a los sitios desde la salida final.
+- Copia y restauración: guarda nodos, suscripciones, ajustes y reglas de enrutamiento en un archivo cifrado con contraseña y restáuralo en otro dispositivo.
 - Estadísticas: velocidad, tráfico por línea, reglas aplicadas y dominios contactados en la sesión actual, solo en memoria y borrados al desconectar.
-- Reglas de enrutamiento: añada regiones con conexión directa (China continental, Irán, Rusia). Los datos geográficos importados se pueden actualizar, con progreso y cancelación.
-- Selección automática: las suscripciones por enlaces tienen una entrada con este nombre en la lista de nodos. Elíjala para usar la línea con menor latencia y ver cuál está en uso. En una suscripción existente aparece tras una actualización.
+- Reglas de enrutamiento: añade regiones con conexión directa (China continental, Irán, Rusia). Los datos geográficos importados se pueden actualizar, con progreso y cancelación.
+- Selección automática: las suscripciones por enlaces con varias líneas tienen una entrada con este nombre en la lista de nodos. Elígela para usar la línea con menor latencia y ver cuál está en uso. En una suscripción existente aparece tras una actualización.
+- Actualización de suscripciones: actualiza todas las suscripciones con un botón o fija la misma frecuencia automática para todas (en Android, con la aplicación abierta). También puedes añadir y actualizar suscripciones durante la conexión.
 - Conexiones más estables: se avisa cuando una línea deja de responder y la conexión se recupera sola con la reconexión o la selección automática.
 - Corregido: actualizaciones de suscripción en Android que fallaban o no terminaban en algunas redes; el bloqueo de red de macOS que no arrancaba; pérdida de precisión numérica al exportar JSON; una línea elegida que cambiaba tras actualizar la suscripción.
 - Interfaz: icono con fondo negro, la configuración automática del proveedor encabeza la lista de nodos, errores legibles en nueve idiomas, ajustes y vista móvil renovados.

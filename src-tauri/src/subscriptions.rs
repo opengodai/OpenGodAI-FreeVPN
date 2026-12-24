@@ -98,7 +98,10 @@ pub struct SubscriptionSummary {
 #[cfg(not(target_os = "ios"))]
 mod desktop {
     use super::*;
-    use crate::{engine::Engine, importer};
+    use crate::{
+        engine::{Engine, IN_USE},
+        importer,
+    };
     use base64::{Engine as _, engine::general_purpose};
     use jiff::{
         Span, Timestamp,
@@ -107,6 +110,7 @@ mod desktop {
     };
     use reqwest::header::HeaderMap;
     use std::{
+        collections::BTreeSet,
         path::Path,
         sync::{Arc, Mutex},
         time::{SystemTime, UNIX_EPOCH},
@@ -117,6 +121,8 @@ mod desktop {
     // Operations serialize while network I/O runs, but the Engine mutex is acquired only
     // for the final commit. Listing reads the atomically replaced file without this lock.
     static OPERATION: Mutex<()> = Mutex::new(());
+    /// Sources whose update would change the line in use. They wait for the connection to end.
+    static WAITING: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
 
     #[derive(Clone, Serialize, Deserialize)]
     struct Source {
@@ -133,6 +139,9 @@ mod desktop {
     struct Store {
         #[serde(default)]
         sources: Vec<Source>,
+        /// The plan last chosen for all of them. A new subscription starts with it.
+        #[serde(default)]
+        cadence: Cadence,
     }
 
     impl Store {
@@ -242,7 +251,7 @@ mod desktop {
         store.sources.push(Source {
             url,
             custom_name,
-            schedule_anchor: None,
+            schedule_anchor: Some(now()),
             failures: 0,
             summary: SubscriptionSummary {
                 request_options: RequestOptions::default(),
@@ -253,7 +262,7 @@ mod desktop {
                 error: None,
                 traffic: Traffic::default(),
                 update_interval_hours: None,
-                cadence: Cadence::Manual,
+                cadence: store.cadence,
                 next_update: None,
             },
         });
@@ -310,32 +319,38 @@ mod desktop {
             .map_err(|_| "状态锁不可用；原有订阅节点已保留")?;
         engine.source_transaction(|engine| {
             let source = &mut store.sources[index];
-            let count = match engine.import_subscription(&downloaded.config, &name, &source.summary.id) {
+            let count =
+                match engine.import_subscription(&downloaded.config, &name, &source.summary.id) {
                     Ok(count) => count,
+                    // No failure of the source: its present nodes stay until the connection ends.
+                    Err(error) if error == IN_USE => return Err(error),
                     Err(_) => {
-                        source.summary.error = Some("订阅节点未更新；请先断开连接并确认订阅包含有效的官方 Xray 节点。原有节点已保留".into());
+                        source.summary.error = Some(
+                            "订阅节点未更新；请确认订阅包含有效的官方 Xray 节点。原有节点已保留"
+                                .into(),
+                        );
                         retry(source, now());
                         return store.save(root);
                     }
                 };
-        source.summary.name = name;
-        source.summary.count = count;
-        source.summary.last_updated = Some(
-            SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_secs(),
-        );
-        source.summary.error = None;
-        source.summary.traffic = metadata.traffic;
-        source.summary.update_interval_hours = metadata.interval;
-        source.failures = 0;
-        source.summary.next_update = next_due(
-            source.summary.cadence,
-            source.schedule_anchor.unwrap_or_else(now),
-            now(),
-        );
-        store.save(root)
+            source.summary.name = name;
+            source.summary.count = count;
+            source.summary.last_updated = Some(
+                SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .unwrap_or_default()
+                    .as_secs(),
+            );
+            source.summary.error = None;
+            source.summary.traffic = metadata.traffic;
+            source.summary.update_interval_hours = metadata.interval;
+            source.failures = 0;
+            source.summary.next_update = next_due(
+                source.summary.cadence,
+                source.schedule_anchor.unwrap_or_else(now),
+                now(),
+            );
+            store.save(root)
         })
     }
 
@@ -451,47 +466,81 @@ mod desktop {
             .iter_mut()
             .find(|source| source.summary.id == id)
             .ok_or("订阅不存在")?;
-        let timestamp = now();
-        source.schedule_anchor = Some(timestamp);
-        source.failures = 0;
-        source.summary.cadence = cadence;
-        source.summary.next_update = next_due(cadence, timestamp, timestamp);
+        plan(source, cadence, now());
         store.save(root)?;
         Ok(store.list())
     }
+    /// One plan for every subscription, those added later included.
+    pub fn schedule_all(root: &Path, cadence: Cadence) -> Result<Vec<SubscriptionSummary>, String> {
+        let _operation = OPERATION.lock().map_err(|_| "订阅操作锁不可用")?;
+        let mut store = Store::load(root)?;
+        let timestamp = now();
+        for source in &mut store.sources {
+            plan(source, cadence, timestamp);
+        }
+        store.cadence = cadence;
+        store.save(root)?;
+        Ok(store.list())
+    }
+    /// The plan counts from the last update, so one that is overdue already comes at once.
+    fn plan(source: &mut Source, cadence: Cadence, timestamp: u64) {
+        let last = source.summary.last_updated;
+        let last = last.filter(|last| *last <= timestamp);
+        source.schedule_anchor = Some(last.unwrap_or(timestamp));
+        source.failures = 0;
+        source.summary.cadence = cadence;
+        source.summary.next_update = match last {
+            Some(last) => next_due(cadence, last, last).map(|due| due.max(timestamp)),
+            None => (cadence != Cadence::Manual).then_some(timestamp),
+        };
+    }
 
-    fn tick(root: &Path, engine: &Arc<Mutex<Engine>>) {
+    /// Updates one source that is due. True when another one can follow at once.
+    fn tick(root: &Path, engine: &Arc<Mutex<Engine>>) -> bool {
         #[cfg(target_os = "android")]
         if !crate::android::active() {
-            return;
+            return false;
         }
-        // Do not queue work behind a manual download and never switch an active VPN.
+        // Do not queue work behind a manual download.
         let Ok(_operation) = OPERATION.try_lock() else {
-            return;
+            return false;
         };
+        next(root, engine)
+    }
+    /// The same for a caller that holds `OPERATION`.
+    fn next(root: &Path, engine: &Arc<Mutex<Engine>>) -> bool {
         let Ok(mut store) = Store::load(root) else {
-            return;
+            return false;
         };
+        // An engine that is starting or stopping a connection is left alone.
+        let Ok(state) = engine.try_lock().map(|mut engine| engine.snapshot().state) else {
+            return false;
+        };
+        let mut waiting = WAITING.lock().unwrap_or_else(|lock| lock.into_inner());
+        if matches!(state.as_str(), "disconnected" | "error") {
+            waiting.clear();
+        }
         let timestamp = now();
-        for index in 0..store.sources.len() {
-            let summary = &store.sources[index].summary;
-            if summary.cadence == Cadence::Manual
-                || !summary.next_update.is_some_and(|due| due <= timestamp)
-            {
-                continue;
+        let due = store.sources.iter().position(|source| {
+            let summary = &source.summary;
+            summary.cadence != Cadence::Manual
+                && summary.next_update.is_some_and(|due| due <= timestamp)
+                && !waiting.contains(&summary.id)
+        });
+        let Some(index) = due else {
+            return false;
+        };
+        let id = store.sources[index].summary.id.clone();
+        // One source at a time: between two of them the person's own actions get their turn.
+        match update(&mut store, index, engine, root) {
+            Ok(()) => true,
+            Err(error) => {
+                let in_use = error == IN_USE;
+                if in_use {
+                    waiting.insert(id);
+                }
+                in_use
             }
-            let idle = engine.try_lock().is_ok_and(|mut engine| {
-                matches!(engine.snapshot().state.as_str(), "disconnected" | "error")
-            });
-            if !idle {
-                break;
-            }
-            // update() releases the Engine during HTTP I/O; its commit still goes
-            // through Engine.ensure_stopped if a connection starts in the meantime.
-            let _ = update(&mut store, index, engine, root);
-            // One source per tick prevents a large due list from monopolizing the
-            // operation lock and delaying the user's manual refresh/delete actions.
-            break;
         }
     }
 
@@ -504,9 +553,10 @@ mod desktop {
                     let Some(engine) = engine.upgrade() else {
                         break;
                     };
-                    tick(&root, &engine);
+                    let more = tick(&root, &engine);
                     drop(engine);
-                    std::thread::sleep(std::time::Duration::from_secs(60));
+                    let pause = if more { 2 } else { 60 };
+                    std::thread::sleep(std::time::Duration::from_secs(pause));
                 }
             })
             .map(|_| ())
@@ -649,6 +699,7 @@ mod desktop {
             let summary = serde_json::to_string(
                 &Store {
                     sources: vec![source],
+                    ..Default::default()
                 }
                 .list(),
             )
@@ -712,6 +763,134 @@ mod desktop {
                 next_due_in_zone(Cadence::Daily, fall, fall, zone),
                 Some(epoch("2027-11-07T01:30-04:00[America/New_York]"))
             );
+        }
+
+        /// Answers every request with what `lines` holds at that moment, and counts them.
+        fn provider(
+            lines: &Arc<Mutex<Vec<&'static str>>>,
+        ) -> (String, Arc<std::sync::atomic::AtomicUsize>) {
+            use std::{io::Read, io::Write, sync::atomic::Ordering};
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let address = listener.local_addr().unwrap();
+            let asked = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+            let (lines, count) = (lines.clone(), asked.clone());
+            std::thread::spawn(move || {
+                for mut stream in listener.incoming().flatten() {
+                    let _ = stream.read(&mut [0; 2048]);
+                    count.fetch_add(1, Ordering::SeqCst);
+                    let body = lines.lock().unwrap().join("\n");
+                    let _ = write!(
+                        stream,
+                        "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                        body.len()
+                    );
+                }
+            });
+            (format!("http://{address}/sub"), asked)
+        }
+        /// The list of waiting sources belongs to the one scheduler of a process.
+        static SCHEDULER: Mutex<()> = Mutex::new(());
+        fn turn(root: &Path, engine: &Arc<Mutex<Engine>>) -> bool {
+            let _operation = OPERATION.lock().unwrap();
+            next(root, engine)
+        }
+        const NEAR: &str = "trojan://synthetic@192.0.2.1:443?security=tls&sni=a.invalid#Near";
+        const MOVED: &str = "trojan://synthetic@192.0.2.9:443?security=tls&sni=a.invalid#Near";
+        const FAR: &str = "trojan://synthetic@192.0.2.2:443?security=tls&sni=b.invalid#Far";
+
+        #[test]
+        fn one_plan_covers_all_sources_and_counts_from_the_last_update() {
+            let _alone = SCHEDULER.lock().unwrap_or_else(|lock| lock.into_inner());
+            let root = std::env::temp_dir().join(format!("freevpn-plans-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&root);
+            let engine = Arc::new(Mutex::new(
+                Engine::new(root.join("no-resource"), root.clone()).unwrap(),
+            ));
+            let lines = Arc::new(Mutex::new(vec![NEAR]));
+            let (first, asked) = provider(&lines);
+            add(&root, &engine, &first, "First").unwrap();
+            add(&root, &engine, &format!("{first}/2"), "Second").unwrap();
+            // One source was updated long ago, the other one just now.
+            let mut store = Store::load(&root).unwrap();
+            store.sources[0].summary.last_updated = Some(now() - 8 * 86400);
+            store.save(&root).unwrap();
+            let listed = schedule_all(&root, Cadence::Daily).unwrap();
+            assert!(listed.iter().all(|s| s.cadence == Cadence::Daily));
+            assert!(listed[0].next_update.unwrap() <= now());
+            assert!(listed[1].next_update.unwrap() > now() + 3600);
+            // The overdue one is updated at the next opportunity, the other one is not.
+            let before = asked.load(std::sync::atomic::Ordering::SeqCst);
+            assert!(turn(&root, &engine));
+            assert!(!turn(&root, &engine));
+            assert_eq!(asked.load(std::sync::atomic::Ordering::SeqCst) - before, 1);
+            assert!(list(&root).unwrap()[0].next_update.unwrap() > now() + 3600);
+            // A subscription added later follows the same plan. Switched off, nothing is due.
+            let listed = add(&root, &engine, &format!("{first}/3"), "Third").unwrap();
+            assert!(listed[2].cadence == Cadence::Daily && listed[2].next_update.is_some());
+            let listed = schedule_all(&root, Cadence::Manual).unwrap();
+            assert!(listed.iter().all(|s| s.next_update.is_none()));
+            std::fs::remove_dir_all(root).unwrap();
+        }
+
+        #[test]
+        fn a_running_connection_only_holds_back_an_update_of_its_own_line() {
+            let _alone = SCHEDULER.lock().unwrap_or_else(|lock| lock.into_inner());
+            let root = std::env::temp_dir().join(format!("freevpn-live-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&root);
+            let engine = Arc::new(Mutex::new(
+                Engine::new(root.join("no-resource"), root.clone()).unwrap(),
+            ));
+            let lines = Arc::new(Mutex::new(vec![NEAR]));
+            let (url, asked) = provider(&lines);
+            let id = add(&root, &engine, &url, "").unwrap()[0].id.clone();
+            let near = engine.lock().unwrap().snapshot().profiles[0].id.clone();
+            {
+                let mut engine = engine.lock().unwrap();
+                engine.select(&near).unwrap();
+                engine.pretend_connected(true);
+            }
+            let names = |engine: &Arc<Mutex<Engine>>| -> Vec<String> {
+                let snapshot = engine.lock().unwrap().snapshot();
+                let plain = snapshot.profiles.into_iter().filter(|p| !p.automatic);
+                plain.map(|p| p.name).collect()
+            };
+            // Another subscription and another line arrive while the connection runs.
+            add(&root, &engine, &format!("{url}/other"), "").unwrap();
+            *lines.lock().unwrap() = vec![NEAR, FAR];
+            let listed = refresh(&root, &engine, &id).unwrap();
+            assert!(listed[0].error.is_none() && listed[0].count == 2);
+            assert_eq!(names(&engine), ["Near", "Near", "Far"]);
+            // The line in use moved. Nothing changes, and the source is no failed one.
+            *lines.lock().unwrap() = vec![MOVED, FAR];
+            assert_eq!(refresh(&root, &engine, &id).err().unwrap(), IN_USE);
+            let mut store = Store::load(&root).unwrap();
+            assert!(store.sources[0].summary.error.is_none());
+            assert_eq!(
+                engine.lock().unwrap().snapshot().selected_id,
+                Some(near.clone())
+            );
+            // A due update asks once, waits for the end of the connection, and then follows.
+            for source in &mut store.sources {
+                source.summary.cadence = Cadence::Daily;
+                source.summary.next_update = Some(now());
+            }
+            store.sources[1].summary.next_update = None;
+            store.save(&root).unwrap();
+            let count = || asked.load(std::sync::atomic::Ordering::SeqCst);
+            let before = count();
+            assert!(turn(&root, &engine));
+            assert!(!turn(&root, &engine) && !turn(&root, &engine));
+            assert_eq!(count() - before, 1);
+            engine.lock().unwrap().pretend_connected(false);
+            assert!(turn(&root, &engine));
+            let snapshot = engine.lock().unwrap().snapshot();
+            let selected = snapshot
+                .profiles
+                .iter()
+                .find(|p| Some(&p.id) == snapshot.selected_id.as_ref());
+            assert_eq!(selected.unwrap().name, "Near");
+            assert_ne!(snapshot.selected_id, Some(near));
+            std::fs::remove_dir_all(root).unwrap();
         }
 
         /// A provider that keeps sending without an end. The update gives up in time, says so, and
@@ -784,7 +963,9 @@ mod desktop {
 }
 
 #[cfg(not(target_os = "ios"))]
-pub use desktop::{add, checked, list, pause, refresh, remove, schedule, sources, start};
+pub use desktop::{
+    add, checked, list, pause, refresh, remove, schedule, schedule_all, sources, start,
+};
 
 #[cfg(not(target_os = "ios"))]
 pub(crate) fn migrate(root: &std::path::Path) -> Result<(), String> {

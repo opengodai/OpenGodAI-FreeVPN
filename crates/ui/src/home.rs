@@ -93,9 +93,10 @@ pub(crate) fn Canvas(
     let toggle = move || {
         if !busy.get_untracked() || crate::desktop(&snapshot.get_untracked()) {
             let current = snapshot.get_untracked();
-            if ["disconnected", "error"].contains(&current.state.as_str())
-                && !current.recovery_pending
-            {
+            // The button says "connect" while the guard keeps the network closed as well, and only
+            // the button of that notice releases the guard.
+            let resting = ["disconnected", "error", "blocked"].contains(&current.state.as_str());
+            if resting {
                 if current.profiles.is_empty() {
                     error.set(String::new());
                     importing.set(true);
@@ -107,13 +108,7 @@ pub(crate) fn Canvas(
                 }
             }
             action(
-                if ["disconnected", "error"].contains(&snapshot.get_untracked().state.as_str())
-                    && !snapshot.get_untracked().recovery_pending
-                {
-                    "connect"
-                } else {
-                    "disconnect"
-                },
+                if resting { "connect" } else { "disconnect" },
                 json!({}),
                 snapshot,
                 error,

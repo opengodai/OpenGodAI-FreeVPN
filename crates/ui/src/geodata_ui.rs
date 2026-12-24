@@ -86,7 +86,7 @@ pub(crate) fn Transfer(data: RwSignal<GeoData>) -> impl IntoView {
     };
     view! {<Show when=move||running.get()><div class="geodata-transfer">
         <progress max="1" value=move||data.with(|d|share(&d.progress)).map(|v|v.to_string()) aria-label=move||tr("地理数据")/>
-        <div><span role="status">{move||data.with(|d|status(&d.progress))}</span>
+        <div><span role="status" aria-live="off">{move||data.with(|d|status(&d.progress))}</span>
         <button class="secondary-button" disabled=move||cancelling.get()||data.with(|d|d.progress.phase!="download") on:click=cancel>{move||if cancelling.get(){tr("正在取消")}else{tr("取消")}}</button></div>
     </div></Show>}
 }

@@ -16,7 +16,7 @@ Installers, corresponding source and verification files are on the GitHub releas
 
 Features depend on the installed version and platform support.
 
-- Connection: manage nodes and subscriptions together, with import, search and groups. On desktop, check latency for all nodes in one click. A second node can serve as the final exit.
+- Connection: manage nodes and subscriptions together, with import, search and groups. Update all subscriptions with one button or on a schedule. On desktop, check latency for all nodes in one click. A second node can serve as the final exit.
 - Statistics: speed, traffic per line, matched rules and contacted domains of the current session, held in memory only and cleared on disconnect.
 - Workspace: network diagnostics and a virtual browser.
 - Settings: network, DNS, routing, themes and nine languages; product information, updates and privacy are grouped together. Data can be backed up to a password-encrypted file and restored.

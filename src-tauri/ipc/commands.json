@@ -51,6 +51,7 @@
   "save_route_preset",
   "save_virtual_profile",
   "select_profile",
+  "set_all_subscription_schedules",
   "set_app_language",
   "set_final_exit",
   "set_mode",

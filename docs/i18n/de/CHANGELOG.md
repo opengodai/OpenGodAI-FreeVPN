@@ -10,7 +10,7 @@ Von **[OpenGodAI (@opengodai)](https://github.com/opengodai)** als einzelnem Ent
 
 Funktionen hängen von installierter Version und Systemunterstützung ab.
 
-- Verbindung: Knoten und Abonnements gemeinsam verwalten, mit Import, Suche und Gruppen. Am Desktop können Sie die Latenz aller Knoten mit einem Klick prüfen. Ein zweiter Knoten kann als finaler Ausgang dienen.
+- Verbindung: Knoten und Abonnements gemeinsam verwalten, mit Import, Suche und Gruppen. Alle Abonnements lassen sich mit einem Klick oder nach Zeitplan aktualisieren. Am Desktop können Sie die Latenz aller Knoten mit einem Klick prüfen. Ein zweiter Knoten kann als finaler Ausgang dienen.
 - Statistik: Geschwindigkeit, Datenverkehr je Leitung, angewendete Regeln und kontaktierte Domains der aktuellen Sitzung, nur im Arbeitsspeicher und beim Trennen gelöscht.
 - Arbeitsbereich: Netzwerkdiagnose und virtueller Browser.
 - Einstellungen: Netzwerk, DNS, Routing, Designs und neun Sprachen; Produktinformationen, Updates und Datenschutz sind zusammengefasst. Daten lassen sich in einer passwortverschlüsselten Datei sichern und wiederherstellen.
@@ -25,7 +25,8 @@ Funktionen hängen von installierter Version und Systemunterstützung ab.
 - Sichern und Wiederherstellen: Knoten, Abonnements, Einstellungen und Routingregeln in einer passwortverschlüsselten Datei speichern und auf einem anderen Gerät wiederherstellen.
 - Statistik: Geschwindigkeit, Datenverkehr je Leitung, angewendete Regeln und kontaktierte Domains der aktuellen Sitzung, nur im Arbeitsspeicher und beim Trennen gelöscht.
 - Routingregeln: Regionen mit direkter Verbindung hinzufügen (Festlandchina, Iran, Russland). Importierte Geodaten lassen sich aktualisieren, mit Fortschrittsanzeige und Abbruch.
-- Automatische Auswahl: Link-Abonnements erhalten in der Knotenliste einen Eintrag dieses Namens. Wählen Sie ihn, um die Leitung mit der geringsten Latenz zu nutzen und die genutzte Leitung zu sehen. Bei vorhandenen Abonnements erscheint er nach einer Aktualisierung.
+- Automatische Auswahl: Link-Abonnements mit mehreren Leitungen erhalten in der Knotenliste einen Eintrag dieses Namens. Wählen Sie ihn, um die Leitung mit der geringsten Latenz zu nutzen und die genutzte Leitung zu sehen. Bei vorhandenen Abonnements erscheint er nach einer Aktualisierung.
+- Abo-Aktualisierung: Alle Abonnements mit einem Klick aktualisieren oder einen gemeinsamen automatischen Zeitplan festlegen (unter Android bei geöffneter App). Abonnements lassen sich auch während der Verbindung hinzufügen und aktualisieren.
 - Stabilere Verbindungen: Antwortet eine Leitung nicht mehr, erscheint ein Hinweis; mit automatischer Wiederverbindung oder Auswahl stellt sich die Verbindung selbst wieder her.
 - Behoben: Abo-Aktualisierungen unter Android, die in manchen Netzen fehlschlugen oder nicht endeten; ein macOS-Notausschalter, der nicht startete; verlorene Zahlengenauigkeit beim JSON-Export; eine gewählte Leitung, die nach einer Abo-Aktualisierung wechselte.
 - Oberfläche: App-Symbol auf schwarzem Grund, automatische Konfiguration des Anbieters an erster Stelle der Knotenliste, lesbare Fehlermeldungen in neun Sprachen, überarbeitete Einstellungen und Telefonansicht.

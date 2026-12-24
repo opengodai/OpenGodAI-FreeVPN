@@ -121,6 +121,15 @@ async fn get_snapshot(
     }
     Ok(engine.snapshot())
 }
+/// A message about the last connection goes with the nodes or settings it was about.
+pub(crate) fn forget_outcome(app: &tauri::AppHandle) {
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    if let Some(controller) = app.try_state::<Arc<connection_control::Controller>>() {
+        controller.forget();
+    }
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    let _ = app;
+}
 /// The system can start the last session again, for example with always-on. After another choice
 /// of node, exit or data that session would lead somewhere else than the interface says.
 #[cfg(target_os = "android")]
@@ -296,6 +305,7 @@ pub fn run() {
             get_subscriptions,
             subscriptions::set_subscription_options,
             set_subscription_schedule,
+            set_all_subscription_schedules,
             add_subscription,
             refresh_subscription,
             remove_subscription,

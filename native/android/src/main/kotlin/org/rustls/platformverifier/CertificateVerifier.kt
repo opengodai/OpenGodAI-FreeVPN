@@ -2,6 +2,7 @@ package org.rustls.platformverifier
 
 import android.content.Context
 import android.net.http.X509TrustManagerExtensions
+import android.os.Build
 import java.security.KeyStore
 import java.security.cert.CertPathValidator
 import java.security.cert.CertPathValidatorException
@@ -26,6 +27,9 @@ internal class VerificationResult(@JvmField val code: Int, @JvmField val message
  * uses the network. The library published with the crate also downloads revocation lists, inside the
  * handshake and without a read timeout. A list server that stays silent then holds the connection
  * for ever, and one that cannot be reached makes a valid certificate count as revoked.
+ *
+ * One difference remains: transparency timestamps a server sends only in a TLS extension do not
+ * reach this class, so Android 17 refuses such a server here.
  *
  * The crate compares the host name with the certificate itself.
  */
@@ -64,7 +68,12 @@ internal object CertificateVerifier {
         val trust = platform ?: return VerificationResult(UNAVAILABLE, null)
         // Also checks dates, key usage, blocked keys and, where Android asks for it, transparency.
         val chain = try {
-            trust.checkServerTrusted(sent.toTypedArray(), authMethod, serverName)
+            // Android 17 asks for transparency timestamps, and the delivered answer can carry them.
+            if (Build.VERSION.SDK_INT >= 37) {
+                trust.checkServerTrusted(sent.toTypedArray(), ocspResponse, null, authMethod, serverName)
+            } else {
+                trust.checkServerTrusted(sent.toTypedArray(), authMethod, serverName)
+            }
         } catch (error: CertificateException) {
             return VerificationResult(UNKNOWN_CERTIFICATE, error.toString())
         }

@@ -16,7 +16,7 @@ Installatiebestanden, bijbehorende broncode en verificatiebestanden staan op de 
 
 Functies hangen af van de geïnstalleerde versie en platformondersteuning.
 
-- Verbinding: nodes en abonnementen samen beheren, met importeren, zoeken en groepen. Op de desktop controleer je met één klik de latentie van alle nodes. Een tweede node kan als laatste uitgang dienen.
+- Verbinding: nodes en abonnementen samen beheren, met importeren, zoeken en groepen. Werk alle abonnementen met één knop of volgens een schema bij. Op de desktop controleer je met één klik de latentie van alle nodes. Een tweede node kan als laatste uitgang dienen.
 - Statistieken: snelheid, verkeer per lijn, toegepaste regels en benaderde domeinen van de huidige sessie, alleen in het geheugen en gewist bij het verbreken.
 - Werkruimte: netwerkdiagnose en een virtuele browser.
 - Instellingen: netwerk, DNS, routering, thema’s en negen talen; productinformatie, updates en privacy staan bij elkaar. Gegevens zijn te bewaren in een met wachtwoord versleuteld bestand en te herstellen.

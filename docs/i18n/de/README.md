@@ -16,7 +16,7 @@ Installationsdateien, zugehöriger Quellcode und Prüfdateien liegen auf der Git
 
 Funktionen hängen von installierter Version und Systemunterstützung ab.
 
-- Verbindung: Knoten und Abonnements gemeinsam verwalten, mit Import, Suche und Gruppen. Am Desktop können Sie die Latenz aller Knoten mit einem Klick prüfen. Ein zweiter Knoten kann als finaler Ausgang dienen.
+- Verbindung: Knoten und Abonnements gemeinsam verwalten, mit Import, Suche und Gruppen. Alle Abonnements lassen sich mit einem Klick oder nach Zeitplan aktualisieren. Am Desktop können Sie die Latenz aller Knoten mit einem Klick prüfen. Ein zweiter Knoten kann als finaler Ausgang dienen.
 - Statistik: Geschwindigkeit, Datenverkehr je Leitung, angewendete Regeln und kontaktierte Domains der aktuellen Sitzung, nur im Arbeitsspeicher und beim Trennen gelöscht.
 - Arbeitsbereich: Netzwerkdiagnose und virtueller Browser.
 - Einstellungen: Netzwerk, DNS, Routing, Designs und neun Sprachen; Produktinformationen, Updates und Datenschutz sind zusammengefasst. Daten lassen sich in einer passwortverschlüsselten Datei sichern und wiederherstellen.

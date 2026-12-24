@@ -59,6 +59,21 @@ fn days_old(updated: Option<u64>, now: u64) -> Option<u64> {
     let days = now.saturating_sub(updated?) / 86400;
     (days >= 7).then_some(days)
 }
+/// What the backend answers when an update would change the line in use.
+const IN_USE: &str = "正在使用的线路有变化，断开连接后再更新此订阅";
+/// The result of updating all subscriptions, without the parts that did not occur.
+fn outcome(done: usize, failed: usize, in_use: usize) -> String {
+    let parts = [
+        (done, "已更新 {} 条订阅"),
+        (failed, "{} 条更新失败，原有节点已保留"),
+        (in_use, "{} 条正在使用，断开连接后再更新"),
+    ];
+    let parts = parts.iter().filter(|(count, _)| *count > 0);
+    let parts: Vec<_> = parts
+        .map(|(count, text)| tf(text, &[count.to_string()]))
+        .collect();
+    parts.join(" · ")
+}
 fn cadence(value: &str) -> String {
     match value {
         "daily" => tr("每日"),
@@ -146,7 +161,50 @@ pub fn SubscriptionsPane(
             working.set(false);
         });
     };
+    // One plan for all, while they agree; a single subscription can still have its own.
+    let shared = Memo::new(move |_| {
+        sources.with(|list| {
+            let first = list.first().map(|s| s.cadence.clone())?;
+            list.iter().all(|s| s.cadence == first).then_some(first)
+        })
+    });
+    let progress = RwSignal::new(None::<(usize, usize)>);
+    let update_all = move |_| {
+        if working.get_untracked() {
+            return;
+        }
+        let ids: Vec<String> =
+            sources.with_untracked(|list| list.iter().map(|s| s.id.clone()).collect());
+        working.set(true);
+        error.set(String::new());
+        notice.set(String::new());
+        // Goes on when the page is left.
+        spawn_local(async move {
+            let (mut done, mut failed, mut in_use) = (0, 0, 0);
+            for (index, id) in ids.iter().enumerate() {
+                progress.try_set(Some((index + 1, ids.len())));
+                match rpc::<Vec<Subscription>>("refresh_subscription", json!({"id":id})).await {
+                    Ok(list) => {
+                        let refused = list.iter().any(|s| &s.id == id && s.error.is_some());
+                        *(if refused { &mut failed } else { &mut done }) += 1;
+                        sources.try_set(list);
+                    }
+                    Err(cause) if cause == IN_USE => in_use += 1,
+                    Err(_) => failed += 1,
+                }
+            }
+            if let Ok(value) = invoke("get_snapshot", json!({})).await {
+                snapshot.set(value);
+            }
+            notice.try_set(outcome(done, failed, in_use));
+            progress.try_set(None);
+            working.try_set(false);
+        });
+    };
     view! {<section class="feature-pane subscription-pane">
+          <Show when=move||!sources.get().is_empty()><div class="feature-card subscription-all"><label class="inline-label">{move||tr("自动更新全部订阅")}<select prop:value=move||shared.get().unwrap_or("mixed".into()) disabled=move||working.get() on:change=move|e|operation("set_all_subscription_schedules",json!({"cadence":event_target_value(&e)}))><option value="mixed" disabled hidden=move||shared.get().is_some()>{move||tr("分别设置")}</option><option value="manual">{move || tr("手动")}</option><option value="daily">{move || tr("每日")}</option><option value="weekly">{move || tr("每周")}</option><option value="monthly">{move || tr("每月")}</option><option value="yearly">{move || tr("每年")}</option></select></label>
+          <p class="field-help">{move||if crate::desktop(&snapshot.get()){tr("到期后自动更新，连接期间也会进行。正在使用的线路有变化时，等断开连接后再更新。")}else{tr("打开应用后更新到期的订阅，连接期间也会进行。正在使用的线路有变化时，等断开连接后再更新。")}}</p>
+          <button class="secondary-button" disabled=move||working.get() on:click=update_all>{move||match progress.get(){Some((at,all))=>tf("正在更新 {}/{}",&[at.to_string(),all.to_string()]),None=>tr("全部更新")}}</button></div></Show>
           <Show when=move || adding.get()><div class="feature-card subscription-create"><div class="card-title"><h4>{move || tr("添加订阅")}</h4><button class="secondary-button" disabled=move || working.get() on:click=move |_| adding.set(false)>{move || tr("收起")}</button></div><div class="form-grid"><label>{move || tr("订阅名称")}<input placeholder=move || tr("可选，优先读取服务商名称") prop:value=move||name.get() on:input=move|e|name.set(event_target_value(&e))/></label><label>{move || tr("订阅链接")}<input type="password" autocomplete="off" placeholder="https://…" prop:value=move||url.get() on:input=move|e|url.set(event_target_value(&e))/></label></div><button class="primary-button" disabled=move||working.get()||url.get().trim().is_empty() on:click=move |_|operation("add_subscription",json!({"url":url.get(),"name":name.get()}))>{move||if working.get(){tr("处理中…")}else{tr("添加订阅")}}</button></div></Show>
           <Show when=move||!notice.get().is_empty()><p class="success-message">{move||crate::i18n::status(&notice.get())}</p></Show>
           <Show when=move||sources.get().is_empty()&&!adding.get()><div class="feature-card empty-state"><button class="primary-button" on:click=move |_| adding.set(true)>{move || tr("添加订阅")}</button></div></Show>
@@ -617,4 +675,17 @@ fn RoutePresets(
 #[component]
 pub fn ConnectionElapsed(snapshot: RwSignal<Snapshot>) -> impl IntoView {
     view! {<Show when=move||snapshot.get().state=="connected"><p class="connection-subtitle"><span>{move||tr("连接时长")}</span>" · "<span>{move||{let seconds=snapshot.get().elapsed_seconds;format!("{:02}:{:02}:{:02}",seconds/3600,(seconds/60)%60,seconds%60)}}</span></p><Show when=move||snapshot.with(|s|crate::nodes::line_in_use(s).is_some())><p class="connection-subtitle"><span>{move||tr("在用线路")}</span>" · "<span>{move||snapshot.with(|s|crate::nodes::line_in_use(s).unwrap_or_default())}</span></p></Show></Show>}
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn the_result_of_updating_all_names_only_what_occurred() {
+        assert_eq!(outcome(12, 0, 0), "已更新 12 条订阅");
+        assert_eq!(
+            outcome(9, 2, 1),
+            "已更新 9 条订阅 · 2 条更新失败，原有节点已保留 · 1 条正在使用，断开连接后再更新"
+        );
+    }
 }

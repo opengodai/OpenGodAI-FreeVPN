@@ -988,6 +988,98 @@ class AndroidAcceptanceTest {
             listener.close();held.forEach{it.close()}
         }
     }
+    /** Updates every subscription with the button while a connection runs. Only a change to the line in use waits. */
+    @Test fun releaseSubscriptionsUpdateWhileConnected() {
+        val context=instrument.targetContext
+        val device=androidx.test.uiautomator.UiDevice.getInstance(instrument)
+        assertEquals("1",device.executeShellCommand("getprop ro.kernel.qemu").trim())
+        context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!)
+        Thread.sleep(3000)
+        val before=rpc("get_snapshot").getJSONObject("value")
+        assertEquals("disconnected",before.getString("state"))
+        val old=before.optString("selectedId","")
+        val answer:(String,java.net.Socket)->Unit={_,client->
+            val reader=client.getInputStream().bufferedReader();while(!reader.readLine().isNullOrEmpty())Unit
+            client.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\nline".toByteArray());client.getOutputStream().flush()
+        }
+        val near=Hop(answer);val moved=Hop(answer)
+        fun line(name:String,address:String,port:Int)="""{"tag":"$name","protocol":"socks","settings":{"servers":[{"address":"$address","port":$port}]}}"""
+        val lines=java.util.concurrent.atomic.AtomicReference(listOf(line("NearLine","127.0.0.1",near.port)))
+        val provider=java.net.ServerSocket(0,50,java.net.InetAddress.getByName("127.0.0.1"))
+        Thread { while(!provider.isClosed)try{provider.accept().use{client->
+            val reader=client.getInputStream().bufferedReader();while(!reader.readLine().isNullOrEmpty())Unit
+            val body="""{"outbounds":[${lines.get().joinToString(",")}]}""".toByteArray()
+            client.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n".toByteArray()+body);client.getOutputStream().flush()
+        }}catch(_:Exception){} }.start()
+        fun rows(value:org.json.JSONArray)=(0 until value.length()).map{value.getJSONObject(it)}
+        fun nodes()=rows(rpc("get_snapshot").getJSONObject("value").getJSONArray("profiles")).filter{it.getString("group")=="LiveFixture"&&!it.optBoolean("automatic")}.map{it.getString("name")}
+        fun source()=rows(rpc("get_subscriptions").getJSONArray("value")).single{it.getString("name")=="LiveFixture"}
+        fun ask(port:Int):String=java.net.Socket("127.0.0.1",port).use{socket->
+            socket.soTimeout=8000
+            val input=java.io.DataInputStream(socket.getInputStream());val output=socket.getOutputStream();val host="site.example.invalid"
+            output.write(byteArrayOf(5,1,0));input.skipBytes(2)
+            output.write(byteArrayOf(5,1,0,3,host.length.toByte())+host.toByteArray()+byteArrayOf(0,80));input.skipBytes(10)
+            output.write("GET / HTTP/1.1\r\nHost: $host\r\n\r\n".toByteArray())
+            try{input.readBytes().toString(Charsets.UTF_8)}catch(_:Exception){""}
+        }
+        fun updateAll():String {
+            navigate("订阅");Thread.sleep(600)
+            eval("document.querySelector('.subscription-all button').click();true")
+            for(attempt in 0 until 60) {
+                Thread.sleep(250)
+                val message=JSONTokener(eval("document.querySelector('.subscription-pane .success-message')?.textContent||''")).nextValue().toString()
+                if(message.isNotEmpty())return message
+            }
+            return ""
+        }
+        var id:String?=null
+        try {
+            val added=rpc("add_subscription",JSONObject().put("url","http://127.0.0.1:${provider.localPort}/sub").put("name","LiveFixture"))
+            assertTrue(added.toString(),added.optBoolean("ok"))
+            id=source().getString("id")
+            assertEquals(listOf("NearLine"),nodes())
+            val chosen=rows(rpc("get_snapshot").getJSONObject("value").getJSONArray("profiles")).single{it.getString("name")=="NearLine"}.getString("id")
+            assertTrue(rpc("select_profile",JSONObject().put("id",chosen)).optBoolean("ok"))
+            begin("connect")
+            device.wait(androidx.test.uiautomator.Until.findObject(androidx.test.uiautomator.By.res("android","button1")),4000)?.click()
+            assertTrue(result("connect").optBoolean("ok"))
+            var state=JSONObject()
+            for(attempt in 0 until 30){state=rpc("get_snapshot").getJSONObject("value");if(state.optString("state")=="connected")break;Thread.sleep(200)}
+            assertEquals("connected",state.optString("state"))
+            val port=state.getJSONObject("network").getInt("socksPort")
+            assertTrue(ask(port).endsWith("line"))
+            val running=nativeState().getLong("generation")
+            // Another line arrives; the connection goes on.
+            lines.set(listOf(line("NearLine","127.0.0.1",near.port),line("FarLine","192.0.2.2",1080)))
+            val updated=updateAll()
+            assertTrue(updated,updated.contains("已更新")||updated.contains("updated",true))
+            assertEquals(listOf("NearLine","FarLine"),nodes())
+            // The line in use moves; its update waits and nothing of the source changes.
+            lines.set(listOf(line("NearLine","127.0.0.1",moved.port),line("FarLine","192.0.2.2",1080),line("LastLine","192.0.2.3",1080)))
+            val held=updateAll()
+            assertTrue(held,held.contains("正在使用")||held.contains("in use",true))
+            assertEquals(listOf("NearLine","FarLine"),nodes())
+            assertTrue(source().toString(),source().isNull("error"))
+            assertEquals("connected",nativeState().getString("state"))
+            assertEquals("The connection must not start again",running,nativeState().getLong("generation"))
+            assertTrue(ask(port).endsWith("line"))
+            // One plan for all of them. After the connection the waiting update follows, and the choice with it.
+            val planned=rpc("set_all_subscription_schedules",JSONObject().put("cadence","daily"))
+            assertTrue(planned.toString(),rows(planned.getJSONArray("value")).all{it.getString("cadence")=="daily"&&!it.isNull("nextUpdate")})
+            rpc("disconnect")
+            for(attempt in 0 until 20){if(rpc("get_snapshot").getJSONObject("value").optString("state")=="disconnected")break;Thread.sleep(150)}
+            assertTrue(updateAll(),nodes()==listOf("NearLine","FarLine","LastLine"))
+            val after=rpc("get_snapshot").getJSONObject("value")
+            assertEquals("NearLine",rows(after.getJSONArray("profiles")).single{it.getString("id")==after.getString("selectedId")}.getString("name"))
+        } finally {
+            rpc("disconnect")
+            for(attempt in 0 until 20){if(rpc("get_snapshot").getJSONObject("value").optString("state")=="disconnected")break;Thread.sleep(150)}
+            rpc("set_all_subscription_schedules",JSONObject().put("cadence","manual"))
+            if(id!=null)rpc("remove_subscription",JSONObject().put("id",id).put("removeNodes",true))
+            if(old.isNotEmpty()&&old!="null")rpc("select_profile",JSONObject().put("id",old))
+            near.close();moved.close();provider.close()
+        }
+    }
     /** Traffic reaches the exit only by way of the selected node, which also looks up the exit's name. */
     @Test fun releaseFinalExitThroughTheSelectedNode() {
         val context=instrument.targetContext

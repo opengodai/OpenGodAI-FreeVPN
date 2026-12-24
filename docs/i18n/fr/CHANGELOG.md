@@ -10,7 +10,7 @@ Développé et maintenu de manière indépendante par une seule personne, **[Ope
 
 Les fonctionnalités dépendent de la version installée et du système.
 
-- Connexion : gestion commune des nœuds et abonnements, importation, recherche et groupes. Sur ordinateur, mesurez la latence de tous les nœuds en un clic. Un second nœud peut servir de sortie finale.
+- Connexion : gestion commune des nœuds et abonnements, importation, recherche et groupes. Actualisez tous les abonnements d’un seul geste ou à intervalles réguliers. Sur ordinateur, mesurez la latence de tous les nœuds en un clic. Un second nœud peut servir de sortie finale.
 - Statistiques : débit, trafic par ligne, règles appliquées et domaines contactés pendant la session, conservés uniquement en mémoire et effacés à la déconnexion.
 - Espace de travail : diagnostics réseau et navigateur virtuel.
 - Paramètres : réseau, DNS, routage, thèmes et neuf langues ; informations, mises à jour et confidentialité regroupées. Les données peuvent être sauvegardées dans un fichier chiffré par mot de passe puis restaurées.
@@ -22,13 +22,14 @@ Les fonctionnalités dépendent de la version installée et du système.
 0.1.20 contient toutes les nouveautés depuis 0.1.18 :
 
 - Sortie finale : choisissez un second nœud comme sortie. Le trafic passe d’abord par le nœud sélectionné, puis atteint les sites depuis la sortie finale.
-- Sauvegarde et restauration : enregistrez nœuds, abonnements, réglages et règles de routage dans un fichier chiffré par mot de passe, restaurable sur un autre appareil.
+- Sauvegarde et restauration : enregistrez nœuds, abonnements, paramètres et règles de routage dans un fichier chiffré par mot de passe, restaurable sur un autre appareil.
 - Statistiques : débit, trafic par ligne, règles appliquées et domaines contactés pendant la session, conservés uniquement en mémoire et effacés à la déconnexion.
 - Règles de routage : ajoutez des régions en connexion directe (Chine continentale, Iran, Russie). Les données géographiques importées peuvent être mises à jour, avec progression et annulation.
-- Sélection automatique : les abonnements par liens ont une entrée de ce nom dans la liste des nœuds. Choisissez-la pour utiliser la ligne la plus rapide et voir laquelle est utilisée. Un abonnement existant l’affiche après une mise à jour.
+- Sélection automatique : les abonnements par liens comportant plusieurs lignes ont une entrée de ce nom dans la liste des nœuds. Choisissez-la pour utiliser la ligne la plus rapide et voir laquelle est utilisée. Un abonnement existant l’affiche après une mise à jour.
+- Mise à jour des abonnements : actualisez tous les abonnements d’un seul geste ou définissez une fréquence automatique commune (sur Android, lorsque l’application est ouverte). Vous pouvez aussi ajouter et actualiser des abonnements pendant la connexion.
 - Connexions plus stables : une ligne qui ne répond plus est signalée, et la connexion se rétablit seule avec la reconnexion ou la sélection automatique.
 - Corrections : mises à jour d’abonnement Android qui échouaient ou ne finissaient pas sur certains réseaux ; coupe-circuit macOS qui ne démarrait pas ; précision numérique perdue à l’export JSON ; ligne choisie qui changeait après une mise à jour d’abonnement.
-- Interface : icône sur fond noir, configuration automatique du fournisseur en tête de liste, erreurs lisibles en neuf langues, réglages et affichage mobile remaniés.
+- Interface : icône sur fond noir, configuration automatique du fournisseur en tête de liste, erreurs lisibles en neuf langues, paramètres et affichage mobile remaniés.
 
 | Système | Paquet |
 | --- | --- |

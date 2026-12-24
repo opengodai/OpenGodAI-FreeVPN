@@ -1,7 +1,10 @@
 //! Offline UI acceptance using built WASM and synthetic IPC data only.
 use super::*;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use std::io::{Read, Write};
+use std::{
+    io::{Read, Write},
+    path::Path,
+};
 
 struct Fixture {
     child: Child,
@@ -81,7 +84,9 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
  case 'open_backup':return 'OpenGodAI-FreeVPN-backup-2026-12-24.ogvpn';
  case 'unlock_backup':if(args.password!=='correct horse')throw Error('密码不正确，或备份文件已损坏');return {{created:1766500000,app:'0.1.20',platform:'windows',nodes:31,subscriptions:12,rules:8,presets:2,leftOut:1,waiting:2}};
  case 'restore_backup':fixture.snapshot.network.mtu=1400;return {{snapshot:fixture.snapshot,language:null,theme:null,leftOut:0,waiting:2,keptStart:false}};
- case 'get_subscriptions':return [{{id:'fixture-source',name:'离线订阅',count:1,lastUpdated:null,error:null,traffic:{{upload:null,download:null,total:null,expire:null}},updateIntervalHours:null,cadence:'manual',nextUpdate:null,requestOptions:{{userAgent:'',allowInsecure:false}}}}];
+ case 'get_subscriptions':return fixture.subscriptions??=[{{id:'fixture-source',name:'离线订阅',count:1,lastUpdated:null,error:null,traffic:{{upload:null,download:null,total:null,expire:null}},updateIntervalHours:null,cadence:'manual',nextUpdate:null,requestOptions:{{userAgent:'',allowInsecure:false}}}}];
+ case 'set_all_subscription_schedules':for(const s of fixture.subscriptions)s.cadence=args.cadence;return structuredClone(fixture.subscriptions);
+ case 'refresh_subscription':if(args.id==='in-use')throw Error('正在使用的线路有变化，断开连接后再更新此订阅');fixture.subscriptions.find(s=>s.id===args.id).error=args.id==='broken'?'订阅下载失败，请检查网址和网络':null;return structuredClone(fixture.subscriptions);
  case 'get_speed_status':return {{phase:'idle',completedBytes:0,totalBytes:0,currentMbps:null,elapsedMs:0,error:null}};
  case 'get_virtual_profile':return {virtual_profile};
  case 'tor_status':return {{installed:true,bundled:true,version:'16.0.2'}};
@@ -585,6 +590,87 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         );
         std::thread::sleep(Duration::from_millis(1100));
     }
+    /// While the guard keeps the network closed, the big button tries again. Only the button of
+    /// the notice releases the guard. With an exit, the virtual browser takes the exit's city.
+    fn guard(c: &mut Cdp, session: &str, output: &Path) {
+        let calls =
+            "fixture.calls.slice(fixture.before).filter(c=>['connect','disconnect'].includes(c))";
+        for (state, active, pending) in [
+            ("blocked", true, false),
+            ("disconnected", false, true),
+            ("error", false, true),
+        ] {
+            for (button, called) in [
+                (".dove-control", "connect"),
+                (".guard-banner button", "disconnect"),
+            ] {
+                eval(
+                    c,
+                    session,
+                    &format!(
+                        "(()=>{{fixture.kept=structuredClone(fixture.snapshot);Object.assign(fixture.snapshot,{{state:'{state}',guardActive:{active},recoveryPending:{pending}}});fixture.before=fixture.calls.length;return true}})()"
+                    ),
+                );
+                click(c, session, "连接");
+                std::thread::sleep(Duration::from_millis(1100));
+                let label = "document.querySelector('.dove-control').getAttribute('aria-label')";
+                assert_eq!(eval(c, session, label), "连接 VPN", "{state}");
+                if state == "blocked" && called == "connect" {
+                    shot(c, session, output, "guard-held.png");
+                }
+                eval(
+                    c,
+                    session,
+                    &format!("document.querySelector('{button}').click()"),
+                );
+                pause();
+                assert_eq!(eval(c, session, calls), json!([called]), "{state} {button}");
+                eval(
+                    c,
+                    session,
+                    "(()=>{fixture.snapshot=fixture.kept;fixture.calls=fixture.calls.slice(0,fixture.before);return true})()",
+                );
+                std::thread::sleep(Duration::from_millis(1100));
+            }
+        }
+        eval(
+            c,
+            session,
+            "(()=>{fixture.kept=structuredClone(fixture.snapshot);const base=fixture.snapshot.profiles[0];Object.assign(fixture.snapshot,{selectedId:'near',finalExit:{id:'far',name:'USA-IAD-A1',country:'US',available:true,behind:true},profiles:[{...base,id:'near',name:'NZL-AKL-A1'},{...base,id:'far',name:'USA-IAD-A1'}]});return true})()",
+        );
+        click(c, session, "工作台");
+        click(c, session, "虚拟浏览器");
+        std::thread::sleep(Duration::from_millis(1100));
+        eval(
+            c,
+            session,
+            "(()=>{document.querySelectorAll('.feature-pane details').forEach(d=>d.open=true);return true})()",
+        );
+        let zone = "[...document.querySelectorAll('.feature-pane input')].map(e=>e.value).find(v=>/^(Pacific|America)\\//.test(v))||''";
+        for (behind, wanted) in [(true, "America/New_York"), (false, "Pacific/Auckland")] {
+            eval(
+                c,
+                session,
+                &format!("(()=>{{fixture.snapshot.finalExit.behind={behind};return true}})()"),
+            );
+            std::thread::sleep(Duration::from_millis(1100));
+            press(c, session, "使用出口节点城市位置");
+            assert_eq!(eval(c, session, zone), wanted);
+        }
+        eval(
+            c,
+            session,
+            "(()=>{fixture.snapshot=fixture.kept;return true})()",
+        );
+        // The page holds unsaved changes, so leaving it asks first.
+        click(c, session, "连接");
+        eval(
+            c,
+            session,
+            "[...document.querySelectorAll('button')].filter(b=>b.getClientRects().length).find(b=>b.textContent.trim()==='放弃并离开').click()",
+        );
+        std::thread::sleep(Duration::from_millis(1100));
+    }
     fn backup(c: &mut Cdp, session: &str, output: &Path) {
         click(c, session, "设置");
         click(c, session, "备份与恢复");
@@ -655,6 +741,61 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         std::thread::sleep(Duration::from_millis(1100));
     }
     /// The bar follows the bytes, can be stopped, and is gone when nothing runs.
+    /// One plan and one button for all subscriptions.
+    fn subscriptions(c: &mut Cdp, session: &str, output: &Path) {
+        eval(
+            c,
+            session,
+            "(()=>{fixture.kept=fixture.subscriptions;const base=fixture.subscriptions[0];const more=(id,cadence)=>({...structuredClone(base),id,name:id,cadence});fixture.subscriptions=[more('first','manual'),more('second','weekly'),more('broken','manual'),more('in-use','manual')];return true})()",
+        );
+        click(c, session, "连接");
+        click(c, session, "节点与订阅");
+        eval(
+            c,
+            session,
+            "[...document.querySelectorAll('button')].filter(b=>b.getClientRects().length).find(b=>b.textContent.trim()==='订阅').click()",
+        );
+        std::thread::sleep(Duration::from_millis(500));
+        let plan = "document.querySelector('.subscription-all select').value";
+        // Different plans have no common value to show. Choosing one gives it to all of them.
+        assert_eq!(eval(c, session, plan), "mixed");
+        eval(
+            c,
+            session,
+            "(()=>{const s=document.querySelector('.subscription-all select');s.value='daily';s.dispatchEvent(new Event('change',{bubbles:true}));return true})()",
+        );
+        std::thread::sleep(Duration::from_millis(500));
+        assert_eq!(eval(c, session, plan), "daily");
+        assert_eq!(
+            eval(c, session, "fixture.subscriptions.map(s=>s.cadence)"),
+            json!(["daily", "daily", "daily", "daily"])
+        );
+        shot(c, session, output, "subscriptions-all.png");
+        eval(
+            c,
+            session,
+            "[...document.querySelectorAll('.subscription-all button')].find(b=>b.textContent==='全部更新').click()",
+        );
+        std::thread::sleep(Duration::from_millis(700));
+        assert_eq!(
+            eval(
+                c,
+                session,
+                "[fixture.calls.filter(c=>c==='refresh_subscription').length,document.querySelector('.subscription-pane .success-message').textContent,document.querySelector('.subscription-all button').textContent]"
+            ),
+            json!([
+                4,
+                "已更新 2 条订阅 · 1 条更新失败，原有节点已保留 · 1 条正在使用，断开连接后再更新",
+                "全部更新"
+            ])
+        );
+        eval(
+            c,
+            session,
+            "(()=>{fixture.subscriptions=fixture.kept;return true})()",
+        );
+        click(c, session, "连接");
+    }
     fn geodata(c: &mut Cdp, session: &str, output: &Path) {
         eval(
             c,
@@ -1873,7 +2014,9 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         .unwrap();
         if width == 360 {
             final_exit(&mut c, session, &output);
+            guard(&mut c, session, &output);
             backup(&mut c, session, &output);
+            subscriptions(&mut c, session, &output);
             geodata(&mut c, session, &output);
         }
         for (theme_index, theme) in [(0, "dark"), (1, "light")] {

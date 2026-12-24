@@ -167,7 +167,7 @@ fn download(source: &str) -> Result<String, String> {
         .map(|(text, _)| text)
 }
 
-/// An update ends within this time, whatever holds it up.
+/// A download ends within this time, whatever holds it up. What arrives in between extends it.
 const DEADLINE: Duration = Duration::from_secs(if cfg!(test) { 2 } else { 30 });
 
 /// Subscription servers answer with these statuses when the address is no longer issued, the

@@ -316,6 +316,10 @@ fn official_core_connects_without_the_lines_it_refuses() {
     engine.prepare_start(0).unwrap();
     let names: Vec<&str> = engine.auto_lines.iter().map(|(_, n)| n.as_str()).collect();
     assert_eq!(names, ["first", "second"]);
+    // An interface that starts beside a running connection has the names from the store alone.
+    let entry = engine.store.node("sub-auto").unwrap();
+    let again = auto::names(&auto::lines(&engine.store, entry));
+    assert!(again.len() > 2 && engine.auto_lines.iter().all(|line| again.contains(line)));
     engine.probe_spec("sub-auto", free_port()).unwrap();
     engine.save_network(engine.network.clone()).unwrap();
 }

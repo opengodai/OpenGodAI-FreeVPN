@@ -268,6 +268,8 @@ fn doubled_lines_and_rules_of_older_versions_are_restored() {
     // Up to 0.1.18: the source was removed without its nodes and then added again.
     let mut kept = old.nodes["profiles"][1].clone();
     kept["subscription_id"] = Value::Null;
+    // Renaming, editing and connecting always took the first of the two.
+    kept["summary"]["name"] = json!("Home");
     old.nodes["profiles"]
         .as_array_mut()
         .unwrap()
@@ -294,6 +296,7 @@ fn doubled_lines_and_rules_of_older_versions_are_restored() {
     let id = &old.nodes["profiles"][0]["summary"]["id"];
     let one = nodes.iter().find(|node| node["summary"]["id"] == *id);
     assert_eq!(one.unwrap()["subscription_id"], "sub");
+    assert_eq!(one.unwrap()["summary"]["name"], "Home");
     // The application starts with such a rule. It asks for a correction once the rule is touched.
     assert_eq!(network.rules, old.network.rules);
     let check = |new: &NetworkSettings| crate::network::validate_change(&network, new);

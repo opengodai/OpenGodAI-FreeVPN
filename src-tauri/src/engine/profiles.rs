@@ -62,6 +62,21 @@ impl Store {
     pub(super) fn node(&self, id: &str) -> Option<&Profile> {
         self.profiles.iter().find(|p| p.summary.id == id)
     }
+    /// What a connection is made of now: the choice, the node or the lines of its pool, and the
+    /// exit, each with its content.
+    pub(super) fn in_use(&self) -> (Option<&str>, Vec<(&str, &Value, Option<&Value>)>) {
+        let selected = self.selected.as_deref();
+        let mut nodes = match selected.and_then(|id| self.node(id)) {
+            Some(entry) if entry.summary.automatic => auto::lines(self, entry),
+            entry => entry.into_iter().collect(),
+        };
+        nodes.extend(self.exit.as_ref().and_then(|exit| self.node(&exit.id)));
+        let nodes = nodes.into_iter().map(|node| {
+            let id = node.summary.id.as_str();
+            (id, &node.outbound, node.full_config.as_ref())
+        });
+        (selected, nodes.collect())
+    }
     /// The node to put behind `entry`: none when no exit is chosen, when `entry` is the exit, or
     /// when `entry` is a complete configuration, which brings its own ways out.
     pub(super) fn exit_behind(&self, entry: &Profile) -> Result<Option<&Profile>, String> {
@@ -74,7 +89,7 @@ impl Store {
         let node = self.node(&exit.id).filter(|node| exit::usable(node));
         let node = node.ok_or(exit::GONE)?;
         // Two sources can bring the same server. Behind itself it would only take a detour.
-        let same = !entry.summary.automatic && node.outbound == entry.outbound;
+        let same = !entry.summary.automatic && exit::same(node, entry);
         // A pool leaves out the lines that cannot lead there.
         if !same && !entry.summary.automatic && !exit::reaches(entry, node) {
             return Err(exit::UNFIT.into());
@@ -98,11 +113,20 @@ pub(super) fn restored(nodes: Value) -> Result<(Store, usize), String> {
         return Err(DAMAGED.into());
     }
     // Up to 0.1.18 a source removed without its nodes and added again stored every line twice.
-    // The later one belongs to the subscription.
-    let mut ids = std::collections::HashSet::new();
-    store.profiles.reverse();
-    store.profiles.retain(|p| ids.insert(p.summary.id.clone()));
-    store.profiles.reverse();
+    // The first copy is the one that was selected, renamed, edited and run; the later one belongs
+    // to the subscription.
+    let mut places = std::collections::HashMap::new();
+    let mut lines: Vec<Profile> = Vec::with_capacity(store.profiles.len());
+    for line in std::mem::take(&mut store.profiles) {
+        if let Some(place) = places.get(&line.summary.id) {
+            let first: &mut Profile = &mut lines[*place];
+            first.subscription_id = first.subscription_id.take().or(line.subscription_id);
+        } else {
+            places.insert(line.summary.id.clone(), lines.len());
+            lines.push(line);
+        }
+    }
+    store.profiles = lines;
     let before = store.profiles.len();
     store.profiles.retain_mut(|p| {
         let made = match &p.full_config {

@@ -16,7 +16,7 @@ Los instaladores, el código fuente correspondiente y los archivos de verificaci
 
 Las funciones dependen de la versión instalada y del sistema.
 
-- Conexión: gestiona nodos y suscripciones juntos, con importación, búsqueda y grupos. En la versión de escritorio puedes medir la latencia de todos los nodos con un clic. Un segundo nodo puede servir de salida final.
+- Conexión: gestiona nodos y suscripciones juntos, con importación, búsqueda y grupos. Actualiza todas las suscripciones con un botón o de forma periódica. En la versión de escritorio puedes medir la latencia de todos los nodos con un clic. Un segundo nodo puede servir de salida final.
 - Estadísticas: velocidad, tráfico por línea, reglas aplicadas y dominios contactados en la sesión actual, solo en memoria y borrados al desconectar.
 - Espacio de trabajo: diagnóstico de red y navegador virtual.
 - Ajustes: red, DNS, enrutamiento, temas y nueve idiomas; información, actualizaciones y privacidad agrupadas. Los datos se pueden guardar en un archivo cifrado con contraseña y restaurar.
@@ -44,7 +44,7 @@ Comprueba el sistema operativo, el procesador y los requisitos de versión antes
 
 **Windows:** Elige el instalador x64 o ARM64 de tu dispositivo y sigue los pasos de instalación.
 
-**Linux:** Elija un solo comando según su distribución y procesador. Se necesita un escritorio gráfico y las dependencias declaradas.
+**Linux:** Elige un solo comando según tu distribución y procesador. Se necesita un escritorio gráfico y las dependencias declaradas.
 
 ```sh
 # x64
@@ -60,8 +60,8 @@ sudo dnf install ./OpenGodAI-FreeVPN-Linux-arm64.rpm
 
 ## Conectarse
 
-1. Importe nodos propios o autorizados, o añada un enlace de suscripción de su proveedor.
-2. Seleccionar un nodo inicia la conexión. Toque el huevo o la paloma para conectar o desconectar; otro nodo provoca una desconexión y reconexión.
+1. Importa nodos propios o autorizados, o añade un enlace de suscripción de tu proveedor.
+2. Seleccionar un nodo inicia la conexión. Toca el huevo o la paloma para conectar o desconectar; otro nodo provoca una desconexión y reconexión.
 3. Atrás de Android trata primero el teclado, los diálogos y los cambios sin guardar. En la página principal, envía la aplicación al segundo plano.
 
 No hay nodos preinstalados ni compras de membresía o pagos integrados. Las tarifas y los límites de dispositivos dependen del proveedor.
@@ -90,7 +90,7 @@ El código original del proyecto usa AGPL-3.0-only. Los componentes de terceros 
 
 ## Comentarios
 
-Escriba a la dirección indicada abajo e indique sistema, arquitectura, versión y código de error. No envíe contraseñas, enlaces de suscripción completos, credenciales de nodos ni claves privadas.
+Escribe a la dirección indicada abajo e indica el sistema, arquitectura, versión y código de error. No envíes contraseñas, enlaces de suscripción completos, credenciales de nodos ni claves privadas.
 
 Correo de contacto: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
 

@@ -10,7 +10,7 @@ Independently developed and maintained by **[OpenGodAI (@opengodai)](https://git
 
 Features depend on the installed version and platform support.
 
-- Connection: manage nodes and subscriptions together, with import, search and groups. On desktop, check latency for all nodes in one click. A second node can serve as the final exit.
+- Connection: manage nodes and subscriptions together, with import, search and groups. Update all subscriptions with one button or on a schedule. On desktop, check latency for all nodes in one click. A second node can serve as the final exit.
 - Statistics: speed, traffic per line, matched rules and contacted domains of the current session, held in memory only and cleared on disconnect.
 - Workspace: network diagnostics and a virtual browser.
 - Settings: network, DNS, routing, themes and nine languages; product information, updates and privacy are grouped together. Data can be backed up to a password-encrypted file and restored.
@@ -25,7 +25,8 @@ Features depend on the installed version and platform support.
 - Backup and restore: save nodes, subscriptions, settings and routing rules to one password-encrypted file and restore it on another device.
 - Statistics: speed, traffic per line, matched rules and contacted domains of the current session, held in memory only and cleared on disconnect.
 - Routing rules: add regions that connect directly (mainland China, Iran, Russia). Imported geodata can be updated, with download progress and a cancel button.
-- Automatic selection: link subscriptions get an entry of this name in the node list. Select it to use the line with the lowest latency and to see which line is in use. An existing subscription shows it after one update.
+- Automatic selection: link subscriptions with several lines get an entry of this name in the node list. Select it to use the line with the lowest latency and to see which line is in use. An existing subscription shows it after one update.
+- Subscription updates: update all subscriptions with one button, or set one automatic schedule for all of them (on Android, updates run while the app is open). Subscriptions can also be added and updated while connected.
 - Steadier connections: you are told when a line stops responding, and the connection recovers by itself with automatic reconnection or automatic selection.
 - Fixed: subscription updates on Android that failed or never finished on some networks; the macOS kill switch that could not start; lost numeric precision in JSON export; a selected line that changed place after a subscription update.
 - Interface: the app icon now has a black background, a provider’s automatic configuration comes first in the node list, errors are readable in nine languages, and settings and the phone layout have been reworked.

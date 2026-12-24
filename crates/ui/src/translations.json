@@ -737,15 +737,15 @@
     "나"
   ],
   [
-    "使用所选节点城市位置",
-    "使用所選節點城市位置",
-    "Use the selected node's city",
-    "Utiliser la ville du nœud sélectionné",
-    "Stadt des ausgewählten Knotens verwenden",
-    "Stad van de geselecteerde node gebruiken",
-    "Usar la ciudad del nodo seleccionado",
-    "Dùng thành phố của nút đã chọn",
-    "선택한 노드의 도시 사용"
+    "使用出口节点城市位置",
+    "使用出口節點城市位置",
+    "Use the exit node's city",
+    "Utiliser la ville du nœud de sortie",
+    "Stadt des Ausgangsknotens verwenden",
+    "Stad van de uitgangsnode gebruiken",
+    "Usar la ciudad del nodo de salida",
+    "Dùng thành phố của nút thoát",
+    "출구 노드의 도시 사용"
   ],
   [
     "保存名称",
@@ -4103,15 +4103,15 @@
     "잘못된 구독 URL입니다"
   ],
   [
-    "订阅节点未更新；请先断开连接并确认订阅包含有效的官方 Xray 节点。原有节点已保留",
-    "訂閱節點未更新；請先斷開連接並確認訂閱包含有效的官方 Xray 節點。原有節點已保留",
-    "Subscription nodes were not updated. Disconnect and check that the subscription contains valid official Xray nodes; previous nodes were kept",
-    "Nœuds d’abonnement non mis à jour. Déconnectez-vous et vérifiez que l’abonnement contient des nœuds Xray officiels valides ; les anciens nœuds sont conservés",
-    "Abonnementknoten nicht aktualisiert. Verbindung trennen und gültige offizielle Xray-Knoten im Abonnement prüfen; bisherige Knoten bleiben erhalten",
-    "Abonnementsnodes niet bijgewerkt. Verbreek de verbinding en controleer of het abonnement geldige officiële Xray-nodes bevat; oude nodes zijn behouden",
-    "No se actualizaron los nodos. Desconecta y verifica que la suscripción contenga nodos oficiales de Xray válidos; se conservaron los anteriores",
-    "Chưa cập nhật nút đăng ký. Ngắt kết nối và kiểm tra đăng ký có nút Xray chính thức hợp lệ; các nút cũ được giữ lại",
-    "구독 노드를 업데이트하지 못했습니다. 연결을 해제하고 유효한 공식 Xray 노드가 있는지 확인하세요. 기존 노드는 유지했습니다"
+    "订阅节点未更新；请确认订阅包含有效的官方 Xray 节点。原有节点已保留",
+    "訂閱節點未更新；請確認訂閱包含有效的官方 Xray 節點。原有節點已保留",
+    "Subscription nodes were not updated. Check that the subscription contains valid official Xray nodes; previous nodes were kept",
+    "Nœuds d’abonnement non mis à jour. Vérifiez que l’abonnement contient des nœuds Xray officiels valides ; les anciens nœuds sont conservés",
+    "Abonnementknoten nicht aktualisiert. Bitte prüfen, ob das Abonnement gültige offizielle Xray-Knoten enthält; bisherige Knoten bleiben erhalten",
+    "Abonnementsnodes niet bijgewerkt. Controleer of het abonnement geldige officiële Xray-nodes bevat; oude nodes zijn behouden",
+    "No se actualizaron los nodos. Verifica que la suscripción contenga nodos oficiales de Xray válidos; se conservaron los anteriores",
+    "Chưa cập nhật nút đăng ký. Hãy kiểm tra đăng ký có nút Xray chính thức hợp lệ; các nút cũ được giữ lại",
+    "구독 노드를 업데이트하지 못했습니다. 유효한 공식 Xray 노드가 있는지 확인하세요. 기존 노드는 유지했습니다"
   ],
   [
     "订阅请求选项保存失败",
@@ -4192,7 +4192,7 @@
   ],
   [
     "设置",
-    "設置",
+    "設定",
     "Settings",
     "Paramètres",
     "Einstellungen",
@@ -5390,26 +5390,26 @@
     "규칙 캐시가 가득 찼습니다. 사용하지 않는 사전 설정을 삭제하고 다시 시도하세요."
   ],
   [
-    "规则数据下载失败，原配置未修改。",
-    "規則資料下載失敗，原設定未修改。",
-    "Rule data download failed. Existing settings were kept.",
-    "Échec du téléchargement des règles. Les paramètres existants sont conservés.",
-    "Regeldaten konnten nicht geladen werden. Vorhandene Einstellungen bleiben erhalten.",
-    "Het downloaden van regelgegevens is mislukt. De bestaande instellingen zijn behouden.",
-    "No se pudieron descargar las reglas. Se conservaron los ajustes existentes.",
-    "Không tải được dữ liệu quy tắc. Cấu hình hiện tại được giữ nguyên.",
-    "규칙 데이터를 다운로드하지 못했습니다. 기존 설정은 유지됩니다."
+    "地理数据下载失败，原配置未修改。",
+    "地理資料下載失敗，原設定未修改。",
+    "Geodata download failed. Existing settings were kept.",
+    "Échec du téléchargement des données géographiques. Les paramètres existants sont conservés.",
+    "Geodaten konnten nicht geladen werden. Vorhandene Einstellungen bleiben erhalten.",
+    "Het downloaden van geodata is mislukt. De bestaande instellingen zijn behouden.",
+    "No se pudieron descargar los datos geográficos. Se conservaron los ajustes existentes.",
+    "Không tải được dữ liệu địa lý. Cấu hình hiện tại được giữ nguyên.",
+    "지리 데이터를 다운로드하지 못했습니다. 기존 설정은 유지됩니다."
   ],
   [
-    "规则数据校验失败，请重新导入。",
-    "規則資料驗證失敗，請重新匯入。",
-    "Rule data verification failed. Import it again.",
-    "La vérification des règles a échoué. Importez-les à nouveau.",
-    "Die Regeldatenprüfung ist fehlgeschlagen. Importieren Sie sie erneut.",
-    "De verificatie van regelgegevens is mislukt. Importeer opnieuw.",
-    "Falló la verificación de las reglas. Vuelve a importarlas.",
-    "Xác minh dữ liệu quy tắc thất bại. Vui lòng nhập lại.",
-    "규칙 데이터 검증에 실패했습니다. 다시 가져오세요."
+    "地理数据校验失败，请重新导入。",
+    "地理資料驗證失敗，請重新匯入。",
+    "Geodata verification failed. Import it again.",
+    "La vérification des données géographiques a échoué. Importez-les à nouveau.",
+    "Die Prüfung der Geodaten ist fehlgeschlagen. Importieren Sie sie erneut.",
+    "De verificatie van geodata is mislukt. Importeer opnieuw.",
+    "Falló la verificación de los datos geográficos. Vuelve a importarlos.",
+    "Xác minh dữ liệu địa lý thất bại. Vui lòng nhập lại.",
+    "지리 데이터 검증에 실패했습니다. 다시 가져오세요."
   ],
   [
     "DNS 提前阻断",
@@ -10357,7 +10357,7 @@
     "Le nœud de sortie finale n’existe plus ; choisissez-en un autre ou désactivez la sortie finale",
     "Der Knoten des finalen Ausgangs existiert nicht mehr; wählen Sie einen anderen oder schalten Sie den finalen Ausgang aus",
     "De node van de laatste uitgang bestaat niet meer; kies een andere of zet de laatste uitgang uit",
-    "El nodo de salida final ya no existe; elija otro o desactive la salida final",
+    "El nodo de salida final ya no existe; elige otro o desactiva la salida final",
     "Nút lối ra cuối không còn tồn tại; hãy chọn nút khác hoặc tắt lối ra cuối",
     "최종 출구 노드가 더 이상 없습니다. 다른 노드를 선택하거나 최종 출구를 끄세요"
   ],
@@ -10368,7 +10368,7 @@
     "Ce nœud ne peut pas servir de sortie finale ; choisissez-en un autre",
     "Dieser Knoten kann nicht der finale Ausgang sein; wählen Sie einen anderen",
     "Deze node kan niet de laatste uitgang zijn; kies een andere",
-    "Este nodo no puede ser la salida final; elija otro",
+    "Este nodo no puede ser la salida final; elige otro",
     "Nút này không thể làm lối ra cuối; hãy chọn nút khác",
     "이 노드는 최종 출구로 쓸 수 없습니다. 다른 노드를 선택하세요"
   ],
@@ -10422,7 +10422,7 @@
     "Traffic goes to the selected node first and reaches websites from the final exit, so they see the address of the final exit. Both nodes must work, and latency increases.",
     "Le trafic passe d’abord par le nœud choisi, puis atteint les sites depuis la sortie finale, dont ils voient l’adresse. Les deux nœuds doivent fonctionner et la latence augmente.",
     "Der Datenverkehr geht zuerst zum gewählten Knoten und erreicht Websites vom finalen Ausgang aus; sie sehen dessen Adresse. Beide Knoten müssen funktionieren, und die Latenz steigt.",
-    "Het verkeer gaat eerst naar de gekozen node en bereikt websites via de laatste uitgang; die zien het adres daarvan. Beide nodes moeten werken en de vertraging neemt toe.",
+    "Het verkeer gaat eerst naar de gekozen node en bereikt websites via de laatste uitgang; die zien het adres daarvan. Beide nodes moeten werken en de latentie neemt toe.",
     "El tráfico va primero al nodo elegido y llega a los sitios desde la salida final, cuya dirección ven. Ambos nodos deben funcionar y la latencia aumenta.",
     "Lưu lượng đến nút đã chọn trước, rồi truy cập trang web từ lối ra cuối; trang web thấy địa chỉ của lối ra cuối. Cả hai nút phải hoạt động và độ trễ sẽ tăng.",
     "트래픽은 먼저 선택한 노드로 간 뒤 최종 출구에서 웹사이트에 접속하며, 웹사이트에는 최종 출구의 주소가 보입니다. 두 노드가 모두 작동해야 하고 지연 시간이 늘어납니다."
@@ -10544,7 +10544,7 @@
     "Le fichier de sauvegarde provient d’une version plus récente ; mettez d’abord l’application à jour",
     "Die Sicherungsdatei stammt aus einer neueren Version; aktualisieren Sie zuerst die App",
     "Het back-upbestand komt uit een nieuwere versie; werk eerst de app bij",
-    "La copia de seguridad procede de una versión más reciente; actualice primero la aplicación",
+    "La copia de seguridad procede de una versión más reciente; actualiza primero la aplicación",
     "Tệp sao lưu đến từ phiên bản mới hơn; hãy cập nhật ứng dụng trước",
     "백업 파일이 더 새로운 버전에서 만들어졌습니다. 먼저 앱을 업데이트하세요"
   ],
@@ -10643,7 +10643,7 @@
     "Le fichier de sauvegarde n’a pas été entièrement écrit ; essayez un autre emplacement",
     "Die Sicherungsdatei wurde nicht vollständig geschrieben; versuchen Sie einen anderen Ort",
     "Het back-upbestand is niet volledig geschreven; probeer een andere locatie",
-    "La copia no se guardó por completo; pruebe otra ubicación",
+    "La copia no se guardó por completo; prueba otra ubicación",
     "Tệp sao lưu chưa được ghi đầy đủ; hãy thử vị trí khác",
     "백업 파일이 완전히 저장되지 않았습니다. 다른 위치에 다시 시도하세요"
   ],
@@ -10665,7 +10665,7 @@
     "Choisissez d’abord une sauvegarde",
     "Wählen Sie zuerst eine Sicherungsdatei",
     "Kies eerst een back-upbestand",
-    "Elija primero una copia de seguridad",
+    "Elige primero una copia de seguridad",
     "Hãy chọn tệp sao lưu trước",
     "먼저 백업 파일을 선택하세요"
   ],
@@ -10698,7 +10698,7 @@
     "La restauration n’est pas terminée. Les anciennes données ont été conservées ; redémarrez l’application",
     "Die Wiederherstellung wurde nicht abgeschlossen. Die bisherigen Daten sind gesichert; starten Sie die App neu",
     "Het herstellen is niet voltooid. De vorige gegevens zijn bewaard; start de app opnieuw",
-    "La restauración no terminó. Se conservó un registro de los datos anteriores; reinicie la aplicación",
+    "La restauración no terminó. Se conservó un registro de los datos anteriores; reinicia la aplicación",
     "Khôi phục chưa hoàn tất. Dữ liệu cũ vẫn được giữ; hãy khởi động lại ứng dụng",
     "복원이 완료되지 않았습니다. 이전 데이터 기록은 보존되었습니다. 앱을 다시 시작하세요"
   ],
@@ -10709,7 +10709,7 @@
     "Ceci est une sauvegarde ; ouvrez-la dans Paramètres → Sauvegarde et restauration",
     "Dies ist eine Sicherungsdatei; öffnen Sie sie unter Einstellungen → Sichern und Wiederherstellen",
     "Dit is een back-upbestand; open het via Instellingen → Back-up en herstel",
-    "Este archivo es una copia de seguridad; ábralo en Ajustes → Copia y restauración",
+    "Este archivo es una copia de seguridad; ábrelo en Ajustes → Copia y restauración",
     "Đây là tệp sao lưu; hãy mở trong Cài đặt → Sao lưu và khôi phục",
     "백업 파일입니다. 설정 → 백업 및 복원에서 여세요"
   ],
@@ -10750,7 +10750,7 @@
     "把节点、订阅、设置和分流规则保存到一个加密文件，可在其他设备上恢复。",
     "將節點、訂閱、設定和分流規則儲存到一個加密檔案，可在其他裝置上還原。",
     "Saves nodes, subscriptions, settings and routing rules to one encrypted file that can be restored on another device.",
-    "Enregistre les nœuds, abonnements, réglages et règles de routage dans un fichier chiffré, restaurable sur un autre appareil.",
+    "Enregistre les nœuds, abonnements, paramètres et règles de routage dans un fichier chiffré, restaurable sur un autre appareil.",
     "Speichert Knoten, Abonnements, Einstellungen und Routingregeln in einer verschlüsselten Datei, die auf einem anderen Gerät wiederhergestellt werden kann.",
     "Slaat nodes, abonnementen, instellingen en routeringsregels op in één versleuteld bestand dat u op een ander apparaat kunt herstellen.",
     "Guarda nodos, suscripciones, ajustes y reglas de enrutamiento en un archivo cifrado que se puede restaurar en otro dispositivo.",
@@ -10775,7 +10775,7 @@
     "Répétez le mot de passe",
     "Passwort wiederholen",
     "Herhaal wachtwoord",
-    "Repita la contraseña",
+    "Repite la contraseña",
     "Nhập lại mật khẩu",
     "비밀번호 다시 입력"
   ],
@@ -10816,7 +10816,7 @@
     "恢复会用备份替换当前的全部节点、订阅、设置和分流规则。",
     "還原會用備份取代目前的全部節點、訂閱、設定和分流規則。",
     "Restoring replaces all current nodes, subscriptions, settings and routing rules with the backup.",
-    "La restauration remplace tous les nœuds, abonnements, réglages et règles de routage actuels par la sauvegarde.",
+    "La restauration remplace tous les nœuds, abonnements, paramètres et règles de routage actuels par la sauvegarde.",
     "Beim Wiederherstellen ersetzt die Sicherung alle aktuellen Knoten, Abonnements, Einstellungen und Routingregeln.",
     "Herstellen vervangt alle huidige nodes, abonnementen, instellingen en routeringsregels door de back-up.",
     "Al restaurar, la copia sustituye todos los nodos, suscripciones, ajustes y reglas de enrutamiento actuales.",
@@ -10871,7 +10871,7 @@
     "当前的节点、订阅、设置和分流规则将被替换，无法撤销。",
     "目前的節點、訂閱、設定和分流規則將被取代，無法復原。",
     "The current nodes, subscriptions, settings and routing rules will be replaced. This cannot be undone.",
-    "Les nœuds, abonnements, réglages et règles de routage actuels seront remplacés. Cette action est irréversible.",
+    "Les nœuds, abonnements, paramètres et règles de routage actuels seront remplacés. Cette action est irréversible.",
     "Die aktuellen Knoten, Abonnements, Einstellungen und Routingregeln werden ersetzt. Das kann nicht rückgängig gemacht werden.",
     "De huidige nodes, abonnementen, instellingen en routeringsregels worden vervangen. Dit kan niet ongedaan worden gemaakt.",
     "Se sustituirán los nodos, suscripciones, ajustes y reglas de enrutamiento actuales. No se puede deshacer.",
@@ -10903,22 +10903,22 @@
   [
     "{} 个节点的内容无效，已略过。",
     "{} 個節點的內容無效，已略過。",
-    "{} nodes have invalid content and are left out.",
-    "{} nœuds au contenu invalide sont ignorés.",
-    "{} Knoten mit ungültigem Inhalt werden ausgelassen.",
-    "{} nodes met ongeldige inhoud worden overgeslagen.",
-    "{} nodos con contenido no válido se omiten.",
+    "Nodes left out because their content is invalid: {}.",
+    "Nœuds ignorés, car leur contenu est invalide : {}.",
+    "Wegen ungültigen Inhalts ausgelassene Knoten: {}.",
+    "Overgeslagen nodes met ongeldige inhoud: {}.",
+    "Nodos omitidos por contenido no válido: {}.",
     "{} nút có nội dung không hợp lệ bị bỏ qua.",
     "내용이 잘못된 노드 {}개는 제외됩니다."
   ],
   [
     "{} 条分流规则需要的地理数据不在此设备上。请在分流规则中更新地理数据，或停用这些规则，然后才能连接。",
     "{} 條分流規則需要的地理資料不在此裝置上。請在分流規則中更新地理資料，或停用這些規則，然後才能連線。",
-    "{} routing rules need geodata that is not on this device. Update the geodata under routing rules or turn these rules off before you connect.",
-    "{} règles de routage nécessitent des données géographiques absentes de cet appareil. Mettez-les à jour dans les règles de routage ou désactivez ces règles avant de vous connecter.",
-    "{} Routingregeln brauchen Geodaten, die auf diesem Gerät fehlen. Aktualisieren Sie die Geodaten in den Routingregeln oder schalten Sie diese Regeln aus, bevor Sie sich verbinden.",
-    "{} routeringsregels hebben geodata nodig die niet op dit apparaat staat. Werk de geodata bij onder routeringsregels of zet deze regels uit voordat u verbinding maakt.",
-    "{} reglas de enrutamiento necesitan datos geográficos que no están en este dispositivo. Actualícelos en las reglas de enrutamiento o desactive estas reglas antes de conectarse.",
+    "Routing rules that need geodata missing on this device: {}. Update the geodata under routing rules or turn these rules off before you connect.",
+    "Règles de routage dont les données géographiques manquent sur cet appareil : {}. Mettez-les à jour dans les règles de routage ou désactivez ces règles avant de vous connecter.",
+    "Routingregeln, deren Geodaten auf diesem Gerät fehlen: {}. Aktualisieren Sie die Geodaten in den Routingregeln oder schalten Sie diese Regeln aus, bevor Sie sich verbinden.",
+    "Routeringsregels waarvan de geodata op dit apparaat ontbreekt: {}. Werk de geodata bij onder routeringsregels of zet deze regels uit voordat u verbinding maakt.",
+    "Reglas de enrutamiento cuyos datos geográficos faltan en este dispositivo: {}. Actualízalos en las reglas de enrutamiento o desactiva estas reglas antes de conectarte.",
     "{} quy tắc định tuyến cần dữ liệu địa lý chưa có trên thiết bị này. Hãy cập nhật dữ liệu địa lý trong quy tắc định tuyến hoặc tắt các quy tắc này rồi mới kết nối.",
     "라우팅 규칙 {}개에 필요한 지리 데이터가 이 기기에 없습니다. 연결하기 전에 라우팅 규칙에서 지리 데이터를 업데이트하거나 해당 규칙을 끄세요."
   ],
@@ -10984,7 +10984,7 @@
     "Il manque sur cet appareil des données géographiques nécessaires à une règle de routage. Mettez-les à jour dans les règles de routage ou désactivez les règles qui en ont besoin.",
     "Auf diesem Gerät fehlen Geodaten, die eine Routingregel braucht. Aktualisieren Sie die Geodaten in den Routingregeln oder schalten Sie die betroffenen Regeln aus.",
     "Op dit apparaat ontbreekt geodata die een routeringsregel nodig heeft. Werk de geodata bij onder routeringsregels of zet de regels uit die ze nodig hebben.",
-    "Faltan en este dispositivo datos geográficos que necesita una regla de enrutamiento. Actualícelos en las reglas de enrutamiento o desactive las reglas que los necesitan.",
+    "Faltan en este dispositivo datos geográficos que necesita una regla de enrutamiento. Actualízalos en las reglas de enrutamiento o desactiva las reglas que los necesitan.",
     "Thiết bị này thiếu dữ liệu địa lý mà một quy tắc định tuyến cần. Hãy cập nhật dữ liệu địa lý trong quy tắc định tuyến hoặc tắt các quy tắc cần dữ liệu đó.",
     "라우팅 규칙에 필요한 지리 데이터가 이 기기에 없습니다. 라우팅 규칙에서 지리 데이터를 업데이트하거나 해당 규칙을 끄세요."
   ],
@@ -10995,7 +10995,7 @@
     "Trop de nœuds pour l’enregistrement ; supprimez les abonnements ou nœuds inutilisés",
     "Zu viele Knoten zum Speichern; löschen Sie nicht mehr benötigte Abonnements oder Knoten",
     "Te veel nodes om op te slaan; verwijder abonnementen of nodes die u niet meer gebruikt",
-    "Hay demasiados nodos para guardar; elimine las suscripciones o los nodos que ya no use",
+    "Hay demasiados nodos para guardar; elimina las suscripciones o los nodos que ya no uses",
     "Quá nhiều nút để lưu; hãy xóa các gói đăng ký hoặc nút không còn dùng",
     "노드가 너무 많아 저장할 수 없습니다. 더 이상 쓰지 않는 구독이나 노드를 삭제하세요"
   ],
@@ -11006,7 +11006,7 @@
     "Ce nœud passe par une autre sortie et ne peut pas être utilisé seul ; importez la configuration complète qui la contient",
     "Dieser Knoten verbindet sich über einen anderen Ausgang und funktioniert nicht allein; importieren Sie die vollständige Konfiguration, die ihn enthält",
     "Deze node verbindt via een andere uitgang en werkt niet op zichzelf; importeer de volledige configuratie die deze bevat",
-    "Este nodo se conecta a través de otra salida y no puede usarse solo; importe la configuración completa que la contiene",
+    "Este nodo se conecta a través de otra salida y no puede usarse solo; importa la configuración completa que la contiene",
     "Nút này kết nối qua một đầu ra khác nên không thể dùng riêng; hãy nhập cấu hình đầy đủ có chứa đầu ra đó",
     "이 노드는 다른 아웃바운드를 거쳐 연결되므로 단독으로 쓸 수 없습니다. 해당 아웃바운드가 포함된 전체 구성을 가져오세요"
   ],
@@ -11017,7 +11017,7 @@
     "Android a retiré l’autorisation VPN, peut-être parce qu’un autre VPN a démarré. Reconnectez-vous.",
     "Android hat die VPN-Berechtigung entzogen, vielleicht weil ein anderes VPN gestartet wurde. Bitte neu verbinden.",
     "Android heeft de VPN-toestemming ingetrokken, mogelijk omdat een andere VPN is gestart. Maak opnieuw verbinding.",
-    "Android retiró el permiso de VPN, quizá porque se inició otra VPN. Vuelva a conectarse.",
+    "Android retiró el permiso de VPN, quizá porque se inició otra VPN. Vuelve a conectarte.",
     "Android đã thu hồi quyền VPN, có thể vì một VPN khác vừa được bật. Hãy kết nối lại.",
     "Android가 VPN 권한을 회수했습니다. 다른 VPN이 시작되었을 수 있습니다. 다시 연결하세요."
   ],
@@ -11028,7 +11028,7 @@
     "Le noyau VPN s’est arrêté. Reconnectez-vous.",
     "Der VPN-Kern wurde beendet. Bitte neu verbinden.",
     "De VPN-kern is gestopt. Maak opnieuw verbinding.",
-    "El núcleo de la VPN se detuvo. Vuelva a conectarse.",
+    "El núcleo de la VPN se detuvo. Vuelve a conectarte.",
     "Lõi VPN đã dừng. Hãy kết nối lại.",
     "VPN 코어가 중지되었습니다. 다시 연결하세요."
   ],
@@ -11039,8 +11039,129 @@
     "L’état de la connexion n’a pas pu être enregistré. Vérifiez l’espace libre de l’appareil.",
     "Der Verbindungsstatus konnte nicht gespeichert werden. Bitte den freien Speicher des Geräts prüfen.",
     "De verbindingsstatus kon niet worden opgeslagen. Controleer de vrije ruimte op dit apparaat.",
-    "No se pudo guardar el estado de la conexión. Compruebe el espacio libre del dispositivo.",
+    "No se pudo guardar el estado de la conexión. Comprueba el espacio libre del dispositivo.",
     "Không lưu được trạng thái kết nối. Hãy kiểm tra dung lượng trống của thiết bị.",
     "연결 상태를 저장하지 못했습니다. 기기의 남은 공간을 확인하세요."
+  ],
+  [
+    "自动更新全部订阅",
+    "自動更新全部訂閱",
+    "Update all automatically",
+    "Tout actualiser automatiquement",
+    "Alle automatisch aktualisieren",
+    "Alles automatisch bijwerken",
+    "Actualizar todo automáticamente",
+    "Tự động cập nhật tất cả",
+    "모두 자동 업데이트"
+  ],
+  [
+    "全部更新",
+    "全部更新",
+    "Update all",
+    "Tout actualiser",
+    "Alle aktualisieren",
+    "Alles bijwerken",
+    "Actualizar todo",
+    "Cập nhật tất cả",
+    "모두 업데이트"
+  ],
+  [
+    "正在更新 {}/{}",
+    "正在更新 {}/{}",
+    "Updating {}/{}",
+    "Mise à jour {}/{}",
+    "Aktualisierung {}/{}",
+    "Bijwerken {}/{}",
+    "Actualizando {}/{}",
+    "Đang cập nhật {}/{}",
+    "업데이트 중 {}/{}"
+  ],
+  [
+    "分别设置",
+    "分別設定",
+    "Set individually",
+    "Réglé séparément",
+    "Einzeln eingestellt",
+    "Apart ingesteld",
+    "Ajuste individual",
+    "Đặt riêng từng đăng ký",
+    "개별 설정"
+  ],
+  [
+    "已更新 {} 条订阅",
+    "已更新 {} 條訂閱",
+    "{} subscriptions updated",
+    "{} abonnements mis à jour",
+    "{} Abonnements aktualisiert",
+    "{} abonnementen bijgewerkt",
+    "{} suscripciones actualizadas",
+    "Đã cập nhật {} đăng ký",
+    "구독 {}개를 업데이트했습니다"
+  ],
+  [
+    "{} 条更新失败，原有节点已保留",
+    "{} 條更新失敗，原有節點已保留",
+    "{} failed; their nodes are kept",
+    "{} en échec ; leurs nœuds sont conservés",
+    "{} fehlgeschlagen; deren Knoten bleiben erhalten",
+    "{} mislukt; de bestaande nodes blijven behouden",
+    "{} con error; sus nodos se conservan",
+    "{} không thành công; các nút cũ được giữ lại",
+    "{}개 실패, 기존 노드는 유지됩니다"
+  ],
+  [
+    "{} 条正在使用，断开连接后再更新",
+    "{} 條正在使用，中斷連線後再更新",
+    "{} in use; update again after disconnecting",
+    "{} en cours d’utilisation ; actualisez après la déconnexion",
+    "{} in Benutzung; nach dem Trennen erneut aktualisieren",
+    "{} in gebruik; werk bij nadat u de verbinding verbreekt",
+    "{} en uso; actualiza tras desconectarte",
+    "{} đang được dùng; hãy cập nhật sau khi ngắt kết nối",
+    "{}개 사용 중, 연결 해제 후 업데이트하세요"
+  ],
+  [
+    "正在使用的线路有变化，断开连接后再更新此订阅",
+    "正在使用的線路有變化，請中斷連線後再更新此訂閱",
+    "The line in use has changed; disconnect before updating this subscription",
+    "La ligne utilisée a changé ; déconnectez-vous avant d’actualiser cet abonnement",
+    "Die genutzte Leitung hat sich geändert; trennen Sie die Verbindung, bevor Sie dieses Abonnement aktualisieren",
+    "De gebruikte lijn is gewijzigd; verbreek de verbinding voordat u dit abonnement bijwerkt",
+    "La línea en uso ha cambiado; desconéctate antes de actualizar esta suscripción",
+    "Tuyến đang dùng đã thay đổi; hãy ngắt kết nối trước khi cập nhật đăng ký này",
+    "사용 중인 회선이 변경되었습니다. 연결을 해제한 뒤 이 구독을 업데이트하세요"
+  ],
+  [
+    "到期后自动更新，连接期间也会进行。正在使用的线路有变化时，等断开连接后再更新。",
+    "到期後自動更新，連線期間也會進行。正在使用的線路有變化時，等中斷連線後再更新。",
+    "Due subscriptions are updated automatically, also while connected. A change to the line in use waits until you disconnect.",
+    "Les abonnements arrivés à échéance sont actualisés automatiquement, même pendant la connexion. Un changement de la ligne utilisée attend la déconnexion.",
+    "Fällige Abonnements werden automatisch aktualisiert, auch während der Verbindung. Eine Änderung der genutzten Leitung wartet, bis Sie die Verbindung trennen.",
+    "Abonnementen die aan de beurt zijn, worden automatisch bijgewerkt, ook tijdens de verbinding. Een wijziging van de gebruikte lijn wacht tot u de verbinding verbreekt.",
+    "Las suscripciones pendientes se actualizan automáticamente, también durante la conexión. Un cambio en la línea en uso espera a que te desconectes.",
+    "Đăng ký đến hạn được tự động cập nhật, kể cả khi đang kết nối. Nếu tuyến đang dùng thay đổi, việc cập nhật chờ đến khi bạn ngắt kết nối.",
+    "기한이 된 구독은 연결 중에도 자동으로 업데이트됩니다. 사용 중인 회선이 바뀌면 연결을 해제할 때까지 기다립니다."
+  ],
+  [
+    "打开应用后更新到期的订阅，连接期间也会进行。正在使用的线路有变化时，等断开连接后再更新。",
+    "開啟應用程式後更新到期的訂閱，連線期間也會進行。正在使用的線路有變化時，等中斷連線後再更新。",
+    "Due subscriptions are updated when you open the app, also while connected. A change to the line in use waits until you disconnect.",
+    "Les abonnements arrivés à échéance sont actualisés à l’ouverture de l’application, même pendant la connexion. Un changement de la ligne utilisée attend la déconnexion.",
+    "Fällige Abonnements werden beim Öffnen der App aktualisiert, auch während der Verbindung. Eine Änderung der genutzten Leitung wartet, bis Sie die Verbindung trennen.",
+    "Abonnementen die aan de beurt zijn, worden bijgewerkt wanneer u de app opent, ook tijdens de verbinding. Een wijziging van de gebruikte lijn wacht tot u de verbinding verbreekt.",
+    "Las suscripciones pendientes se actualizan al abrir la aplicación, también durante la conexión. Un cambio en la línea en uso espera a que te desconectes.",
+    "Đăng ký đến hạn được cập nhật khi bạn mở ứng dụng, kể cả khi đang kết nối. Nếu tuyến đang dùng thay đổi, việc cập nhật chờ đến khi bạn ngắt kết nối.",
+    "기한이 된 구독은 앱을 열면 연결 중에도 업데이트됩니다. 사용 중인 회선이 바뀌면 연결을 해제할 때까지 기다립니다."
+  ],
+  [
+    "应用包名格式不正确，请每行填写一个完整包名，例如 com.example.app。",
+    "應用程式套件名稱格式不正確，請每行填寫一個完整名稱，例如 com.example.app。",
+    "The app package name is not valid. Enter one full name per line, for example com.example.app.",
+    "Le nom de paquet de l’application n’est pas valide. Saisissez un nom complet par ligne, par exemple com.example.app.",
+    "Der Paketname der App ist ungültig. Geben Sie pro Zeile einen vollständigen Namen ein, zum Beispiel com.example.app.",
+    "De pakketnaam van de app is ongeldig. Voer per regel één volledige naam in, bijvoorbeeld com.example.app.",
+    "El nombre de paquete de la aplicación no es válido. Escribe un nombre completo por línea, por ejemplo com.example.app.",
+    "Tên gói ứng dụng không hợp lệ. Hãy nhập mỗi dòng một tên đầy đủ, ví dụ com.example.app.",
+    "앱 패키지 이름이 올바르지 않습니다. 한 줄에 하나씩 전체 이름을 입력하세요. 예: com.example.app"
   ]
 ]

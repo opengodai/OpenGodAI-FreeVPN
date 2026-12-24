@@ -172,7 +172,7 @@ pub async fn apply_route_preset(
         .find(|p| p.name == name)
         .ok_or("路由预设不存在")?;
     let engine = state.0.clone();
-    tauri::async_runtime::spawn_blocking(move || {
+    let snapshot = tauri::async_runtime::spawn_blocking(move || {
         let (original, root) = editable(&engine)?;
         let mut n = original.clone();
         preset.apply(&mut n);
@@ -187,7 +187,9 @@ pub async fn apply_route_preset(
         commit(&engine, &original, n)
     })
     .await
-    .map_err(|_| "路由预设应用失败")?
+    .map_err(|_| "路由预设应用失败")??;
+    crate::forget_outcome(&app);
+    Ok(snapshot)
 }
 fn parse(text: &str, mut network: NetworkSettings) -> Result<NetworkSettings, String> {
     if text.len() > ai_free_vpn_parser::routing::MAX_EXPANDED {
@@ -473,14 +475,12 @@ pub async fn import_routes_clipboard(
     state: State<'_, AppState>,
 ) -> Result<Snapshot, String> {
     #[cfg(target_os = "android")]
-    let text = super::mobile_call(app, "clipboard", json!({})).await?["text"]
+    let text = super::mobile_call(app.clone(), "clipboard", json!({})).await?["text"]
         .as_str()
         .ok_or("剪贴板没有路由配置")?
         .to_owned();
-    #[cfg(not(target_os = "android"))]
-    let _ = app;
     let engine = state.0.clone();
-    tauri::async_runtime::spawn_blocking(move || {
+    let snapshot = tauri::async_runtime::spawn_blocking(move || {
         #[cfg(not(target_os = "android"))]
         let text = arboard::Clipboard::new()
             .map_err(|_| "无法访问剪贴板")?
@@ -500,14 +500,19 @@ pub async fn import_routes_clipboard(
         commit(&engine, &original, settings)
     })
     .await
-    .map_err(|_| "路由导入任务失败")?
+    .map_err(|_| "路由导入任务失败")??;
+    crate::forget_outcome(&app);
+    Ok(snapshot)
 }
 /// Fetches the imported routing data again. Rules move to the new files only when every file
 /// arrived, still has the categories they use, and the core accepts the result.
 #[tauri::command]
-pub async fn update_routing_data(state: State<'_, AppState>) -> Result<Snapshot, String> {
+pub async fn update_routing_data(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Snapshot, String> {
     let engine = state.0.clone();
-    tauri::async_runtime::spawn_blocking(move || {
+    let snapshot = tauri::async_runtime::spawn_blocking(move || {
         let (original, root) = editable(&engine)?;
         let updated = renewed(&root, original.clone())
             .and_then(|settings| commit(&engine, &original, settings));
@@ -517,7 +522,9 @@ pub async fn update_routing_data(state: State<'_, AppState>) -> Result<Snapshot,
         updated
     })
     .await
-    .map_err(|_| "路由导入任务失败")?
+    .map_err(|_| "路由导入任务失败")??;
+    crate::forget_outcome(&app);
+    Ok(snapshot)
 }
 #[tauri::command]
 pub fn cancel_routing_download() {

@@ -144,7 +144,9 @@ pub(crate) fn caption(profile: &ProfileSummary, snapshot: &Snapshot) -> String {
     if !profile.automatic {
         let text = format!("{} · {}", profile.protocol, profile.transport);
         let exit = snapshot.final_exit.as_ref();
-        return if exit.is_some_and(|exit| exit.id == profile.id) {
+        // A complete configuration goes its own way; then no node is the exit.
+        let used = crate::exit_ui::offered(snapshot);
+        return if used && exit.is_some_and(|exit| exit.id == profile.id) {
             format!("{text} · {}", tr("最终出口"))
         } else {
             text

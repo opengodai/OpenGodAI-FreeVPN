@@ -19,7 +19,7 @@ fn selected(s: &Snapshot) -> Option<&ProfileSummary> {
         .find(|p| Some(&p.id) == s.selected_id.as_ref())
 }
 /// A complete configuration brings its own ways out, so there is nothing to choose.
-fn offered(s: &Snapshot) -> bool {
+pub(crate) fn offered(s: &Snapshot) -> bool {
     !s.profiles.is_empty() && !selected(s).is_some_and(|p| p.full_config)
 }
 /// The exit as a node, while it exists.

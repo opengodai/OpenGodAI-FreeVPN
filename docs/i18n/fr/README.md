@@ -16,7 +16,7 @@ Les programmes d’installation, les sources correspondantes et les fichiers de 
 
 Les fonctionnalités dépendent de la version installée et du système.
 
-- Connexion : gestion commune des nœuds et abonnements, importation, recherche et groupes. Sur ordinateur, mesurez la latence de tous les nœuds en un clic. Un second nœud peut servir de sortie finale.
+- Connexion : gestion commune des nœuds et abonnements, importation, recherche et groupes. Actualisez tous les abonnements d’un seul geste ou à intervalles réguliers. Sur ordinateur, mesurez la latence de tous les nœuds en un clic. Un second nœud peut servir de sortie finale.
 - Statistiques : débit, trafic par ligne, règles appliquées et domaines contactés pendant la session, conservés uniquement en mémoire et effacés à la déconnexion.
 - Espace de travail : diagnostics réseau et navigateur virtuel.
 - Paramètres : réseau, DNS, routage, thèmes et neuf langues ; informations, mises à jour et confidentialité regroupées. Les données peuvent être sauvegardées dans un fichier chiffré par mot de passe puis restaurées.

@@ -52,7 +52,7 @@ const MASKS: [&str; 6] = [
 ];
 /// The core matches field names without regard to case. Another spelling of one of these could
 /// name a connection this file does not see, and that one would leave from this computer.
-const FIELDS: [&str; 20] = [
+const FIELDS: [&str; 23] = [
     "protocol",
     "settings",
     "streamSettings",
@@ -72,6 +72,10 @@ const FIELDS: [&str; 20] = [
     "echConfigList",
     "echSockopt",
     "finalmask",
+    // Inside `finalmask`: the lists of masks and the kind of each.
+    "tcp",
+    "udp",
+    "type",
     "multiplex",
 ];
 
@@ -179,6 +183,17 @@ pub(super) fn reaches(entry: &Profile, exit: &Profile) -> bool {
         && (entry.outbound["protocol"] != "http" || !needs_datagrams(exit))
 }
 
+/// Whether two entries are the same node. A link is stored in the nested form of its settings,
+/// the same node exported as JSON and imported again in the flat one.
+pub(super) fn same(one: &Profile, other: &Profile) -> bool {
+    let [one, other] = [one, other].map(|node| {
+        let mut outbound = node.outbound.clone();
+        ai_free_vpn_parser::flatten(&mut outbound);
+        outbound
+    });
+    one == other
+}
+
 /// Whether an outbound is reached through the first hop, never from this computer.
 pub(crate) fn behind(outbound: &Value) -> bool {
     outbound["streamSettings"]["sockopt"]["dialerProxy"] == HOP
@@ -190,7 +205,6 @@ pub(super) fn append(config: &mut Value, node: &Profile) -> Result<(), String> {
     ai_free_vpn_parser::flatten(&mut exit);
     exit["tag"] = json!("proxy");
     dial_through(&mut exit["streamSettings"])?;
-    let datagrams = needs_datagrams(node);
     let outbounds = config["outbounds"].as_array_mut().ok_or(UNFIT)?;
     let first = outbounds.first_mut().ok_or(UNFIT)?;
     first["tag"] = json!(HOP);
@@ -202,39 +216,53 @@ pub(super) fn append(config: &mut Value, node: &Profile) -> Result<(), String> {
     }
     for hop in outbounds.iter_mut() {
         if hop["tag"] == HOP || hop["tag"].as_str().is_some_and(auto::is_line) {
-            lead(hop, datagrams);
+            lead(hop);
         }
     }
     outbounds.insert(0, exit);
-    // Linux and Android copy Vision traffic straight between sockets.
-    if cfg!(any(target_os = "linux", target_os = "android")) {
-        keep_order(config);
-    }
     Ok(())
 }
 
 /// The hop now asks for the exit instead of the destination.
-fn lead(hop: &mut Value, datagrams: bool) {
+fn lead(hop: &mut Value) {
     // This would look the exit's name up here, by way of the exit itself.
     if let Some(fields) = hop.as_object_mut() {
         fields.remove("targetStrategy");
     }
-    // By default the core turns QUIC on port 443 away, so that browsers use TCP. Here it is the
-    // exit's own transport. Neither setting reaches the server.
-    if datagrams {
-        if hop["settings"]["flow"] == "xtls-rprx-vision" {
-            hop["settings"]["flow"] = json!("xtls-rprx-vision-udp443");
-        }
-        if hop["settings"]["multiplex"].is_object() {
-            hop["settings"]["multiplex"]["xudpProxyUDP443"] = json!("allow");
-        }
+    // By default the core turns datagrams for port 443 away, so that browsers use TCP. All a hop
+    // carries is the exit: QUIC, or the datagrams of a Shadowsocks exit. Neither setting reaches
+    // the server or changes anything for TCP.
+    if hop["settings"]["flow"] == "xtls-rprx-vision" {
+        hop["settings"]["flow"] = json!("xtls-rprx-vision-udp443");
+    }
+    if hop["settings"]["multiplex"].is_object() {
+        hop["settings"]["multiplex"]["xudpProxyUDP443"] = json!("allow");
     }
 }
 
-/// With Vision on both hops the core starts copying from socket to socket while earlier bytes
-/// still wait between the hops, and downloads arrive damaged. It leaves an entrance with a mask
-/// of its own alone. This one only looks at the first bytes sent to the application, which are
-/// never a TLS greeting, and changes nothing.
+/// Linux and Android copy traffic straight between sockets once every outbound on the way allows
+/// it. With two of them, Vision in front of another hop or of the TLS fragment dialer, earlier
+/// bytes still wait between the two and downloads arrive damaged. One node alone keeps the copy.
+pub(super) fn settle(config: &mut Value) {
+    let linux = cfg!(any(target_os = "linux", target_os = "android"));
+    if linux && relayed(&config["outbounds"]) {
+        keep_order(config);
+    }
+}
+/// Whether an outbound dials through another one, whatever brought that along.
+fn relayed(value: &Value) -> bool {
+    match value {
+        Value::Object(fields) => fields.iter().any(|(key, value)| {
+            let dialer = crate::full_config::security_fold(key) == "dialerproxy"
+                && value.as_str().is_some_and(|tag| !tag.is_empty());
+            key != "headers" && (dialer || relayed(value))
+        }),
+        Value::Array(values) => values.iter().any(relayed),
+        _ => false,
+    }
+}
+/// The core leaves an entrance with a mask of its own alone. This one only looks at the first
+/// bytes sent to the application, which are never a TLS greeting, and changes nothing.
 pub(super) fn keep_order(config: &mut Value) {
     for entrance in config["inbounds"].as_array_mut().into_iter().flatten() {
         if entrance["protocol"] == "socks" {
@@ -348,8 +376,12 @@ mod tests {
         let far = id(&engine, "Far");
         let mut twin = engine.store.node(&far).unwrap().clone();
         twin.summary.id = "twin".into();
-        engine.store.profiles.push(twin);
-        for id in [far.as_str(), "twin"] {
+        let mut flat = twin.clone();
+        flat.summary.id = "flat".into();
+        ai_free_vpn_parser::flatten(&mut flat.outbound);
+        assert_ne!(flat.outbound, twin.outbound);
+        engine.store.profiles.extend([twin, flat]);
+        for id in [far.as_str(), "twin", "flat"] {
             engine.select(id).unwrap();
             assert_eq!(
                 tags(&engine.route(false).unwrap().0)[..2],
@@ -373,9 +405,14 @@ mod tests {
         let mut twin = engine.store.node(&id(&engine, "B")).unwrap().clone();
         (twin.summary.id, twin.summary.name) = ("twin".into(), "Twin".into());
         twin.subscription_id = None;
-        engine.store.profiles.push(twin);
-        choose(&mut engine, "Twin");
-        assert_eq!(engine.route(false).unwrap().1.len(), 2);
+        let mut flat = twin.clone();
+        (flat.summary.id, flat.summary.name) = ("flat".into(), "Flat".into());
+        ai_free_vpn_parser::flatten(&mut flat.outbound);
+        engine.store.profiles.extend([twin, flat]);
+        for name in ["Twin", "Flat"] {
+            choose(&mut engine, name);
+            assert_eq!(engine.route(false).unwrap().1.len(), 2, "{name}");
+        }
         choose(&mut engine, "B");
         let (config, lines) = engine.route(false).unwrap();
         let names: Vec<&str> = lines.iter().map(|(_, name)| name.as_str()).collect();
@@ -519,9 +556,23 @@ mod tests {
         let other = id(&engine, "Other");
         assert_eq!(engine.store.selected.as_deref(), Some(other.as_str()));
         assert!(engine.snapshot().final_exit.unwrap().behind);
+        // The exit itself or a complete configuration would drop a hop. The person is asked.
+        let mut full = engine.store.node(&other).unwrap().clone();
+        full.summary.id = "full".into();
+        full.full_config = Some(json!({"outbounds":[]}));
+        engine.store.profiles.insert(0, full);
         engine.remove(&other).unwrap();
-        let far = id(&engine, "Far");
-        assert_eq!(engine.store.selected.as_deref(), Some(far.as_str()));
+        assert_eq!(engine.store.selected, None);
+        assert!(engine.route(false).is_err());
+        let next = json!({"outbounds":[node("Next", "203.0.113.4")]});
+        engine.import(&next.to_string(), "").unwrap();
+        let next = id(&engine, "Next");
+        assert_eq!(engine.store.selected.as_deref(), Some(next.as_str()));
+        // Without an exit the first node is as good as any other.
+        engine.remove(&next).unwrap();
+        assert_eq!(engine.store.selected, None);
+        engine.set_final_exit(None).unwrap();
+        assert!(engine.store.selected.is_some());
         fs::remove_dir_all(root).unwrap();
     }
 
@@ -614,6 +665,13 @@ mod tests {
             ("finalmask", json!({"udp":[{"type":"realm"}]})),
             ("finalmask", json!({"udp":[{"type":"xicmp"}]})),
             ("finalmask", json!({"tcp":[{"type":"xmc"}]})),
+            // The core reads these as `udp`, `tcp` and `type`.
+            ("finalmask", json!({"UDP":[{"type":"xicmp"}]})),
+            ("finalmask", json!({"Tcp":[{"type":"xmc"}]})),
+            (
+                "finalmask",
+                json!({"udp":[{"type":"noise","Type":"realm"}]}),
+            ),
         ] {
             let mut node = node("Far", "exit.example.invalid");
             node["streamSettings"][field] = value;
@@ -708,11 +766,11 @@ mod tests {
         let hop = chain(&near, &far, &settings)["outbounds"][1]["settings"].clone();
         assert_eq!(hop["flow"], "xtls-rprx-vision-udp443");
         assert_eq!(hop["multiplex"]["xudpProxyUDP443"], "allow");
-        // An exit over TCP leaves both as they were.
-        let hop = chain(&near, &node("Far", "203.0.113.2"), &settings)["outbounds"][1]["settings"]
-            .clone();
-        assert_eq!(hop["flow"], "xtls-rprx-vision");
-        assert!(hop["multiplex"]["xudpProxyUDP443"].is_null());
+        // Shadowsocks travels over TCP but sends the datagrams of applications as such.
+        let shadow = json!({"protocol":"shadowsocks","settings":{"servers":[{"address":"exit.example.invalid","port":443,"method":"aes-256-gcm","password":"p"}]}});
+        let hop = chain(&near, &shadow, &settings)["outbounds"][1]["settings"].clone();
+        assert_eq!(hop["flow"], "xtls-rprx-vision-udp443");
+        assert_eq!(hop["multiplex"]["xudpProxyUDP443"], "allow");
 
         // An HTTP proxy carries none. Alone it is refused, in a pool it is left out.
         let proxy = json!({"protocol":"http","settings":{"servers":[{"address":"203.0.113.3","port":8080}]}});
@@ -751,6 +809,42 @@ mod tests {
             auto::graph(&lines.iter().collect::<Vec<_>>(), false, &settings).unwrap();
         append(&mut config, &made(far)).unwrap();
         assert!(exit(config).is_null());
+    }
+
+    #[test]
+    fn every_graph_with_two_outbounds_on_the_way_keeps_the_order_of_its_bytes() {
+        let linux = cfg!(any(target_os = "linux", target_os = "android"));
+        let (root, mut engine) = engine("order");
+        let source = json!({"outbounds":[node("A","203.0.113.1"),node("B","203.0.113.2"),node("C","203.0.113.3")]});
+        engine
+            .import_subscription(&source.to_string(), "Group", "sub")
+            .unwrap();
+        let masked = |engine: &Engine, id: &str| {
+            let probe = engine.probe_spec(id, 20000).unwrap().2;
+            let run = engine.route(false).unwrap().0;
+            [run, probe].map(|config| config["inbounds"][0]["streamSettings"].is_object())
+        };
+        let one = id(&engine, "A");
+        for entry in [one.as_str(), "sub-auto"] {
+            engine.select(entry).unwrap();
+            engine.network.fragmentation = false;
+            assert_eq!(masked(&engine, entry), [false, false], "{entry}");
+            engine.network.fragmentation = true;
+            assert_eq!(masked(&engine, entry), [linux, linux], "{entry}");
+        }
+        engine.network.fragmentation = false;
+        choose(&mut engine, "C");
+        assert_eq!(masked(&engine, "sub-auto"), [linux, false]);
+        // A provider's own chain in a complete configuration.
+        let mut own = node("own", "203.0.113.9");
+        own["streamSettings"]["sockopt"] = json!({"dialerProxy":"way"});
+        let mut way = node("way", "203.0.113.8");
+        way["tag"] = json!("way");
+        let full = json!({"remarks":"Own","dns":{},"outbounds":[own,way]});
+        engine.import(&full.to_string(), "").unwrap_err(); // no core here; the graph is what counts
+        let config = crate::full_config::runtime(&full, false, &engine.network).unwrap();
+        assert!(relayed(&config["outbounds"]));
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

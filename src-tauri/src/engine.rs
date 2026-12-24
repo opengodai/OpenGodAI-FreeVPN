@@ -119,6 +119,29 @@ fn stored_network(
     serde_json::to_vec_pretty(&value)
 }
 
+/// A subscription update that would change what the running connection is made of.
+pub(crate) const IN_USE: &str = "正在使用的线路有变化，断开连接后再更新此订阅";
+/// The longest a check of a configuration by the core may take.
+#[cfg(not(target_os = "android"))]
+const VALIDATION: std::time::Duration = std::time::Duration::from_secs(60);
+/// Whether a program ended well. None if it did not end in time; it is stopped then.
+#[cfg(not(target_os = "android"))]
+fn finished(child: &mut Child, limit: std::time::Duration) -> Option<bool> {
+    let deadline = std::time::Instant::now() + limit;
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => return Some(status.success()),
+            Ok(None) if std::time::Instant::now() < deadline => {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+        }
+    }
+}
 /// The longest node list a start reads.
 const STORE_LIMIT: usize = 32 * 1024 * 1024;
 struct Stored {
@@ -261,7 +284,6 @@ impl Engine {
         &mut self,
         operation: impl FnOnce(&mut Self) -> Result<T, String>,
     ) -> Result<T, String> {
-        self.ensure_stopped()?;
         let transaction =
             crate::storage::Transaction::begin(&self.root).map_err(|_| "无法准备订阅事务")?;
         let before = self.store.clone();
@@ -331,12 +353,21 @@ impl Engine {
             return Err(error);
         }
         self.network = network;
-        // An error of the former nodes says nothing about these.
-        (self.state, self.error) = ("disconnected".into(), None);
+        self.settled();
         crate::routing_assets::prune(&self.root, &self.network.routing_assets);
         // Addresses and credentials of the former node.
         let _ = fs::remove_file(self.root.join("runtime/endpoint-cache.json"));
         Ok(unusable)
+    }
+    /// A connection without a core, for tests of what it holds back.
+    #[cfg(test)]
+    pub(crate) fn pretend_connected(&mut self, connected: bool) {
+        self.state = if connected {
+            "connected"
+        } else {
+            "disconnected"
+        }
+        .into();
     }
     pub(crate) fn ensure_stopped(&self) -> Result<(), String> {
         if self.child.is_some()
@@ -424,11 +455,19 @@ impl Engine {
                 self.store.exit = previous;
                 return Err(error);
             }
+        } else {
+            self.keep_selection(None);
         }
         self.persist()?;
-        // An error of the former choice says nothing about this one.
-        (self.state, self.error) = ("disconnected".into(), None);
+        self.settled();
         Ok(())
+    }
+    /// What the last connection ended with says nothing about a new choice of nodes or settings.
+    fn settled(&mut self) {
+        if self.state == "error" {
+            self.state = "disconnected".into();
+        }
+        self.error = None;
     }
     /// `settings` without the switched-on rules whose data is not on this device. They must not
     /// count against a node or another setting. A connection keeps them and is refused.
@@ -467,10 +506,12 @@ impl Engine {
         settings: &NetworkSettings,
     ) -> Result<(Value, Vec<(String, String)>), String> {
         if let Some(source) = &entry.full_config {
-            return Ok((crate::full_config::runtime(source, tun, settings)?, vec![]));
+            let mut config = crate::full_config::runtime(source, tun, settings)?;
+            exit::settle(&mut config);
+            return Ok((config, vec![]));
         }
         let (mut config, lines) = if entry.summary.automatic {
-            auto::graph(&self.pool_lines(entry)?, tun, settings)?
+            self.pool(entry, tun, settings)?
         } else {
             // Phones always accepted this combination; there is simply nothing to split then.
             if !cfg!(any(target_os = "android", target_os = "ios")) {
@@ -483,6 +524,7 @@ impl Engine {
         if let Some(node) = exit {
             exit::append(&mut config, node)?;
         }
+        exit::settle(&mut config);
         Ok((config, lines))
     }
     /// When the selected node is gone, stay with its subscription as long as that has a node.
@@ -494,17 +536,20 @@ impl Engine {
         {
             return;
         }
-        let exit = self.store.exit.as_ref().map(|exit| exit.id.as_str());
-        let kept = || {
-            profiles.iter().filter(|p| {
-                source.is_some() && p.subscription_id.as_deref() == source && !p.summary.automatic
-            })
+        // With an exit chosen, only a node that leads there is picked. The exit itself or a
+        // complete configuration would drop a hop without a word, so the person is asked instead.
+        let exit = self.store.exit.as_ref();
+        let exit = exit.and_then(|exit| self.store.node(&exit.id));
+        let chained = exit.is_some_and(exit::usable);
+        let fits = |p: &&Profile| {
+            !p.summary.automatic && (!chained || matches!(self.store.exit_behind(p), Ok(Some(_))))
         };
-        self.store.selected = kept()
-            .find(|p| Some(p.summary.id.as_str()) != exit)
-            .or_else(|| kept().next())
-            .map(|p| p.summary.id.clone())
-            .or_else(|| profiles::first_choice(profiles));
+        let own = |p: &&Profile| source.is_some() && p.subscription_id.as_deref() == source;
+        self.store.selected = match profiles.iter().find(|p| own(p) && fits(p)) {
+            Some(line) => Some(line.summary.id.clone()),
+            None if chained => profiles.iter().find(fits).map(|p| p.summary.id.clone()),
+            None => profiles::first_choice(profiles),
+        };
     }
     /// An automatic entry promises at least two usable plain lines of one subscription. A line
     /// removal or edit can break that promise, so retire the entry and keep a real selection.
@@ -629,10 +674,8 @@ impl Engine {
             p.full_config = Some(config);
             p.summary.full_config = true;
             let previous = self.store.clone();
-            if self.store.selected.is_none() {
-                self.store.selected = Some(p.summary.id.clone());
-            }
             self.store.profiles.push(p);
+            self.keep_selection(None);
             if let Err(e) = self.persist() {
                 self.store = previous;
                 return Err(e);
@@ -675,33 +718,33 @@ impl Engine {
             return Err("没有新的节点，或节点已存在".into());
         }
         #[cfg(target_os = "android")]
-        for p in &imported {
-            self.validate_generated(&p.outbound, &self.judging(&self.network))?;
-        }
+        self.validate_lines(&imported)?;
         self.store.profiles.extend(imported);
-        if self.store.selected.is_none() {
-            self.store.selected = profiles::first_choice(&self.store.profiles);
-        }
+        self.keep_selection(None);
         self.persist()?;
 
         Ok(())
     }
+    /// Replaces the nodes of a subscription. While a connection runs, everything may change except
+    /// the nodes it uses; then nothing is changed and the answer is `IN_USE`.
     pub fn import_subscription(
         &mut self,
         source: &str,
         name: &str,
         id: &str,
     ) -> Result<usize, String> {
-        self.ensure_stopped()?;
+        let running = self.ensure_stopped().is_err();
         let config: Value = serde_json::from_str(source).map_err(|_| "订阅配置格式无效")?;
         let outs = config["outbounds"].as_array().ok_or("订阅没有出站节点")?;
         let mut incoming: Vec<Profile> = Vec::new();
+        // The core that carries an Android connection judges no other configuration meanwhile.
+        let judge = !(cfg!(target_os = "android") && running);
         if crate::full_config::is_full(&config) {
-            self.validate_value(&crate::full_config::runtime(
-                &config,
-                self.store.mode == "tun",
-                &self.network,
-            )?)?;
+            let tun = self.store.mode == "tun";
+            let runtime = crate::full_config::runtime(&config, tun, &self.network)?;
+            if judge {
+                self.validate_value(&runtime)?;
+            }
             let mut p = full_profile(name, &config)?;
             p.summary.id = format!(
                 "{}-full-{}",
@@ -747,10 +790,8 @@ impl Engine {
             return Err("订阅没有可用节点，已保留旧节点".into());
         }
         #[cfg(target_os = "android")]
-        for p in &incoming {
-            if p.full_config.is_none() && !p.summary.automatic {
-                self.validate_generated(&p.outbound, &self.judging(&self.network))?;
-            }
+        if judge {
+            self.validate_lines(&incoming)?;
         }
         let count = incoming.iter().filter(|p| !p.summary.automatic).count();
         let previous = self.store.clone();
@@ -800,6 +841,10 @@ impl Engine {
         });
         self.store.profiles.extend(incoming);
         self.keep_selection(source.as_deref());
+        if running && self.store.in_use() != previous.in_use() {
+            self.store = previous;
+            return Err(IN_USE.into());
+        }
         if let Err(e) = self.persist() {
             self.store = previous;
             return Err(e);
@@ -884,6 +929,7 @@ impl Engine {
             crate::network::apply(&mut value, &settings);
             value
         };
+        exit::settle(&mut config);
         config["log"] = json!({"loglevel":"none"});
         Ok((self.core.clone(), self.root.join("probes"), config))
     }
@@ -980,11 +1026,55 @@ impl Engine {
 
         Ok(())
     }
+    /// The core of a phone judges new lines before they are stored, until it accepts one. A line it
+    /// refuses must not keep the others away, here as on a computer: a pool leaves it out, and the
+    /// connection says so when somebody chooses it by hand.
+    #[cfg(target_os = "android")]
+    fn validate_lines(&self, profiles: &[Profile]) -> Result<(), String> {
+        let settings = self.judging(&self.network);
+        let mut answer = Ok(());
+        for line in profiles {
+            if line.full_config.is_none() && !line.summary.automatic {
+                answer = self.validate_generated(&line.outbound, &settings);
+                if answer.is_ok() {
+                    break;
+                }
+            }
+        }
+        answer
+    }
     fn validate_generated(&self, out: &Value, network: &NetworkSettings) -> Result<(), String> {
         validate_transport_options(out, network)?;
         let mut config = build_config(out.clone(), self.store.mode == "tun");
         crate::network::apply(&mut config, network);
         self.validate_value(&config)
+    }
+    /// The graph of an automatic entry without the lines the core refuses. Tags count every line
+    /// of the entry, so an interface that starts beside a running connection names them right.
+    fn pool(
+        &self,
+        entry: &Profile,
+        tun: bool,
+        settings: &NetworkSettings,
+    ) -> Result<(Value, Vec<(String, String)>), String> {
+        let accepted = self.pool_lines(entry)?;
+        let lines = auto::lines(&self.store, entry);
+        let (mut config, mut names) = auto::graph(&lines, tun, settings)?;
+        if accepted.len() < lines.len() {
+            let mut order = lines.iter();
+            names.retain(|_| {
+                let line = order.next();
+                line.is_some_and(|line| accepted.iter().any(|kept| std::ptr::eq(*kept, *line)))
+            });
+            if let Some(outbounds) = config["outbounds"].as_array_mut() {
+                outbounds.retain(|out| {
+                    let tag = out["tag"].as_str().unwrap_or_default();
+                    !auto::is_line(tag) || names.iter().any(|(kept, _)| kept == tag)
+                });
+            }
+            auto::reconcile(&mut config)?;
+        }
+        Ok((config, names))
     }
     /// The lines of an automatic entry that the core agrees to load. It refuses a whole graph for
     /// one outdated line, such as a retired cipher, so such lines are found and left out here.
@@ -999,6 +1089,11 @@ impl Engine {
                 .is_err_and(|error| error == REFUSED)
         });
         if accepted.is_empty() {
+            // Android gives the same answer when the check itself cannot run. The start then says
+            // what is wrong.
+            if cfg!(target_os = "android") {
+                return Ok(lines);
+            }
             return Err(auto::NO_LINES.into());
         }
         Ok(accepted)
@@ -1030,7 +1125,7 @@ impl Engine {
         )
         .map_err(|_| "无法写入校验配置")?;
         let _input = crate::privacy::TransientInput::new(&path);
-        let result = Command::new(&self.core)
+        let mut check = Command::new(&self.core)
             .args(["run", "-test", "-config"])
             .arg(&path)
             .env(
@@ -1042,15 +1137,19 @@ impl Engine {
                     &self.root.join("runtime"),
                 )?,
             )
+            .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
-            .status()
+            .spawn()
             .map_err(|_| "无法执行官方 Xray 配置校验")?;
+        // Everything else waits for this answer. A core that hangs has given none.
+        let accepted = finished(&mut check, VALIDATION);
         let _ = fs::remove_file(path);
-        if !result.success() {
-            return Err(REFUSED.into());
+        match accepted {
+            Some(true) => Ok(()),
+            Some(false) => Err(REFUSED.into()),
+            None => Err("无法执行官方 Xray 配置校验".into()),
         }
-        Ok(())
     }
     pub fn save_network(&mut self, settings: NetworkSettings) -> Result<(), String> {
         ai_free_vpn_model::capabilities::Capabilities::for_platform(std::env::consts::OS)
@@ -1104,7 +1203,7 @@ impl Engine {
         }
         self.network = settings;
         crate::routing_assets::prune(&self.root, &self.network.routing_assets);
-
+        self.settled();
         Ok(())
     }
     pub fn snapshot(&mut self) -> Snapshot {
@@ -1854,14 +1953,12 @@ impl Engine {
         self.error = status["error"].as_str().map(str::to_owned);
         // The VPN outlives this process. Name its lines again after a restart of the interface.
         if self.state == "connected" && self.auto_lines.is_empty() {
-            self.auto_lines = self
-                .store
-                .profiles
-                .iter()
-                .find(|p| {
-                    p.summary.automatic && Some(&p.summary.id) == self.store.selected.as_ref()
-                })
-                .map(|p| auto::names(&auto::lines(&self.store, p)))
+            // Tags count every line of the pool, also those the core refused.
+            let entry = self.store.selected.as_deref();
+            let entry = entry.and_then(|id| self.store.node(id));
+            self.auto_lines = entry
+                .filter(|entry| entry.summary.automatic)
+                .map(|entry| auto::names(&auto::lines(&self.store, entry)))
                 .unwrap_or_default();
         }
     }
@@ -2342,6 +2439,21 @@ mod tests {
         );
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn a_core_that_hangs_is_stopped_and_counts_as_no_answer() {
+        let run = |command: &str, limit: u64| {
+            let mut child = Command::new("/bin/sh")
+                .args(["-c", command])
+                .spawn()
+                .unwrap();
+            let answer = finished(&mut child, std::time::Duration::from_millis(limit));
+            (answer, child.try_wait().unwrap().is_some())
+        };
+        assert_eq!(run("exit 0", 60_000), (Some(true), true));
+        assert_eq!(run("exit 23", 60_000), (Some(false), true));
+        assert_eq!(run("exec sleep 60", 50), (None, true));
+    }
     #[test]
     fn installed_package_ignores_legacy_component_selection_without_deleting_it() {
         let root =
