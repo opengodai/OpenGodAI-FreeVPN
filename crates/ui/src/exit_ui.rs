@@ -110,12 +110,12 @@ pub(crate) fn Page(
     let behind = Memo::new(move |_| {
         snapshot.with(|s| s.final_exit.as_ref().is_some_and(|exit| exit.behind))
     });
+    let unfit =
+        Memo::new(move |_| snapshot.with(|s| s.final_exit.as_ref().is_some_and(|exit| exit.unfit)));
     let hops = move || {
         let mut hops: Vec<ProfileSummary> = entry.get().into_iter().collect();
-        hops.extend(
-            exit.get()
-                .filter(|_| behind.get() || entry.with(Option::is_none)),
-        );
+        let chained = behind.get() || unfit.get() || entry.with(Option::is_none);
+        hops.extend(exit.get().filter(|_| chained));
         hops
     };
     let headless = move || entry.with(Option::is_none) && exit.with(Option::is_some);
@@ -127,6 +127,7 @@ pub(crate) fn Page(
             {move||hops().into_iter().map(|hop|{let country=hop.country.clone();view!{<li><CountryFlag code=Signal::derive(move||country.clone())/><span>{nodes::title(&hop)}</span></li>}}).collect_view()}
             <li>{move||tr("网站")}</li>
         </ol>
+        <Show when=move||unfit.get()><p class="inline-error" role="status">{move||tr("此节点不能用作最终出口，请选择其他节点")}</p></Show>
         <Show when=move||snapshot.with(|s|s.final_exit.as_ref().is_some_and(|exit|!exit.available))><p class="inline-error" role="status">{move||tr("最终出口节点已不存在；请重新选择，或关闭最终出口")}</p></Show>
         <Show when=move||snapshot.with(|s|s.profiles.len()>LONG)><label class="search-box"><crate::Icon name="search"/><input placeholder=move||tr("搜索节点") aria-label=move||tr("搜索节点") prop:value=move||query.get() on:input=move|e|query.set(event_target_value(&e))/></label></Show>
         <div class="menu-group exit-options" role="radiogroup" aria-label=move||tr("最终出口")>
@@ -177,6 +178,7 @@ mod tests {
             name: "B".into(),
             available: true,
             behind: true,
+            unfit: false,
         });
         assert_eq!(country(super::node(&s)), "NZ");
         s.final_exit.as_mut().unwrap().available = false;

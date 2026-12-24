@@ -86,7 +86,8 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
  case 'restore_backup':fixture.snapshot.network.mtu=1400;return {{snapshot:fixture.snapshot,language:null,theme:null,leftOut:0,waiting:2,keptStart:false}};
  case 'get_subscriptions':return fixture.subscriptions??=[{{id:'fixture-source',name:'离线订阅',count:1,lastUpdated:null,error:null,traffic:{{upload:null,download:null,total:null,expire:null}},updateIntervalHours:null,cadence:'manual',nextUpdate:null,requestOptions:{{userAgent:'',allowInsecure:false}}}}];
  case 'set_all_subscription_schedules':for(const s of fixture.subscriptions)s.cadence=args.cadence;return structuredClone(fixture.subscriptions);
- case 'refresh_subscription':if(fixture.slow)await new Promise(done=>setTimeout(done,fixture.slow));if(args.id==='in-use')throw Error('正在使用的线路有变化，断开连接后再更新此订阅');fixture.subscriptions.find(s=>s.id===args.id).error=args.id==='broken'?'订阅下载失败，请检查网址和网络':null;return structuredClone(fixture.subscriptions);
+ case 'refresh_subscription':if(fixture.slow)await new Promise(done=>setTimeout(done,fixture.slow));if(args.id==='in-use')throw Error('正在使用的线路有变化，断开连接后再更新此订阅');{{const failed=args.id==='broken'?'订阅下载失败，请检查网址和网络':null;fixture.subscriptions.find(s=>s.id===args.id).error=failed;if(failed)throw Error(failed);return structuredClone(fixture.subscriptions);}}
+ case 'add_subscription':throw Error('订阅下载失败，请检查网址和网络');
  case 'get_speed_status':return {{phase:'idle',completedBytes:0,totalBytes:0,currentMbps:null,elapsedMs:0,error:null}};
  case 'get_virtual_profile':return {virtual_profile};
  case 'tor_status':return {{installed:true,bundled:true,version:'16.0.2'}};
@@ -585,6 +586,26 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
             session,
             "(()=>{fixture.snapshot.selectedId=fixture.first;return true})()",
         );
+        // A node that cannot lead to the exit is drawn in front of it, with the reason.
+        eval(
+            c,
+            session,
+            "(()=>{fixture.snapshot.selectedId=fixture.snapshot.profiles[0].id;Object.assign(fixture.snapshot.finalExit,{behind:false,unfit:true});return true})()",
+        );
+        std::thread::sleep(Duration::from_millis(1100));
+        assert_eq!(
+            eval(
+                c,
+                session,
+                "[document.querySelectorAll('.exit-path li').length,document.querySelector('.exit-page .inline-error').textContent]"
+            ),
+            json!([4, "此节点不能用作最终出口，请选择其他节点"])
+        );
+        eval(
+            c,
+            session,
+            "(()=>{fixture.snapshot.selectedId=fixture.first;fixture.snapshot.finalExit.unfit=false;return true})()",
+        );
         // Stored last, a complete configuration still leads the default order of the nodes.
         click(c, session, "连接");
         click(c, session, "节点与订阅");
@@ -867,6 +888,53 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
                 "全部更新"
             ])
         );
+        // A closed card says that its last update failed, and a failure is never called a success.
+        let marked = "[...document.querySelectorAll('.subscription-card summary small')].map(e=>e.textContent.includes('更新失败'))";
+        assert_eq!(eval(c, session, marked), json!([false, false, true, false]));
+        let said = "[document.querySelector('.error-banner')?.textContent||'',document.querySelector('.subscription-pane .success-message')?.textContent||'']";
+        for step in ["update", "add"] {
+            let act = if step == "update" {
+                "(()=>{fixture.slow=0;[...document.querySelectorAll('.subscription-card')][2].open=true;[...document.querySelectorAll('.subscription-card')][2].querySelector('.card-actions button').click();return true})()"
+            } else {
+                "(()=>{document.querySelector('.header-add').click();return true})()"
+            };
+            eval(c, session, act);
+            pause();
+            if step == "add" {
+                eval(
+                    c,
+                    session,
+                    "(()=>{const i=document.querySelector('.subscription-create input[type=password]');i.value='https://example.invalid/sub';i.dispatchEvent(new Event('input',{bubbles:true}));return true})()",
+                );
+                pause();
+                eval(
+                    c,
+                    session,
+                    "document.querySelector('.subscription-create .primary-button').click()",
+                );
+            }
+            std::thread::sleep(Duration::from_millis(500));
+            assert_eq!(
+                eval(c, session, said),
+                json!(["订阅下载失败，请检查网址和网络", ""]),
+                "{step}"
+            );
+        }
+        // The address stays in the form for another try.
+        assert_eq!(
+            eval(
+                c,
+                session,
+                "document.querySelector('.subscription-create input[type=password]').value"
+            ),
+            "https://example.invalid/sub"
+        );
+        eval(
+            c,
+            session,
+            "(()=>{for(const i of document.querySelectorAll('.subscription-create input')){i.value='';i.dispatchEvent(new Event('input',{bubbles:true}))}document.querySelector('.header-add').click();return true})()",
+        );
+        pause();
         eval(
             c,
             session,

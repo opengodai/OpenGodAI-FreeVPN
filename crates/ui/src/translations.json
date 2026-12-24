@@ -10346,7 +10346,7 @@
     "Les sites et adresses IP de ces régions ne passent pas par le proxy. Vous pouvez en ajouter plusieurs. Les règles rejoignent la liste ci-dessus et s’appliquent après l’enregistrement.",
     "Websites und IP-Adressen dieser Regionen umgehen den Proxy. Mehrere Regionen sind möglich. Die Regeln erscheinen in der Liste oben und gelten nach dem Speichern.",
     "Sites en IP-adressen van deze regio's gaan niet via de proxy. U kunt er meerdere toevoegen. De regels komen in de lijst hierboven en gelden na het opslaan.",
-    "Los sitios y direcciones IP de estas regiones no pasan por el proxy. Puede añadir varias. Las reglas se suman a la lista de arriba y se aplican al guardar.",
+    "Los sitios y direcciones IP de estas regiones no pasan por el proxy. Puedes añadir varias. Las reglas se suman a la lista de arriba y se aplican al guardar.",
     "Trang web và địa chỉ IP của các khu vực này không đi qua proxy. Có thể thêm nhiều khu vực. Quy tắc được thêm vào danh sách phía trên và có hiệu lực sau khi lưu.",
     "이 지역의 사이트와 IP는 프록시를 거치지 않습니다. 여러 지역을 추가할 수 있습니다. 규칙은 위 목록에 추가되며 저장하면 적용됩니다."
   ],
@@ -11101,11 +11101,11 @@
   [
     "{} 条更新失败，原有节点已保留",
     "{} 條更新失敗，原有節點已保留",
-    "{} failed; their nodes are kept",
-    "{} en échec ; leurs nœuds sont conservés",
-    "{} fehlgeschlagen; deren Knoten bleiben erhalten",
-    "{} mislukt; de bestaande nodes blijven behouden",
-    "{} con error; sus nodos se conservan",
+    "Failed: {} (existing nodes kept)",
+    "Échecs : {} (nœuds existants conservés)",
+    "Fehlgeschlagen: {} (bisherige Knoten bleiben erhalten)",
+    "Mislukt: {} (bestaande nodes behouden)",
+    "Con error: {} (se conservan los nodos)",
     "{} không thành công; các nút cũ được giữ lại",
     "{}개 실패, 기존 노드는 유지됩니다"
   ],
@@ -11196,5 +11196,27 @@
     "Hay cambios sin guardar en los ajustes de solicitud. Guárdalos o descártalos primero.",
     "Cài đặt yêu cầu có thay đổi chưa lưu. Hãy lưu hoặc hủy trước.",
     "저장하지 않은 요청 설정이 있습니다. 먼저 저장하거나 취소하세요."
+  ],
+  [
+    "更新失败",
+    "更新失敗",
+    "Update failed",
+    "Échec de la mise à jour",
+    "Aktualisierung fehlgeschlagen",
+    "Bijwerken mislukt",
+    "Error al actualizar",
+    "Cập nhật không thành công",
+    "업데이트 실패"
+  ],
+  [
+    "内核未能启动：节点配置无法使用，或本地代理端口已被其他应用占用。",
+    "核心未能啟動：節點設定無法使用，或本機代理連接埠已被其他應用程式佔用。",
+    "The core did not start: the node’s configuration cannot be used, or another app uses the local proxy port.",
+    "Le noyau n’a pas démarré : la configuration du nœud est inutilisable, ou une autre application utilise le port du proxy local.",
+    "Der Kern ist nicht gestartet: Die Konfiguration des Knotens ist nicht verwendbar, oder eine andere App belegt den lokalen Proxy-Port.",
+    "De kern is niet gestart: de configuratie van de node is onbruikbaar, of een andere app gebruikt de lokale proxypoort.",
+    "El núcleo no se inició: la configuración del nodo no se puede usar u otra aplicación ocupa el puerto del proxy local.",
+    "Lõi không khởi động được: không dùng được cấu hình của nút, hoặc ứng dụng khác đang chiếm cổng proxy cục bộ.",
+    "코어를 시작하지 못했습니다. 노드 구성을 사용할 수 없거나 다른 앱이 로컬 프록시 포트를 사용 중입니다."
   ]
 ]

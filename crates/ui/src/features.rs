@@ -217,10 +217,7 @@ pub fn SubscriptionsPane(
             for (index, id) in ids.iter().enumerate() {
                 progress.set(Some((index + 1, ids.len())));
                 match rpc::<Vec<Subscription>>("refresh_subscription", json!({"id":id})).await {
-                    Ok(list) => {
-                        let refused = list.iter().any(|s| &s.id == id && s.error.is_some());
-                        *(if refused { &mut failed } else { &mut done }) += 1;
-                    }
+                    Ok(_) => done += 1,
                     Err(cause) if cause == IN_USE => in_use += 1,
                     Err(_) => failed += 1,
                 }
@@ -251,7 +248,7 @@ pub fn SubscriptionsPane(
             crate::navigation::track_draft(format!("subscription-options:{}",s.id), options_dirty);
             let count=s.count;let next=s.next_update;let cadence_label=s.cadence.clone();let cadence_help=s.cadence.clone();let interval=s.update_interval_hours;
             let used=match(s.traffic.upload,s.traffic.download){(Some(a),Some(b))=>Some(a.saturating_add(b)),_=>None};
-            view!{<crate::swipe::Surface action=move || view!{<crate::navigation::ConfirmAction label="删除" disabled=Signal::derive(move || working.get()||snapshot.get().state!="disconnected") on_confirm=move |_|operation("remove_subscription",json!({"id":swipe_id.get_value(),"removeNodes":true}))/>}><details class="disclosure subscription-card" open=move || expanded.get().contains(&expansion.get_value()) on:toggle=move |event| { use wasm_bindgen::JsCast; if let Some(element)=event.current_target().and_then(|e|e.dyn_into::<web_sys::Element>().ok()) { let open=element.has_attribute("open"); expanded.update(|ids| { if open { ids.insert(expansion.get_value()); } else { ids.remove(&expansion.get_value()); } }); } }><summary><span class="menu-copy"><strong>{s.name}</strong><small>{move||tf("{} 节点",&[count.to_string()])}" · "{format!("{} / {}",bytes(used),bytes(s.traffic.total))}{move||days_old(s.last_updated,(js_sys::Date::now()/1000.) as u64).map(|days|format!(" · {}",tf("{} 天未更新",&[days.to_string()])))}</small><Show when=move || used.is_some() && s.traffic.total.is_some_and(|v|v>0)><progress class="subscription-progress" aria-label=move || tr("已用 / 总流量") max=s.traffic.total.unwrap_or(1) as f64 value=used.unwrap_or(0) as f64/></Show></span></summary><div class="subscription-body">
+            view!{<crate::swipe::Surface action=move || view!{<crate::navigation::ConfirmAction label="删除" disabled=Signal::derive(move || working.get()||snapshot.get().state!="disconnected") on_confirm=move |_|operation("remove_subscription",json!({"id":swipe_id.get_value(),"removeNodes":true}))/>}><details class="disclosure subscription-card" open=move || expanded.get().contains(&expansion.get_value()) on:toggle=move |event| { use wasm_bindgen::JsCast; if let Some(element)=event.current_target().and_then(|e|e.dyn_into::<web_sys::Element>().ok()) { let open=element.has_attribute("open"); expanded.update(|ids| { if open { ids.insert(expansion.get_value()); } else { ids.remove(&expansion.get_value()); } }); } }><summary><span class="menu-copy"><strong>{s.name}</strong><small>{move||tf("{} 节点",&[count.to_string()])}" · "{format!("{} / {}",bytes(used),bytes(s.traffic.total))}{move||days_old(s.last_updated,(js_sys::Date::now()/1000.) as u64).map(|days|format!(" · {}",tf("{} 天未更新",&[days.to_string()])))}{s.error.is_some().then(||view!{<span class="subscription-failed">" · "{move||tr("更新失败")}</span>})}</small><Show when=move || used.is_some() && s.traffic.total.is_some_and(|v|v>0)><progress class="subscription-progress" aria-label=move || tr("已用 / 总流量") max=s.traffic.total.unwrap_or(1) as f64 value=used.unwrap_or(0) as f64/></Show></span></summary><div class="subscription-body">
               <div class="metric-grid"><div><small>{move || tr("已用 / 总流量")}</small><span>{format!("{} / {}",bytes(used),bytes(s.traffic.total))}</span></div><div><small>{move || tr("到期时间")}</small><span>{time(s.traffic.expire)}</span></div><div><small>{move || tr("上次更新")}</small><span>{time(s.last_updated)}</span></div><div><small>{move || tr("下次更新")}</small><span>{move||if cadence_label=="manual"||cadence_label.is_empty(){tr("手动更新").into()}else{time(next)}}</span></div></div>
               {s.error.map(|e|view!{<p class="inline-error">{move||crate::failures::display(&e)}</p>})}
               <div class="card-actions"><label class="inline-label">{move || tr("更新周期")}<select prop:value=s.cadence.clone() disabled=move||working.get()||options_dirty() on:change=move|e|operation("set_subscription_schedule",json!({"id":schedule,"cadence":event_target_value(&e)}))><option value="manual">{move || tr("手动")}</option><option value="daily">{move || tr("每日")}</option><option value="weekly">{move || tr("每周")}</option><option value="monthly">{move || tr("每月")}</option><option value="yearly">{move || tr("每年")}</option></select></label><button class="secondary-button" disabled=move||working.get()||options_dirty() on:click=move |_|operation("refresh_subscription",json!({"id":refresh}))>{move || tr("立即更新")}</button></div>
@@ -323,6 +320,14 @@ pub fn NetworkPane(
         .contains(&snapshot.get().state.as_str())
             || snapshot.get().guard_active
     };
+    // What was saved is no longer all there is once something else has been changed.
+    const SAVED: &str = "已保存并通过官方 Xray 校验，下次连接生效";
+    Effect::new(move |_| {
+        let changed = draft.with(|draft| snapshot.with(|s| *draft != s.network));
+        if changed && message.with_untracked(|text| *text == tr(SAVED)) {
+            message.set(String::new());
+        }
+    });
     let save = move |_| {
         if working.get_untracked() {
             return;
@@ -335,7 +340,7 @@ pub fn NetworkPane(
                 Ok(s) => {
                     draft.set(s.network.clone());
                     snapshot.set(s);
-                    message.set(tr("已保存并通过官方 Xray 校验，下次连接生效").into())
+                    message.set(tr(SAVED).into())
                 }
                 Err(e) => error.set(e),
             }

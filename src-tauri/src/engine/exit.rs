@@ -510,6 +510,16 @@ mod tests {
         let lines = engine.route(false).unwrap().1;
         let names: Vec<&str> = lines.iter().map(|(_, name)| name.as_str()).collect();
         assert_eq!(names, ["A", "B"]);
+        // The page tells a pair that cannot work from one that needs no second hop.
+        let shown = |engine: &mut Engine| {
+            let exit = engine.snapshot().final_exit.unwrap();
+            (exit.behind, exit.unfit)
+        };
+        assert_eq!(shown(&mut engine), (true, false));
+        engine.select(&near).unwrap();
+        assert_eq!(shown(&mut engine), (false, true));
+        engine.select(&far).unwrap();
+        assert_eq!(shown(&mut engine), (false, false));
         // Turning the exit off answers the message that asked for it.
         engine.set_final_exit(None).unwrap();
         assert!(engine.snapshot().error.is_none());

@@ -417,7 +417,8 @@ pub(crate) async fn add_subscription(
             .map_err(|_| "无法定位私有订阅目录")?;
         let engine = state.0.clone();
         tauri::async_runtime::spawn_blocking(move || {
-            subscriptions::add(&root, &engine, &url, &name)
+            let sources = subscriptions::add(&root, &engine, &url, &name)?;
+            subscriptions::answer(sources, &subscriptions::source_id(&url)?)
         })
         .await
         .map_err(|_| "添加订阅任务未完成")?
@@ -442,9 +443,12 @@ pub(crate) async fn refresh_subscription(
             .app_data_dir()
             .map_err(|_| "无法定位私有订阅目录")?;
         let engine = state.0.clone();
-        tauri::async_runtime::spawn_blocking(move || subscriptions::refresh(&root, &engine, &id))
-            .await
-            .map_err(|_| "刷新订阅任务未完成")?
+        tauri::async_runtime::spawn_blocking(move || {
+            let sources = subscriptions::refresh(&root, &engine, &id)?;
+            subscriptions::answer(sources, &id)
+        })
+        .await
+        .map_err(|_| "刷新订阅任务未完成")?
     }
 }
 
@@ -617,14 +621,7 @@ pub(crate) async fn import_any(
         #[cfg(not(target_os = "ios"))]
         if let Some(url) = importer::subscription_candidate(&config_json)? {
             let sources = subscriptions::add(&root, &engine, &url, &name)?;
-            let id = subscriptions::source_id(&url)?;
-            if let Some(error) = sources
-                .iter()
-                .find(|source| source.id == id)
-                .and_then(|source| source.error.clone())
-            {
-                return Err(error);
-            }
+            subscriptions::answer(sources, &subscriptions::source_id(&url)?)?;
             return Ok(engine.lock().map_err(|_| "状态锁不可用")?.snapshot());
         }
         #[cfg(not(target_os = "ios"))]

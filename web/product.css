@@ -739,6 +739,7 @@ summary { list-style:none; }summary::-webkit-details-marker { display:none; }
 .geodata-transfer button { flex:0 0 auto; white-space:nowrap; }
 .connection-resources [data-destination=exit] .menu-detail { max-width:60%; }
 .connection-resources .menu-detail { padding-left:2px; }
+.subscription-failed { color:var(--error); }
 .subscription-all { display:grid; gap:12px; justify-items:start; }.subscription-all .field-help { margin:0; }
 .subscription-all .inline-label { display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 16px; width:100%; margin:0; }
 .subscription-all .inline-label select { width:auto; min-width:128px; margin:0; }.subscription-all>.secondary-button { margin:0 0 -4px -8px; }

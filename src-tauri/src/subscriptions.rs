@@ -201,6 +201,18 @@ mod desktop {
     pub fn list(root: &Path) -> Result<Vec<SubscriptionSummary>, String> {
         Ok(Store::load(root)?.list())
     }
+    /// The answer to a person who asked for one source. What went wrong is stored with the source,
+    /// which the page shows closed, and is said here as well.
+    pub fn answer(
+        sources: Vec<SubscriptionSummary>,
+        id: &str,
+    ) -> Result<Vec<SubscriptionSummary>, String> {
+        let mut found = sources.iter().filter(|source| source.id == id);
+        match found.find_map(|source| source.error.clone()) {
+            Some(error) => Err(error),
+            None => Ok(sources),
+        }
+    }
 
     pub(super) fn migrate(root: &Path) -> Result<(), String> {
         Store::load(root).map(|_| ())
@@ -615,8 +627,11 @@ mod desktop {
         let Some((state, number)) = connection else {
             return Turn::Busy;
         };
-        if ["connecting", "reconnecting", "disconnecting"].contains(&state.as_str()) {
-            return Turn::Busy;
+        match state.as_str() {
+            "connecting" | "reconnecting" | "disconnecting" => return Turn::Busy,
+            // The guard keeps the network closed, perhaps for hours.
+            "blocked" => return Turn::Idle,
+            _ => {}
         }
         let Ok(mut store) = Store::load(root) else {
             return Turn::Idle;
@@ -1136,7 +1151,7 @@ mod desktop {
             let count = || asked.load(Ordering::SeqCst);
             let before = count();
             let state = |text: &str| engine.lock().unwrap().pretend(text);
-            for waiting in ["disconnected", "connecting"] {
+            for waiting in ["disconnected", "connecting", "blocked"] {
                 state(waiting);
                 assert!(!turn(&root, &engine), "{waiting}");
             }
@@ -1219,7 +1234,7 @@ mod desktop {
 
 #[cfg(not(target_os = "ios"))]
 pub use desktop::{
-    add, checked, list, pause, refresh, remove, schedule, schedule_all, sources, start,
+    add, answer, checked, list, pause, refresh, remove, schedule, schedule_all, sources, start,
 };
 
 #[cfg(target_os = "android")]

@@ -621,7 +621,9 @@ impl Engine {
             .for_mode(mode)
             .validate_network(&self.network)?;
         self.store.mode = mode.into();
-        self.persist()
+        self.persist()?;
+        self.settled();
+        Ok(())
     }
     pub fn batch_profiles(
         &mut self,
@@ -1308,13 +1310,13 @@ impl Engine {
                     let node = self.store.node(&exit.id).filter(|node| exit::usable(node));
                     let selected = self.store.selected.as_deref();
                     let entry = selected.and_then(|id| self.store.node(id));
+                    let way = entry.map(|entry| self.store.exit_behind(entry));
                     FinalExit {
                         id: exit.id.clone(),
                         name: node.map_or(&exit.name, |node| &node.summary.name).clone(),
                         available: node.is_some(),
-                        behind: entry.is_some_and(|entry| {
-                            matches!(self.store.exit_behind(entry), Ok(Some(_)))
-                        }),
+                        behind: matches!(way, Some(Ok(Some(_)))),
+                        unfit: matches!(&way, Some(Err(error)) if error == exit::UNFIT),
                     }
                 }),
                 state: self.state.clone(),

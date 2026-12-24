@@ -26,6 +26,7 @@ pub fn VirtualPane(snapshot: RwSignal<Snapshot>, error: RwSignal<String>) -> imp
     let save = move |_| {
         busy.set(true);
         error.set(String::new());
+        message.set(String::new());
         spawn_local(async move {
             match rpc::<VirtualProfile>(
                 "save_virtual_profile",
@@ -68,6 +69,7 @@ pub fn VirtualPane(snapshot: RwSignal<Snapshot>, error: RwSignal<String>) -> imp
         }
         busy.set(true);
         error.set(String::new());
+        message.set(String::new());
         spawn_local(async move {
             match rpc::<String>(cmd, args).await {
                 Ok(v) => message.set(v),

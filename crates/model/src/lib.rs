@@ -38,6 +38,8 @@ pub struct FinalExit {
     pub available: bool,
     /// The selected node leads to it. False when that node already is the exit.
     pub behind: bool,
+    /// The selected node cannot lead to it. Nothing connects with these two.
+    pub unfit: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]

@@ -177,8 +177,9 @@ fn general(cause: &str) -> Option<&'static str> {
         }
         "E_ANDROID_PERMISSION_PENDING" => "正在等待 VPN 权限确认。",
         "E_ANDROID_LOCAL_NETWORK" => "此节点位于本地网络，需要允许本地网络权限。",
-        "E_ANDROID_CONFIG" | "E_ANDROID_CONFIG_SIZE" | "E_ANDROID_CORE_START" => {
-            "节点配置无法用于 Android VPN。"
+        "E_ANDROID_CONFIG" | "E_ANDROID_CONFIG_SIZE" => "节点配置无法用于 Android VPN。",
+        "E_ANDROID_CORE_START" => {
+            "内核未能启动：节点配置无法使用，或本地代理端口已被其他应用占用。"
         }
         "E_ANDROID_PACKAGE_NAME" => {
             "应用包名格式不正确，请每行填写一个完整包名，例如 com.example.app。"
