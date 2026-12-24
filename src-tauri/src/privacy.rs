@@ -38,10 +38,12 @@ pub(crate) fn purge_runtime_configs(root: &Path) -> Result<(), String> {
         let entry = entry.map_err(|_| "E_PRIVACY_RUNTIME")?;
         let name = entry.file_name();
         let Some(name) = name.to_str() else { continue };
-        let generated = name
-            .strip_prefix("config-")
+        let generated = ["config-", "validate-"]
+            .iter()
+            .find_map(|kind| name.strip_prefix(kind))
             .and_then(|v| v.strip_suffix(".json"))
             .is_some_and(|v| !v.is_empty() && v.bytes().all(|b| b.is_ascii_digit()));
+        // Up to 0.1.18 every check used the same name.
         if generated || name == "validate.json" {
             match std::fs::remove_file(entry.path()) {
                 Ok(()) => (),
@@ -99,6 +101,7 @@ mod tests {
         std::fs::create_dir_all(&runtime).unwrap();
         for name in [
             "config-1.json",
+            "validate-0.json",
             "validate.json",
             "ready.json",
             "endpoint-cache.json",
@@ -115,6 +118,7 @@ mod tests {
         assert!(!path.exists());
         purge_runtime_configs(&root).unwrap();
         assert!(!runtime.join("config-1.json").exists());
+        assert!(!runtime.join("validate-0.json").exists());
         assert!(!runtime.join("validate.json").exists());
         for name in [
             "ready.json",

@@ -86,7 +86,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
  case 'restore_backup':fixture.snapshot.network.mtu=1400;return {{snapshot:fixture.snapshot,language:null,theme:null,leftOut:0,waiting:2,keptStart:false}};
  case 'get_subscriptions':return fixture.subscriptions??=[{{id:'fixture-source',name:'离线订阅',count:1,lastUpdated:null,error:null,traffic:{{upload:null,download:null,total:null,expire:null}},updateIntervalHours:null,cadence:'manual',nextUpdate:null,requestOptions:{{userAgent:'',allowInsecure:false}}}}];
  case 'set_all_subscription_schedules':for(const s of fixture.subscriptions)s.cadence=args.cadence;return structuredClone(fixture.subscriptions);
- case 'refresh_subscription':if(args.id==='in-use')throw Error('正在使用的线路有变化，断开连接后再更新此订阅');fixture.subscriptions.find(s=>s.id===args.id).error=args.id==='broken'?'订阅下载失败，请检查网址和网络':null;return structuredClone(fixture.subscriptions);
+ case 'refresh_subscription':if(fixture.slow)await new Promise(done=>setTimeout(done,fixture.slow));if(args.id==='in-use')throw Error('正在使用的线路有变化，断开连接后再更新此订阅');fixture.subscriptions.find(s=>s.id===args.id).error=args.id==='broken'?'订阅下载失败，请检查网址和网络':null;return structuredClone(fixture.subscriptions);
  case 'get_speed_status':return {{phase:'idle',completedBytes:0,totalBytes:0,currentMbps:null,elapsedMs:0,error:null}};
  case 'get_virtual_profile':return {virtual_profile};
  case 'tor_status':return {{installed:true,bundled:true,version:'16.0.2'}};
@@ -561,6 +561,30 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
             "最终出口节点已不存在；请重新选择，或关闭最终出口"
         );
         eval(c, session, "fixture.snapshot.selectedId='exit-full'");
+        // A chosen exit without a first node is no direct way.
+        eval(
+            c,
+            session,
+            "(()=>{fixture.first=fixture.snapshot.selectedId;fixture.snapshot.selectedId=null;fixture.snapshot.finalExit={id:'exit-a',name:'JPN-TYO-A1',country:'JP',available:true,behind:false};return true})()",
+        );
+        click(c, session, "连接");
+        std::thread::sleep(Duration::from_millis(1100));
+        click(c, session, "最终出口");
+        pause();
+        assert_eq!(
+            eval(
+                c,
+                session,
+                "[...document.querySelectorAll('.exit-path li')].map(e=>e.textContent)"
+            ),
+            json!(["此设备", "选择节点", "JPN-TYO-A1", "网站"])
+        );
+        shot(c, session, output, "exit-without-node.png");
+        eval(
+            c,
+            session,
+            "(()=>{fixture.snapshot.selectedId=fixture.first;return true})()",
+        );
         // Stored last, a complete configuration still leads the default order of the nodes.
         click(c, session, "连接");
         click(c, session, "节点与订阅");
@@ -632,6 +656,27 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
                 );
                 std::thread::sleep(Duration::from_millis(1100));
             }
+        }
+        for (state, wanted) in [
+            ("connected", false),
+            ("disconnecting", false),
+            ("error", true),
+        ] {
+            eval(
+                c,
+                session,
+                &format!(
+                    "(()=>{{fixture.kept=structuredClone(fixture.snapshot);Object.assign(fixture.snapshot,{{state:'{state}',guardActive:true,recoveryPending:true}});return true}})()"
+                ),
+            );
+            std::thread::sleep(Duration::from_millis(1100));
+            let shown = "document.querySelector('.guard-banner')!==null";
+            assert_eq!(eval(c, session, shown), wanted, "{state}");
+            eval(
+                c,
+                session,
+                "(()=>{fixture.snapshot=fixture.kept;return true})()",
+            );
         }
         eval(
             c,
@@ -753,18 +798,15 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
     /// The bar follows the bytes, can be stopped, and is gone when nothing runs.
     /// One plan and one button for all subscriptions.
     fn subscriptions(c: &mut Cdp, session: &str, output: &Path) {
+        let tab = "[...document.querySelectorAll('button')].filter(b=>b.getClientRects().length).find(b=>b.textContent.trim()==='订阅').click()";
         eval(
             c,
             session,
-            "(()=>{fixture.kept=fixture.subscriptions;const base=fixture.subscriptions[0];const more=(id,cadence)=>({...structuredClone(base),id,name:id,cadence});fixture.subscriptions=[more('first','manual'),more('second','weekly'),more('broken','manual'),more('in-use','manual')];return true})()",
+            "(()=>{fixture.slow=600;fixture.kept=fixture.subscriptions;const base=fixture.subscriptions[0];const more=(id,cadence)=>({...structuredClone(base),id,name:id,cadence});fixture.subscriptions=[more('first','manual'),more('second','weekly'),more('broken','manual'),more('in-use','manual')];return true})()",
         );
         click(c, session, "连接");
         click(c, session, "节点与订阅");
-        eval(
-            c,
-            session,
-            "[...document.querySelectorAll('button')].filter(b=>b.getClientRects().length).find(b=>b.textContent.trim()==='订阅').click()",
-        );
+        eval(c, session, tab);
         std::thread::sleep(Duration::from_millis(500));
         let plan = "document.querySelector('.subscription-all select').value";
         // Different plans have no common value to show. Choosing one gives it to all of them.
@@ -781,12 +823,38 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
             json!(["daily", "daily", "daily", "daily"])
         );
         shot(c, session, output, "subscriptions-all.png");
+        // Updating reads the list again, which would drop request options that are not saved.
+        let locked = "[document.querySelector('.subscription-all select').disabled,document.querySelector('.subscription-all button').disabled,document.querySelector('.subscription-all').textContent.includes('请求设置有未保存的修改')]";
+        for (agent, wanted) in [("MyAgent/1.0", true), ("", false)] {
+            eval(
+                c,
+                session,
+                &format!(
+                    "(()=>{{const i=document.querySelector('.subscription-card input[maxlength=\"512\"]');i.value='{agent}';i.dispatchEvent(new Event('input',{{bubbles:true}}));return true}})()"
+                ),
+            );
+            pause();
+            assert_eq!(eval(c, session, locked), json!([wanted, wanted, wanted]));
+        }
         eval(
             c,
             session,
             "[...document.querySelectorAll('.subscription-all button')].find(b=>b.textContent==='全部更新').click()",
         );
-        std::thread::sleep(Duration::from_millis(700));
+        // The work goes on when the page is left, and the next visit shows how far it is.
+        std::thread::sleep(Duration::from_millis(300));
+        click(c, session, "连接");
+        std::thread::sleep(Duration::from_millis(500));
+        click(c, session, "节点与订阅");
+        eval(c, session, tab);
+        pause();
+        let running = eval(
+            c,
+            session,
+            "[document.querySelector('.subscription-all button').textContent.startsWith('正在更新 '),document.querySelector('.subscription-all button').disabled]",
+        );
+        assert_eq!(running, json!([true, true]));
+        std::thread::sleep(Duration::from_millis(2500));
         assert_eq!(
             eval(
                 c,
@@ -802,7 +870,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         eval(
             c,
             session,
-            "(()=>{fixture.subscriptions=fixture.kept;return true})()",
+            "(()=>{fixture.subscriptions=fixture.kept;fixture.slow=0;return true})()",
         );
         click(c, session, "连接");
     }

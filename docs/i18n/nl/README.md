@@ -8,7 +8,7 @@ Onafhankelijk ontwikkeld en onderhouden door één ontwikkelaar: **[OpenGodAI (@
 
 Een VPN-client voor verschillende apparaten, met negen interfacetalen.
 
-**0.1.20** · [Kies je download](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/latest)
+**0.1.20** · [Kies uw download](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/latest)
 
 Installatiebestanden, bijbehorende broncode en verificatiebestanden staan op de GitHub-releasepagina.
 
@@ -16,14 +16,14 @@ Installatiebestanden, bijbehorende broncode en verificatiebestanden staan op de 
 
 Functies hangen af van de geïnstalleerde versie en platformondersteuning.
 
-- Verbinding: nodes en abonnementen samen beheren, met importeren, zoeken en groepen. Werk alle abonnementen met één knop of volgens een schema bij. Op de desktop controleer je met één klik de latentie van alle nodes. Een tweede node kan als laatste uitgang dienen.
+- Verbinding: nodes en abonnementen samen beheren, met importeren, zoeken en groepen. Werk alle abonnementen met één knop of volgens een schema bij. Op de desktop controleert u met één klik de latentie van alle nodes. Een tweede node kan als laatste uitgang dienen.
 - Statistieken: snelheid, verkeer per lijn, toegepaste regels en benaderde domeinen van de huidige sessie, alleen in het geheugen en gewist bij het verbreken.
 - Werkruimte: netwerkdiagnose en een virtuele browser.
 - Instellingen: netwerk, DNS, routering, thema’s en negen talen; productinformatie, updates en privacy staan bij elkaar. Gegevens zijn te bewaren in een met wachtwoord versleuteld bestand en te herstellen.
 - Land- en regiovlaggen behouden hun oorspronkelijke verhoudingen. Sleep het ei of de duif zonder een verbinding te starten.
 - Wissel van node via het systeemvak; groen betekent dat de verbinding van de huidige node is geverifieerd.
 
-## Kies je download
+## Kies uw download
 
 | Besturingssysteem | Processor | Versie | Installatiepakket |
 | --- | --- | --- | --- |
@@ -40,11 +40,11 @@ Controleer voor installatie het besturingssysteem, de processor en de versievere
 
 **macOS:** macOS 13.0+ · Open de DMG of pak de ZIP uit en verplaats de app naar Programma’s.
 
-**Android:** Android 8.0+ · Installeer de ARM64-APK en volg de systeemmeldingen voor installatie en VPN-toestemming. Versie 0.1.16 en later kun je direct bijwerken. Versie 0.1.15 en ouder gebruiken een andere ondertekening: exporteer de configuratie, verwijder de app en installeer opnieuw.
+**Android:** Android 8.0+ · Installeer de ARM64-APK en volg de systeemmeldingen voor installatie en VPN-toestemming. Versie 0.1.16 en later kunt u direct bijwerken. Versie 0.1.15 en ouder gebruiken een andere ondertekening: exporteer de configuratie, verwijder de app en installeer opnieuw.
 
-**Windows:** Kies het x64- of ARM64-installatieprogramma voor je apparaat en volg de installatiestappen.
+**Windows:** Kies het x64- of ARM64-installatieprogramma voor uw apparaat en volg de installatiestappen.
 
-**Linux:** Kies één opdracht hieronder die bij je distributie en processor past. Een grafisch bureaublad en de vermelde afhankelijkheden zijn vereist.
+**Linux:** Kies één opdracht hieronder die bij uw distributie en processor past. Een grafisch bureaublad en de vermelde afhankelijkheden zijn vereist.
 
 ```sh
 # x64
@@ -60,7 +60,7 @@ sudo dnf install ./OpenGodAI-FreeVPN-Linux-arm64.rpm
 
 ## Verbinding maken
 
-1. Importeer eigen of toegestane nodes of voeg een abonnementslink van je aanbieder toe.
+1. Importeer eigen of toegestane nodes of voeg een abonnementslink van uw aanbieder toe.
 2. Een node selecteren maakt verbinding. Tik op het ei of de duif om te verbinden of te verbreken; een andere node selecteren verbreekt en herstelt de verbinding.
 3. Android Terug verwerkt eerst het toetsenbord, vensters en niet-opgeslagen wijzigingen en gaat daarna een pagina terug. Op de startpagina gaat de app naar de achtergrond.
 

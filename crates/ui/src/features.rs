@@ -84,6 +84,24 @@ fn cadence(value: &str) -> String {
     }
 }
 
+/// What the subscription page is doing. It belongs to the application, so that leaving the page
+/// loses neither the progress nor the result.
+#[derive(Clone, Copy)]
+pub(crate) struct SubscriptionWork {
+    running: RwSignal<bool>,
+    progress: RwSignal<Option<(usize, usize)>>,
+    notice: RwSignal<String>,
+}
+impl SubscriptionWork {
+    pub(crate) fn new() -> Self {
+        Self {
+            running: RwSignal::new(false),
+            progress: RwSignal::new(None),
+            notice: RwSignal::new(String::new()),
+        }
+    }
+}
+
 #[component]
 pub fn SubscriptionsPane(
     snapshot: RwSignal<Snapshot>,
@@ -92,14 +110,33 @@ pub fn SubscriptionsPane(
 ) -> impl IntoView {
     let sources = RwSignal::new(Vec::<Subscription>::new());
     let expanded = RwSignal::new(std::collections::BTreeSet::<String>::new());
-    let working = RwSignal::new(false);
+    let SubscriptionWork {
+        running: working,
+        progress,
+        notice,
+    } = expect_context();
+    // A result goes with the page that showed it. One that comes later waits for the next visit.
+    on_cleanup(move || {
+        if !working.get_untracked() {
+            notice.set(String::new());
+        }
+    });
     let url = RwSignal::new(String::new());
 
     let name = RwSignal::new(String::new());
     crate::navigation::track_draft("subscription", move || {
         !url.get().is_empty() || !name.get().is_empty()
     });
-    let notice = RwSignal::new(String::new());
+    // Reading the list again drops request options that are typed but not saved.
+    let drafts = use_context::<crate::navigation::DraftGuard>();
+    let unsaved = Memo::new(move |_| {
+        drafts.is_some_and(|drafts| {
+            drafts.dirty.with(|keys| {
+                let mut keys = keys.iter();
+                keys.any(|key| key.starts_with("subscription-options:"))
+            })
+        })
+    });
     // Sources of complete configurations lead this list too, as those entries do among the nodes.
     let leading = Memo::new(move |_| {
         let ids = sources.with(|list| list.iter().map(|s| s.id.clone()).collect::<Vec<_>>());
@@ -153,9 +190,7 @@ pub fn SubscriptionsPane(
                 }
                 Err(e) => {
                     error.set(e);
-                    if let Ok(v) = rpc::<Vec<Subscription>>("get_subscriptions", json!({})).await {
-                        sources.set(v);
-                    }
+                    refresh.update(|n| *n += 1);
                 }
             }
             working.set(false);
@@ -168,7 +203,6 @@ pub fn SubscriptionsPane(
             list.iter().all(|s| s.cadence == first).then_some(first)
         })
     });
-    let progress = RwSignal::new(None::<(usize, usize)>);
     let update_all = move |_| {
         if working.get_untracked() {
             return;
@@ -178,33 +212,34 @@ pub fn SubscriptionsPane(
         working.set(true);
         error.set(String::new());
         notice.set(String::new());
-        // Goes on when the page is left.
         spawn_local(async move {
             let (mut done, mut failed, mut in_use) = (0, 0, 0);
             for (index, id) in ids.iter().enumerate() {
-                progress.try_set(Some((index + 1, ids.len())));
+                progress.set(Some((index + 1, ids.len())));
                 match rpc::<Vec<Subscription>>("refresh_subscription", json!({"id":id})).await {
                     Ok(list) => {
                         let refused = list.iter().any(|s| &s.id == id && s.error.is_some());
                         *(if refused { &mut failed } else { &mut done }) += 1;
-                        sources.try_set(list);
                     }
                     Err(cause) if cause == IN_USE => in_use += 1,
                     Err(_) => failed += 1,
                 }
+                // For whichever visit of the page is open by now.
+                refresh.update(|n| *n += 1);
             }
             if let Ok(value) = invoke("get_snapshot", json!({})).await {
                 snapshot.set(value);
             }
-            notice.try_set(outcome(done, failed, in_use));
-            progress.try_set(None);
-            working.try_set(false);
+            notice.set(outcome(done, failed, in_use));
+            progress.set(None);
+            working.set(false);
         });
     };
     view! {<section class="feature-pane subscription-pane">
-          <Show when=move||!sources.get().is_empty()><div class="feature-card subscription-all"><label class="inline-label">{move||tr("自动更新全部订阅")}<select prop:value=move||shared.get().unwrap_or("mixed".into()) disabled=move||working.get() on:change=move|e|operation("set_all_subscription_schedules",json!({"cadence":event_target_value(&e)}))><option value="mixed" disabled hidden=move||shared.get().is_some()>{move||tr("分别设置")}</option><option value="manual">{move || tr("手动")}</option><option value="daily">{move || tr("每日")}</option><option value="weekly">{move || tr("每周")}</option><option value="monthly">{move || tr("每月")}</option><option value="yearly">{move || tr("每年")}</option></select></label>
-          <p class="field-help">{move||if crate::desktop(&snapshot.get()){tr("到期后自动更新，连接期间也会进行。正在使用的线路有变化时，等断开连接后再更新。")}else{tr("打开应用后更新到期的订阅，连接期间也会进行。正在使用的线路有变化时，等断开连接后再更新。")}}</p>
-          <button class="secondary-button" disabled=move||working.get() on:click=update_all>{move||match progress.get(){Some((at,all))=>tf("正在更新 {}/{}",&[at.to_string(),all.to_string()]),None=>tr("全部更新")}}</button></div></Show>
+          <Show when=move||!sources.get().is_empty()><div class="feature-card subscription-all"><label class="inline-label">{move||tr("自动更新全部订阅")}<select prop:value=move||shared.get().unwrap_or("mixed".into()) disabled=move||working.get()||unsaved.get() on:change=move|e|operation("set_all_subscription_schedules",json!({"cadence":event_target_value(&e)}))><option value="mixed" disabled hidden=move||shared.get().is_some()>{move||tr("分别设置")}</option><option value="manual">{move || tr("手动")}</option><option value="daily">{move || tr("每日")}</option><option value="weekly">{move || tr("每周")}</option><option value="monthly">{move || tr("每月")}</option><option value="yearly">{move || tr("每年")}</option></select></label>
+          <p class="field-help">{move||if crate::desktop(&snapshot.get()){tr("按上面的周期自动更新，连接期间也会进行。正在使用的线路有变化时，等断开连接后再更新。")}else{tr("应用打开时按上面的周期更新，连接期间也会进行。正在使用的线路有变化时，等断开连接后再更新。")}}</p>
+          <Show when=move||unsaved.get()><p class="field-help">{move||tr("请求设置有未保存的修改，请先保存或撤销。")}</p></Show>
+          <button class="secondary-button" disabled=move||working.get()||unsaved.get() on:click=update_all>{move||match progress.get(){Some((at,all))=>tf("正在更新 {}/{}",&[at.to_string(),all.to_string()]),None=>tr("全部更新")}}</button></div></Show>
           <Show when=move || adding.get()><div class="feature-card subscription-create"><div class="card-title"><h4>{move || tr("添加订阅")}</h4><button class="secondary-button" disabled=move || working.get() on:click=move |_| adding.set(false)>{move || tr("收起")}</button></div><div class="form-grid"><label>{move || tr("订阅名称")}<input placeholder=move || tr("可选，优先读取服务商名称") prop:value=move||name.get() on:input=move|e|name.set(event_target_value(&e))/></label><label>{move || tr("订阅链接")}<input type="password" autocomplete="off" placeholder="https://…" prop:value=move||url.get() on:input=move|e|url.set(event_target_value(&e))/></label></div><button class="primary-button" disabled=move||working.get()||url.get().trim().is_empty() on:click=move |_|operation("add_subscription",json!({"url":url.get(),"name":name.get()}))>{move||if working.get(){tr("处理中…")}else{tr("添加订阅")}}</button></div></Show>
           <Show when=move||!notice.get().is_empty()><p class="success-message">{move||crate::i18n::status(&notice.get())}</p></Show>
           <Show when=move||sources.get().is_empty()&&!adding.get()><div class="feature-card empty-state"><button class="primary-button" on:click=move |_| adding.set(true)>{move || tr("添加订阅")}</button></div></Show>
@@ -683,6 +718,10 @@ mod tests {
     #[test]
     fn the_result_of_updating_all_names_only_what_occurred() {
         assert_eq!(outcome(12, 0, 0), "已更新 12 条订阅");
+        assert_eq!(
+            crate::i18n::translate("已更新 {} 条订阅", crate::i18n::Language::English),
+            "Subscriptions updated: {}"
+        );
         assert_eq!(
             outcome(9, 2, 1),
             "已更新 9 条订阅 · 2 条更新失败，原有节点已保留 · 1 条正在使用，断开连接后再更新"

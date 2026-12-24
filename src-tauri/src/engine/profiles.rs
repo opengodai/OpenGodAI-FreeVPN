@@ -66,11 +66,15 @@ impl Store {
     /// exit, each with its content.
     pub(super) fn in_use(&self) -> (Option<&str>, Vec<(&str, &Value, Option<&Value>)>) {
         let selected = self.selected.as_deref();
-        let mut nodes = match selected.and_then(|id| self.node(id)) {
+        let entry = selected.and_then(|id| self.node(id));
+        let mut nodes = match entry {
             Some(entry) if entry.summary.automatic => auto::lines(self, entry),
             entry => entry.into_iter().collect(),
         };
-        nodes.extend(self.exit.as_ref().and_then(|exit| self.node(&exit.id)));
+        // A complete configuration brings its own ways out and does not lead to the exit.
+        let used = entry.is_some_and(|entry| !matches!(self.exit_behind(entry), Ok(None)));
+        let exit = self.exit.as_ref().filter(|_| used);
+        nodes.extend(exit.and_then(|exit| self.node(&exit.id)));
         let nodes = nodes.into_iter().map(|node| {
             let id = node.summary.id.as_str();
             (id, &node.outbound, node.full_config.as_ref())

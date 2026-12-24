@@ -209,12 +209,11 @@ pub(crate) async fn measure_latency(
 
 #[tauri::command]
 pub(crate) async fn save_network(
-    app: tauri::AppHandle,
     settings: ai_free_vpn_model::NetworkSettings,
     state: State<'_, AppState>,
 ) -> Result<Snapshot, String> {
     let engine = state.0.clone();
-    let snapshot = tauri::async_runtime::spawn_blocking(move || {
+    tauri::async_runtime::spawn_blocking(move || {
         // Switching a rule on can need data that is not on this device, for example after settings
         // came from a backup. Rules that wait for theirs already do not make other saves wait.
         #[cfg(not(target_os = "ios"))]
@@ -233,9 +232,7 @@ pub(crate) async fn save_network(
         Ok(engine.snapshot())
     })
     .await
-    .map_err(|_| "网络设置保存任务未完成")??;
-    crate::forget_outcome(&app);
-    Ok(snapshot)
+    .map_err(|_| "网络设置保存任务未完成")?
 }
 
 #[tauri::command]
@@ -544,16 +541,16 @@ pub(crate) async fn set_final_exit(
 ) -> Result<Snapshot, String> {
     let engine = state.0.clone();
     #[cfg(target_os = "android")]
-    crate::forget_session(app.clone(), &engine).await?;
-    let snapshot = tauri::async_runtime::spawn_blocking(move || {
+    crate::forget_session(app, &engine).await?;
+    #[cfg(not(target_os = "android"))]
+    let _ = app;
+    tauri::async_runtime::spawn_blocking(move || {
         let mut engine = engine.lock().map_err(|_| "状态锁不可用")?;
         engine.set_final_exit(id.as_deref())?;
-        Ok::<_, String>(engine.snapshot())
+        Ok(engine.snapshot())
     })
     .await
-    .map_err(|_| "E_STATE_BUSY")??;
-    crate::forget_outcome(&app);
-    Ok(snapshot)
+    .map_err(|_| "E_STATE_BUSY")?
 }
 
 #[tauri::command]

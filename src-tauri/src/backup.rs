@@ -573,7 +573,6 @@ pub async fn restore_backup(
         .await
         .map_err(|_| "E_STATE_BUSY")??;
     *opened()? = None;
-    crate::forget_outcome(&app);
     // Everything is in place; a menu that keeps its old language is no reason to report failure.
     #[cfg(target_os = "android")]
     if let Some(language) = &restored.language {

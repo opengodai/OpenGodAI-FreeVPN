@@ -110,22 +110,32 @@ mod desktop {
     };
     use reqwest::header::HeaderMap;
     use std::{
-        collections::BTreeSet,
+        collections::BTreeMap,
         path::Path,
         sync::{
-            Arc, Mutex,
+            Arc, Condvar, Mutex,
             atomic::{AtomicBool, Ordering},
         },
-        time::{Duration, SystemTime, UNIX_EPOCH},
+        time::{Duration, Instant, SystemTime, UNIX_EPOCH},
     };
 
+    const UNUSABLE: &str = "订阅节点未更新；请确认订阅包含有效的官方 Xray 节点。原有节点已保留";
+    /// Up to 0.1.18 an update could not run beside a connection, and the stored message said so.
+    const FORMER: &str =
+        "订阅节点未更新；请先断开连接并确认订阅包含有效的官方 Xray 节点。原有节点已保留";
     const MAX_SOURCES: usize = 128;
     const MAX_STORE: u64 = 4 * 1024 * 1024;
     // Operations serialize while network I/O runs, but the Engine mutex is acquired only
     // for the final commit. Listing reads the atomically replaced file without this lock.
     static OPERATION: Mutex<()> = Mutex::new(());
-    /// Sources whose update would change the line in use. They wait for the connection to end.
-    static WAITING: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+    /// Sources the scheduler leaves out for now, although their date has come.
+    static HELD: Mutex<BTreeMap<String, Hold>> = Mutex::new(BTreeMap::new());
+    enum Hold {
+        /// The update would change the line in use, as long as this connection lasts.
+        Line(u64),
+        /// Its result could not be stored: how often in a row, and when to try again.
+        Storage(u32, Instant),
+    }
     /// Whether the scheduler found a connection when it last looked.
     static CONNECTED: AtomicBool = AtomicBool::new(false);
 
@@ -144,7 +154,8 @@ mod desktop {
     struct Store {
         #[serde(default)]
         sources: Vec<Source>,
-        /// The plan last chosen for all of them. A new subscription starts with it.
+        /// The plan last chosen for all of them. A new subscription starts with it when the
+        /// present ones differ.
         #[serde(default)]
         cadence: Cadence,
     }
@@ -156,13 +167,18 @@ mod desktop {
             else {
                 return Ok(Self::default());
             };
-            let store: Self =
+            let mut store: Self =
                 serde_json::from_slice(&record.bytes).map_err(|_| "订阅文件损坏；未覆盖原文件")?;
             if store.sources.len() > MAX_SOURCES {
                 return Err("订阅数量超过限制".into());
             }
             crate::secure_store::migrate(root, "sources.json", &record)
                 .map_err(|e| e.to_string())?;
+            for source in &mut store.sources {
+                if source.summary.error.as_deref() == Some(FORMER) {
+                    source.summary.error = Some(UNUSABLE.into());
+                }
+            }
             Ok(store)
         }
 
@@ -252,6 +268,12 @@ mod desktop {
         }
         let id = crate::digest::hash(url.as_bytes())[..24].to_string();
         let custom_name = !name.trim().is_empty();
+        // The page shows the plan all sources share as the plan for all. A new one joins it.
+        let mut plans = store.sources.iter().map(|source| source.summary.cadence);
+        let shared = plans
+            .next()
+            .filter(|first| plans.all(|plan| plan == *first));
+        let cadence = shared.unwrap_or(store.cadence);
         let name = clean_name(name).unwrap_or_else(|| "我的订阅".into());
         store.sources.push(Source {
             url,
@@ -267,8 +289,10 @@ mod desktop {
                 error: None,
                 traffic: Traffic::default(),
                 update_interval_hours: None,
-                cadence: store.cadence,
-                next_update: None,
+                cadence,
+                // The first download follows now. If the application ends before it does, the
+                // scheduler makes up for it.
+                next_update: (cadence != Cadence::Manual).then(now),
             },
         });
         // Save the private source before attempting a download so failures can be retried.
@@ -294,7 +318,41 @@ mod desktop {
         Ok(store.list())
     }
 
+    /// Fetches and stores one source, and keeps account of what holds it back.
     fn update(
+        store: &mut Store,
+        index: usize,
+        engine: &Arc<Mutex<Engine>>,
+        root: &Path,
+    ) -> Result<(), String> {
+        let id = store.sources[index].summary.id.clone();
+        let result = renew(store, index, engine, root);
+        let mut held = HELD.lock().unwrap_or_else(|lock| lock.into_inner());
+        let hold = match &result {
+            Ok(()) => None,
+            Err(error) if error == IN_USE => {
+                let connection = engine
+                    .lock()
+                    .ok()
+                    .and_then(|mut engine| engine.connection());
+                connection.map(|(_, number)| Hold::Line(number))
+            }
+            Err(_) => {
+                let before = match held.get(&id) {
+                    Some(Hold::Storage(times, _)) => *times,
+                    _ => 0,
+                };
+                let pause = Duration::from_secs(delay(before + 1));
+                Some(Hold::Storage(before + 1, Instant::now() + pause))
+            }
+        };
+        match hold {
+            Some(hold) => held.insert(id, hold),
+            None => held.remove(&id),
+        };
+        result
+    }
+    fn renew(
         store: &mut Store,
         index: usize,
         engine: &Arc<Mutex<Engine>>,
@@ -330,30 +388,26 @@ mod desktop {
                     // No failure of the source: its present nodes stay until the connection ends.
                     Err(error) if error == IN_USE => return Err(error),
                     Err(_) => {
-                        source.summary.error = Some(
-                            "订阅节点未更新；请确认订阅包含有效的官方 Xray 节点。原有节点已保留"
-                                .into(),
-                        );
+                        source.summary.error = Some(UNUSABLE.into());
                         retry(source, now());
                         return store.save(root);
                     }
                 };
             source.summary.name = name;
             source.summary.count = count;
-            source.summary.last_updated = Some(
-                SystemTime::now()
-                    .duration_since(UNIX_EPOCH)
-                    .unwrap_or_default()
-                    .as_secs(),
-            );
+            let timestamp = now();
+            source.summary.last_updated = Some(timestamp);
             source.summary.error = None;
             source.summary.traffic = metadata.traffic;
             source.summary.update_interval_hours = metadata.interval;
             source.failures = 0;
+            // An anchor from a clock that was ahead would hold the plan until that day.
+            let anchor = source.schedule_anchor.filter(|anchor| *anchor <= timestamp);
+            source.schedule_anchor = Some(anchor.unwrap_or(timestamp));
             source.summary.next_update = next_due(
                 source.summary.cadence,
-                source.schedule_anchor.unwrap_or_else(now),
-                now(),
+                anchor.unwrap_or(timestamp),
+                timestamp,
             );
             store.save(root)
         })
@@ -394,10 +448,22 @@ mod desktop {
 
     fn retry(source: &mut Source, timestamp: u64) {
         source.failures = source.failures.saturating_add(1);
-        let delay = (300_u64.saturating_mul(1_u64 << source.failures.saturating_sub(1).min(8)))
-            .min(6 * 3600);
-        source.summary.next_update =
-            (source.summary.cadence != Cadence::Manual).then_some(timestamp.saturating_add(delay));
+        source.summary.next_update = (source.summary.cadence != Cadence::Manual)
+            .then_some(timestamp.saturating_add(delay(source.failures)));
+    }
+    /// Seconds until the next try after this many failures in a row.
+    fn delay(failures: u32) -> u64 {
+        (300_u64 << failures.saturating_sub(1).min(8)).min(6 * 3600)
+    }
+    /// A plan never gives a date further ahead than this many seconds.
+    fn longest(cadence: Cadence) -> u64 {
+        let days = match cadence {
+            Cadence::Daily => 2,
+            Cadence::Weekly => 8,
+            Cadence::Monthly => 32,
+            Cadence::Yearly | Cadence::Manual => 367,
+        };
+        days * 86400
     }
 
     fn next_calendar(cadence: Cadence, anchor: DateTime, after: DateTime) -> Option<DateTime> {
@@ -500,34 +566,74 @@ mod desktop {
         };
     }
 
-    /// Updates one source that is due. True when another one can follow at once.
-    fn tick(root: &Path, engine: &Arc<Mutex<Engine>>) -> bool {
+    /// Ends the pause between two looks.
+    static WAKE: (Mutex<bool>, Condvar) = (Mutex::new(false), Condvar::new());
+    /// A phone shows the application again, perhaps for less than a pause.
+    #[cfg(any(target_os = "android", test))]
+    pub fn wake() {
+        *WAKE.0.lock().unwrap_or_else(|lock| lock.into_inner()) = true;
+        WAKE.1.notify_one();
+    }
+    fn rest(pause: Duration) {
+        let woken = WAKE.0.lock().unwrap_or_else(|lock| lock.into_inner());
+        let woken = WAKE.1.wait_timeout_while(woken, pause, |woken| !*woken);
+        *woken.unwrap_or_else(|lock| lock.into_inner()).0 = false;
+    }
+    /// What one look at the sources came to.
+    #[derive(Debug, PartialEq)]
+    enum Turn {
+        Idle,
+        /// One source was asked. Another one can follow.
+        Asked,
+        /// It is not the moment: a connection starts or stops, or its state is not known yet.
+        Busy,
+    }
+    impl Turn {
+        fn pause(&self) -> Duration {
+            Duration::from_secs(match self {
+                Self::Idle => 60,
+                Self::Asked => 2,
+                Self::Busy => 3,
+            })
+        }
+    }
+    /// Updates one source that is due.
+    fn tick(root: &Path, engine: &Arc<Mutex<Engine>>) -> Turn {
         #[cfg(target_os = "android")]
         if !crate::android::active() {
-            return false;
+            return Turn::Idle;
         }
         // Do not queue work behind a manual download.
         let Ok(_operation) = OPERATION.try_lock() else {
-            return false;
+            return Turn::Idle;
         };
         next(root, engine)
     }
     /// The same for a caller that holds `OPERATION`.
-    fn next(root: &Path, engine: &Arc<Mutex<Engine>>) -> bool {
-        let Ok(mut store) = Store::load(root) else {
-            return false;
+    fn next(root: &Path, engine: &Arc<Mutex<Engine>>) -> Turn {
+        let connection = engine.try_lock().ok().and_then(|mut e| e.connection());
+        let Some((state, number)) = connection else {
+            return Turn::Busy;
         };
-        // An engine that is starting or stopping a connection is left alone.
-        let Ok(state) = engine.try_lock().map(|mut engine| engine.snapshot().state) else {
-            return false;
-        };
-        let mut waiting = WAITING.lock().unwrap_or_else(|lock| lock.into_inner());
-        match state.as_str() {
-            "connecting" | "reconnecting" | "disconnecting" => return false,
-            "disconnected" | "error" => waiting.clear(),
-            _ => {}
+        if ["connecting", "reconnecting", "disconnecting"].contains(&state.as_str()) {
+            return Turn::Busy;
         }
+        let Ok(mut store) = Store::load(root) else {
+            return Turn::Idle;
+        };
         let timestamp = now();
+        let mut replanned = false;
+        for source in &mut store.sources {
+            let cadence = source.summary.cadence;
+            let last = timestamp.saturating_add(longest(cadence));
+            if source.summary.next_update.is_some_and(|due| due > last) {
+                plan(source, cadence, timestamp);
+                replanned = true;
+            }
+        }
+        if replanned {
+            let _ = store.save(root);
+        }
         // What could not be reached before may be reachable by way of a new connection.
         let connected = state == "connected";
         if !CONNECTED.swap(connected, Ordering::AcqRel) && connected {
@@ -540,26 +646,32 @@ mod desktop {
                 *next = next.map(|due| due.min(timestamp));
             }
         }
-        let due = store.sources.iter().position(|source| {
-            let summary = &source.summary;
-            summary.cadence != Cadence::Manual
-                && summary.next_update.is_some_and(|due| due <= timestamp)
-                && !waiting.contains(&summary.id)
-        });
-        let Some(index) = due else {
-            return false;
+        let due = {
+            let mut held = HELD.lock().unwrap_or_else(|lock| lock.into_inner());
+            held.retain(|_, hold| match hold {
+                Hold::Line(seen) => connected && *seen == number,
+                Hold::Storage(..) => true,
+            });
+            let free = |id: &str| match held.get(id) {
+                Some(Hold::Line(_)) => false,
+                Some(Hold::Storage(_, until)) => *until <= Instant::now(),
+                None => true,
+            };
+            store.sources.iter().position(|source| {
+                let summary = &source.summary;
+                summary.cadence != Cadence::Manual
+                    && summary.next_update.is_some_and(|due| due <= timestamp)
+                    && free(&summary.id)
+            })
         };
-        let id = store.sources[index].summary.id.clone();
+        let Some(index) = due else {
+            return Turn::Idle;
+        };
         // One source at a time: between two of them the person's own actions get their turn.
         match update(&mut store, index, engine, root) {
-            Ok(()) => true,
-            Err(error) => {
-                let in_use = error == IN_USE;
-                if in_use {
-                    waiting.insert(id);
-                }
-                in_use
-            }
+            Ok(()) => Turn::Asked,
+            Err(error) if error == IN_USE => Turn::Asked,
+            Err(_) => Turn::Idle,
         }
     }
 
@@ -576,10 +688,9 @@ mod desktop {
                     let Some(engine) = engine.upgrade() else {
                         break;
                     };
-                    let more = tick(&root, &engine);
+                    let turn = tick(&root, &engine);
                     drop(engine);
-                    let pause = if more { 2 } else { 60 };
-                    std::thread::sleep(Duration::from_secs(pause));
+                    rest(turn.pause());
                 }
             })
             .map(|_| ())
@@ -815,7 +926,7 @@ mod desktop {
         static SCHEDULER: Mutex<()> = Mutex::new(());
         fn turn(root: &Path, engine: &Arc<Mutex<Engine>>) -> bool {
             let _operation = OPERATION.lock().unwrap();
-            next(root, engine)
+            next(root, engine) == Turn::Asked
         }
         const NEAR: &str = "trojan://synthetic@192.0.2.1:443?security=tls&sni=a.invalid#Near";
         const MOVED: &str = "trojan://synthetic@192.0.2.9:443?security=tls&sni=a.invalid#Near";
@@ -852,6 +963,17 @@ mod desktop {
             assert!(listed[2].cadence == Cadence::Daily && listed[2].next_update.is_some());
             let listed = schedule_all(&root, Cadence::Manual).unwrap();
             assert!(listed.iter().all(|s| s.next_update.is_none()));
+            // Plans set one by one count as well once they agree; otherwise the last choice for
+            // all of them does.
+            let plan = |id: &str, plan: Cadence| schedule(&root, id, plan).unwrap();
+            for source in &listed {
+                plan(&source.id, Cadence::Weekly);
+            }
+            let listed = add(&root, &engine, &format!("{first}/4"), "Fourth").unwrap();
+            assert!(listed[3].cadence == Cadence::Weekly);
+            plan(&listed[0].id, Cadence::Daily);
+            let listed = add(&root, &engine, &format!("{first}/5"), "Fifth").unwrap();
+            assert!(listed[4].cadence == Cadence::Manual);
             std::fs::remove_dir_all(root).unwrap();
         }
 
@@ -892,7 +1014,8 @@ mod desktop {
                 engine.lock().unwrap().snapshot().selected_id,
                 Some(near.clone())
             );
-            // A due update asks once, waits for the end of the connection, and then follows.
+            // The scheduler does not ask again during this connection. After it, it asks once more
+            // for every connection, even if the end passed between two looks, and then follows.
             for source in &mut store.sources {
                 source.summary.cadence = Cadence::Daily;
                 source.summary.next_update = Some(now());
@@ -901,6 +1024,10 @@ mod desktop {
             store.save(&root).unwrap();
             let count = || asked.load(std::sync::atomic::Ordering::SeqCst);
             let before = count();
+            assert!(!turn(&root, &engine));
+            assert_eq!(count() - before, 0);
+            engine.lock().unwrap().pretend("disconnected");
+            engine.lock().unwrap().pretend("connected");
             assert!(turn(&root, &engine));
             assert!(!turn(&root, &engine) && !turn(&root, &engine));
             assert_eq!(count() - before, 1);
@@ -914,6 +1041,82 @@ mod desktop {
             assert_eq!(selected.unwrap().name, "Near");
             assert_ne!(snapshot.selected_id, Some(near));
             std::fs::remove_dir_all(root).unwrap();
+        }
+
+        #[test]
+        fn what_cannot_be_stored_or_was_planned_with_a_wrong_clock_neither_repeats_nor_stops() {
+            let _alone = SCHEDULER.lock().unwrap_or_else(|lock| lock.into_inner());
+            let root = std::env::temp_dir().join(format!("freevpn-odd-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&root);
+            let engine = Arc::new(Mutex::new(
+                Engine::new(root.join("no-resource"), root.clone()).unwrap(),
+            ));
+            let lines = Arc::new(Mutex::new(vec![NEAR]));
+            let (url, asked) = provider(&lines);
+            add(&root, &engine, &format!("{url}/one"), "One").unwrap();
+            schedule_all(&root, Cadence::Weekly).unwrap();
+            let count = || asked.load(Ordering::SeqCst);
+            // The plan was made while the clock was more than a year ahead.
+            let mut store = Store::load(&root).unwrap();
+            let ahead = now() + 400 * 86400;
+            store.sources[0].schedule_anchor = Some(ahead);
+            store.sources[0].summary.last_updated = Some(ahead);
+            store.sources[0].summary.next_update = Some(ahead + 7 * 86400);
+            // A message of 0.1.18 is shown in the words of today.
+            store.sources[0].summary.error = Some(FORMER.into());
+            store.save(&root).unwrap();
+            assert_eq!(list(&root).unwrap()[0].error.as_deref(), Some(UNUSABLE));
+            let before = count();
+            assert!(turn(&root, &engine) && !turn(&root, &engine));
+            assert_eq!(count() - before, 1);
+            let source = Store::load(&root).unwrap().sources.remove(0);
+            assert!(source.schedule_anchor.unwrap() <= now());
+            assert!(source.summary.next_update.unwrap() < now() + 8 * 86400);
+            // The application ended during the first download of a new source.
+            let mut store = Store::load(&root).unwrap();
+            store.sources[0].summary.next_update = Some(now());
+            store.save(&root).unwrap();
+            assert!(turn(&root, &engine));
+            // Nothing can be written: the source is not fetched every minute.
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let mode = |mode| {
+                    let permissions = std::fs::Permissions::from_mode(mode);
+                    std::fs::set_permissions(&root, permissions).unwrap();
+                };
+                let mut store = Store::load(&root).unwrap();
+                store.sources[0].summary.next_update = Some(now());
+                store.save(&root).unwrap();
+                let before = count();
+                mode(0o500);
+                for _ in 0..3 {
+                    assert!(!turn(&root, &engine));
+                }
+                mode(0o700);
+                assert_eq!(count() - before, 1);
+                // An update by hand that succeeds ends the pause.
+                let id = list(&root).unwrap()[0].id.clone();
+                refresh(&root, &engine, &id).unwrap();
+                assert!(HELD.lock().unwrap().is_empty());
+            }
+            std::fs::remove_dir_all(root).unwrap();
+        }
+
+        #[test]
+        fn a_pause_ends_when_the_application_is_shown_again() {
+            let started = Instant::now();
+            rest(Duration::from_millis(30));
+            assert!(started.elapsed() >= Duration::from_millis(30));
+            let sleeper = std::thread::spawn(|| rest(Duration::from_secs(60)));
+            std::thread::sleep(Duration::from_millis(30));
+            wake();
+            sleeper.join().unwrap();
+            // A call that comes between two pauses is not lost, and counts once.
+            wake();
+            rest(Duration::from_secs(60));
+            rest(Duration::from_millis(30));
+            assert!(started.elapsed() < Duration::from_secs(30));
         }
 
         #[test]
@@ -1025,6 +1228,9 @@ mod desktop {
 pub use desktop::{
     add, checked, list, pause, refresh, remove, schedule, schedule_all, sources, start,
 };
+
+#[cfg(target_os = "android")]
+pub use desktop::wake;
 
 #[cfg(not(target_os = "ios"))]
 pub(crate) fn migrate(root: &std::path::Path) -> Result<(), String> {

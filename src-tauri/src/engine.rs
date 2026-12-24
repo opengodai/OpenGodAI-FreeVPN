@@ -44,6 +44,9 @@ pub struct Engine {
     /// Tags of the running ways out whose bytes are shown per policy.
     policies: Vec<String>,
     connect_ticket: std::sync::Arc<std::sync::atomic::AtomicU64>,
+    /// Counts the choices of other nodes or settings. What the last connection ended with says
+    /// nothing about them, so whoever shows it drops it when this number changes.
+    pub(crate) choices: u64,
 }
 fn core_generation(ready: &Value, helper: Option<u32>) -> u64 {
     // Older helpers report only the PID. The launch counter covers PID reuse
@@ -267,6 +270,7 @@ impl Engine {
             auto_lines: vec![],
             policies: vec![],
             connect_ticket: std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0)),
+            choices: 0,
         })
     }
 
@@ -281,7 +285,13 @@ impl Engine {
                 .map_err(|_| "无法写入私有配置".into())
         });
         match &result {
-            Ok(()) => self.committed_store = self.store.clone(),
+            Ok(()) => {
+                let other = self.store.in_use() != self.committed_store.in_use();
+                self.committed_store = self.store.clone();
+                if other && self.ensure_stopped().is_ok() {
+                    self.settled();
+                }
+            }
             Err(_) => self.store = self.committed_store.clone(),
         }
         result
@@ -369,6 +379,23 @@ impl Engine {
     #[cfg(test)]
     pub(crate) fn pretend(&mut self, state: &str) {
         self.state = state.into();
+        self.connect_ticket
+            .fetch_add(1, std::sync::atomic::Ordering::AcqRel);
+    }
+    /// The state, and a number that is another one for every connection. None as long as a phone
+    /// has not said yet whether its VPN runs beside this interface.
+    #[cfg(not(target_os = "ios"))]
+    pub(crate) fn connection(&mut self) -> Option<(String, u64)> {
+        #[cfg(target_os = "android")]
+        if self.mobile_publication.latest == 0 {
+            return None;
+        }
+        let state = self.snapshot().state;
+        #[cfg(target_os = "android")]
+        let number = self.mobile_generation;
+        #[cfg(not(target_os = "android"))]
+        let number = self.connection_revision();
+        Some((state, number))
     }
     pub(crate) fn ensure_stopped(&self) -> Result<(), String> {
         if self.child.is_some()
@@ -469,6 +496,9 @@ impl Engine {
             self.state = "disconnected".into();
         }
         self.error = None;
+        self.choices += 1;
+        #[cfg(target_os = "android")]
+        self.mobile_publication.settle();
     }
     /// `settings` without the switched-on rules whose data is not on this device. They must not
     /// count against a node or another setting. A connection keeps them and is refused.
@@ -1119,7 +1149,10 @@ impl Engine {
     }
     #[cfg(not(target_os = "android"))]
     fn validate_cli(&self, config: &Value) -> Result<(), String> {
-        let path = self.root.join("runtime/validate.json");
+        // A connection prepares its start beside everything else, so two checks can run at once.
+        static CHECKS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let check = CHECKS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let path = self.root.join(format!("runtime/validate-{check}.json"));
         private_write(
             &path,
             &serde_json::to_vec(&config).map_err(|_| "配置生成失败")?,
@@ -1377,6 +1410,7 @@ impl Engine {
                 auto_lines: vec![],
                 policies: vec![],
                 connect_ticket: current.connect_ticket.clone(),
+                choices: current.choices,
             };
             current.state = "connecting".into();
             current.error = None;
@@ -1954,6 +1988,11 @@ impl Engine {
         }
         self.state = status["state"].as_str().unwrap_or("disconnected").into();
         self.error = status["error"].as_str().map(str::to_owned);
+        #[cfg(target_os = "android")]
+        if self.state == "error" && self.mobile_publication.settled(&status) {
+            self.state = "disconnected".into();
+            self.error = None;
+        }
         // The VPN outlives this process. Name its lines again after a restart of the interface.
         if self.state == "connected" && self.auto_lines.is_empty() {
             // Tags count every line of the pool, also those the core refused.
@@ -1978,6 +2017,8 @@ impl Engine {
 struct JournalCursor {
     nonce: String,
     latest: u64,
+    /// The publication that was the last one when somebody chose other nodes or settings.
+    settled: u64,
 }
 
 #[cfg(any(target_os = "android", test))]
@@ -1997,6 +2038,13 @@ impl JournalCursor {
         }
         self.latest = order;
         true
+    }
+    /// The service keeps publishing the error of its last start. It is over from now on.
+    fn settle(&mut self) {
+        self.settled = self.latest;
+    }
+    fn settled(&self, status: &Value) -> bool {
+        self.settled > 0 && status["publication"].as_u64() == Some(self.settled)
     }
 }
 
@@ -2384,6 +2432,58 @@ mod tests {
     }
 
     #[test]
+    fn an_error_goes_with_the_nodes_it_was_about() {
+        let root = std::env::temp_dir().join(format!("freevpn-settled-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let mut engine = Engine::new(PathBuf::new(), root.clone()).unwrap();
+        let line = |name: &str, host: &str| json!({"tag":name,"protocol":"socks","settings":{"servers":[{"address":host,"port":1080}]}});
+        let import = |engine: &mut Engine, lines: Value| {
+            let source = json!({"outbounds":lines}).to_string();
+            engine.import_subscription(&source, "Group", "sub").unwrap();
+        };
+        let fail = |engine: &mut Engine| {
+            (engine.state, engine.error) = ("error".into(), Some("E_TIMEOUT".into()));
+            engine.choices
+        };
+        let near = line("Near", "192.0.2.1");
+        import(&mut engine, json!([near]));
+        // Another line beside the one that failed, and another name, change nothing about it.
+        let before = fail(&mut engine);
+        import(&mut engine, json!([near, line("Far", "192.0.2.2")]));
+        let id = engine.store.selected.clone().unwrap();
+        engine.rename(&id, "Mine").unwrap();
+        assert_eq!(engine.error.as_deref(), Some("E_TIMEOUT"));
+        assert_eq!(engine.choices, before);
+        // Its own server moved, it was edited, or it is gone.
+        import(
+            &mut engine,
+            json!([line("Near", "192.0.2.9"), line("Far", "192.0.2.2")]),
+        );
+        assert_eq!(
+            (engine.state.as_str(), &engine.error),
+            ("disconnected", &None)
+        );
+        assert_eq!(engine.choices, before + 1);
+        fail(&mut engine);
+        engine
+            .remove(&engine.store.selected.clone().unwrap())
+            .unwrap();
+        assert_eq!(
+            (engine.state.as_str(), &engine.error),
+            ("disconnected", &None)
+        );
+        // While a connection runs, its own message stays.
+        fail(&mut engine);
+        engine.state = "connected".into();
+        import(
+            &mut engine,
+            json!([line("Far", "192.0.2.2"), line("Third", "192.0.2.3")]),
+        );
+        assert_eq!(engine.error.as_deref(), Some("E_TIMEOUT"));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn android_state_rejects_older_rpc_and_journal_results() {
         let mut cursor = JournalCursor::default();
         let prior = json!({"nonce":"previous","publication":50,"state":"connected"});
@@ -2403,6 +2503,13 @@ mod tests {
         ));
         assert!(!cursor.accept(&stopped, true));
         assert_eq!(cursor.latest, 3);
+        // Another choice settles the last error, not the next one.
+        let mut cursor = JournalCursor::default();
+        let failed = |order: u64| json!({"nonce":"n","publication":order,"state":"error"});
+        assert!(cursor.accept(&failed(3), true) && !cursor.settled(&failed(3)));
+        cursor.settle();
+        assert!(cursor.accept(&failed(3), true) && cursor.settled(&failed(3)));
+        assert!(cursor.accept(&failed(4), true) && !cursor.settled(&failed(4)));
     }
 
     #[test]
@@ -2459,6 +2566,37 @@ mod tests {
         );
     }
 
+    #[cfg(all(unix, not(target_os = "android")))]
+    #[test]
+    fn checks_that_run_at_once_do_not_share_their_input() {
+        use std::os::unix::fs::PermissionsExt;
+        let root = std::env::temp_dir().join(format!("freevpn-checks-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        // Stands for the core: accepts a file that is still the same after a moment.
+        let core = root.join("core");
+        let script =
+            "#!/bin/sh\na=$(cat \"$4\") || exit 23\nsleep 0.1\n[ \"$a\" = \"$(cat \"$4\")\" ]\n";
+        fs::write(&core, script).unwrap();
+        fs::set_permissions(&core, fs::Permissions::from_mode(0o700)).unwrap();
+        // Opening the folder clears what a crash left behind, so all are open before the first.
+        let engines: Vec<_> = (0..6)
+            .map(|_| Engine::new(PathBuf::new(), root.clone()).unwrap())
+            .collect();
+        let checks: Vec<_> = engines
+            .into_iter()
+            .enumerate()
+            .map(|(number, mut engine)| {
+                engine.core = core.clone();
+                std::thread::spawn(move || engine.validate_value(&json!({"number":number})))
+            })
+            .collect();
+        for check in checks {
+            assert_eq!(check.join().unwrap(), Ok(()));
+        }
+        assert_eq!(fs::read_dir(root.join("runtime")).unwrap().count(), 0);
+        fs::remove_dir_all(root).unwrap();
+    }
     #[cfg(unix)]
     #[test]
     fn a_core_that_hangs_is_stopped_and_counts_as_no_answer() {

@@ -21,7 +21,9 @@ pub fn initialize(app: tauri::AppHandle) -> Result<(), std::io::Error> {
     Ok(())
 }
 pub fn set_active(active: bool) {
-    FOREGROUND.store(active, Ordering::Release);
+    if !FOREGROUND.swap(active, Ordering::AcqRel) && active {
+        crate::subscriptions::wake();
+    }
 }
 pub fn active() -> bool {
     FOREGROUND.load(Ordering::Acquire)

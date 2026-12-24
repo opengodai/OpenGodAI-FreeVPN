@@ -294,6 +294,7 @@ fn App() -> impl IntoView {
     provide_context(home::DovePosition(RwSignal::new(None)));
     let subscription_refresh = RwSignal::new(0_u64);
     provide_context(SubscriptionRefresh(subscription_refresh));
+    provide_context(features::SubscriptionWork::new());
     let snapshot = RwSignal::new(Snapshot::default());
     nodes::initialize_probes(snapshot);
     let error = RwSignal::new(String::new());
@@ -431,6 +432,15 @@ fn App() -> impl IntoView {
         s.profiles.into_iter().find(|p| Some(&p.id) == id.as_ref())
     };
     let active = move || snapshot.get().state == "connected";
+    // Every session leaves a record until it has ended completely. The notice is for one that ended
+    // without that, not for the seconds of an ordinary disconnect.
+    let interrupted = move || {
+        snapshot.with(|s| {
+            (s.guard_active || s.recovery_pending)
+                && ["disconnected", "error", "blocked"].contains(&s.state.as_str())
+                && !s.operation.active()
+        })
+    };
     let connecting =
         move || ["connecting", "reconnecting"].contains(&snapshot.get().state.as_str());
     let edit_name = RwSignal::new(String::new());
@@ -534,7 +544,7 @@ fn App() -> impl IntoView {
         <main class="workspace" class:mobile-hidden=move || page.get()=="nodes">
           <header class="workspace-heading" style="gap:12px;flex-wrap:wrap"><div><Show when=move || ["connect","traffic","tools","settings"].contains(&page.get())><span class="mobile-heading-brand"><BrandMark/></span></Show><Show when=move || ["subscriptions","node-detail","exit","diagnostics","virtual","tor","network","dns","tunnel","behavior","routing","appearance","backup","about","privacy","terms","developer"].contains(&page.get())><button class="back-button" aria-label=move || tr("返回") on:click=move |_| go(page, navigation::parent(page.get()))><Icon name="back"/></button></Show><span class="eyebrow">"AI://FREE-VPN"</span><h2>{move || match page.get() {"tools"=>tr("工作台"), "settings"=>tr("设置"), "network"=>tr("网络设置"), "dns"=>tr("DNS 设置"), "tunnel"=>tr("隧道设置"), "behavior"=>tr("连接行为"), "appearance"=>tr("外观与语言"), "about"=>tr("关于与更新"), "backup"=>tr("备份与恢复"), "privacy"=>tr("隐私协议"), "terms"=>tr("使用条款"),"developer"=>tr("开发者声明"), "routing"=>tr("分流规则"), "subscriptions"=>tr("节点与订阅"), "nodes"=>tr("节点"),"node-detail"=>tr("节点详情"), "exit"=>tr("最终出口"), "diagnostics"=>tr("网络诊断"), "traffic"=>tr("统计"), "virtual"=>tr("虚拟浏览器"), "tor"=>tr("Tor 浏览器"), _=>tr("连接")}}</h2></div><Show when=move || ["connect","subscriptions"].contains(&page.get())><button class="icon-button header-add" aria-label=move || if page.get()=="subscriptions" {tr("添加订阅")} else {tr("添加连接")} on:click=move |_| if page.get()=="subscriptions" {adding_subscription.update(|v|*v=!*v)} else {{error.set(String::new());importing.set(true)}}><Icon name="add"/></button></Show><div class="header-language"><LanguageSelector/></div></header>
           <Show when=move || !importing.get()&&(!error.get().is_empty() || page.get()=="connect"&&snapshot.get().error.is_some())><div role="alert" class="error-banner">{move || failures::display(&if !error.get().is_empty() {error.get()} else {snapshot.get().error.unwrap_or_default()})}</div></Show>
-          <Show when=move||(snapshot.get().guard_active||snapshot.get().recovery_pending)&&!active()&&!connecting()><div class="guard-banner"><span>{move||if snapshot.get().guard_active{tr("断网保护已保留。重试连接，或主动解除保护以恢复普通网络。")}else{tr("系统网络需要恢复，请重试连接或恢复普通网络。")}}</span><button class="danger-button" disabled=move||busy.get() on:click=move |_|action("disconnect",json!({}),snapshot,error,busy)>{move||if snapshot.get().guard_active{tr("解除断网保护")}else{tr("恢复系统网络")}}</button></div></Show>
+          <Show when=interrupted><div class="guard-banner"><span>{move||if snapshot.get().guard_active{tr("断网保护已保留。重试连接，或主动解除保护以恢复普通网络。")}else{tr("系统网络需要恢复，请重试连接或恢复普通网络。")}}</span><button class="danger-button" disabled=move||busy.get() on:click=move |_|action("disconnect",json!({}),snapshot,error,busy)>{move||if snapshot.get().guard_active{tr("解除断网保护")}else{tr("恢复系统网络")}}</button></div></Show>
           <Show when=move||page.get()=="tools"><navigation::ToolsMenu page/></Show>
           <Show when=move||page.get()=="settings"><navigation::SettingsMenu page snapshot theme/></Show>
           <Show when=move||page.get()=="appearance"><navigation::Appearance theme/></Show><Show when=move||page.get()=="about"><navigation::About page snapshot error/></Show><Show when=move||["privacy","terms","developer"].contains(&page.get())><navigation::Privacy kind=Signal::derive(move||page.get())/></Show>

@@ -27,4 +27,4 @@ Contactadres: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
 
 © 2026 OpenGodAI
 
-[Privacybeleid](PRIVACY.md) · [Kies je download](README.md)
+[Privacybeleid](PRIVACY.md) · [Kies uw download](README.md)

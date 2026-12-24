@@ -112,13 +112,18 @@ pub(crate) fn Page(
     });
     let hops = move || {
         let mut hops: Vec<ProfileSummary> = entry.get().into_iter().collect();
-        hops.extend(exit.get().filter(|_| behind.get()));
+        hops.extend(
+            exit.get()
+                .filter(|_| behind.get() || entry.with(Option::is_none)),
+        );
         hops
     };
+    let headless = move || entry.with(Option::is_none) && exit.with(Option::is_some);
     view! {<section class="menu-page exit-page">
         <p class="field-help">{move||tr("流量先到所选节点，再从最终出口访问网站，网站看到的是最终出口的地址。两个节点都要可用，延迟会增加。")}</p>
         <ol class="exit-path" aria-label=move||tr("流量路径")>
             <li>{move||tr("此设备")}</li>
+            <Show when=headless><li><button class="secondary-button" on:click=move |_|crate::go(page,"nodes")>{move||tr("选择节点")}</button></li></Show>
             {move||hops().into_iter().map(|hop|{let country=hop.country.clone();view!{<li><CountryFlag code=Signal::derive(move||country.clone())/><span>{nodes::title(&hop)}</span></li>}}).collect_view()}
             <li>{move||tr("网站")}</li>
         </ol>

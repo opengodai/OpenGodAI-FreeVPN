@@ -18,7 +18,8 @@ pub(crate) trait Driver: Send + Sync {
     fn preflight(&self) -> Result<(), String> {
         Ok(())
     }
-    fn snapshot(&self) -> Result<(Snapshot, u64), String>;
+    /// The state, the generation of the core and `Engine::choices`.
+    fn snapshot(&self) -> Result<(Snapshot, u64, u64), String>;
     fn stop(&self) -> Result<(), String>;
     fn select(&self, id: &str) -> Result<(), String>;
     fn start(&self) -> Result<(), String>;
@@ -36,13 +37,15 @@ pub(crate) const SILENT: &str = "当前线路没有响应，请重新连接或�
 struct Observation {
     value: Snapshot,
     core: u64,
+    choices: u64,
     // The helper can replace a core without changing the UI request ID.
     probe: Option<(u64, u64)>,
 }
 
 pub struct Controller {
     driver: Arc<dyn Driver>,
-    pending: Mutex<Option<(u64, Desired)>>,
+    /// The newest request, and whether it leaves the choice of the node to the engine.
+    pending: Mutex<Option<(u64, Desired, bool)>>,
     running: AtomicBool,
     generation: AtomicU64,
     operation: Mutex<Operation>,
@@ -53,7 +56,7 @@ impl Controller {
         Self::with_driver(Arc::new(EngineDriver(engine)))
     }
     fn with_driver(driver: Arc<dyn Driver>) -> Arc<Self> {
-        let (value, core) = driver.snapshot().unwrap_or_default();
+        let (value, core, choices) = driver.snapshot().unwrap_or_default();
         Arc::new(Self {
             driver,
             pending: Mutex::new(None),
@@ -63,6 +66,7 @@ impl Controller {
             cached: Mutex::new(Observation {
                 value,
                 core,
+                choices,
                 probe: None,
             }),
         })
@@ -70,12 +74,16 @@ impl Controller {
     // Serialize sampling with publication so an old read cannot replace a
     // newer cache entry. EngineDriver only tries the engine lock here.
     fn refresh(&self, cached: &mut Observation) -> Result<(), String> {
-        (cached.value, cached.core) = self.driver.snapshot()?;
+        let choices;
+        (cached.value, cached.core, choices) = self.driver.snapshot()?;
+        if std::mem::replace(&mut cached.choices, choices) != choices {
+            self.forget();
+        }
         Ok(())
     }
 
-    /// Drops the outcome of the last operation when the nodes it was about are gone.
-    pub(crate) fn forget(&self) {
+    /// Drops the outcome of the last operation: other nodes or settings have been chosen since.
+    fn forget(&self) {
         let mut op = self.operation.lock().unwrap();
         if !op.active() {
             (op.error_code, op.verified) = (None, false);
@@ -330,6 +338,7 @@ impl Controller {
         expected: Option<u64>,
     ) -> Result<Snapshot, String> {
         let current = self.snapshot();
+        let follows = matches!(&desired, Desired::Connect(None) | Desired::Reconnect(None));
         let target = match &desired {
             Desired::Connect(id) | Desired::Reconnect(id) => {
                 id.clone().or(current.selected_id.clone())
@@ -364,6 +373,7 @@ impl Controller {
                     Desired::Reconnect(_) => Desired::Reconnect(target),
                     v => v,
                 },
+                follows,
             ));
             request_id
         };
@@ -389,8 +399,8 @@ impl Controller {
             loop {
                 let next = this.pending.lock().unwrap().take();
                 match next {
-                    Some((id, desired)) => {
-                        if let Err(error) = this.execute(id, desired) {
+                    Some((id, desired, follows)) => {
+                        if let Err(error) = this.execute(id, desired, follows) {
                             this.update(id, "failed", Some(error), false);
                         }
                     }
@@ -416,11 +426,22 @@ impl Controller {
             op.verified = verified;
         }
     }
-    fn execute(&self, id: u64, desired: Desired) -> Result<(), String> {
+    fn execute(&self, id: u64, mut desired: Desired, follows: bool) -> Result<(), String> {
         if !self.current(id) {
             return Ok(());
         }
         let (initial, mut core) = self.fresh()?;
+        // An update can have given the selected node another identity since the request.
+        if follows
+            && let Desired::Connect(target) | Desired::Reconnect(target) = &mut desired
+            && *target != initial.selected_id
+        {
+            *target = initial.selected_id.clone();
+            let mut op = self.operation.lock().unwrap();
+            if op.request_id == id {
+                op.target_id = target.clone();
+            }
+        }
         // Check conflicts before restoring DNS/routes or changing the selected node.
         if !matches!(desired, Desired::Disconnect) {
             self.driver.preflight()?;
@@ -463,6 +484,8 @@ impl Controller {
             };
             if !retry {
                 self.driver.select(&target)?;
+                // This choice belongs to the operation. It must not take its outcome away.
+                let _ = self.fresh();
             }
             if !self.current(id) {
                 return Ok(());
@@ -532,10 +555,13 @@ impl Driver for EngineDriver {
             .map_err(|_| "E_STATE_BUSY")?
             .check_system_vpn()
     }
-    fn snapshot(&self) -> Result<(Snapshot, u64), String> {
+    fn snapshot(&self) -> Result<(Snapshot, u64, u64), String> {
         self.0
             .try_lock()
-            .map(|mut e| e.snapshot_with_generation())
+            .map(|mut e| {
+                let (value, core) = e.snapshot_with_generation();
+                (value, core, e.choices)
+            })
             .map_err(|_| "E_STATE_BUSY".into())
     }
     fn stop(&self) -> Result<(), String> {
@@ -583,6 +609,7 @@ mod tests {
     struct Fake {
         value: Mutex<Snapshot>,
         core: AtomicU64,
+        choices: AtomicU64,
         trace: Mutex<Vec<String>>,
         stop_entered: AtomicBool,
         hold_stop: AtomicBool,
@@ -613,6 +640,7 @@ mod tests {
             Arc::new(Self {
                 value: Mutex::new(value),
                 core: AtomicU64::new(1),
+                choices: AtomicU64::new(0),
                 trace: Mutex::new(vec![]),
                 stop_entered: AtomicBool::new(false),
                 hold_stop: AtomicBool::new(false),
@@ -632,10 +660,11 @@ mod tests {
                 Ok(())
             }
         }
-        fn snapshot(&self) -> Result<(Snapshot, u64), String> {
+        fn snapshot(&self) -> Result<(Snapshot, u64, u64), String> {
+            let choices = self.choices.load(Ordering::Acquire);
             self.value
                 .try_lock()
-                .map(|v| (v.clone(), self.core.load(Ordering::Acquire)))
+                .map(|v| (v.clone(), self.core.load(Ordering::Acquire), choices))
                 .map_err(|_| "E_STATE_BUSY".into())
         }
         fn stop(&self) -> Result<(), String> {
@@ -652,6 +681,7 @@ mod tests {
         }
         fn select(&self, id: &str) -> Result<(), String> {
             self.value.lock().unwrap().selected_id = Some(id.into());
+            self.choices.fetch_add(1, Ordering::AcqRel);
             self.trace.lock().unwrap().push(format!("select:{id}"));
             Ok(())
         }
@@ -912,6 +942,38 @@ mod tests {
         c.stop_and_wait(Duration::from_secs(2)).unwrap();
         assert_eq!(c.check_line(&before), None);
         assert_eq!(c.snapshot().state, "disconnected");
+    }
+
+    #[test]
+    fn a_request_without_a_node_takes_the_one_that_is_selected_when_it_runs() {
+        let fake = Fake::new();
+        let c = Controller::with_driver(fake.clone());
+        {
+            // An update holds the engine, so the request sees the former state.
+            let mut value = fake.value.lock().unwrap();
+            c.submit(Desired::Connect(None)).unwrap();
+            value.state = "disconnected".into();
+            value.selected_id = Some("b".into());
+        }
+        until(|| c.snapshot().operation.verified);
+        assert_eq!(*fake.trace.lock().unwrap(), vec!["select:b", "start:b"]);
+        assert_eq!(c.snapshot().operation.target_id.as_deref(), Some("b"));
+    }
+
+    #[test]
+    fn a_failed_operation_is_forgotten_with_the_nodes_it_was_about() {
+        let fake = Fake::new();
+        fake.fail_verify.store(true, Ordering::Release);
+        let c = Controller::with_driver(fake.clone());
+        // The operation chooses the node itself. That does not take its own outcome away.
+        c.submit(Desired::Connect(Some("b".into()))).unwrap();
+        until(|| c.snapshot().operation.phase == "failed");
+        assert_eq!(c.snapshot().error.as_deref(), Some("E_TIMEOUT"));
+        assert_eq!(c.snapshot().error.as_deref(), Some("E_TIMEOUT"));
+        // A later change of nodes or settings does.
+        fake.choices.fetch_add(1, Ordering::AcqRel);
+        assert_eq!(c.snapshot().error, None);
+        assert_eq!(c.snapshot().operation.phase, "idle");
     }
 
     #[test]

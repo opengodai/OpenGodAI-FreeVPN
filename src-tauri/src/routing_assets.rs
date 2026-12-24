@@ -291,16 +291,23 @@ pub fn prepare(root: &Path, core: &Path, config: &Value, parent: &Path) -> Resul
         if total > 64 * 1024 * 1024 {
             return Err("E_ROUTE_ASSET_SIZE".into());
         }
-        crate::private_fs::private_write(&directory_path.join(name), &bytes)
-            .map_err(|_| "E_ROUTE_ASSET_STORAGE")?;
+        provide(&directory_path.join(name), &bytes)?;
     }
     #[cfg(not(target_os = "android"))]
     for name in ["geoip.dat", "geosite.dat"] {
-        let bytes = read(&core.with_file_name(name))?;
-        crate::private_fs::private_write(&directory_path.join(name), &bytes)
-            .map_err(|_| "E_ROUTE_ASSET_STORAGE")?;
+        provide(
+            &directory_path.join(name),
+            &read(&core.with_file_name(name))?,
+        )?;
     }
     Ok(directory_path)
+}
+/// A file that is there already stays: another core may be reading it.
+fn provide(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    if read(path).is_ok_and(|present| present == bytes) {
+        return Ok(());
+    }
+    crate::private_fs::private_write(path, bytes).map_err(|_| "E_ROUTE_ASSET_STORAGE".into())
 }
 
 #[cfg(test)]

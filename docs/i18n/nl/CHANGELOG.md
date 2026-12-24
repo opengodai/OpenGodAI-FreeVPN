@@ -10,7 +10,7 @@ Onafhankelijk ontwikkeld en onderhouden door één ontwikkelaar: **[OpenGodAI (@
 
 Functies hangen af van de geïnstalleerde versie en platformondersteuning.
 
-- Verbinding: nodes en abonnementen samen beheren, met importeren, zoeken en groepen. Werk alle abonnementen met één knop of volgens een schema bij. Op de desktop controleer je met één klik de latentie van alle nodes. Een tweede node kan als laatste uitgang dienen.
+- Verbinding: nodes en abonnementen samen beheren, met importeren, zoeken en groepen. Werk alle abonnementen met één knop of volgens een schema bij. Op de desktop controleert u met één klik de latentie van alle nodes. Een tweede node kan als laatste uitgang dienen.
 - Statistieken: snelheid, verkeer per lijn, toegepaste regels en benaderde domeinen van de huidige sessie, alleen in het geheugen en gewist bij het verbreken.
 - Werkruimte: netwerkdiagnose en een virtuele browser.
 - Instellingen: netwerk, DNS, routering, thema’s en negen talen; productinformatie, updates en privacy staan bij elkaar. Gegevens zijn te bewaren in een met wachtwoord versleuteld bestand en te herstellen.
@@ -40,4 +40,4 @@ Functies hangen af van de geïnstalleerde versie en platformondersteuning.
 | Linux x64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-Linux-x64.rpm) |
 | Linux ARM64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
 
-[Kies je download](README.md) · [Privacybeleid](PRIVACY.md) · [Beveiliging en verificatie](SECURITY.md) · [Broncode en licentie](https://github.com/opengodai/OpenGodAI-FreeVPN/tree/main)
+[Kies uw download](README.md) · [Privacybeleid](PRIVACY.md) · [Beveiliging en verificatie](SECURITY.md) · [Broncode en licentie](https://github.com/opengodai/OpenGodAI-FreeVPN/tree/main)

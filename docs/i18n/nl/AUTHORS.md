@@ -29,4 +29,4 @@ Contactadres: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
 
 De oorspronkelijke projectcode valt onder AGPL-3.0-only. Onderdelen van derden behouden hun eigen licenties en vermeldingen. Lever broncode, licenties en verificatiebestanden bij elk pakket.
 
-[AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [COPYRIGHT](../../../COPYRIGHT) · [Gebruiksvoorwaarden](TERMS.md) · [Kies je download](README.md)
+[AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [COPYRIGHT](../../../COPYRIGHT) · [Gebruiksvoorwaarden](TERMS.md) · [Kies uw download](README.md)
