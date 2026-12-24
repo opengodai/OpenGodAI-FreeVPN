@@ -35,6 +35,27 @@ class AndroidAcceptanceTest {
         assertEquals("Fresh release must not carry an obsolete certificate",1,info.signingCertificateHistory.size)
     }
 
+    /** Android ends every network access of the main thread with an exception. A certificate check that
+     *  goes looking for a revocation list, and could wait for it without end, therefore fails here. */
+    @Test fun releaseCertificateCheckStaysOffline() {
+        val context=instrument.targetContext
+        val host="speed.cloudflare.com"
+        val connection=java.net.URL("https://$host/cdn-cgi/trace").openConnection() as javax.net.ssl.HttpsURLConnection
+        connection.connectTimeout=10000;connection.readTimeout=10000
+        val chain=try{connection.connect();connection.serverCertificates.map{it.encoded}.toTypedArray()}finally{connection.disconnect()}
+        val check=context.classLoader.loadClass("org.rustls.platformverifier.CertificateVerifier")
+            .declaredMethods.single{it.name=="verifyCertificateChain"}.apply{isAccessible=true}
+        var code=-1;var failure:Throwable?=null
+        instrument.runOnMainSync {
+            try {
+                val result=check.invoke(null,context,host,"RSA",arrayOf("1.3.6.1.5.5.7.3.1"),null,System.currentTimeMillis(),chain)!!
+                code=result.javaClass.getDeclaredField("code").apply{isAccessible=true}.getInt(result)
+            } catch(error:java.lang.reflect.InvocationTargetException) { failure=error.cause }
+        }
+        assertNull("The certificate check failed: $failure",failure)
+        assertEquals(0,code)
+    }
+
     @Test fun releaseBuildIdentityAndIPCContract() {
         val context = instrument.targetContext
         context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!)
@@ -474,7 +495,7 @@ class AndroidAcceptanceTest {
     }
     private fun navigate(label:String) {
         val rootLabels=setOf("连接","工作台","设置")
-        val settingsLabels=setOf("网络设置","分流规则","外观与语言","关于与更新")
+        val settingsLabels=setOf("网络设置","分流规则","外观与语言","备份与恢复","关于与更新")
         val nestedNetwork=setOf("DNS 设置","隧道设置","连接行为")
         val path=when {
             label in rootLabels -> listOf(label)
@@ -583,12 +604,12 @@ class AndroidAcceptanceTest {
         assertTrue(icon is android.graphics.drawable.AdaptiveIconDrawable)
         val bitmap=android.graphics.Bitmap.createBitmap(256,256,android.graphics.Bitmap.Config.ARGB_8888)
         icon.setBounds(0,0,256,256);icon.draw(android.graphics.Canvas(bitmap))
-        assertEquals("No opaque black icon backplate",0,android.graphics.Color.alpha(bitmap.getPixel(0,0)))
+        assertEquals("The launcher mask was ignored",0,android.graphics.Color.alpha(bitmap.getPixel(0,0)))
         val back=android.graphics.Bitmap.createBitmap(64,64,android.graphics.Bitmap.Config.ARGB_8888)
         (icon as android.graphics.drawable.AdaptiveIconDrawable).background.apply{setBounds(0,0,64,64);draw(android.graphics.Canvas(back))}
         val surface=context.resources.getIdentifier("dove_launcher_surface","color",context.packageName)
         assertEquals(context.getColor(surface),back.getPixel(32,32))
-        assertNotEquals(android.graphics.Color.BLACK,bitmap.getPixel(128,8))
+        assertEquals("The dove stands on black",android.graphics.Color.BLACK,bitmap.getPixel(128,8))
         val foregroundBitmap=android.graphics.Bitmap.createBitmap(256,256,android.graphics.Bitmap.Config.ARGB_8888)
         icon.foreground.draw(android.graphics.Canvas(foregroundBitmap))
         val colors=IntArray(9);val hues=floatArrayOf(0f,35f,60f,90f,145f,180f,230f,275f,305f)
@@ -894,6 +915,159 @@ class AndroidAcceptanceTest {
             device.dumpWindowHierarchy(java.io.File(directory,"picker-debug.xml"))
             device.takeScreenshot(java.io.File(directory,"picker-debug.png"))
             error("System picker did not show $name")
+        }
+    }
+    /** A SOCKS server on this device that keeps what it was asked for and hands every connection to `next`. */
+    private class Hop(private val next:(String,java.net.Socket)->Unit):AutoCloseable {
+        private val listener=java.net.ServerSocket(0,50,java.net.InetAddress.getByName("127.0.0.1"))
+        val port=listener.localPort
+        val asked=java.util.concurrent.CopyOnWriteArrayList<String>()
+        init { Thread { while(!listener.isClosed)try{val client=listener.accept();Thread{try{serve(client)}catch(_:Exception){}finally{client.close()}}.start()}catch(_:Exception){} }.start() }
+        private fun serve(client:java.net.Socket) {
+            client.soTimeout=15000
+            val input=java.io.DataInputStream(client.getInputStream());val output=client.getOutputStream()
+            input.readByte();input.skipBytes(input.readUnsignedByte());output.write(byteArrayOf(5,0))
+            input.skipBytes(3)
+            val host=when(input.readUnsignedByte()){
+                1 -> java.net.InetAddress.getByAddress(ByteArray(4).also(input::readFully)).hostAddress!!
+                3 -> String(ByteArray(input.readUnsignedByte()).also(input::readFully))
+                else -> java.net.InetAddress.getByAddress(ByteArray(16).also(input::readFully)).hostAddress!!
+            }
+            val target="$host:${input.readUnsignedShort()}"
+            asked.add(target);output.write(byteArrayOf(5,0,0,1,127,0,0,1,0,0));output.flush()
+            next(target,client)
+        }
+        override fun close()=listener.close()
+    }
+    /** Traffic reaches the exit only by way of the selected node, which also looks up the exit's name. */
+    @Test fun releaseFinalExitThroughTheSelectedNode() {
+        val context=instrument.targetContext
+        val device=androidx.test.uiautomator.UiDevice.getInstance(instrument)
+        assertEquals("1",device.executeShellCommand("getprop ro.kernel.qemu").trim())
+        context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!)
+        Thread.sleep(3000)
+        val before=rpc("get_snapshot").getJSONObject("value")
+        assertEquals("disconnected",before.getString("state"))
+        val old=before.optString("selectedId","")
+        val far=Hop{_,client->
+            val reader=client.getInputStream().bufferedReader();while(!reader.readLine().isNullOrEmpty())Unit
+            client.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\nexit".toByteArray());client.getOutputStream().flush()
+        }
+        val near=Hop{target,client->
+            if(target=="exit.example.invalid:1080")java.net.Socket("127.0.0.1",far.port).use{line->
+                val back=Thread{try{line.getInputStream().copyTo(client.getOutputStream())}catch(_:Exception){}finally{client.close()}}.apply{start()}
+                try{client.getInputStream().copyTo(line.getOutputStream())}catch(_:Exception){}
+                back.join(2000)
+            }
+        }
+        val ids=mutableListOf<String>()
+        try {
+            for((name,address,port) in listOf(Triple("NearFixture","127.0.0.1",near.port),Triple("ExitFixture","exit.example.invalid",1080))) {
+                val config="""{"protocol":"socks","settings":{"servers":[{"address":"$address","port":$port}]}}"""
+                val imported=rpc("import_config",JSONObject().put("configJson",config).put("name",name))
+                assertTrue(imported.toString(),imported.optBoolean("ok"))
+                val rows=imported.getJSONObject("value").getJSONArray("profiles")
+                ids.add(rows.getJSONObject(rows.length()-1).getString("id"))
+            }
+            assertTrue(rpc("select_profile",JSONObject().put("id",ids[0])).optBoolean("ok"))
+            val chosen=rpc("set_final_exit",JSONObject().put("id",ids[1]))
+            assertTrue(chosen.toString(),chosen.optBoolean("ok"))
+            begin("connect")
+            device.wait(androidx.test.uiautomator.Until.findObject(androidx.test.uiautomator.By.res("android","button1")),4000)?.click()
+            assertTrue(result("connect").optBoolean("ok"))
+            var state=JSONObject()
+            for(attempt in 0 until 30){state=rpc("get_snapshot").getJSONObject("value");if(state.optString("state")=="connected")break;Thread.sleep(200)}
+            assertEquals("connected",state.optString("state"))
+            fun ask(host:String):String=java.net.Socket("127.0.0.1",state.getJSONObject("network").getInt("socksPort")).use{socket->
+                socket.soTimeout=8000
+                val input=java.io.DataInputStream(socket.getInputStream());val output=socket.getOutputStream()
+                output.write(byteArrayOf(5,1,0));input.skipBytes(2)
+                output.write(byteArrayOf(5,1,0,3,host.length.toByte())+host.toByteArray()+byteArrayOf(0,80));input.skipBytes(10)
+                output.write("GET / HTTP/1.1\r\nHost: $host\r\n\r\n".toByteArray())
+                try{input.readBytes().toString(Charsets.UTF_8)}catch(_:Exception){""}
+            }
+            assertTrue(ask("site.example.invalid").endsWith("exit"))
+            assertTrue(far.asked.toString(),far.asked.contains("site.example.invalid:80"))
+            assertFalse("The first hop saw the destination: ${near.asked}",near.asked.any{it.startsWith("site.")})
+            assertTrue(near.asked.toString(),near.asked.contains("exit.example.invalid:1080"))
+            // Without the exit nothing leaves through the first hop instead.
+            far.close()
+            assertFalse(ask("other.example.invalid").endsWith("exit"))
+            assertFalse(near.asked.any{it.startsWith("other.")})
+        } finally {
+            rpc("disconnect")
+            for(attempt in 0 until 20){if(rpc("get_snapshot").getJSONObject("value").optString("state")=="disconnected")break;Thread.sleep(150)}
+            rpc("set_final_exit",JSONObject().put("id",JSONObject.NULL))
+            for(id in ids)rpc("remove_profile",JSONObject().put("id",id))
+            if(old.isNotEmpty()&&old!="null")rpc("select_profile",JSONObject().put("id",old))
+            near.close();far.close()
+        }
+    }
+    /** Saves an encrypted backup with the system dialog, gives up once, opens it again and puts it back. */
+    @Test fun releaseBackupThroughSystemPicker() {
+        val context=instrument.targetContext
+        val device=androidx.test.uiautomator.UiDevice.getInstance(instrument)
+        assertEquals("1",device.executeShellCommand("getprop ro.kernel.qemu").trim())
+        context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!)
+        Thread.sleep(3000)
+        assertEquals("disconnected",rpc("get_snapshot").getJSONObject("value").getString("state"))
+        val config="""{"protocol":"socks","settings":{"servers":[{"address":"192.0.2.77","port":1080}]}}"""
+        val added=rpc("import_config",JSONObject().put("configJson",config).put("name","BackupFixture"))
+        assertTrue(added.toString(),added.optBoolean("ok"))
+        fun fixture():JSONObject? = rpc("get_snapshot").getJSONObject("value").getJSONArray("profiles").let{rows->
+            (0 until rows.length()).map{rows.getJSONObject(it)}.firstOrNull{it.getString("name")=="BackupFixture"}}
+        val secret=JSONObject().put("password","correct horse").put("theme","dark")
+        val folder="/sdcard/Download"
+        fun files()=device.executeShellCommand("ls $folder").lines().map{it.trim()}.filter{it.endsWith(".ogvpn")}.toSet()
+        val before=files()
+        val foreign=context.contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,android.content.ContentValues().apply{
+            put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME,"not-a-backup.txt")
+            put(android.provider.MediaStore.MediaColumns.MIME_TYPE,"text/plain")
+            put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH,"Download/")
+        })!!
+        try {
+            // Leaving the dialog is no failure and leaves no file.
+            begin("export_backup",secret)
+            assertTrue(device.wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.res("android:id/button1")),8000))
+            device.pressBack()
+            if(device.hasObject(androidx.test.uiautomator.By.res("android:id/button1")))device.pressBack()
+            val left=result("cancelled export");assertTrue(left.toString(),left.optBoolean("ok")&&!left.getBoolean("value"))
+            assertEquals(before,files())
+
+            begin("export_backup",secret)
+            assertTrue(device.wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.res("android:id/button1")),8000))
+            if(device.findObject(androidx.test.uiautomator.By.text("Downloads"))==null){
+                tap(androidx.test.uiautomator.By.desc("Show roots"));tap(androidx.test.uiautomator.By.text("Downloads"))
+            }
+            assertTrue(tap(androidx.test.uiautomator.By.res("android:id/button1")))
+            val saved=result("export_backup");assertTrue(saved.toString(),saved.optBoolean("ok")&&saved.getBoolean("value"))
+            val name=(files()-before).single()
+            assertTrue(name,name.startsWith("OpenGodAI-FreeVPN-backup-20"))
+            val text=device.executeShellCommand("cat $folder/$name")
+            assertTrue(text.contains("opengodai-freevpn-backup"))
+            for(hidden in listOf("192.0.2.77","BackupFixture","correct horse"))assertFalse("Readable: $hidden",text.contains(hidden))
+
+            assertTrue(rpc("remove_profile",JSONObject().put("id",fixture()!!.getString("id"))).optBoolean("ok"))
+            assertNull(fixture())
+            begin("open_backup");pickDocument(name)
+            val opened=result("open_backup");assertEquals(opened.toString(),name,opened.optString("value"))
+            assertFalse(rpc("unlock_backup",JSONObject().put("password","wrong horse")).optBoolean("ok"))
+            assertFalse("Nothing may be restored before the password fits",rpc("restore_backup").optBoolean("ok"))
+            val summary=rpc("unlock_backup",JSONObject().put("password","correct horse"))
+            assertTrue(summary.toString(),summary.getJSONObject("value").getInt("nodes")>=1)
+            assertEquals("android",summary.getJSONObject("value").getString("platform"))
+            val restored=rpc("restore_backup");assertTrue(restored.toString(),restored.optBoolean("ok"))
+            assertEquals("192.0.2.77",JSONObject(rpc("get_profile_config",JSONObject().put("id",fixture()!!.getString("id"))).getString("value"))
+                .getJSONObject("settings").getJSONArray("servers").getJSONObject(0).getString("address"))
+
+            // A file of another kind is told apart before a password is asked for.
+            context.contentResolver.openOutputStream(foreign)!!.use{it.write("not a backup".toByteArray())}
+            begin("open_backup");pickDocument("not-a-backup.txt")
+            assertFalse(result("foreign file").optBoolean("ok"))
+        } finally {
+            context.contentResolver.delete(foreign,null,null)
+            for(file in files()-before)device.executeShellCommand("rm -f $folder/$file")
+            fixture()?.let{rpc("remove_profile",JSONObject().put("id",it.getString("id")))}
         }
     }
     @Test fun releaseSystemFileGalleryQrCameraCancelAndNineLanguages() {

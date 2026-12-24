@@ -78,13 +78,15 @@ fn ConfirmPanel(
 #[component]
 pub(crate) fn ConfirmAction(
     label: &'static str,
+    #[prop(default = "此操作无法撤销，是否继续？")] detail: &'static str,
+    #[prop(default = "确认删除")] confirm: &'static str,
     #[prop(into)] on_confirm: Callback<()>,
     #[prop(default=Signal::derive(||false))] disabled: Signal<bool>,
 ) -> impl IntoView {
     let open = RwSignal::new(false);
     view! {
         <button class="danger-button" disabled=move || disabled.get() on:click=move |_| open.set(true)>{move || tr(label)}</button>
-        <Show when=move || open.get()><ConfirmPanel title=label detail="此操作无法撤销，是否继续？" confirm_label="确认删除" cancel_label="取消"
+        <Show when=move || open.get()><ConfirmPanel title=label detail=detail confirm_label=confirm cancel_label="取消"
             on_cancel=Callback::new(move |_| open.set(false)) on_confirm=Callback::new(move |_| { open.set(false); if !disabled.get_untracked() { on_confirm.run(()); } })/></Show>
     }
 }
@@ -191,9 +193,9 @@ pub(crate) fn parent(page: &str) -> &'static str {
         "dns" | "tunnel" | "behavior" => "network",
         "node-detail" => "nodes",
         "privacy" | "terms" | "developer" => "about",
-        "nodes" | "subscriptions" => "connect",
+        "nodes" | "subscriptions" | "exit" => "connect",
         "diagnostics" | "virtual" | "tor" | "logs" => "tools",
-        "network" | "routing" | "appearance" | "updates" | "about" => "settings",
+        "network" | "routing" | "appearance" | "backup" | "updates" | "about" => "settings",
         _ => "connect",
     }
 }
@@ -252,7 +254,7 @@ pub(crate) fn ConnectionsMenu(
 ) -> impl IntoView {
     view! {
         <section class="connection-resources" aria-label=move ||tr("节点与订阅")>
-            <div class="menu-group"><MenuRow page target="nodes" icon="nodes" label="节点与订阅" detail_flag=Signal::derive(move||snapshot.with(|s|{let target=s.operation.target_id.as_ref().filter(|_|s.operation.active()).or(s.selected_id.as_ref());s.profiles.iter().find(|p|Some(&p.id)==target).map(|p|p.country.clone()).unwrap_or_default()})) value=Signal::derive(move || snapshot.with(|s| s.profiles.len().to_string())) detail=Signal::derive(move||snapshot.with(|s|{let target=s.operation.target_id.as_ref().filter(|_|s.operation.active()).or(s.selected_id.as_ref());s.profiles.iter().find(|p|Some(&p.id)==target).map(crate::nodes::title).unwrap_or_else(||tr("选择节点"))})) /></div>
+            <div class="menu-group"><MenuRow page target="nodes" icon="nodes" label="节点与订阅" detail_flag=Signal::derive(move||snapshot.with(|s|{let target=s.operation.target_id.as_ref().filter(|_|s.operation.active()).or(s.selected_id.as_ref());s.profiles.iter().find(|p|Some(&p.id)==target).map(|p|p.country.clone()).unwrap_or_default()})) value=Signal::derive(move || snapshot.with(|s| s.profiles.len().to_string())) detail=Signal::derive(move||snapshot.with(|s|{let target=s.operation.target_id.as_ref().filter(|_|s.operation.active()).or(s.selected_id.as_ref());s.profiles.iter().find(|p|Some(&p.id)==target).map(crate::nodes::title).unwrap_or_else(||tr("选择节点"))})) /><crate::exit_ui::Row page snapshot/></div>
         </section>
     }
 }
@@ -325,6 +327,7 @@ pub(crate) fn SettingsMenu(
     };
     let routing = move || matches(&["分流规则", "默认路由", "代理", "直连"]);
     let appearance = move || matches(&["外观与语言", "主题", "深色", "浅色", "跟随系统"]);
+    let backup = move || matches(&["备份与恢复", "备份密码"]);
     let updates = move || matches(&["应用更新", "应用版本", "GitHub", "获取更新"]);
     let about = move || {
         matches(&[
@@ -349,11 +352,12 @@ pub(crate) fn SettingsMenu(
                 <Show when=tunnel><MenuRow page target="tunnel" icon="tunnel" label="隧道设置" search_result=true/></Show>
                 <Show when=behavior><MenuRow page target="behavior" icon="shield" label="连接行为" search_result=true/></Show>
             </div></Show>
-            <Show when=move || appearance() || updates() || about() || repository()><h3>{move || tr("通用设置")}</h3><div class="menu-group">
+            <Show when=move || appearance() || backup() || updates() || about() || repository()><h3>{move || tr("通用设置")}</h3><div class="menu-group">
                 <Show when=appearance><MenuRow page target="appearance" icon="appearance" label="外观与语言" value=Signal::derive(move ||tr(match theme.get().as_str(){"light"=>"浅色","system"=>"跟随系统",_=>"深色"}))/></Show>
+                <Show when=backup><MenuRow page target="backup" icon="backup" label="备份与恢复"/></Show>
                 <Show when=move||updates()||about()||repository()><MenuRow page target="about" icon="about" label="关于与更新" value=Signal::derive(||env!("CARGO_PKG_VERSION").into())/></Show>
             </div></Show>
-            <Show when=move || !(network()||routing()||appearance()||updates()||about()||repository()||dns()||tunnel()||behavior())><p class="settings-empty" role="status">{move ||tr("没有匹配的设置")}</p></Show>
+            <Show when=move || !(network()||routing()||appearance()||backup()||updates()||about()||repository()||dns()||tunnel()||behavior())><p class="settings-empty" role="status">{move ||tr("没有匹配的设置")}</p></Show>
         </section>
     }
 }
@@ -388,6 +392,14 @@ pub(crate) fn initial_theme() -> String {
         .unwrap_or_else(|| "dark".into())
 }
 
+/// Switches the theme and keeps it. False when it lasts only until the application closes.
+pub(crate) fn use_theme(theme: RwSignal<String>, value: &str) -> bool {
+    theme.set(value.into());
+    web_sys::window()
+        .and_then(|w| w.local_storage().ok().flatten())
+        .is_some_and(|s| s.set_item("ai-free-vpn.theme", value).is_ok())
+}
+
 #[component]
 pub(crate) fn Appearance(theme: RwSignal<String>) -> impl IntoView {
     let notice = RwSignal::new(String::new());
@@ -399,11 +411,8 @@ pub(crate) fn Appearance(theme: RwSignal<String>) -> impl IntoView {
                     key=|item| item.0 children=move |(value,label)| view! {
                     <button class="theme-option" aria-pressed=move || (theme.get()==value).to_string()
                         on:click=move |_| {
-                            theme.set(value.into());
                             notice.set(String::new());
-                            let saved = web_sys::window().and_then(|w| w.local_storage().ok().flatten())
-                                .is_some_and(|s| s.set_item("ai-free-vpn.theme", value).is_ok());
-                            if !saved { notice.set(crate::failures::record("save_theme","无法保存偏好",&[])); }
+                            if !use_theme(theme, value) { notice.set(crate::failures::record("save_theme","无法保存偏好",&[])); }
                         }><span>{move || tr(label)}</span><span class="theme-check" aria-hidden="true">{move || if theme.get()==value {"✓"} else {""}}</span></button>
                 }/>
             </div>

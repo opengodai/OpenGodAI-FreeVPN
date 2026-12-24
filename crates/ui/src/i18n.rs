@@ -35,7 +35,7 @@ impl Language {
             _ => self.code(),
         }
     }
-    fn parse(value: &str) -> Self {
+    pub fn parse(value: &str) -> Self {
         match value {
             "zh-TW" | "zh-Hant" => Self::Traditional,
             "en" => Self::English,

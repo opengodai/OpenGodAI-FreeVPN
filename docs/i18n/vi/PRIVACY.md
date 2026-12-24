@@ -18,13 +18,15 @@ Chính sách này áp dụng cho OpenGodAI FreeVPN. OpenGodAI (@opengodai) độ
 
 Khi đang kết nối, trang Thống kê hiển thị các tên miền hoặc địa chỉ đã truy cập trong phiên này, các quy tắc được áp dụng và số lượng kết nối. Dữ liệu này chỉ nằm trong bộ nhớ của thiết bị, bị xóa khi ngắt kết nối, không được ghi vào tệp và không được gửi cho bất kỳ ai.
 
+Tệp sao lưu chỉ được tạo khi bạn chủ động xuất. Tệp được lưu ở nơi bạn chọn, mã hóa bằng mật khẩu bạn đặt và chứa thông tin đăng nhập nút cùng liên kết đăng ký. Ứng dụng không lưu mật khẩu này và không tải tệp lên đâu cả.
+
 ## 3. Yêu cầu mạng
 
 Trang chính chỉ đọc độ trễ đã lưu tạm trên thiết bị, không định kỳ liên hệ dịch vụ kiểm tra. Làm mới thủ công hoặc kiểm tra tất cả máy chủ mới bắt đầu phép đo. Khi kết nối vẫn thực hiện xác minh khả dụng cần thiết.
 
 Kết nối sẽ kiểm tra khả năng truy cập. Đo độ trễ, tốc độ và chẩn đoán IP liên hệ dịch vụ kiểm tra. Nút, DNS, đăng ký, kiểm tra Cloudflare, tra cứu IP proxycheck.io và tải GitHub có thể nhận IP nguồn/đầu ra, thời điểm và nội dung yêu cầu. Tự kết nối, kết nối lại và lịch đăng ký đã bật sẽ phát sinh yêu cầu tương ứng; tên nút có thể được phân giải trước khi có đường hầm. Khi đã chọn tự động chọn tuyến và kết nối, ứng dụng định kỳ liên hệ dịch vụ kiểm tra Cloudflare qua tối đa 32 tuyến của đăng ký đó để so sánh độ trễ. Trong khi kết nối được sử dụng, ứng dụng cũng định kỳ liên hệ dịch vụ kiểm tra Cloudflare qua đường hầm, và GitHub nếu không có phản hồi, để xác nhận tuyến hoạt động.
 
-Ứng dụng không có quảng cáo, ghi nhật ký chạy, báo cáo đo từ xa hoặc nội dung quảng bá. Chỉ khi người dùng chủ động nhập quy tắc mới tải dữ liệu công khai được khai báo. Bộ nhớ đệm lưu dữ liệu và thông tin xác minh, không lưu lịch sử truy cập hay sử dụng. Cấu hình cần thiết, trạng thái khôi phục mạng và số đo tạm thời được xử lý trên thiết bị.
+Ứng dụng không có quảng cáo, ghi nhật ký chạy, báo cáo đo từ xa hoặc nội dung quảng bá. Dữ liệu công khai của quy tắc chỉ được tải khi bạn nhập, cập nhật hoặc bật lại quy tắc tùy chỉnh. Bộ nhớ đệm lưu dữ liệu và thông tin xác minh, không lưu lịch sử truy cập hay sử dụng. Cấu hình cần thiết, trạng thái khôi phục mạng và số đo tạm thời được xử lý trên thiết bị.
 
 ## 4. Quyền và trình duyệt
 
@@ -44,7 +46,7 @@ Bạn có thể chọn nhà cung cấp, sửa/xóa nút và đăng ký, tắt l�
 
 ## 8. Bên thứ ba và xử lý quốc tế
 
-Nhà cung cấp nút, DNS, đăng ký và trang xử lý độc lập, có thể ở nước ngoài; ứng dụng không bảo đảm cách họ ghi/chia sẻ dữ liệu. Chính sách: [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement), [Cloudflare](https://www.cloudflare.com/privacypolicy/), [proxycheck.io](https://proxycheck.io/privacy/), [Google cho email](https://policies.google.com/privacy). Dịch vụ khác theo chính sách của nhà cung cấp bạn chọn.
+Nhà cung cấp nút, DNS, đăng ký và trang xử lý độc lập, có thể ở nước ngoài; ứng dụng không bảo đảm cách họ ghi/chia sẻ dữ liệu. Chính sách: [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement), [Cloudflare](https://www.cloudflare.com/privacypolicy/), [proxycheck.io](https://proxycheck.io/privacy/), [Google cho email](https://policies.google.com/privacy). Dịch vụ khác theo chính sách của nhà cung cấp bạn chọn. Khi dùng lối ra cuối, lưu lượng đi qua nhà cung cấp của cả hai nút.
 
 ## 9. Thay đổi
 

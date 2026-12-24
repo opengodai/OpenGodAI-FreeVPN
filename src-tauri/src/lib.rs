@@ -2,6 +2,8 @@
 mod android;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 mod application_menu;
+#[cfg(not(target_os = "ios"))]
+mod backup;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 mod connection_control;
 #[cfg(not(target_os = "ios"))]
@@ -9,6 +11,8 @@ mod diagnostics;
 mod digest;
 mod engine;
 mod full_config;
+#[cfg(not(target_os = "ios"))]
+mod geodata;
 mod helper;
 mod helper_errors;
 mod http_latency;
@@ -37,6 +41,8 @@ mod secure_store;
 mod storage;
 mod subscriptions;
 mod traffic_stats;
+#[cfg(not(target_os = "ios"))]
+mod transfer;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 mod upstream;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -128,13 +134,7 @@ async fn connect(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<Sn
     let (config, name, options) = {
         let mut engine = state.0.lock().map_err(|_| "状态锁不可用")?;
         let (config, name) = engine.mobile_config()?;
-        (config, name, {
-            let mut options =
-                serde_json::to_value(engine.snapshot().network).map_err(|_| "配置生成失败")?;
-            // Automatic selection may replace a core whose line stopped answering.
-            options["automatic"] = engine.automatic_pool().into();
-            options.to_string()
-        })
+        (config, name, engine.mobile_options().to_string())
     };
     let status = mobile_call(
         app,
@@ -219,6 +219,12 @@ pub fn run() {
             route_presets::import_routes_clipboard,
             #[cfg(not(target_os = "ios"))]
             route_presets::export_routes_clipboard,
+            #[cfg(not(target_os = "ios"))]
+            route_presets::get_routing_data,
+            #[cfg(not(target_os = "ios"))]
+            route_presets::update_routing_data,
+            #[cfg(not(target_os = "ios"))]
+            route_presets::cancel_routing_download,
             #[cfg(target_os = "android")]
             applied_bypass,
             system_vpn_settings,
@@ -242,11 +248,22 @@ pub fn run() {
             #[cfg(not(target_os = "ios"))]
             virtual_browser::close_virtual_browser,
             save_network,
+            #[cfg(not(target_os = "ios"))]
+            backup::export_backup,
+            #[cfg(not(target_os = "ios"))]
+            backup::open_backup,
+            #[cfg(not(target_os = "ios"))]
+            backup::unlock_backup,
+            #[cfg(not(target_os = "ios"))]
+            backup::restore_backup,
+            #[cfg(not(target_os = "ios"))]
+            backup::close_backup,
             get_profile_config,
             update_profile_config,
             export_profile,
             import_file,
             select_profile,
+            set_final_exit,
             set_mode,
             connect,
             disconnect,
@@ -291,6 +308,7 @@ pub fn run() {
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 mod desktop {
     use super::*;
+    use ai_free_vpn_model::node_list;
     use std::sync::atomic::{AtomicBool, Ordering};
     use tauri::{
         menu::{IconMenuItem, Menu, MenuItem, PredefinedMenuItem},
@@ -399,8 +417,10 @@ mod desktop {
 
     fn refresh_nodes(app: &tauri::AppHandle, snapshot: &Snapshot, enabled: bool) {
         let control = app.state::<Control>();
-        let key = snapshot
-            .profiles
+        // The menu offers no other order, so it follows the default one of the node list.
+        let mut profiles = snapshot.profiles.clone();
+        node_list::order(&mut profiles, "default", &[], 0);
+        let key = profiles
             .iter()
             .map(|p| {
                 (

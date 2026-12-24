@@ -14,7 +14,7 @@ OpenGodAI（@opengodai）是本项目原创改动的独立开发者与维护者�
 
 ## 版权与许可
 
-© 2026 OpenGodAI. 本项目原创代码采用 AGPL-3.0-only，第三方组件保留各自的许可与声明。交付安装包时须同时提供相应源码、许可及校验文件；私有仓库不会取消接收者的开源权利。
+© 2026 OpenGodAI. 本项目原创代码采用 AGPL-3.0-only，第三方组件保留各自的许可与声明。交付安装包时须同时提供相应源码、许可及校验文件。
 
 ## 第三方内容与标识
 
@@ -27,6 +27,6 @@ OpenGodAI（@opengodai）是本项目原创改动的独立开发者与维护者�
 
 联系邮箱: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
 
-本项目原创代码采用 AGPL-3.0-only，第三方组件保留各自的许可与声明。交付安装包时须同时提供相应源码、许可及校验文件；私有仓库不会取消接收者的开源权利。
+本项目原创代码采用 AGPL-3.0-only，第三方组件保留各自的许可与声明。交付安装包时须同时提供相应源码、许可及校验文件。
 
 [AGPL-3.0-only](LICENSE) · [NOTICE](NOTICE) · [COPYRIGHT](COPYRIGHT) · [使用条款](TERMS.md) · [按设备下载](README.md)

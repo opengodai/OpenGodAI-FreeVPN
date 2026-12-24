@@ -165,6 +165,13 @@ fn verify_categories(bytes: &[u8], codes: &BTreeSet<String>) -> Result<(), Strin
     }
     Ok(())
 }
+/// How many files a template names.
+pub fn sources(text: &str) -> usize {
+    serde_json::from_str::<Value>(text)
+        .ok()
+        .and_then(|value| value["geodata"]["assets"].as_array().map(Vec::len))
+        .unwrap_or_default()
+}
 pub fn prepare(
     text: &str,
     fetch: &dyn Fn(&str) -> Result<Vec<u8>, String>,

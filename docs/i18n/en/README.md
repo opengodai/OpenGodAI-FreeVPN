@@ -10,16 +10,16 @@ A VPN client for multiple devices, with nine interface languages.
 
 **0.1.19** · [Choose your download](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/latest)
 
-The repository and GitHub releases are private. Downloads require an authorized GitHub account.
+Installers, corresponding source and verification files are on the GitHub releases page.
 
 ## Current features
 
 Features depend on the installed version and platform support.
 
-- Connection: manage nodes and subscriptions together, with import, search and groups. On desktop, check latency for all nodes in one click.
+- Connection: manage nodes and subscriptions together, with import, search and groups. On desktop, check latency for all nodes in one click. A second node can serve as the final exit.
 - Statistics: speed, traffic per line, matched rules and contacted domains of the current session, held in memory only and cleared on disconnect.
 - Workspace: network diagnostics and a virtual browser.
-- Settings: network, DNS, routing, themes and nine languages; product information, updates and privacy are grouped together.
+- Settings: network, DNS, routing, themes and nine languages; product information, updates and privacy are grouped together. Data can be backed up to a password-encrypted file and restored.
 - Country and region flags retain their original proportions. Drag the egg or dove without triggering a connection.
 - Switch nodes from the desktop tray; green indicates that the current node has passed connection verification.
 
@@ -40,7 +40,7 @@ Check your operating system, processor and version requirements before installin
 
 **macOS:** macOS 13.0+ · Open the DMG or extract the ZIP and move the app to Applications.
 
-**Android:** Android 8.0+ · Install the ARM64 APK and follow the system prompts for installation and VPN permission. New builds use a new signing identity: export configuration before uninstalling the old app and reinstalling.
+**Android:** Android 8.0+ · Install the ARM64 APK and follow the system prompts for installation and VPN permission. Version 0.1.16 and later update in place. Version 0.1.15 and earlier used another signing key: export your configuration, uninstall, then install again.
 
 **Windows:** Choose the x64 or ARM64 installer for your device and follow the installation steps.
 
@@ -84,13 +84,13 @@ Data handling by node, subscription, DNS and other external services is governed
 
 ## Source and license
 
-Original project code is licensed under AGPL-3.0-only. Third-party components retain their respective licenses and notices. Deliver corresponding source, licenses and verification files with each binary; private repository visibility does not remove recipients’ open-source rights.
+Original project code is licensed under AGPL-3.0-only. Third-party components retain their respective licenses and notices. Deliver corresponding source, licenses and verification files with each binary.
 
 [AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [Source and license](https://github.com/opengodai/OpenGodAI-FreeVPN/tree/main) · [Changelog](../../../docs/i18n/en/CHANGELOG.md)
 
 ## Feedback
 
-Use an authorized private channel and include OS version, device architecture, app version and error code. Do not send passwords, complete subscription links, node credentials or private keys.
+Write to the address below and include OS version, device architecture, app version and error code. Do not send passwords, complete subscription links, node credentials or private keys.
 
 Contact email: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
 

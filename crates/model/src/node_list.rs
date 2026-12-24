@@ -31,6 +31,19 @@ pub fn fresh_latency(reading: &NodeProbe, now: u64) -> Option<f64> {
     reading.latency_ms.filter(|ms| ms.is_finite() && *ms >= 0.0)
 }
 
+/// Whether a subscription supplies a complete configuration, such as a provider's automatic one.
+/// A node id starts with the id of the subscription it came from, followed by a hyphen.
+pub fn supplies_complete(profiles: &[ProfileSummary], subscription: &str) -> bool {
+    profiles.iter().any(|p| {
+        p.full_config
+            && p.id
+                .strip_prefix(subscription)
+                .is_some_and(|rest| rest.starts_with('-'))
+    })
+}
+
+/// Unless another order is asked for, complete configurations come first. They choose among their
+/// own lines and stand for a whole subscription. Everything else keeps its stored order.
 pub fn order(profiles: &mut [ProfileSummary], sort: &str, readings: &[NodeProbe], now: u64) {
     match sort {
         "name" => profiles.sort_by_cached_key(|p| p.name.to_lowercase()),
@@ -51,7 +64,7 @@ pub fn order(profiles: &mut [ProfileSummary], sort: &str, readings: &[NodeProbe]
                 },
             );
         }
-        _ => {}
+        _ => profiles.sort_by_key(|p| !p.full_config),
     }
 }
 
@@ -86,6 +99,41 @@ mod tests {
         assert!(matches(&p, "  vmESS ", "g:Work"));
         assert!(matches(&p, "tcp", "all"));
         assert!(!matches(&p, "Perth", "none"));
+    }
+    #[test]
+    fn complete_configurations_lead_the_default_order_only() {
+        let ids = |nodes: &[ProfileSummary]| nodes.iter().map(|p| p.id.clone()).collect::<Vec<_>>();
+        let mut stored = vec![
+            profile("b", "x"),
+            profile("a", "x"),
+            profile("sub-full-1", "x"),
+            profile("c", "x"),
+            profile("sub-full-0", "x"),
+        ];
+        stored[2].full_config = true;
+        stored[4].full_config = true;
+        // The application's own automatic entry stays with the lines it chooses from.
+        stored[3].automatic = true;
+        for sort in ["default", ""] {
+            let mut nodes = stored.clone();
+            order(&mut nodes, sort, &[], 0);
+            assert_eq!(ids(&nodes), ["sub-full-1", "sub-full-0", "b", "a", "c"]);
+        }
+        let mut nodes = stored.clone();
+        order(&mut nodes, "name", &[], 0);
+        assert_eq!(ids(&nodes), ["a", "b", "c", "sub-full-0", "sub-full-1"]);
+        let mut nodes = stored.clone();
+        order(&mut nodes, "latency", &[reading("c", 9.0, 40_000)], 40_000);
+        assert_eq!(ids(&nodes), ["c", "b", "a", "sub-full-1", "sub-full-0"]);
+    }
+    #[test]
+    fn only_the_source_of_a_complete_configuration_supplies_it() {
+        let mut nodes = vec![profile("one-full-1", "x"), profile("two-9", "x")];
+        nodes[0].full_config = true;
+        assert!(supplies_complete(&nodes, "one"));
+        for other in ["two", "on", "one-full-1", "three"] {
+            assert!(!supplies_complete(&nodes, other), "{other}");
+        }
     }
     #[test]
     fn order_only_fresh_successful_latency() {

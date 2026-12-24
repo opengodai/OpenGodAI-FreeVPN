@@ -18,9 +18,7 @@ Third-party code and assets retain their original licenses and notices:
 - Other Rust dependencies: Cargo.lock and their preserved license texts.
 
 Corresponding source, build scripts and license notices accompany each release
-as OpenGodAI-FreeVPN-Source-<version>.tar.gz. The repository is private; every
-binary recipient must also receive its corresponding source archive. Restricting
-repository visibility does not remove recipients' AGPL redistribution rights.
+as OpenGodAI-FreeVPN-Source-<version>.tar.gz.
 
 National and regional flag artwork: original-proportion country-flags SVGs
 (public-domain artwork per the upstream project). Pinned provenance: web/flags/SOURCE.

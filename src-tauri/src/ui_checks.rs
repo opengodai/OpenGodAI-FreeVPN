@@ -73,6 +73,14 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
  case 'open_repository':case 'open_releases':await new Promise(r=>setTimeout(r,fixture.externalDelay||0));if(fixture.failExternal)throw Error('E_FIXTURE_EXTERNAL');return null;
  case 'get_session_stats':return fixture.session??{{available:false,complete:true,connections:0,blocked:0,dnsQueries:0,dnsServers:[],rules:[],hosts:[],policies:[]}};
  case 'get_route_presets':case 'get_traffic_history':return [];
+ case 'get_routing_data':return fixture.geodata??{{items:[],progress:{{phase:'',file:0,files:0,received:0,total:null,bytesPerSecond:0}}}};
+ case 'update_routing_data':await new Promise(r=>fixture.finishDownload=r);return fixture.snapshot;
+ case 'cancel_routing_download':case 'close_backup':return null;
+ case 'set_final_exit':{{const node=fixture.snapshot.profiles.find(p=>p.id===args.id);fixture.snapshot.finalExit=node?{{id:node.id,name:node.name,available:true,behind:node.id!==fixture.snapshot.selectedId}}:null;return fixture.snapshot;}}
+ case 'export_backup':fixture.exported=args;return true;
+ case 'open_backup':return 'OpenGodAI-FreeVPN-backup-2026-12-24.ogvpn';
+ case 'unlock_backup':if(args.password!=='correct horse')throw Error('密码不正确，或备份文件已损坏');return {{created:1766500000,app:'0.1.20',platform:'windows',nodes:31,subscriptions:12,rules:8,presets:2,leftOut:1,waiting:2}};
+ case 'restore_backup':fixture.snapshot.network.mtu=1400;return {{snapshot:fixture.snapshot,language:null,theme:null,leftOut:0,waiting:2,keptStart:false}};
  case 'get_subscriptions':return [{{id:'fixture-source',name:'离线订阅',count:1,lastUpdated:null,error:null,traffic:{{upload:null,download:null,total:null,expire:null}},updateIntervalHours:null,cadence:'manual',nextUpdate:null,requestOptions:{{userAgent:'',allowInsecure:false}}}}];
  case 'get_speed_status':return {{phase:'idle',completedBytes:0,totalBytes:0,currentMbps:null,elapsedMs:0,error:null}};
  case 'get_virtual_profile':return {virtual_profile};
@@ -425,6 +433,337 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         click(c, session, "连接");
         std::thread::sleep(Duration::from_millis(1700));
     }
+    /// Clicks a visible button of the page by its text.
+    fn press(c: &mut Cdp, session: &str, text: &str) {
+        let text = json!(text);
+        eval(
+            c,
+            session,
+            &format!(
+                "(()=>{{const b=[...document.querySelectorAll('.workspace button')].filter(b=>b.getClientRects().length).find(b=>b.textContent.trim()==={text});if(!b)throw Error('Missing button '+{text});if(b.disabled)throw Error('Disabled button '+{text});b.click();return true}})()"
+            ),
+        );
+        pause();
+    }
+    /// Types into the visible password fields in their order.
+    fn passwords(c: &mut Cdp, session: &str, values: &[&str]) {
+        let values = json!(values);
+        eval(
+            c,
+            session,
+            &format!(
+                "(()=>{{const fields=[...document.querySelectorAll('.backup-page input[type=password]')];{values}.forEach((v,i)=>{{fields[i].value=v;fields[i].dispatchEvent(new Event('input',{{bubbles:true}}))}});return true}})()"
+            ),
+        );
+        pause();
+    }
+    /// Another node as the exit, first without and then with a running connection.
+    fn final_exit(c: &mut Cdp, session: &str, output: &Path) {
+        eval(
+            c,
+            session,
+            "(()=>{fixture.kept=structuredClone(fixture.snapshot);const base=fixture.snapshot.profiles[0];const more=(id,name,country,extra)=>({...base,id,name,country,...extra});fixture.snapshot.profiles.push(more('exit-a','JPN-TYO-A1','JP',{}),more('exit-auto','自动选线','VPN',{automatic:true}),more('exit-full','完整 Xray 配置','VPN',{fullConfig:true}));return true})()",
+        );
+        std::thread::sleep(Duration::from_millis(1100));
+        click(c, session, "连接");
+        click(c, session, "最终出口");
+        let state = "({hops:[...document.querySelectorAll('.exit-path li')].map(e=>e.textContent.trim()),options:[...document.querySelectorAll('.exit-options .node-title')].map(e=>e.textContent),chosen:document.querySelector('.exit-options [aria-checked=true] .node-title')?.textContent})";
+        // Neither a pool nor a complete configuration can stand behind a node.
+        let own = "我的节点 · 示例线路";
+        assert_eq!(
+            eval(c, session, state),
+            json!({"hops":["此设备",own,"网站"],"options":["不使用最终出口",own,"JPN-TYO-A1"],"chosen":"不使用最终出口"})
+        );
+        let choose = |c: &mut Cdp, name: &str| {
+            eval(
+                c,
+                session,
+                &format!(
+                    "(()=>{{fixture.before=fixture.calls.length;[...document.querySelectorAll('.exit-options .node-row')].find(e=>e.querySelector('.node-title').textContent==={}).click();return true}})()",
+                    json!(name)
+                ),
+            );
+            std::thread::sleep(Duration::from_millis(500));
+            eval(
+                c,
+                session,
+                "({page:document.querySelector('.app-shell').dataset.page,calls:fixture.calls.slice(fixture.before).filter(c=>['connect','disconnect','set_final_exit'].includes(c))})",
+            )
+        };
+        assert_eq!(
+            choose(c, "JPN-TYO-A1"),
+            json!({"page":"connect","calls":["set_final_exit"]})
+        );
+        assert_eq!(
+            eval(
+                c,
+                session,
+                "document.querySelector('[data-destination=exit] .current-node-name').textContent"
+            ),
+            "JPN-TYO-A1"
+        );
+        shot(c, session, output, "final-exit-home.png");
+        click(c, session, "最终出口");
+        assert_eq!(
+            eval(c, session, state)["hops"],
+            json!(["此设备", own, "JPN-TYO-A1", "网站"])
+        );
+        shot(c, session, output, "final-exit.png");
+        // The exit itself needs no second hop.
+        eval(
+            c,
+            session,
+            "(()=>{fixture.snapshot.selectedId='exit-a';fixture.snapshot.finalExit.behind=false;return true})()",
+        );
+        std::thread::sleep(Duration::from_millis(1100));
+        assert_eq!(
+            eval(c, session, state)["hops"],
+            json!(["此设备", "JPN-TYO-A1", "网站"])
+        );
+        // A running connection is taken down, changed and brought back.
+        eval(
+            c,
+            session,
+            "(()=>{fixture.snapshot.selectedId='fixture-node';fixture.snapshot.state='connected';return true})()",
+        );
+        std::thread::sleep(Duration::from_millis(1100));
+        assert_eq!(
+            choose(c, "不使用最终出口"),
+            json!({"page":"connect","calls":["disconnect","set_final_exit","connect"]})
+        );
+        // A lost exit is named as such, and a complete configuration has no use for one.
+        eval(
+            c,
+            session,
+            "(()=>{fixture.snapshot.finalExit={id:'gone',name:'Gone',available:false};return true})()",
+        );
+        std::thread::sleep(Duration::from_millis(1100));
+        assert_eq!(
+            eval(
+                c,
+                session,
+                "document.querySelector('[data-destination=exit] .menu-value').textContent"
+            ),
+            "不可用"
+        );
+        click(c, session, "最终出口");
+        assert_eq!(
+            eval(
+                c,
+                session,
+                "document.querySelector('.exit-page .inline-error').textContent"
+            ),
+            "最终出口节点已不存在；请重新选择，或关闭最终出口"
+        );
+        eval(c, session, "fixture.snapshot.selectedId='exit-full'");
+        // Stored last, a complete configuration still leads the default order of the nodes.
+        click(c, session, "连接");
+        click(c, session, "节点与订阅");
+        std::thread::sleep(Duration::from_millis(1100));
+        assert_eq!(
+            eval(
+                c,
+                session,
+                "[...document.querySelectorAll('.node-row .node-title')].map(e=>e.textContent)"
+            ),
+            json!(["完整 Xray 配置", own, "JPN-TYO-A1", "自动选线"])
+        );
+        click(c, session, "连接");
+        std::thread::sleep(Duration::from_millis(1100));
+        assert_eq!(
+            eval(
+                c,
+                session,
+                "document.querySelector('[data-destination=exit]')===null"
+            ),
+            true
+        );
+        eval(
+            c,
+            session,
+            "(()=>{fixture.snapshot=fixture.kept;fixture.calls=fixture.calls.filter(c=>!['connect','disconnect'].includes(c));return true})()",
+        );
+        std::thread::sleep(Duration::from_millis(1100));
+    }
+    fn backup(c: &mut Cdp, session: &str, output: &Path) {
+        click(c, session, "设置");
+        click(c, session, "备份与恢复");
+        let disabled = "[...document.querySelectorAll('.backup-page button')].find(b=>b.textContent.trim()==='保存备份文件').disabled";
+        for (values, blocked) in [
+            (["short", "short"], true),
+            (["long enough", "long enougH"], true),
+            (["long enough", "long enough"], false),
+        ] {
+            passwords(c, session, &values);
+            assert_eq!(eval(c, session, disabled), blocked, "{values:?}");
+        }
+        press(c, session, "保存备份文件");
+        assert_eq!(
+            eval(
+                c,
+                session,
+                "[fixture.exported.password,document.querySelector('.backup-page .success-message').textContent,document.querySelector('.backup-page input[type=password]').value]"
+            ),
+            json!(["long enough", "备份已保存", ""])
+        );
+        press(c, session, "选择备份文件");
+        passwords(c, session, &["", "", "wrong"]);
+        press(c, session, "打开备份");
+        assert_eq!(
+            eval(
+                c,
+                session,
+                "document.querySelector('[role=alert]').textContent"
+            ),
+            "密码不正确，或备份文件已损坏"
+        );
+        passwords(c, session, &["", "", "correct horse"]);
+        press(c, session, "打开备份");
+        let facts = eval(
+            c,
+            session,
+            "[...document.querySelectorAll('.backup-facts dd')].map(e=>e.textContent).slice(1)",
+        );
+        assert_eq!(facts, json!(["Windows · 0.1.20", "31", "12", "8"]));
+        // What this device lacks is said before anything is replaced.
+        let said = "document.querySelector('.backup-page').textContent";
+        let text = eval(c, session, said).as_str().unwrap().to_owned();
+        assert!(text.contains("1 个节点的内容无效") && text.contains("2 条分流规则需要的地理数据"));
+        shot(c, session, output, "backup-opened.png");
+        // Nothing happens before the second step, and leaving it changes nothing.
+        press(c, session, "恢复此备份");
+        let restored = "fixture.calls.filter(c=>c==='restore_backup').length";
+        assert_eq!(eval(c, session, restored), 0);
+        press(c, session, "取消");
+        assert_eq!(eval(c, session, restored), 0);
+        press(c, session, "恢复此备份");
+        press(c, session, "替换当前数据");
+        assert_eq!(eval(c, session, restored), 1);
+        let text = eval(
+            c,
+            session,
+            "document.querySelector('.backup-page').textContent",
+        );
+        let text = text.as_str().unwrap();
+        assert!(text.contains("备份已恢复") && text.contains("2 条分流规则需要的地理数据"));
+        eval(c, session, "fixture.snapshot.network.mtu=1500");
+        click(c, session, "连接");
+        assert_eq!(
+            eval(c, session, "fixture.calls.includes('close_backup')"),
+            true
+        );
+        std::thread::sleep(Duration::from_millis(1100));
+    }
+    /// The bar follows the bytes, can be stopped, and is gone when nothing runs.
+    fn geodata(c: &mut Cdp, session: &str, output: &Path) {
+        eval(
+            c,
+            session,
+            "(()=>{fixture.snapshot.network.rules=[1,2].map(n=>({name:'Rule '+n,domains:['domain:'+n+'.example.invalid'],ips:[],port:'',network:'',action:'block',enabled:true}));fixture.geodata={items:[{name:'geosite.dat',host:'data.example.invalid',bytes:4096}],waiting:[],progress:{phase:'',file:0,files:0,received:0,total:null,bytesPerSecond:0}};return true})()",
+        );
+        std::thread::sleep(Duration::from_millis(1100));
+        click(c, session, "设置");
+        click(c, session, "分流规则");
+        std::thread::sleep(Duration::from_millis(300));
+        assert_eq!(
+            eval(
+                c,
+                session,
+                "document.querySelectorAll('.geodata-transfer').length"
+            ),
+            0
+        );
+        press(c, session, "更新地理数据");
+        eval(
+            c,
+            session,
+            "(()=>{Object.assign(fixture.geodata.progress,{phase:'download',file:1,files:2,received:3145728,total:12582912,bytesPerSecond:1572864});return true})()",
+        );
+        std::thread::sleep(Duration::from_millis(900));
+        assert_eq!(
+            eval(
+                c,
+                session,
+                "(()=>{const t=document.querySelector('.geodata-transfer');return [t.querySelector('progress').value,t.querySelector('[role=status]').textContent]})()"
+            ),
+            json!([0.25, "正在下载 1/2 · 3.0 MB / 12.0 MB · 1.5 MB/s"])
+        );
+        // In view and in reach wherever the page stands, although the form itself is locked.
+        for place in ["0", "1e6"] {
+            assert_eq!(
+                eval(
+                    c,
+                    session,
+                    &format!(
+                        "(()=>{{document.querySelector('.workspace').scrollTop={place};const b=document.querySelector('.geodata-transfer button').getBoundingClientRect();const e=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return e?.closest('.geodata-transfer button')!==null&&document.querySelector('fieldset').disabled}})()"
+                    )
+                ),
+                true,
+                "{place}"
+            );
+        }
+        shot(c, session, output, "geodata-progress.png");
+        eval(
+            c,
+            session,
+            "(()=>{document.querySelector('.geodata-transfer button').click();return true})()",
+        );
+        pause();
+        assert_eq!(
+            eval(
+                c,
+                session,
+                "fixture.calls.includes('cancel_routing_download')"
+            ),
+            true
+        );
+        eval(
+            c,
+            session,
+            "(()=>{fixture.geodata.progress.phase='';fixture.finishDownload();return true})()",
+        );
+        std::thread::sleep(Duration::from_millis(900));
+        assert_eq!(
+            eval(
+                c,
+                session,
+                "[document.querySelectorAll('.geodata-transfer').length,document.querySelector('.geodata-card .success-message').textContent]"
+            ),
+            json!([0, "地理数据已是最新"])
+        );
+        // Without the file nothing connects. Only the person switches the rule off.
+        let button = "[...document.querySelectorAll('.geodata-card button')].map(b=>b.textContent)";
+        assert_eq!(eval(c, session, button), json!(["更新地理数据"]));
+        eval(
+            c,
+            session,
+            "(()=>{fixture.geodata.items[0].bytes=null;fixture.geodata.waiting=[1];return true})()",
+        );
+        click(c, session, "连接");
+        click(c, session, "设置");
+        click(c, session, "分流规则");
+        std::thread::sleep(Duration::from_millis(300));
+        assert_eq!(
+            eval(c, session, button),
+            json!(["更新地理数据", "停用这些规则"])
+        );
+        shot(c, session, output, "geodata-missing.png");
+        press(c, session, "停用这些规则");
+        assert_eq!(
+            eval(
+                c,
+                session,
+                "fixture.snapshot.network.rules.map(r=>r.enabled)"
+            ),
+            json!([true, false])
+        );
+        eval(
+            c,
+            session,
+            "(()=>{fixture.geodata=undefined;fixture.snapshot.network.rules=[];return true})()",
+        );
+        click(c, session, "连接");
+    }
     fn shot(c: &mut Cdp, session: &str, output: &Path, name: &str) {
         let value = c
             .call(
@@ -605,7 +944,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
                         session,
                         "[...document.querySelectorAll('.connection-resources .menu-value')].map(e=>e.textContent)"
                     ),
-                    json!(["1"])
+                    json!(["1", label("不使用", index)])
                 );
             }
             if root == "设置" {
@@ -688,7 +1027,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
                         session,
                         "document.querySelectorAll('.settings-menu .menu-row').length"
                     ),
-                    4
+                    5
                 );
                 assert_eq!(
                     eval(
@@ -1478,6 +1817,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
             vec!["连接", "节点与订阅", "节点", "节点详情"],
         ),
         ("subscriptions", vec!["连接", "节点与订阅", "订阅"]),
+        ("exit", vec!["连接", "最终出口"]),
         ("diagnostics", vec!["工作台", "网络诊断"]),
         ("traffic", vec!["统计"]),
         ("virtual", vec!["工作台", "虚拟浏览器"]),
@@ -1487,6 +1827,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         ("behavior", vec!["设置", "网络设置", "连接行为"]),
         ("routing", vec!["设置", "分流规则"]),
         ("appearance", vec!["设置", "外观与语言"]),
+        ("backup", vec!["设置", "备份与恢复"]),
         ("about", vec!["设置", "关于与更新"]),
         ("privacy", vec!["设置", "关于与更新", "隐私协议"]),
         ("terms", vec!["设置", "关于与更新", "使用条款"]),
@@ -1499,6 +1840,11 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
             Some(session),
         )
         .unwrap();
+        if width == 360 {
+            final_exit(&mut c, session, &output);
+            backup(&mut c, session, &output);
+            geodata(&mut c, session, &output);
+        }
         for (theme_index, theme) in [(0, "dark"), (1, "light")] {
             click(&mut c, session, "设置");
             click(&mut c, session, "外观与语言");

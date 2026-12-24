@@ -10,16 +10,16 @@ Un client VPN pour plusieurs appareils, disponible en neuf langues.
 
 **0.1.19** · [Choisir un téléchargement](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/latest)
 
-Le dépôt et les publications GitHub sont privés. Le téléchargement nécessite un compte GitHub autorisé.
+Les programmes d’installation, les sources correspondantes et les fichiers de vérification se trouvent sur la page des publications GitHub.
 
 ## Fonctionnalités actuelles
 
 Les fonctionnalités dépendent de la version installée et du système.
 
-- Connexion : gestion commune des nœuds et abonnements, importation, recherche et groupes. Sur ordinateur, mesurez la latence de tous les nœuds en un clic.
+- Connexion : gestion commune des nœuds et abonnements, importation, recherche et groupes. Sur ordinateur, mesurez la latence de tous les nœuds en un clic. Un second nœud peut servir de sortie finale.
 - Statistiques : débit, trafic par ligne, règles appliquées et domaines contactés pendant la session, conservés uniquement en mémoire et effacés à la déconnexion.
 - Espace de travail : diagnostics réseau et navigateur virtuel.
-- Paramètres : réseau, DNS, routage, thèmes et neuf langues ; informations, mises à jour et confidentialité regroupées.
+- Paramètres : réseau, DNS, routage, thèmes et neuf langues ; informations, mises à jour et confidentialité regroupées. Les données peuvent être sauvegardées dans un fichier chiffré par mot de passe puis restaurées.
 - Les drapeaux nationaux et régionaux gardent leurs proportions originales. Déplacez l’œuf ou la colombe sans déclencher de connexion.
 - Changez de nœud depuis la zone de notification ; le vert indique que la connexion du nœud actuel a été vérifiée.
 
@@ -40,7 +40,7 @@ Vérifiez le système, le processeur et les versions requises avant l’installa
 
 **macOS:** macOS 13.0+ · Ouvrez le DMG ou décompressez le ZIP, puis placez l’application dans Applications.
 
-**Android:** Android 8.0+ · Installez l’APK ARM64 et suivez les instructions du système pour l’installation et l’autorisation VPN. Les nouvelles compilations changent de signature : exportez la configuration avant de désinstaller puis de réinstaller l’application.
+**Android:** Android 8.0+ · Installez l’APK ARM64 et suivez les instructions du système pour l’installation et l’autorisation VPN. Les versions 0.1.16 et ultérieures se mettent à jour directement. Les versions 0.1.15 et antérieures utilisaient une autre signature : exportez la configuration, désinstallez, puis réinstallez.
 
 **Windows:** Choisissez le programme x64 ou ARM64 adapté à votre appareil et suivez les étapes d’installation.
 
@@ -84,13 +84,13 @@ Le traitement des données par les services de nœuds, d’abonnement, DNS et au
 
 ## Sources et licence
 
-Le code original du projet est sous AGPL-3.0-only. Les composants tiers conservent leurs licences et mentions. Chaque binaire est accompagné des sources correspondantes, licences et fichiers de vérification ; un dépôt privé ne supprime pas les droits des destinataires.
+Le code original du projet est sous AGPL-3.0-only. Les composants tiers conservent leurs licences et mentions. Chaque binaire est accompagné des sources correspondantes, licences et fichiers de vérification.
 
 [AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [Sources et licence](https://github.com/opengodai/OpenGodAI-FreeVPN/tree/main) · [Historique](../../../docs/i18n/fr/CHANGELOG.md)
 
 ## Assistance
 
-Utilisez un canal privé autorisé et indiquez système, architecture, version et code d’erreur. N’envoyez ni mot de passe, lien d’abonnement complet, identifiant de nœud sensible ou clé privée.
+Écrivez à l’adresse ci-dessous en indiquant système, architecture, version et code d’erreur. N’envoyez ni mot de passe, ni lien d’abonnement complet, ni identifiants de nœud, ni clé privée.
 
 Adresse de contact: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
 

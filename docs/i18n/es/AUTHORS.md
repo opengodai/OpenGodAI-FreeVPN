@@ -14,7 +14,7 @@ OpenGodAI (@opengodai) desarrolla y mantiene las modificaciones originales como 
 
 ## Derechos y licencia
 
-© 2026 OpenGodAI. El código original del proyecto usa AGPL-3.0-only. Los componentes de terceros conservan sus licencias y avisos. Cada binario incluye el código correspondiente, licencias y archivos de verificación; un repositorio privado no elimina los derechos de los destinatarios.
+© 2026 OpenGodAI. El código original del proyecto usa AGPL-3.0-only. Los componentes de terceros conservan sus licencias y avisos. Cada binario incluye el código correspondiente, licencias y archivos de verificación.
 
 ## Material e identidad de terceros
 
@@ -27,6 +27,6 @@ No se preinstalan ni operan los nodos elegidos ni existe compra integrada de mem
 
 Correo de contacto: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
 
-El código original del proyecto usa AGPL-3.0-only. Los componentes de terceros conservan sus licencias y avisos. Cada binario incluye el código correspondiente, licencias y archivos de verificación; un repositorio privado no elimina los derechos de los destinatarios.
+El código original del proyecto usa AGPL-3.0-only. Los componentes de terceros conservan sus licencias y avisos. Cada binario incluye el código correspondiente, licencias y archivos de verificación.
 
 [AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [COPYRIGHT](../../../COPYRIGHT) · [Condiciones de uso](TERMS.md) · [Elegir descarga](README.md)

@@ -10,16 +10,16 @@
 
 **0.1.19** · [Chọn bản tải xuống](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/latest)
 
-Kho mã và bản phát hành GitHub hiện ở chế độ riêng tư. Cần tài khoản GitHub được cấp quyền để tải xuống.
+Tệp cài đặt, mã nguồn tương ứng và tệp xác minh có trên trang phát hành GitHub.
 
 ## Tính năng hiện tại
 
 Tính năng phụ thuộc vào phiên bản đã cài và khả năng hỗ trợ của hệ thống.
 
-- Kết nối: quản lý nút và đăng ký cùng nơi, hỗ trợ nhập, tìm kiếm và nhóm các nút. Trên máy tính, bạn có thể kiểm tra độ trễ của tất cả các nút bằng một lần nhấp.
+- Kết nối: quản lý nút và đăng ký cùng nơi, hỗ trợ nhập, tìm kiếm và nhóm các nút. Trên máy tính, bạn có thể kiểm tra độ trễ của tất cả các nút bằng một lần nhấp. Có thể chọn thêm một nút làm lối ra cuối.
 - Thống kê: tốc độ, lưu lượng theo đường truyền, quy tắc được áp dụng và tên miền đã truy cập trong phiên hiện tại, chỉ nằm trong bộ nhớ và bị xóa khi ngắt kết nối.
 - Công cụ: chẩn đoán mạng và trình duyệt ảo.
-- Cài đặt: mạng, DNS, định tuyến, giao diện và chín ngôn ngữ; thông tin ứng dụng, cập nhật và quyền riêng tư được nhóm chung.
+- Cài đặt: mạng, DNS, định tuyến, giao diện và chín ngôn ngữ; thông tin ứng dụng, cập nhật và quyền riêng tư được nhóm chung. Dữ liệu có thể được sao lưu vào tệp mã hóa bằng mật khẩu và khôi phục.
 - Cờ quốc gia và khu vực giữ nguyên tỷ lệ gốc. Kéo trứng hoặc chim bồ câu mà không kích hoạt kết nối.
 - Chuyển nút từ khay hệ thống; màu xanh lá biểu thị kết nối của nút hiện tại đã được xác minh.
 
@@ -40,7 +40,7 @@ Kiểm tra hệ điều hành, bộ xử lý và yêu cầu phiên bản trướ
 
 **macOS:** macOS 13.0+ · Mở DMG hoặc giải nén ZIP rồi chuyển ứng dụng vào Applications.
 
-**Android:** Android 8.0+ · Cài đặt APK ARM64 và làm theo hướng dẫn của hệ thống để cài đặt và cấp quyền VPN. Bản dựng mới dùng chữ ký mới: hãy xuất cấu hình trước khi gỡ ứng dụng cũ và cài đặt lại.
+**Android:** Android 8.0+ · Cài đặt APK ARM64 và làm theo hướng dẫn của hệ thống để cài đặt và cấp quyền VPN. Phiên bản 0.1.16 trở lên có thể cập nhật trực tiếp. Phiên bản 0.1.15 trở xuống dùng chữ ký khác: hãy xuất cấu hình, gỡ cài đặt rồi cài lại.
 
 **Windows:** Chọn bộ cài x64 hoặc ARM64 phù hợp và làm theo hướng dẫn cài đặt.
 
@@ -84,13 +84,13 @@ Việc xử lý dữ liệu của dịch vụ nút, đăng ký, DNS và các d�
 
 ## Mã nguồn và giấy phép
 
-Mã gốc của dự án được cấp phép AGPL-3.0-only. Thành phần bên thứ ba giữ giấy phép và thông báo riêng. Mỗi bản nhị phân đi kèm mã nguồn, giấy phép và tệp xác minh tương ứng; kho riêng tư không hủy quyền mã nguồn mở của người nhận.
+Mã gốc của dự án được cấp phép AGPL-3.0-only. Thành phần bên thứ ba giữ giấy phép và thông báo riêng. Mỗi bản nhị phân đi kèm mã nguồn, giấy phép và tệp xác minh tương ứng.
 
 [AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [Mã nguồn và giấy phép](https://github.com/opengodai/OpenGodAI-FreeVPN/tree/main) · [Lịch sử thay đổi](../../../docs/i18n/vi/CHANGELOG.md)
 
 ## Phản hồi
 
-Dùng kênh riêng được cấp quyền, cung cấp hệ điều hành, kiến trúc, phiên bản ứng dụng và mã lỗi. Không gửi mật khẩu, liên kết đăng ký đầy đủ, thông tin nút nhạy cảm hoặc khóa riêng.
+Gửi thư tới địa chỉ bên dưới và cho biết hệ điều hành, kiến trúc, phiên bản ứng dụng và mã lỗi. Không gửi mật khẩu, liên kết đăng ký đầy đủ, thông tin đăng nhập nút hoặc khóa riêng.
 
 Email liên hệ: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
 

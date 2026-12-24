@@ -18,13 +18,15 @@ Adresses, identifiants de connexion, abonnements, DNS et routage servent aux con
 
 Pendant la connexion, la page Statistiques affiche les domaines ou adresses contactés pendant la session, les règles appliquées et le nombre de connexions. Ces données restent uniquement dans la mémoire de votre appareil, sont effacées à la déconnexion et ne sont ni enregistrées dans un fichier ni transmises.
 
+Un fichier de sauvegarde n’est créé que lorsque vous l’exportez. Il est enregistré à l’emplacement choisi, chiffré avec votre mot de passe, et contient les identifiants des nœuds et les liens d’abonnement. L’application ne conserve pas ce mot de passe et n’envoie pas le fichier.
+
 ## 3. Requêtes réseau
 
 La page d’accueil lit uniquement la latence locale en cache, sans contacter périodiquement un service de test. Une actualisation manuelle ou un test de tous les nœuds déclenche les mesures. La connexion conserve la vérification de disponibilité nécessaire.
 
 Une connexion déclenche une vérification de connectivité. Latence, débit et diagnostic IP sollicitent des services de test. Nœuds, DNS, abonnements, tests Cloudflare, requêtes IP proxycheck.io et téléchargements GitHub peuvent recevoir IP source/de sortie, heure et contenu demandé. Les options de connexion automatique, reconnexion et abonnements programmés déclenchent leurs requêtes ; un nom de nœud peut être résolu avant le tunnel. Lorsque la sélection automatique est choisie et connectée, le client contacte régulièrement le service de test Cloudflare via 32 lignes au maximum de cet abonnement afin de comparer leur latence. Pendant l’utilisation d’une connexion, le client contacte aussi régulièrement le service de test Cloudflare par le tunnel, puis GitHub en l’absence de réponse, pour vérifier que la ligne fonctionne.
 
-Le client ne contient ni publicité, ni journalisation d’exécution, ni télémétrie, ni contenu promotionnel. Seul l’import de règles demandé par l’utilisateur télécharge les données publiques déclarées. Le cache conserve ces données et leur vérification, sans historique de navigation ou d’utilisation. La configuration, la récupération réseau et les mesures temporaires sont traitées sur l’appareil.
+Le client ne contient ni publicité, ni journalisation d’exécution, ni télémétrie, ni contenu promotionnel. Les données publiques déclarées par des règles personnalisées ne sont téléchargées que lorsque vous importez, mettez à jour ou réactivez ces règles. Le cache conserve ces données et leur vérification, sans historique de navigation ou d’utilisation. La configuration, la récupération réseau et les mesures temporaires sont traitées sur l’appareil.
 
 ## 4. Autorisations et navigateur
 
@@ -44,7 +46,7 @@ Choisissez vos fournisseurs, modifiez/supprimez configurations et abonnements, d
 
 ## 8. Tiers et traitement international
 
-Les fournisseurs de nœuds, DNS, abonnements et sites traitent indépendamment les données, éventuellement à l’étranger ; le client ne garantit pas leurs pratiques. Politiques : [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement), [Cloudflare](https://www.cloudflare.com/privacypolicy/), [proxycheck.io](https://proxycheck.io/privacy/), [Google pour le courriel](https://policies.google.com/privacy). Pour les autres services, consultez le fournisseur choisi.
+Les fournisseurs de nœuds, DNS, abonnements et sites traitent indépendamment les données, éventuellement à l’étranger ; le client ne garantit pas leurs pratiques. Politiques : [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement), [Cloudflare](https://www.cloudflare.com/privacypolicy/), [proxycheck.io](https://proxycheck.io/privacy/), [Google pour le courriel](https://policies.google.com/privacy). Pour les autres services, consultez le fournisseur choisi. Avec une sortie finale, le trafic passe par les fournisseurs des deux nœuds.
 
 ## 9. Modifications
 

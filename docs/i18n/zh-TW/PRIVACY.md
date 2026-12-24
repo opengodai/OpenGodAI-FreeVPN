@@ -18,13 +18,15 @@
 
 連線期間，統計頁會顯示本次工作階段存取的網域或位址、符合的規則與連線次數；這些內容只保存在本機記憶體中，中斷連線後清除，不寫入檔案，也不傳送給任何人。
 
+備份檔案只在你主動匯出時產生，保存在你選擇的位置，內容用你設定的密碼加密，其中包含節點憑證和訂閱連結。應用程式不保存這個密碼，也不上傳備份檔案。
+
 ## 3. 網路請求與觸發
 
 首頁只讀取本機快取的延遲結果，不定期連絡檢測服務；手動更新延遲或檢測全部節點時才發起相應檢測。連線時仍進行必要的可用性驗證。
 
 連線時會驗證連通性；主動使用延遲、測速或 IP 診斷時會向檢測服務請求。節點、DNS、訂閱來源、Cloudflare 檢測、proxycheck.io IP 查詢及 GitHub 下載可能收到來源或出口 IP、時間與請求內容。啟用自動連線、重連或訂閱排程後，依所選設定觸發請求；節點網域可能在隧道建立前解析。選擇自動選線並連線後，用戶端會定期經由該訂閱的線路（最多 32 條）連絡 Cloudflare 檢測服務，以比較線路延遲。連線使用期間，用戶端還會定期經由隧道連絡 Cloudflare 檢測服務，沒有回應時再連絡 GitHub，以確認線路是否可用。
 
-用戶端不包含廣告、執行日誌紀錄、遙測回報或推廣內容。只有你主動匯入自訂規則時，才按需下載其宣告的公開規則資料；規則快取保存公開資料與來源驗證資訊，不保存存取或使用歷史。必要設定、網路恢復狀態與短期檢測讀數在本機處理。
+用戶端不包含廣告、執行日誌紀錄、遙測回報或推廣內容。只有你主動匯入、更新或重新啟用自訂規則時，才按需下載其宣告的公開規則資料；規則快取保存公開資料與來源驗證資訊，不保存存取或使用歷史。必要設定、網路恢復狀態與短期檢測讀數在本機處理。
 
 ## 4. 權限與瀏覽器
 
@@ -44,7 +46,7 @@ VPN、通知與背景權限用於隧道及狀態；檔案、剪貼簿、相機�
 
 ## 8. 第三方與跨境處理
 
-節點、DNS、訂閱與網站提供商各自處理資料，可能位於其他國家或地區；用戶端不能代其保證不記錄或不分享。政策：[GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)、[Cloudflare](https://www.cloudflare.com/privacypolicy/)、[proxycheck.io](https://proxycheck.io/privacy/)、[Google 郵件服務](https://policies.google.com/privacy)。其他服務依所選提供商政策。
+節點、DNS、訂閱與網站提供商各自處理資料，可能位於其他國家或地區；用戶端不能代其保證不記錄或不分享。政策：[GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)、[Cloudflare](https://www.cloudflare.com/privacypolicy/)、[proxycheck.io](https://proxycheck.io/privacy/)、[Google 郵件服務](https://policies.google.com/privacy)。其他服務依所選提供商政策。使用最終出口時，流量會依次經過兩個節點的服務商。
 
 ## 9. 政策更新
 

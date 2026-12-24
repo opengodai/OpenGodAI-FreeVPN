@@ -10,16 +10,16 @@ Een VPN-client voor verschillende apparaten, met negen interfacetalen.
 
 **0.1.19** · [Kies je download](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/latest)
 
-De repository en GitHub-releases zijn privé. Downloaden vereist een gemachtigd GitHub-account.
+Installatiebestanden, bijbehorende broncode en verificatiebestanden staan op de GitHub-releasepagina.
 
 ## Huidige functies
 
 Functies hangen af van de geïnstalleerde versie en platformondersteuning.
 
-- Verbinding: nodes en abonnementen samen beheren, met importeren, zoeken en groepen. Op de desktop controleer je met één klik de latentie van alle nodes.
+- Verbinding: nodes en abonnementen samen beheren, met importeren, zoeken en groepen. Op de desktop controleer je met één klik de latentie van alle nodes. Een tweede node kan als laatste uitgang dienen.
 - Statistieken: snelheid, verkeer per lijn, toegepaste regels en benaderde domeinen van de huidige sessie, alleen in het geheugen en gewist bij het verbreken.
 - Werkruimte: netwerkdiagnose en een virtuele browser.
-- Instellingen: netwerk, DNS, routering, thema’s en negen talen; productinformatie, updates en privacy staan bij elkaar.
+- Instellingen: netwerk, DNS, routering, thema’s en negen talen; productinformatie, updates en privacy staan bij elkaar. Gegevens zijn te bewaren in een met wachtwoord versleuteld bestand en te herstellen.
 - Land- en regiovlaggen behouden hun oorspronkelijke verhoudingen. Sleep het ei of de duif zonder een verbinding te starten.
 - Wissel van node via het systeemvak; groen betekent dat de verbinding van de huidige node is geverifieerd.
 
@@ -40,7 +40,7 @@ Controleer voor installatie het besturingssysteem, de processor en de versievere
 
 **macOS:** macOS 13.0+ · Open de DMG of pak de ZIP uit en verplaats de app naar Programma’s.
 
-**Android:** Android 8.0+ · Installeer de ARM64-APK en volg de systeemmeldingen voor installatie en VPN-toestemming. Nieuwe builds gebruiken een nieuwe ondertekening: exporteer de configuratie voordat u de oude app verwijdert en opnieuw installeert.
+**Android:** Android 8.0+ · Installeer de ARM64-APK en volg de systeemmeldingen voor installatie en VPN-toestemming. Versie 0.1.16 en later kun je direct bijwerken. Versie 0.1.15 en ouder gebruiken een andere ondertekening: exporteer de configuratie, verwijder de app en installeer opnieuw.
 
 **Windows:** Kies het x64- of ARM64-installatieprogramma voor je apparaat en volg de installatiestappen.
 
@@ -84,13 +84,13 @@ Voor gegevensverwerking door node-, abonnements-, DNS- en andere externe dienste
 
 ## Broncode en licentie
 
-De oorspronkelijke projectcode valt onder AGPL-3.0-only. Onderdelen van derden behouden hun eigen licenties en vermeldingen. Lever broncode, licenties en verificatiebestanden bij elk pakket; een privérepository neemt de rechten van ontvangers niet weg.
+De oorspronkelijke projectcode valt onder AGPL-3.0-only. Onderdelen van derden behouden hun eigen licenties en vermeldingen. Lever broncode, licenties en verificatiebestanden bij elk pakket.
 
 [AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [Broncode en licentie](https://github.com/opengodai/OpenGodAI-FreeVPN/tree/main) · [Wijzigingen](../../../docs/i18n/nl/CHANGELOG.md)
 
 ## Feedback
 
-Meld via een gemachtigd privékanaal je besturingssysteem, architectuur, app-versie en foutcode. Stuur geen wachtwoorden, volledige abonnementslinks, node-inloggegevens of privésleutels.
+Mail naar het onderstaande adres en vermeld besturingssysteem, architectuur, app-versie en foutcode. Stuur geen wachtwoorden, volledige abonnementslinks, node-inloggegevens of privésleutels.
 
 Contactadres: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
 

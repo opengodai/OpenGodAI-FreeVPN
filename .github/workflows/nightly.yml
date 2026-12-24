@@ -1,8 +1,7 @@
 name: Nightly heavy gate
 
+# Needs a self-hosted Mac. The same commands run locally every night, so nothing starts by itself here.
 on:
-  schedule:
-    - cron: "0 18 * * *"
   workflow_dispatch:
 
 permissions:

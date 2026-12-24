@@ -1,9 +1,8 @@
 //! Local import adapters. Never log subscription URLs, credentials, or QR contents.
-pub use ai_free_vpn_parser::{
-    MAX_TEXT, METADATA, export_text, subscription_candidate, subscription_url,
-};
+use crate::transfer::{self, Failure};
+pub use ai_free_vpn_parser::{MAX_TEXT, export_text, subscription_candidate, subscription_url};
 use serde_json::{Value, json};
-use std::{io::Read, time::Duration};
+use std::time::Duration;
 
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub fn export(config: &str, format: &str) -> Result<String, String> {
@@ -27,6 +26,7 @@ pub async fn file() -> Result<String, String> {
         .await
         .ok_or("已取消文件导入")?;
     tauri::async_runtime::spawn_blocking(move || {
+        use std::io::Read;
         let file = std::fs::File::open(selected.path()).map_err(|_| "无法读取节点文件")?;
         let mut text = String::new();
         file.take(MAX_TEXT as u64 + 1)
@@ -167,6 +167,9 @@ fn download(source: &str) -> Result<String, String> {
         .map(|(text, _)| text)
 }
 
+/// An update ends within this time, whatever holds it up.
+const DEADLINE: Duration = Duration::from_secs(if cfg!(test) { 2 } else { 30 });
+
 /// Subscription servers answer with these statuses when the address is no longer issued, the
 /// account is disabled, or the request is not accepted as coming from a supported client.
 /// The generic status message would hide the only steps that help.
@@ -181,70 +184,48 @@ fn download_response(
     options: &crate::subscriptions::RequestOptions,
 ) -> Result<(String, reqwest::header::HeaderMap), String> {
     options.validate()?;
-    let url = subscription_url(source)?;
-    let client = reqwest::blocking::Client::builder()
-        .referer(false)
-        .timeout(Duration::from_secs(25))
-        .connect_timeout(Duration::from_secs(10))
-        .redirect(reqwest::redirect::Policy::custom(|attempt| {
-            if attempt.previous().len() >= 5
-                || !["https", "http"].contains(&attempt.url().scheme())
-                || !attempt.url().username().is_empty()
-                || attempt.url().password().is_some()
-                || (attempt.url().scheme() == "http"
-                    && attempt.previous().iter().any(|u| u.scheme() == "https"))
-            {
-                attempt.error("subscription redirect refused")
-            } else {
-                attempt.follow()
-            }
-        }))
-        .user_agent(options.user_agent())
-        .tls_danger_accept_invalid_certs(options.allow_insecure)
-        .build()
-        .map_err(|_| "无法创建订阅下载器")?;
-    let response = client
-        .get(url)
-        .send()
-        .map_err(|_| "订阅下载失败，请检查网址和网络")?;
-    if let Some(message) = refusal(response.status().as_u16()) {
+    let request = transfer::Request {
+        url: subscription_url(source)?,
+        user_agent: Some(options.user_agent().into()),
+        allow_insecure: options.allow_insecure,
+        allow_http: true,
+        limit: MAX_TEXT,
+        silence: Duration::from_secs(20),
+        deadline: DEADLINE,
+    };
+    let reply = transfer::get(request, transfer::Unwatched).map_err(|failure| match failure {
+        Failure::Size => "订阅内容不得超过 4 MB",
+        _ => "订阅下载失败，请检查网址和网络",
+    })?;
+    if let Some(message) = refusal(reply.status) {
         return Err(message.into());
     }
-    let response = response
-        .error_for_status()
-        .map_err(|_| "订阅服务器返回错误状态")?;
-    if response
-        .content_length()
-        .is_some_and(|size| size > MAX_TEXT as u64)
-    {
-        return Err("订阅内容不得超过 4 MB".into());
+    if !(200..300).contains(&reply.status) {
+        return Err("订阅服务器返回错误状态".into());
     }
     // Provider metadata is accepted only from the final authenticated HTTPS response.
-    let headers = if response.url().scheme() == "https" && !options.allow_insecure {
-        response.headers().clone()
+    let headers = if reply.https && !options.allow_insecure {
+        reply.headers
     } else {
         reqwest::header::HeaderMap::new()
     };
-    let mut bytes = Vec::new();
-    response
-        .take(MAX_TEXT as u64 + 1)
-        .read_to_end(&mut bytes)
-        .map_err(|_| "订阅下载未完成")?;
-    if bytes.len() > MAX_TEXT {
-        return Err("订阅内容不得超过 4 MB".into());
-    }
-    let text = String::from_utf8(bytes).map_err(|_| "订阅不是 UTF-8 文本")?;
+    let text = String::from_utf8(reply.body).map_err(|_| "订阅不是 UTF-8 文本")?;
     Ok((text, headers))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ai_free_vpn_parser::METADATA;
     use base64::{Engine as _, engine::general_purpose};
 
     #[test]
     fn subscription_request_options_reach_loopback_server_without_trusting_http_metadata() {
-        use std::{io::Write, net::TcpListener, time::Instant};
+        use std::{
+            io::{Read, Write},
+            net::TcpListener,
+            time::Instant,
+        };
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         listener.set_nonblocking(true).unwrap();
         let address = listener.local_addr().unwrap();

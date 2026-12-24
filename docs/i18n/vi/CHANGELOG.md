@@ -10,16 +10,25 @@
 
 Tính năng phụ thuộc vào phiên bản đã cài và khả năng hỗ trợ của hệ thống.
 
-- Kết nối: quản lý nút và đăng ký cùng nơi, hỗ trợ nhập, tìm kiếm và nhóm các nút. Trên máy tính, bạn có thể kiểm tra độ trễ của tất cả các nút bằng một lần nhấp.
+- Kết nối: quản lý nút và đăng ký cùng nơi, hỗ trợ nhập, tìm kiếm và nhóm các nút. Trên máy tính, bạn có thể kiểm tra độ trễ của tất cả các nút bằng một lần nhấp. Có thể chọn thêm một nút làm lối ra cuối.
 - Thống kê: tốc độ, lưu lượng theo đường truyền, quy tắc được áp dụng và tên miền đã truy cập trong phiên hiện tại, chỉ nằm trong bộ nhớ và bị xóa khi ngắt kết nối.
 - Công cụ: chẩn đoán mạng và trình duyệt ảo.
-- Cài đặt: mạng, DNS, định tuyến, giao diện và chín ngôn ngữ; thông tin ứng dụng, cập nhật và quyền riêng tư được nhóm chung.
+- Cài đặt: mạng, DNS, định tuyến, giao diện và chín ngôn ngữ; thông tin ứng dụng, cập nhật và quyền riêng tư được nhóm chung. Dữ liệu có thể được sao lưu vào tệp mã hóa bằng mật khẩu và khôi phục.
 - Cờ quốc gia và khu vực giữ nguyên tỷ lệ gốc. Kéo trứng hoặc chim bồ câu mà không kích hoạt kết nối.
 - Chuyển nút từ khay hệ thống; màu xanh lá biểu thị kết nối của nút hiện tại đã được xác minh.
 
 ## 0.1.19 · 2026-12-24
 
-0.1.19 bổ sung thông báo lỗi dễ hiểu bằng chín ngôn ngữ, nhận diện mã vị trí trong tên nút đăng ký, đồng bộ liên kết xuất với gói đăng ký và tự động chọn tuyến theo độ trễ kèm tuyến đang dùng. Phụ thuộc được cập nhật và độ chính xác số của JSON xuất được sửa. Hãy cập nhật gói đăng ký hiện có một lần để mục tự động chọn tuyến xuất hiện trong danh sách. Đã sửa lỗi ngắt mạng an toàn TUN trên macOS trước đây không thể khởi động. Kết nối đang dùng liên tục kiểm tra tuyến: ứng dụng báo khi tuyến không phản hồi và tự khôi phục kết nối nếu bật tự động kết nối lại hoặc tự động chọn tuyến. Tên tuyến bạn đã đổi được giữ lại sau khi cập nhật gói đăng ký.
+0.1.20 gồm mọi thay đổi kể từ 0.1.18:
+
+- Lối ra cuối: chọn thêm một nút làm lối ra. Lưu lượng đến nút đã chọn trước, rồi truy cập trang web từ lối ra cuối.
+- Sao lưu và khôi phục: lưu nút, đăng ký, cài đặt và quy tắc định tuyến vào một tệp mã hóa bằng mật khẩu và khôi phục trên thiết bị khác.
+- Thống kê: tốc độ, lưu lượng theo đường truyền, quy tắc được áp dụng và tên miền đã truy cập trong phiên hiện tại, chỉ nằm trong bộ nhớ và bị xóa khi ngắt kết nối.
+- Quy tắc định tuyến: thêm khu vực kết nối trực tiếp (Trung Quốc đại lục, Iran, Nga). Dữ liệu địa lý đã nhập có thể cập nhật, có tiến độ tải và nút hủy.
+- Tự động chọn tuyến: đăng ký dạng liên kết dùng tuyến có độ trễ thấp nhất và hiển thị tuyến đang dùng. Hãy cập nhật đăng ký hiện có một lần để thấy mục này.
+- Kết nối ổn định hơn: ứng dụng báo khi tuyến không phản hồi và tự khôi phục nếu bật tự động kết nối lại hoặc tự động chọn tuyến.
+- Đã sửa: trên Android, cập nhật đăng ký bị lỗi hoặc không bao giờ kết thúc ở một số mạng; ngắt mạng an toàn trên macOS không khởi động được; mất độ chính xác số khi xuất JSON; tuyến đã chọn bị đổi sau khi cập nhật đăng ký.
+- Giao diện: biểu tượng nền đen, cấu hình tự động của nhà cung cấp đứng đầu danh sách nút, thông báo lỗi dễ hiểu bằng chín ngôn ngữ, sắp xếp lại cài đặt và bố cục điện thoại.
 
 | Hệ điều hành | Gói cài đặt |
 | --- | --- |

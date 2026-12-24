@@ -7,6 +7,7 @@ use wasm_bindgen_futures::{JsFuture, spawn_local};
 mod failures;
 mod features;
 mod flags;
+mod geodata_ui;
 mod globe;
 mod home;
 mod latency;
@@ -14,7 +15,9 @@ mod navigation;
 mod swipe;
 use features::{NetworkPane, SubscriptionsPane};
 use navigation::go;
+mod backup_ui;
 mod diagnostics;
+mod exit_ui;
 use diagnostics::DiagnosticsPane;
 mod virtual_ui;
 use virtual_ui::VirtualPane;
@@ -166,6 +169,23 @@ fn action(
     });
 }
 
+/// Disconnects and waits until the system is on its own network again.
+async fn stop(snapshot: RwSignal<Snapshot>) -> Result<(), String> {
+    snapshot.set(invoke("disconnect", json!({})).await?);
+    for _ in 0..40 {
+        let value = invoke("get_snapshot", json!({})).await?;
+        let stopped = ["disconnected", "error"].contains(&value.state.as_str())
+            && !value.guard_active
+            && !value.recovery_pending;
+        snapshot.set(value);
+        if stopped {
+            return Ok(());
+        }
+        gloo_timers::future::TimeoutFuture::new(200).await;
+    }
+    Err("E_SWITCH_TIMEOUT".into())
+}
+
 fn activate_profile(
     id: String,
     page: RwSignal<&'static str>,
@@ -195,22 +215,7 @@ fn activate_profile(
                 || current.guard_active
                 || current.recovery_pending
             {
-                snapshot.set(invoke("disconnect", json!({})).await?);
-                let mut stopped = false;
-                for _ in 0..40 {
-                    let value = invoke("get_snapshot", json!({})).await?;
-                    stopped = ["disconnected", "error"].contains(&value.state.as_str())
-                        && !value.guard_active
-                        && !value.recovery_pending;
-                    snapshot.set(value);
-                    if stopped {
-                        break;
-                    }
-                    gloo_timers::future::TimeoutFuture::new(200).await;
-                }
-                if !stopped {
-                    return Err("E_SWITCH_TIMEOUT".into());
-                }
+                stop(snapshot).await?;
             }
             snapshot.set(invoke("select_profile", json!({"id":id})).await?);
             snapshot.set(invoke("connect", json!({})).await?);
@@ -262,6 +267,8 @@ fn Icon(#[prop(into)] name: String) -> impl IntoView {
         "shield" => "M12 2 3 6v6c0 5 9 10 9 10s9-5 9-10V6zM8 12l3 3 5-6",
         "dns" => "M3 5h18v14H3zM3 9h18M8 9v10M6 7h.01M9 7h.01",
         "back" => "m15 5-7 7 7 7",
+        "backup" => "M4 7h16v13H4zM6 3h12l2 4H4zM12 10v6m-3-3 3 3 3-3",
+        "exit" => "M13 4h6v16h-6M4 12h10m-4-4 4 4-4 4",
         "appearance" => "M12 3a9 9 0 1 0 9 9c0-2-3-1-4-2s0-4-2-5zM7 9h.01M9 6h.01M6 13h.01",
         "updates" => "M20 8a8 8 0 0 0-14-3L3 8m0-5v5h5M4 16a8 8 0 0 0 14 3l3-3m0 5v-5h-5",
         "arrow" => "m9 5 7 7-7 7",
@@ -491,11 +498,11 @@ fn App() -> impl IntoView {
         <nav class="rail" aria-label=move || tr("主导航")>
           <div class="brand-mark" title="OpenGodAI FreeVPN"><BrandMark/></div>
           <div class="rail-main">
-            <button class="mobile-primary" aria-current=move || ["connect","nodes","node-detail","subscriptions"].contains(&page.get()).then_some("page") class:chosen=move || ["connect","nodes","node-detail","subscriptions"].contains(&page.get()) on:click=move |_|go(page,"connect") aria-label=move ||tr("连接")><Icon name="connect"/><span>{move ||tr("连接")}</span></button>
+            <button class="mobile-primary" aria-current=move || ["connect","nodes","node-detail","subscriptions","exit"].contains(&page.get()).then_some("page") class:chosen=move || ["connect","nodes","node-detail","subscriptions","exit"].contains(&page.get()) on:click=move |_|go(page,"connect") aria-label=move ||tr("连接")><Icon name="connect"/><span>{move ||tr("连接")}</span></button>
             <button class="mobile-primary" aria-current=move || (page.get()=="traffic").then_some("page") class:chosen=move || page.get()=="traffic" on:click=move |_|go(page,"traffic") aria-label=move ||tr("统计")><Icon name="session"/><span>{move ||tr("统计")}</span></button>
             <button class="mobile-primary" aria-current=move || ["tools","diagnostics","virtual"].contains(&page.get()).then_some("page") class:chosen=move || ["tools","diagnostics","virtual"].contains(&page.get()) on:click=move |_|go(page,"tools") aria-label=move ||tr("工作台")><Icon name="tools"/><span>{move ||tr("工作台")}</span></button>
           </div>
-          <button class="rail-settings" aria-current=move || (["settings","network","dns","tunnel","behavior","routing","appearance","about","privacy","terms","developer"].contains(&page.get())).then_some("page") class:chosen=move || ["settings","network","dns","tunnel","behavior","routing","appearance","about","privacy","terms","developer"].contains(&page.get()) on:click=move |_| {settings_search.set(String::new());go(page, "settings")} aria-label=move || tr("设置")><Icon name="settings"/><span>{move || tr("设置")}</span></button>
+          <button class="rail-settings" aria-current=move || (["settings","network","dns","tunnel","behavior","routing","appearance","backup","about","privacy","terms","developer"].contains(&page.get())).then_some("page") class:chosen=move || ["settings","network","dns","tunnel","behavior","routing","appearance","backup","about","privacy","terms","developer"].contains(&page.get()) on:click=move |_| {settings_search.set(String::new());go(page, "settings")} aria-label=move || tr("设置")><Icon name="settings"/><span>{move || tr("设置")}</span></button>
           <div class="rail-avatar"><Icon name="shield"/></div>
         </nav>
         <aside class="node-sidebar" class:managing=move||choosing_nodes.get() class:node-pane-active=move || page.get()=="nodes" class:mobile-visible=move || page.get()=="nodes">
@@ -507,7 +514,7 @@ fn App() -> impl IntoView {
           <div class="node-list-actions"><nodes::ProbeControl snapshot error/><button class="node-edit-action" disabled=move||busy.get()||active()||connecting() on:click=move |_|{choosing_nodes.update(|v|*v=!*v);batch_selected.set(vec![]);}>{move||if choosing_nodes.get(){tr("完成")}else{tr("管理")}}</button></div>
           </div>
           <Show when=move||choosing_nodes.get()><NodeBatch snapshot error busy selected=batch_selected query group_filter/></Show><Show when=move||!error.get().is_empty()><div role="alert" class="error-banner">{move||failures::display(&error.get())}</div></Show><div class="group-heading"><span>{move || tr("我的节点")}</span><span>{move || format!("{}/{}",visible_nodes.get().len(),snapshot.get().profiles.len())}</span></div>
-          <label class="group-filter node-sort"><span>{move||tr("排序")}</span><select aria-label=move||tr("排序") prop:value=move||sort.get() on:change=move|e|sort.set(event_target_value(&e))><option value="default">{move||tr("原始顺序")}</option><option value="name">{move||tr("节点别名")}</option><option value="protocol">{move||tr("协议")}</option><option value="latency">{move||tr("延迟")}</option></select></label>
+          <label class="group-filter node-sort"><span>{move||tr("排序")}</span><select aria-label=move||tr("排序") prop:value=move||sort.get() on:change=move|e|sort.set(event_target_value(&e))><option value="default">{move||tr("默认顺序")}</option><option value="name">{move||tr("节点别名")}</option><option value="protocol">{move||tr("协议")}</option><option value="latency">{move||tr("延迟")}</option></select></label>
           <div class="node-list">
             <For each={move || visible_nodes.get()} key=|p|(p.id.clone(),p.name.clone(),p.city.clone(),p.group.clone(),p.protocol.clone(),p.transport.clone(),p.country.clone(),p.full_config,p.automatic) children=move |profile| {
                 let id=profile.id.clone(); let chosen_id=id.clone();
@@ -525,13 +532,15 @@ fn App() -> impl IntoView {
 
         </aside>
         <main class="workspace" class:mobile-hidden=move || page.get()=="nodes">
-          <header class="workspace-heading" style="gap:12px;flex-wrap:wrap"><div><Show when=move || ["connect","traffic","tools","settings"].contains(&page.get())><span class="mobile-heading-brand"><BrandMark/></span></Show><Show when=move || ["subscriptions","node-detail","diagnostics","virtual","tor","network","dns","tunnel","behavior","routing","appearance","about","privacy","terms","developer"].contains(&page.get())><button class="back-button" aria-label=move || tr("返回") on:click=move |_| go(page, navigation::parent(page.get()))><Icon name="back"/></button></Show><span class="eyebrow">"AI://FREE-VPN"</span><h2>{move || match page.get() {"tools"=>tr("工作台"), "settings"=>tr("设置"), "network"=>tr("网络设置"), "dns"=>tr("DNS 设置"), "tunnel"=>tr("隧道设置"), "behavior"=>tr("连接行为"), "appearance"=>tr("外观与语言"), "about"=>tr("关于与更新"), "privacy"=>tr("隐私协议"), "terms"=>tr("使用条款"),"developer"=>tr("开发者声明"), "routing"=>tr("分流规则"), "subscriptions"=>tr("节点与订阅"), "nodes"=>tr("节点"),"node-detail"=>tr("节点详情"), "diagnostics"=>tr("网络诊断"), "traffic"=>tr("统计"), "virtual"=>tr("虚拟浏览器"), "tor"=>tr("Tor 浏览器"), _=>tr("连接")}}</h2></div><Show when=move || ["connect","subscriptions"].contains(&page.get())><button class="icon-button header-add" aria-label=move || if page.get()=="subscriptions" {tr("添加订阅")} else {tr("添加连接")} on:click=move |_| if page.get()=="subscriptions" {adding_subscription.update(|v|*v=!*v)} else {{error.set(String::new());importing.set(true)}}><Icon name="add"/></button></Show><div class="header-language"><LanguageSelector/></div></header>
+          <header class="workspace-heading" style="gap:12px;flex-wrap:wrap"><div><Show when=move || ["connect","traffic","tools","settings"].contains(&page.get())><span class="mobile-heading-brand"><BrandMark/></span></Show><Show when=move || ["subscriptions","node-detail","exit","diagnostics","virtual","tor","network","dns","tunnel","behavior","routing","appearance","backup","about","privacy","terms","developer"].contains(&page.get())><button class="back-button" aria-label=move || tr("返回") on:click=move |_| go(page, navigation::parent(page.get()))><Icon name="back"/></button></Show><span class="eyebrow">"AI://FREE-VPN"</span><h2>{move || match page.get() {"tools"=>tr("工作台"), "settings"=>tr("设置"), "network"=>tr("网络设置"), "dns"=>tr("DNS 设置"), "tunnel"=>tr("隧道设置"), "behavior"=>tr("连接行为"), "appearance"=>tr("外观与语言"), "about"=>tr("关于与更新"), "backup"=>tr("备份与恢复"), "privacy"=>tr("隐私协议"), "terms"=>tr("使用条款"),"developer"=>tr("开发者声明"), "routing"=>tr("分流规则"), "subscriptions"=>tr("节点与订阅"), "nodes"=>tr("节点"),"node-detail"=>tr("节点详情"), "exit"=>tr("最终出口"), "diagnostics"=>tr("网络诊断"), "traffic"=>tr("统计"), "virtual"=>tr("虚拟浏览器"), "tor"=>tr("Tor 浏览器"), _=>tr("连接")}}</h2></div><Show when=move || ["connect","subscriptions"].contains(&page.get())><button class="icon-button header-add" aria-label=move || if page.get()=="subscriptions" {tr("添加订阅")} else {tr("添加连接")} on:click=move |_| if page.get()=="subscriptions" {adding_subscription.update(|v|*v=!*v)} else {{error.set(String::new());importing.set(true)}}><Icon name="add"/></button></Show><div class="header-language"><LanguageSelector/></div></header>
           <Show when=move || !importing.get()&&(!error.get().is_empty() || page.get()=="connect"&&snapshot.get().error.is_some())><div role="alert" class="error-banner">{move || failures::display(&if !error.get().is_empty() {error.get()} else {snapshot.get().error.unwrap_or_default()})}</div></Show>
           <Show when=move||(snapshot.get().guard_active||snapshot.get().recovery_pending)&&!active()&&!connecting()><div class="guard-banner"><span>{move||if snapshot.get().guard_active{tr("断网保护已保留。重试连接，或主动解除保护以恢复普通网络。")}else{tr("系统网络需要恢复，请重试连接或恢复普通网络。")}}</span><button class="danger-button" disabled=move||busy.get() on:click=move |_|action("disconnect",json!({}),snapshot,error,busy)>{move||if snapshot.get().guard_active{tr("解除断网保护")}else{tr("恢复系统网络")}}</button></div></Show>
           <Show when=move||page.get()=="tools"><navigation::ToolsMenu page/></Show>
           <Show when=move||page.get()=="settings"><navigation::SettingsMenu page snapshot theme/></Show>
           <Show when=move||page.get()=="appearance"><navigation::Appearance theme/></Show><Show when=move||page.get()=="about"><navigation::About page snapshot error/></Show><Show when=move||["privacy","terms","developer"].contains(&page.get())><navigation::Privacy kind=Signal::derive(move||page.get())/></Show>
           <Show when=move || page.get()=="connect"><home::Canvas page snapshot error busy importing/></Show>
+          <Show when=move||page.get()=="backup"><backup_ui::Page snapshot error theme/></Show>
+          <Show when=move||page.get()=="exit"><exit_ui::Page page snapshot error busy/></Show>
           <Show when=move||page.get()=="node-detail"><nodes::Detail snapshot error busy name=edit_name profile=Signal::derive(selected)/></Show>
           <Show when=move || page.get()=="network"><navigation::NetworkMenu page snapshot/></Show><Show when=move || ["dns","tunnel","behavior"].contains(&page.get())><NetworkPane snapshot=snapshot error=error section=Signal::derive(move || page.get())/></Show><Show when=move || page.get()=="routing"><NetworkPane snapshot=snapshot error=error routing=true/></Show><Show when=move || page.get()=="subscriptions"><navigation::ResourceTabs page/><SubscriptionsPane snapshot=snapshot error=error adding=adding_subscription/></Show>
           <Show when=move || page.get()=="diagnostics"><DiagnosticsPane snapshot=snapshot error=error/></Show><Show when=move||page.get()=="traffic"><session_ui::SessionPage snapshot/></Show><Show when=move || page.get()=="virtual"><VirtualPane snapshot=snapshot error=error/></Show>

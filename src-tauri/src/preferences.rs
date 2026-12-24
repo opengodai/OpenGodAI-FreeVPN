@@ -30,6 +30,11 @@ fn index(code: &str) -> Result<u8, String> {
         _ => Err("不支持的界面语言".into()),
     }
 }
+/// The stored form of a language the application has.
+pub fn encoded(language: &str) -> Option<Vec<u8>> {
+    let language = CODES[usize::from(index(language).ok()?)].to_owned();
+    serde_json::to_vec(&Preferences { language }).ok()
+}
 pub fn initialize(root: &Path) -> Result<(), String> {
     let path = root.join("preferences.json");
     match std::fs::read(&path) {
@@ -55,10 +60,7 @@ pub fn saved_language() -> Option<String> {
 pub fn save(root: &Path, language: &str) -> Result<(), String> {
     let value = index(language)?;
     let _guard = WRITE_LOCK.lock().map_err(|_| "语言设置不可用")?;
-    let bytes = serde_json::to_vec(&Preferences {
-        language: CODES[value as usize].to_owned(),
-    })
-    .map_err(|_| "语言设置保存失败")?;
+    let bytes = encoded(language).ok_or("语言设置保存失败")?;
     crate::engine::private_write(&root.join("preferences.json"), &bytes)
         .map_err(|_| "语言设置保存失败")?;
     LANGUAGE.store(value, Ordering::Release);

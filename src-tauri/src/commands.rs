@@ -214,6 +214,20 @@ pub(crate) async fn save_network(
 ) -> Result<Snapshot, String> {
     let engine = state.0.clone();
     tauri::async_runtime::spawn_blocking(move || {
+        // A rule switched on again can need data that is not on this device, for example after
+        // settings came from a backup.
+        #[cfg(not(target_os = "ios"))]
+        {
+            let root = {
+                let engine = engine.lock().map_err(|_| "状态锁不可用")?;
+                engine.ensure_stopped()?;
+                engine.routing_root()
+            };
+            let missing = routing_assets::missing(&root, &settings);
+            if !missing.is_empty() {
+                routing_assets::ensure(&root, &missing, &geodata::Download::begin()?)?;
+            }
+        }
         let mut engine = engine.lock().map_err(|_| "状态锁不可用")?;
         engine.save_network(settings)?;
         Ok(engine.snapshot())
@@ -492,6 +506,21 @@ pub(crate) fn select_profile(id: String, state: State<'_, AppState>) -> Result<S
 }
 
 #[tauri::command]
+pub(crate) async fn set_final_exit(
+    id: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<Snapshot, String> {
+    let engine = state.0.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut engine = engine.lock().map_err(|_| "状态锁不可用")?;
+        engine.set_final_exit(id.as_deref())?;
+        Ok(engine.snapshot())
+    })
+    .await
+    .map_err(|_| "E_STATE_BUSY")?
+}
+
+#[tauri::command]
 pub(crate) fn set_mode(mode: String, state: State<'_, AppState>) -> Result<Snapshot, String> {
     let mut engine = state.0.lock().map_err(|_| "状态锁不可用")?;
     engine.set_mode(&mode)?;
@@ -547,6 +576,10 @@ pub(crate) async fn import_any(
         .map_err(|_| "无法定位私有订阅目录")?;
     #[cfg(target_os = "ios")]
     let _ = app;
+    #[cfg(not(target_os = "ios"))]
+    if backup::is_backup(&config_json) {
+        return Err("这是备份文件，请在“设置 → 备份与恢复”中打开".into());
+    }
     tauri::async_runtime::spawn_blocking(move || {
         #[cfg(not(target_os = "ios"))]
         if let Some(url) = importer::subscription_candidate(&config_json)? {

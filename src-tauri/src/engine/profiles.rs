@@ -17,21 +17,120 @@ pub(super) struct Profile {
 impl Profile {
     /// Versions before 0.1.19 did not record a rename. The imported name still tells.
     pub(super) fn keeps_name(&self) -> bool {
-        self.renamed
-            || self.import_metadata.as_ref().is_some_and(|import| {
-                import["name"].as_str().is_some_and(|given| {
-                    let given = given.trim();
-                    !given.is_empty()
-                        && given.chars().take(120).collect::<String>() != self.summary.name
-                })
-            })
+        self.renamed || self.given_name() != self.summary.name
+    }
+    /// The outbound to run without any other outbound of its source.
+    pub(super) fn standalone(&self) -> Result<Value, String> {
+        if exit::dependent(self) {
+            return Err(exit::CHAINED.into());
+        }
+        Ok(self.outbound.clone())
+    }
+    /// The name the provider gave this node, whatever the person calls it.
+    fn given_name(&self) -> String {
+        self.import_metadata
+            .as_ref()
+            .and_then(|import| import["name"].as_str())
+            .map(str::trim)
+            .filter(|given| !given.is_empty())
+            .map_or_else(
+                || self.summary.name.clone(),
+                |given| given.chars().take(120).collect(),
+            )
+    }
+    /// The same line of a subscription after the provider changed its parameters: the only one
+    /// that carries the name this node was given.
+    pub(super) fn successor<'a>(&self, lines: &'a [Profile]) -> Option<&'a Profile> {
+        let name = self.given_name();
+        let mut found = lines
+            .iter()
+            .filter(|line| !line.summary.automatic && line.given_name() == name);
+        found.next().filter(|_| found.next().is_none())
     }
 }
 #[derive(Clone, Serialize, Deserialize)]
 pub(super) struct Store {
     pub(super) profiles: Vec<Profile>,
     pub(super) selected: Option<String>,
+    /// The node behind the selected one. A missing node stays recorded, so that its loss is
+    /// noticed instead of traffic leaving somewhere else.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) exit: Option<exit::Exit>,
     pub(super) mode: String,
+}
+impl Store {
+    pub(super) fn node(&self, id: &str) -> Option<&Profile> {
+        self.profiles.iter().find(|p| p.summary.id == id)
+    }
+    /// The node to put behind `entry`: none when no exit is chosen, when `entry` is the exit, or
+    /// when `entry` is a complete configuration, which brings its own ways out.
+    pub(super) fn exit_behind(&self, entry: &Profile) -> Result<Option<&Profile>, String> {
+        let Some(exit) = self.exit.as_ref().filter(|_| entry.full_config.is_none()) else {
+            return Ok(None);
+        };
+        if exit.id == entry.summary.id {
+            return Ok(None);
+        }
+        let node = self.node(&exit.id).filter(|node| exit::usable(node));
+        let node = node.ok_or(exit::GONE)?;
+        // Two sources can bring the same server. Behind itself it would only take a detour.
+        let same = !entry.summary.automatic && node.outbound == entry.outbound;
+        if !same && !exit::reaches(entry, node) {
+            return Err(exit::UNFIT.into());
+        }
+        Ok((!same).then_some(node))
+    }
+}
+
+/// Nodes from a backup, and how many were left out. Every node passes the checks of an import;
+/// the core and the privileged helper judge the rest when a connection starts, as always.
+pub(super) fn restored(nodes: Value) -> Result<(Store, usize), String> {
+    const DAMAGED: &str = "备份内容无效，未修改当前数据";
+    let mut store: Store = serde_json::from_value(nodes).map_err(|_| DAMAGED)?;
+    if !["tun", "socks"].contains(&store.mode.as_str()) {
+        return Err(DAMAGED.into());
+    }
+    if cfg!(any(target_os = "android", target_os = "ios")) {
+        store.mode = "tun".into();
+    }
+    let mut ids = std::collections::HashSet::new();
+    if !store
+        .profiles
+        .iter()
+        .all(|p| !p.summary.id.is_empty() && ids.insert(p.summary.id.clone()))
+    {
+        return Err(DAMAGED.into());
+    }
+    let before = store.profiles.len();
+    store.profiles.retain_mut(|p| {
+        let made = match &p.full_config {
+            Some(source) if p.summary.full_config && !p.summary.automatic => {
+                full_profile(&p.summary.name, source)
+            }
+            None if !p.summary.full_config => profile(&p.summary.name, p.outbound.clone()),
+            _ => return false,
+        };
+        let Ok(made) = made else { return false };
+        // What the interface says about a node is read from its configuration, not from the file.
+        p.summary.protocol = made.summary.protocol;
+        if !p.summary.automatic {
+            p.summary.transport = made.summary.transport;
+            p.summary.city = made.summary.city;
+            p.summary.country = made.summary.country;
+        }
+        true
+    });
+    for p in &mut store.profiles {
+        p.summary.name = p.summary.name.chars().take(120).collect();
+        p.summary.group = p.summary.group.chars().take(120).collect();
+    }
+    let unusable = before - store.profiles.len();
+    Ok((store, unusable))
+}
+
+/// How many nodes of a backup would be left out.
+pub(crate) fn unusable(nodes: Value) -> Result<usize, String> {
+    restored(nodes).map(|(_, unusable)| unusable)
 }
 
 /// A coded name such as `NZL-AKL-A1` states its own country and site. Plain names keep the

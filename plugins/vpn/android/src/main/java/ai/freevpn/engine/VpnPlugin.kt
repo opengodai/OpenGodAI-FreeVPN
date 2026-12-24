@@ -31,6 +31,9 @@ class StartArgs {
 @InvokeArg
 class TextArgs { lateinit var text: String }
 
+@InvokeArg
+class SaveArgs { lateinit var name: String; lateinit var text: String }
+
 
 @InvokeArg
 class BrowserArgs { lateinit var profileJson: String; lateinit var userAgent: String; var port: Int=0 }
@@ -115,6 +118,42 @@ class VpnPlugin(initialActivity: Activity) : Plugin(initialActivity) {
                 val text = ImportBridge.file(activity, uri)
                 activity.runOnUiThread { invoke.resolve(JSObject().put("text", text)) }
             } catch (_: Exception) { activity.runOnUiThread { invoke.reject("节点文件必须是不超过 4 MB 的 UTF-8 文本") } }
+        }
+    }
+    /** A backup is written where the person wants it. Answers `saved: false` when they changed their mind. */
+    @Command fun saveFile(invoke: Invoke) {
+        try {
+            val args = invoke.parseArgs(SaveArgs::class.java)
+            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, args.name)
+            startActivityForResult(invoke, intent, "saveResult")
+        } catch (_: Exception) { invoke.reject("无法打开文件选择器") }
+    }
+    @ActivityCallback private fun saveResult(invoke: Invoke, result: ActivityResult) {
+        val uri = result.data?.data
+        if (result.resultCode != Activity.RESULT_OK || uri == null) { invoke.resolve(JSObject().put("saved", false)); return }
+        worker.execute {
+            try {
+                ImportBridge.save(activity, uri, invoke.parseArgs(SaveArgs::class.java).text)
+                activity.runOnUiThread { invoke.resolve(JSObject().put("saved", true)) }
+            } catch (_: Exception) { activity.runOnUiThread { invoke.reject("备份文件没有完整写入，请换一个位置重试") } }
+        }
+    }
+    /** Answers without `text` when the person changed their mind. */
+    @Command fun openFile(invoke: Invoke) {
+        try {
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+            startActivityForResult(invoke, intent, "openResult")
+        } catch (_: Exception) { invoke.reject("无法打开文件选择器") }
+    }
+    @ActivityCallback private fun openResult(invoke: Invoke, result: ActivityResult) {
+        val uri = result.data?.data
+        if (result.resultCode != Activity.RESULT_OK || uri == null) { invoke.resolve(JSObject()); return }
+        worker.execute {
+            try {
+                val chosen = JSObject().put("name", ImportBridge.name(activity, uri)).put("text", ImportBridge.backup(activity, uri))
+                activity.runOnUiThread { invoke.resolve(chosen) }
+            } catch (_: Exception) { activity.runOnUiThread { invoke.reject("无法读取备份文件") } }
         }
     }
     @Command fun scanQr(invoke: Invoke) {

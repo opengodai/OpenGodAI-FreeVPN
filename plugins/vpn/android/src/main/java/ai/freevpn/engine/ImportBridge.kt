@@ -54,10 +54,26 @@ internal object ImportBridge {
             output.toByteArray()
         }
     }
-    fun file(activity: Activity, uri: Uri): String {
-        val raw = bytes(activity, uri, MAX_TEXT)
-        return checked(Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
-            .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(raw)).toString())
+    private fun decoded(raw: ByteArray): String = Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
+        .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(raw)).toString()
+    fun file(activity: Activity, uri: Uri): String = checked(decoded(bytes(activity, uri, MAX_TEXT)))
+    fun backup(activity: Activity, uri: Uri): String = decoded(bytes(activity, uri, MAX_TEXT))
+    fun name(activity: Activity, uri: Uri): String = runCatching {
+        activity.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { if (it.moveToFirst()) it.getString(0) else null }
+    }.getOrNull().orEmpty()
+    /** Written once and read back, so a provider that dropped a part cannot pass for a good backup. */
+    fun save(activity: Activity, uri: Uri, text: String) {
+        require(uri.scheme == "content") { "请选择系统文件提供程序中的文件" }
+        val content = text.toByteArray(Charsets.UTF_8)
+        try {
+            activity.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(content) }
+            check(bytes(activity, uri, content.size).contentEquals(content))
+        } catch (failure: Exception) {
+            // The system created the document before it was written. Do not leave a part of a backup.
+            runCatching { android.provider.DocumentsContract.deleteDocument(activity.contentResolver, uri) }
+            throw failure
+        }
     }
     fun qr(activity: Activity, uri: Uri): String {
         val raw = bytes(activity, uri, MAX_IMAGE)

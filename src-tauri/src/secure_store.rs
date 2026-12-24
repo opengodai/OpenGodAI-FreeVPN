@@ -232,6 +232,14 @@ pub(crate) fn read(root: &Path, name: &str, maximum: usize) -> io::Result<Option
         }))
     }
 }
+/// Opens and authenticates every stored file without changing one.
+#[cfg(target_os = "macos")]
+pub(crate) fn check(root: &Path) -> io::Result<()> {
+    for name in FILES {
+        read(root, name, 96 * 1024 * 1024)?;
+    }
+    Ok(())
+}
 /// Transaction snapshots retain ciphertext exactly, after authenticating it.
 pub(crate) fn snapshot(
     root: &Path,
@@ -453,6 +461,11 @@ mod tests {
         let root = root("legacy");
         let plain = br#"{"sources":[{"url":"https://example.invalid/?token=private"}]}"#;
         crate::engine::private_write(&root.join("sources.json"), plain).unwrap();
+        #[cfg(target_os = "macos")]
+        {
+            check(&root).unwrap();
+            assert_eq!(fs::read(root.join("sources.json")).unwrap(), plain);
+        }
         let old = read(&root, "sources.json", 1024).unwrap().unwrap();
         assert!(old.legacy);
         serde_json::from_slice::<serde_json::Value>(&old.bytes).unwrap();
@@ -491,6 +504,8 @@ mod tests {
             "E_STORE_KEY_MISSING"
         );
         assert!(write(&root, "profiles.json", b"replacement").is_err());
+        #[cfg(target_os = "macos")]
+        assert_eq!(check(&root).unwrap_err().to_string(), "E_STORE_KEY_MISSING");
         assert_eq!(fs::read(root.join("profiles.json")).unwrap(), original);
         let legacy = root.join("legacy");
         crate::engine::private_dir(&legacy).unwrap();

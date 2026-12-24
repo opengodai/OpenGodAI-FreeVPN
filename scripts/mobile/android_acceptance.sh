@@ -38,6 +38,12 @@ case "${1:-fixtures}" in
   fixtures)
     methods="$class#releaseCoreClipboardConfigPersistenceAndLayout,$class#releaseNoAiSurfacesOrCommands,$class#releaseVpnConsentTunnelStatisticsAndDisconnect,$class#releaseManagedDnsRejectsAdsAtTunnelResolver,$class#releaseSystemFileGalleryQrCameraCancelAndNineLanguages,$class#releaseVisibleImportButtons,$class#releaseHomeMetricsAndCenteredImportFailure,$class#releaseNoBundledTor,$class#releaseDoveIconResources,$class#releasePhoneHierarchyAndNavigation,$class#releaseSemanticPhoneDesign"
     ;;
+  backup)
+    methods="$class#releaseBackupThroughSystemPicker"
+    ;;
+  exit)
+    methods="$class#releaseFinalExitThroughTheSelectedNode"
+    ;;
   camera-fixture)
     # Launch with -camera-back imagefile:<absolute native/android/tests/assets/camera-feed.png>.
     methods="$class#releaseCameraFramesDecodeThroughVisibleButton"
@@ -54,6 +60,10 @@ case "${1:-fixtures}" in
   parity)
     methods="$class#releaseMacParityControlsFlagsAndAbout"
     ;;
+  tls)
+    # Reads the certificates of a public site first.
+    methods="$class#releaseCertificateCheckStaysOffline"
+    ;;
   legal)
     methods="$class#releaseCompleteLegalDocuments"
     ;;
@@ -68,11 +78,11 @@ case "${1:-fixtures}" in
     "$adb_bin" -s "$serial" shell test -s /data/local/tmp/ai-free-vpn-nodecheck.json
     methods="$class#releaseOnlyAklAndIadLiveNodeAcceptance"
     ;;
-  *) echo 'Usage: android_acceptance.sh [dns|fixtures|visual-state|navigation|alignment|parity|legal|showcase|isolation|icon|camera-fixture|akl-iad]' >&2; exit 1 ;;
+  *) echo 'Usage: android_acceptance.sh [dns|fixtures|visual-state|navigation|alignment|parity|tls|legal|showcase|isolation|icon|backup|exit|camera-fixture|akl-iad]' >&2; exit 1 ;;
 esac
 result_file=$(mktemp)
 trap 'unlink "$result_file"' EXIT HUP INT TERM
 "$adb_bin" -s "$serial" shell am instrument -w -e class "$methods" ai.opengod.freevpn.test/androidx.test.runner.AndroidJUnitRunner | tee "$result_file"
 # Android's shell can return zero even when JUnit fails.
-rg -q '^OK \([0-9]+ tests?\)' "$result_file"
-if rg -q 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' "$result_file"; then exit 1; fi
+grep -Eq '^OK \([0-9]+ tests?\)' "$result_file"
+if grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed' "$result_file"; then exit 1; fi

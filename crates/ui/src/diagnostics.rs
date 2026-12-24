@@ -22,7 +22,7 @@ fn flag(value: Option<bool>) -> String {
         None => tr("未知"),
     }
 }
-fn time(value: Option<u64>) -> String {
+pub(crate) fn time(value: Option<u64>) -> String {
     value
         .map(|v| {
             js_sys::Date::new(&wasm_bindgen::JsValue::from_f64(v as f64 * 1000.0))

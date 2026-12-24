@@ -18,13 +18,15 @@ Direcciones, credenciales, enlaces de suscripción, DNS y rutas permiten las con
 
 Durante la conexión, la página Estadísticas muestra los dominios o direcciones contactados en esta sesión, las reglas aplicadas y el número de conexiones. Estos datos permanecen solo en la memoria del dispositivo, se borran al desconectar y no se guardan en archivos ni se envían a nadie.
 
+El archivo de copia solo se crea cuando usted lo exporta. Se guarda donde elija, cifrado con su contraseña, y contiene credenciales de nodos y enlaces de suscripción. La aplicación no guarda esa contraseña ni sube el archivo.
+
 ## 3. Solicitudes de red
 
 La página principal solo lee la latencia local en caché y no contacta periódicamente con un servicio de prueba. La actualización manual o la comprobación de todos los nodos inicia las mediciones. Al conectar se mantiene la comprobación necesaria de disponibilidad.
 
 Conectar inicia una verificación de conectividad. Las pruebas de latencia, velocidad e IP contactan servicios de diagnóstico. Nodos, DNS, suscripciones, pruebas Cloudflare, consultas IP proxycheck.io y descargas GitHub pueden recibir IP de origen/salida, hora y contenido solicitado. La conexión automática, reconexión y suscripciones programadas habilitadas generan sus solicitudes. Un nombre de nodo puede resolverse antes del túnel. Con la selección automática elegida y conectada, el cliente contacta periódicamente con el servicio de prueba de Cloudflare a través de un máximo de 32 conexiones de esa suscripción para comparar su latencia. Mientras se usa una conexión, el cliente también contacta periódicamente a través del túnel con el servicio de prueba de Cloudflare y, si no hay respuesta, con GitHub, para confirmar que la línea funciona.
 
-El cliente no incluye anuncios, registros de ejecución, telemetría ni contenido promocional. Los datos públicos de reglas solo se descargan al solicitar una importación. La caché almacena esos datos y su verificación, sin historial de navegación o uso. La configuración necesaria, la recuperación de red y las mediciones temporales se procesan en el dispositivo.
+El cliente no incluye anuncios, registros de ejecución, telemetría ni contenido promocional. Los datos públicos de reglas solo se descargan cuando usted importa, actualiza o vuelve a activar reglas propias. La caché almacena esos datos y su verificación, sin historial de navegación o uso. La configuración necesaria, la recuperación de red y las mediciones temporales se procesan en el dispositivo.
 
 ## 4. Permisos y navegador
 
@@ -44,7 +46,7 @@ Elige proveedores, cambia/elimina nodos y suscripciones, desactiva programas, re
 
 ## 8. Terceros y tratamiento internacional
 
-Proveedores de nodos, DNS, suscripciones y sitios tratan datos independientemente, quizá en otros países; el cliente no garantiza sus prácticas. Políticas: [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement), [Cloudflare](https://www.cloudflare.com/privacypolicy/), [proxycheck.io](https://proxycheck.io/privacy/) y [Google para correo](https://policies.google.com/privacy). Otros servicios siguen la política del proveedor elegido.
+Proveedores de nodos, DNS, suscripciones y sitios tratan datos independientemente, quizá en otros países; el cliente no garantiza sus prácticas. Políticas: [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement), [Cloudflare](https://www.cloudflare.com/privacypolicy/), [proxycheck.io](https://proxycheck.io/privacy/) y [Google para correo](https://policies.google.com/privacy). Otros servicios siguen la política del proveedor elegido. Con una salida final, el tráfico pasa por los proveedores de ambos nodos.
 
 ## 9. Cambios
 

@@ -18,13 +18,15 @@ Node addresses, credentials, subscription URLs, DNS and routing settings establi
 
 While you are connected, the Statistics page shows the domains or addresses contacted in this session, the rules that matched and the number of connections. This is held only in the memory of your device, is cleared when you disconnect, and is neither written to a file nor sent to anyone.
 
+A backup file is created only when you export one. It is saved where you choose, encrypted with the password you set, and contains node credentials and subscription links. The app neither stores this password nor uploads the file.
+
 ## 3. Network requests
 
 The home page reads cached on-device latency only and does not periodically contact a test service. Manual latency refresh and all-node checks initiate tests. Connecting still performs the necessary availability check.
 
 Connecting triggers connectivity verification. Latency, speed and IP diagnostics contact test services when used. Nodes, DNS resolvers, subscription providers, Cloudflare tests, proxycheck.io IP lookups and GitHub downloads may receive source or exit IPs, request times and requested content. Enabled auto-connect, reconnection and subscription schedules trigger their corresponding requests. Node names may be resolved before the tunnel starts. With automatic selection chosen and connected, the client regularly contacts the Cloudflare test service through up to 32 lines of that subscription to compare their latency. While a connection is in use, the client also regularly contacts the Cloudflare test service through the tunnel, and GitHub if there is no answer, to confirm that the line works.
 
-The client includes no advertisements, runtime log recording, telemetry reporting or promotional content. Only user-requested custom rule imports download their declared public rule data. The rule cache stores public datasets and source-verification information, not browsing or usage history. Necessary configuration, network-recovery state and short-lived measurements are processed on device.
+The client includes no advertisements, runtime log recording, telemetry reporting or promotional content. The public rule data named by custom rules is downloaded only when you import, update or switch on those rules. The rule cache stores public datasets and source-verification information, not browsing or usage history. Necessary configuration, network-recovery state and short-lived measurements are processed on device.
 
 ## 4. Permissions and browser data
 
@@ -44,7 +46,7 @@ Choose providers, edit/delete nodes and subscriptions, disable schedules, revoke
 
 ## 8. Third parties and international processing
 
-Node, DNS, subscription and website providers process data independently and may operate abroad; the client cannot promise their logging or sharing practices. Policies: [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement), [Cloudflare](https://www.cloudflare.com/privacypolicy/), [proxycheck.io](https://proxycheck.io/privacy/), [Google email services](https://policies.google.com/privacy). Other services follow your chosen provider's policy.
+Node, DNS, subscription and website providers process data independently and may operate abroad; the client cannot promise their logging or sharing practices. Policies: [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement), [Cloudflare](https://www.cloudflare.com/privacypolicy/), [proxycheck.io](https://proxycheck.io/privacy/), [Google email services](https://policies.google.com/privacy). Other services follow your chosen provider's policy. With a final exit, traffic passes through the providers of both nodes.
 
 ## 9. Changes
 

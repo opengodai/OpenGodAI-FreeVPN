@@ -26,16 +26,12 @@ kotlin { compilerOptions { jvmTarget = JvmTarget.JVM_1_8 } }
 repositories {
     google()
     mavenCentral()
-    maven {
-        url = uri("https://github.com/rustls/rustls-platform-verifier/raw/maven-archive/android-release-support/maven/")
-        content { includeGroup("org.rustls") }
-    }
 }
-val rustlsAndroidVersion = Regex("name = \"rustls-platform-verifier-android\"\\s+version = \"([^\"]+)\"")
+// CertificateVerifier.kt is the Java half of this crate. Another version may call it differently.
+val rustlsVerifier = Regex("name = \"rustls-platform-verifier\"\\s+version = \"([^\"]+)\"")
     .find(file("../../../Cargo.lock").readText())?.groupValues?.get(1)
-    ?: error("rustls-platform-verifier-android missing from Cargo.lock")
+check(rustlsVerifier == "0.7.1") { "Compare CertificateVerifier.kt with rustls-platform-verifier $rustlsVerifier first" }
 dependencies {
-    implementation("org.rustls:rustls-platform-verifier:$rustlsAndroidVersion")
     implementation("androidx.webkit:webkit:1.14.0")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     implementation("androidx.appcompat:appcompat:1.8.0")

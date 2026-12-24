@@ -10,16 +10,16 @@ Ein VPN-Client für verschiedene Geräte mit neun Oberflächensprachen.
 
 **0.1.19** · [Passenden Download wählen](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/latest)
 
-Repository und GitHub-Veröffentlichungen sind privat. Downloads erfordern ein berechtigtes GitHub-Konto.
+Installationsdateien, zugehöriger Quellcode und Prüfdateien liegen auf der GitHub-Release-Seite.
 
 ## Aktuelle Funktionen
 
 Funktionen hängen von installierter Version und Systemunterstützung ab.
 
-- Verbindung: Knoten und Abonnements gemeinsam verwalten, mit Import, Suche und Gruppen. Am Desktop können Sie die Latenz aller Knoten mit einem Klick prüfen.
+- Verbindung: Knoten und Abonnements gemeinsam verwalten, mit Import, Suche und Gruppen. Am Desktop können Sie die Latenz aller Knoten mit einem Klick prüfen. Ein zweiter Knoten kann als finaler Ausgang dienen.
 - Statistik: Geschwindigkeit, Datenverkehr je Leitung, angewendete Regeln und kontaktierte Domains der aktuellen Sitzung, nur im Arbeitsspeicher und beim Trennen gelöscht.
 - Arbeitsbereich: Netzwerkdiagnose und virtueller Browser.
-- Einstellungen: Netzwerk, DNS, Routing, Designs und neun Sprachen; Produktinformationen, Updates und Datenschutz sind zusammengefasst.
+- Einstellungen: Netzwerk, DNS, Routing, Designs und neun Sprachen; Produktinformationen, Updates und Datenschutz sind zusammengefasst. Daten lassen sich in einer passwortverschlüsselten Datei sichern und wiederherstellen.
 - Länder- und Regionsflaggen behalten ihre Originalproportionen. Ei und Taube lassen sich ohne Verbindungsaktion verschieben.
 - Knoten über das Desktopsymbol wechseln; Grün zeigt eine erfolgreich geprüfte Verbindung des aktuellen Knotens an.
 
@@ -40,7 +40,7 @@ Prüfen Sie vor der Installation Betriebssystem, Prozessor und Versionsanforderu
 
 **macOS:** macOS 13.0+ · DMG öffnen oder ZIP entpacken und die App in den Programme-Ordner verschieben.
 
-**Android:** Android 8.0+ · Die ARM64-APK installieren und den Systemhinweisen zur Installation und VPN-Berechtigung folgen. Neue Builds verwenden eine neue Signatur: Konfiguration vor dem Deinstallieren der alten App und der Neuinstallation exportieren.
+**Android:** Android 8.0+ · Die ARM64-APK installieren und den Systemhinweisen zur Installation und VPN-Berechtigung folgen. Ab Version 0.1.16 lässt sich die App direkt aktualisieren. Version 0.1.15 und älter verwenden eine andere Signatur: Konfiguration exportieren, App deinstallieren und neu installieren.
 
 **Windows:** Das passende x64- oder ARM64-Installationsprogramm auswählen und den Installationsschritten folgen.
 
@@ -84,13 +84,13 @@ Für die Datenverarbeitung durch Knoten-, Abonnement-, DNS- und andere externe D
 
 ## Quellcode und Lizenz
 
-Der eigene Projektcode steht unter AGPL-3.0-only. Drittkomponenten behalten ihre jeweiligen Lizenzen und Hinweise. Binärpaketen liegen zugehöriger Quellcode, Lizenzen und Prüfdateien bei; ein privates Repository hebt die Rechte der Empfänger nicht auf.
+Der eigene Projektcode steht unter AGPL-3.0-only. Drittkomponenten behalten ihre jeweiligen Lizenzen und Hinweise. Binärpaketen liegen zugehöriger Quellcode, Lizenzen und Prüfdateien bei.
 
 [AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [Quellcode und Lizenz](https://github.com/opengodai/OpenGodAI-FreeVPN/tree/main) · [Änderungen](../../../docs/i18n/de/CHANGELOG.md)
 
 ## Rückmeldung
 
-Über einen berechtigten privaten Kanal Betriebssystem, Architektur, App-Version und Fehlercode melden. Keine Passwörter, vollständigen Abonnement-Links, Knotenzugangsdaten oder privaten Schlüssel senden.
+Schreiben Sie an die unten stehende Adresse und nennen Sie Betriebssystem, Architektur, App-Version und Fehlercode. Senden Sie keine Passwörter, vollständigen Abonnement-Links, Knotenzugangsdaten oder privaten Schlüssel.
 
 Kontaktadresse: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
 

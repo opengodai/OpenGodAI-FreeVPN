@@ -18,13 +18,15 @@ Knotenadressen, Zugangsdaten, Abonnement-URLs, DNS und Routing dienen gewählten
 
 Während der Verbindung zeigt die Statistikseite die in dieser Sitzung kontaktierten Domains oder Adressen, die angewendeten Regeln und die Zahl der Verbindungen. Diese Angaben liegen nur im Arbeitsspeicher Ihres Geräts, werden beim Trennen gelöscht und weder in eine Datei geschrieben noch an Dritte gesendet.
 
+Eine Sicherungsdatei entsteht nur, wenn Sie sie exportieren. Sie wird am gewählten Ort gespeichert, mit Ihrem Passwort verschlüsselt und enthält Knotenzugangsdaten und Abonnement-Links. Die App speichert dieses Passwort nicht und lädt die Datei nicht hoch.
+
 ## 3. Netzwerkanfragen
 
 Die Startseite liest nur lokal gespeicherte Latenzwerte und kontaktiert keinen Testdienst regelmäßig. Manuelles Aktualisieren oder Prüfen aller Knoten startet Messungen. Beim Verbinden bleibt die notwendige Erreichbarkeitsprüfung aktiv.
 
 Beim Verbinden wird die Erreichbarkeit geprüft. Latenz-, Geschwindigkeits- und IP-Diagnosen kontaktieren Testdienste. Knoten, DNS, Abonnements, Cloudflare-Tests, proxycheck.io-Abfragen und GitHub-Downloads können Quell-/Ausgangs-IP, Zeitpunkt und angeforderte Inhalte erhalten. Aktivierte automatische Verbindungen, Wiederverbindungen und Abonnementpläne lösen entsprechende Anfragen aus. Knotennamen können vor dem Tunnelaufbau aufgelöst werden. Ist die automatische Auswahl gewählt und verbunden, kontaktiert der Client den Cloudflare-Testdienst regelmäßig über bis zu 32 Verbindungen dieses Abonnements, um deren Latenz zu vergleichen. Während eine Verbindung genutzt wird, kontaktiert der Client außerdem regelmäßig den Cloudflare-Testdienst über den Tunnel und bei ausbleibender Antwort GitHub, um die Leitung zu prüfen.
 
-Der Client enthält keine Werbung, Laufzeitprotokollierung, Telemetrieübermittlung oder Werbeinhalte. Öffentliche Regeldaten werden nur beim ausdrücklich angeforderten Import geladen. Der Cache speichert diese Daten und Prüfinformationen, keinen Browser- oder Nutzungsverlauf. Notwendige Konfiguration, Netzwerk-Wiederherstellung und kurzzeitige Messwerte werden lokal verarbeitet.
+Der Client enthält keine Werbung, Laufzeitprotokollierung, Telemetrieübermittlung oder Werbeinhalte. Öffentliche Regeldaten werden nur geladen, wenn Sie eigene Regeln importieren, aktualisieren oder wieder einschalten. Der Cache speichert diese Daten und Prüfinformationen, keinen Browser- oder Nutzungsverlauf. Notwendige Konfiguration, Netzwerk-Wiederherstellung und kurzzeitige Messwerte werden lokal verarbeitet.
 
 ## 4. Berechtigungen und Browserdaten
 
@@ -44,7 +46,7 @@ Anbieter wählen, Konfigurationen/Abonnements ändern oder löschen, Zeitpläne 
 
 ## 8. Dritte und Auslandsverarbeitung
 
-Knoten-, DNS-, Abonnement- und Webseitenanbieter verarbeiten Daten eigenständig, gegebenenfalls im Ausland; der Client garantiert deren Praktiken nicht. Richtlinien: [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement), [Cloudflare](https://www.cloudflare.com/privacypolicy/), [proxycheck.io](https://proxycheck.io/privacy/), [Google-E-Mail](https://policies.google.com/privacy). Sonstige Dienste unterliegen den Richtlinien Ihrer Anbieter.
+Knoten-, DNS-, Abonnement- und Webseitenanbieter verarbeiten Daten eigenständig, gegebenenfalls im Ausland; der Client garantiert deren Praktiken nicht. Richtlinien: [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement), [Cloudflare](https://www.cloudflare.com/privacypolicy/), [proxycheck.io](https://proxycheck.io/privacy/), [Google-E-Mail](https://policies.google.com/privacy). Sonstige Dienste unterliegen den Richtlinien Ihrer Anbieter. Mit einem finalen Ausgang läuft der Datenverkehr über die Anbieter beider Knoten.
 
 ## 9. Änderungen
 

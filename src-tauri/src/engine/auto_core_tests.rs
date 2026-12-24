@@ -554,3 +554,7 @@ fn official_core_moves_new_connections_to_the_fastest_line_that_answers() {
     );
     assert!(reached.iter().all(|line| line.was_asked("check.invalid")));
 }
+
+/// The final exit on the same rig.
+#[path = "exit_core_tests.rs"]
+mod final_exit;

@@ -10,16 +10,25 @@ Desarrollado y mantenido de forma independiente por una sola persona: **[OpenGod
 
 Las funciones dependen de la versión instalada y del sistema.
 
-- Conexión: gestiona nodos y suscripciones juntos, con importación, búsqueda y grupos. En la versión de escritorio puedes medir la latencia de todos los nodos con un clic.
+- Conexión: gestiona nodos y suscripciones juntos, con importación, búsqueda y grupos. En la versión de escritorio puedes medir la latencia de todos los nodos con un clic. Un segundo nodo puede servir de salida final.
 - Estadísticas: velocidad, tráfico por línea, reglas aplicadas y dominios contactados en la sesión actual, solo en memoria y borrados al desconectar.
 - Espacio de trabajo: diagnóstico de red y navegador virtual.
-- Ajustes: red, DNS, enrutamiento, temas y nueve idiomas; información, actualizaciones y privacidad agrupadas.
+- Ajustes: red, DNS, enrutamiento, temas y nueve idiomas; información, actualizaciones y privacidad agrupadas. Los datos se pueden guardar en un archivo cifrado con contraseña y restaurar.
 - Las banderas de países y regiones conservan sus proporciones originales. Arrastra el huevo o la paloma sin activar una conexión.
 - Cambia de nodo desde la bandeja del escritorio; el verde indica que la conexión del nodo actual ha sido verificada.
 
 ## 0.1.19 · 2026-12-24
 
-0.1.19 añade mensajes de error legibles en nueve idiomas, reconoce códigos de ubicación en los nombres de nodos, alinea los enlaces exportados con las suscripciones y añade selección automática de línea mostrando la línea en uso. Se actualizan dependencias y se corrige la precisión numérica de la exportación JSON. Actualice una vez una suscripción existente para que la selección automática aparezca en la lista. Se ha corregido el bloqueo de red TUN de macOS, que antes no podía iniciarse. Una conexión en uso comprueba su línea de forma continua: se avisa cuando la línea deja de responder y la conexión se recupera sola si está activada la reconexión automática o la selección automática. Los nombres de línea que haya cambiado se conservan tras actualizar la suscripción.
+0.1.20 incluye todo lo nuevo desde 0.1.18:
+
+- Salida final: elija un segundo nodo como salida. El tráfico va primero al nodo elegido y llega a los sitios desde la salida final.
+- Copia y restauración: guarde nodos, suscripciones, ajustes y reglas de enrutamiento en un archivo cifrado con contraseña y restáurelo en otro dispositivo.
+- Estadísticas: velocidad, tráfico por línea, reglas aplicadas y dominios contactados en la sesión actual, solo en memoria y borrados al desconectar.
+- Reglas de enrutamiento: añada regiones con conexión directa (China continental, Irán, Rusia). Los datos geográficos importados se pueden actualizar, con progreso y cancelación.
+- Selección automática: las suscripciones por enlaces usan la línea con menor latencia y muestran cuál está en uso. Actualice una vez una suscripción existente para verla.
+- Conexiones más estables: se avisa cuando una línea deja de responder y la conexión se recupera sola con la reconexión o la selección automática.
+- Corregido: actualizaciones de suscripción en Android que fallaban o no terminaban en algunas redes; el bloqueo de red de macOS que no arrancaba; pérdida de precisión numérica al exportar JSON; una línea elegida que cambiaba tras actualizar la suscripción.
+- Interfaz: icono con fondo negro, la configuración automática del proveedor encabeza la lista de nodos, errores legibles en nueve idiomas, ajustes y vista móvil renovados.
 
 | Sistema operativo | Paquete |
 | --- | --- |

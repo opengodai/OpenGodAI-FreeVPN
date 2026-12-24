@@ -1,7 +1,9 @@
 use serde::{Deserialize, Serialize};
+pub mod backup;
 pub mod capabilities;
 pub mod connection;
 pub mod diagnostics;
+pub mod geodata;
 pub mod node_code;
 pub mod node_list;
 pub mod regions;
@@ -26,6 +28,18 @@ pub struct ProfileSummary {
     pub transport: String,
 }
 
+/// The node traffic leaves through, reached by way of the selected one.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct FinalExit {
+    pub id: String,
+    pub name: String,
+    /// False once the node is gone. Nothing connects until another one is chosen.
+    pub available: bool,
+    /// The selected node leads to it. False when that node already is the exit.
+    pub behind: bool,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Snapshot {
@@ -43,6 +57,8 @@ pub struct Snapshot {
     pub elapsed_seconds: u64,
     pub profiles: Vec<ProfileSummary>,
     pub selected_id: Option<String>,
+    #[serde(default)]
+    pub final_exit: Option<FinalExit>,
     pub state: String,
     pub mode: String,
     pub error: Option<String>,
@@ -63,6 +79,7 @@ impl Default for Snapshot {
             elapsed_seconds: 0,
             profiles: vec![],
             selected_id: None,
+            final_exit: None,
             state: "disconnected".into(),
             mode: "tun".into(),
             error: None,

@@ -74,6 +74,14 @@ impl Controller {
         Ok(())
     }
 
+    /// Drops the outcome of the last operation when the nodes it was about are gone.
+    pub(crate) fn forget(&self) {
+        let mut op = self.operation.lock().unwrap();
+        if !op.active() {
+            (op.error_code, op.verified) = (None, false);
+            (op.phase, op.target_id) = ("idle".into(), None);
+        }
+    }
     pub fn snapshot(&self) -> Snapshot {
         let mut cached = self.cached.lock().unwrap();
         let _ = self.refresh(&mut cached);

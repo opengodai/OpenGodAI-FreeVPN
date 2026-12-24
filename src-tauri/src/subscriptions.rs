@@ -176,6 +176,30 @@ mod desktop {
         Store::load(root).map(|_| ())
     }
 
+    /// Keeps updates away while a backup is written or restored.
+    pub fn pause() -> Result<std::sync::MutexGuard<'static, ()>, String> {
+        OPERATION.lock().map_err(|_| "订阅操作锁不可用".into())
+    }
+    /// The private sources with their addresses, for the encrypted backup only.
+    pub fn sources(root: &Path) -> Result<serde_json::Value, String> {
+        serde_json::to_value(Store::load(root)?).map_err(|_| "无法保存订阅信息".into())
+    }
+    /// Sources from a backup in the stored form, and how many there are. An address the
+    /// application would not accept is refused with the whole backup.
+    pub fn checked(sources: serde_json::Value) -> Option<(Vec<u8>, usize)> {
+        let store: Store = serde_json::from_value(sources).ok()?;
+        let mut ids = std::collections::BTreeSet::new();
+        let sound = store.sources.iter().all(|source| {
+            importer::subscription_url(&source.url).as_ref() == Ok(&source.url)
+                && source.summary.request_options.validate().is_ok()
+                && !source.summary.id.is_empty()
+                && ids.insert(source.summary.id.clone())
+        });
+        let bytes = serde_json::to_vec(&store).ok()?;
+        (sound && store.sources.len() <= MAX_SOURCES && bytes.len() <= MAX_STORE as usize)
+            .then_some((bytes, store.sources.len()))
+    }
+
     pub fn options(
         root: &Path,
         id: &str,
@@ -690,6 +714,43 @@ mod desktop {
             );
         }
 
+        /// A provider that keeps sending without an end. The update gives up in time, says so, and
+        /// the other subscription operations are free again.
+        #[test]
+        fn an_endless_answer_neither_holds_the_update_nor_the_other_operations() {
+            use std::{
+                io::{Read, Write},
+                time::{Duration, Instant},
+            };
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let address = listener.local_addr().unwrap();
+            std::thread::spawn(move || {
+                let (mut stream, _) = listener.accept().unwrap();
+                let _ = stream.read(&mut [0; 2048]);
+                let _ = stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 50\r\n\r\n");
+                // Every single byte is in time, so a limit for each read alone never ends this.
+                for _ in 0..50 {
+                    std::thread::sleep(Duration::from_millis(200));
+                    let _ = stream.write_all(b" ");
+                }
+            });
+            let root = std::env::temp_dir().join(format!("freevpn-endless-{}", std::process::id()));
+            let engine = Arc::new(Mutex::new(
+                Engine::new(root.join("no-resource"), root.clone()).unwrap(),
+            ));
+            let started = Instant::now();
+            let sources = add(&root, &engine, &format!("http://{address}/sub"), "").unwrap();
+            let taken = started.elapsed();
+            assert!(taken < Duration::from_secs(5), "the update took {taken:?}");
+            assert_eq!(
+                sources[0].error.as_deref(),
+                Some("订阅下载失败，请检查网址和网络")
+            );
+            assert!(schedule(&root, &sources[0].id, Cadence::Manual).is_ok());
+            assert!(started.elapsed() - taken < Duration::from_secs(1));
+            std::fs::remove_dir_all(root).unwrap();
+        }
+
         #[test]
         fn old_sources_default_to_manual_and_failed_refresh_backs_off() {
             let mut source: Source = serde_json::from_value(serde_json::json!({
@@ -723,7 +784,7 @@ mod desktop {
 }
 
 #[cfg(not(target_os = "ios"))]
-pub use desktop::{add, list, refresh, remove, schedule, start};
+pub use desktop::{add, checked, list, pause, refresh, remove, schedule, sources, start};
 
 #[cfg(not(target_os = "ios"))]
 pub(crate) fn migrate(root: &std::path::Path) -> Result<(), String> {

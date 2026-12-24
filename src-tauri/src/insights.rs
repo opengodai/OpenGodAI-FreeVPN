@@ -356,10 +356,10 @@ pub fn session(policies: Vec<PolicyUse>) -> Session {
         })
         .unwrap_or_default()
 }
-/// Ways out whose bytes count once. A loopback line or a dialer behind another line repeats
-/// bytes that are already counted there.
+/// Ways out whose bytes count once. A loopback line, a dialer behind another line and whatever
+/// such a dialer hands its traffic to repeat bytes that are already counted there.
 pub fn policy_tags(config: &Value) -> Vec<String> {
-    let dialers: Vec<&str> = outbounds(config)
+    let mut repeated: Vec<&str> = outbounds(config)
         .flat_map(|out| {
             [
                 out["streamSettings"]["sockopt"]["dialerProxy"].as_str(),
@@ -368,14 +368,49 @@ pub fn policy_tags(config: &Value) -> Vec<String> {
         })
         .flatten()
         .collect();
+    let mut index = 0;
+    while let Some(tag) = repeated.get(index).copied() {
+        for next in handed_on(config, tag) {
+            if !repeated.contains(&next) {
+                repeated.push(next);
+            }
+        }
+        index += 1;
+    }
     outbounds(config)
         .filter(|out| {
             !["loopback", "dns", "blackhole"].contains(&out["protocol"].as_str().unwrap_or(""))
         })
         .filter_map(|out| out["tag"].as_str())
-        .filter(|tag| !dialers.contains(tag))
+        .filter(|tag| !repeated.contains(tag))
         .map(str::to_owned)
         .collect()
+}
+/// Where the rules send what enters the loopback `tag`.
+fn handed_on<'a>(config: &'a Value, tag: &str) -> Vec<&'a str> {
+    let entrance = outbounds(config)
+        .find(|out| out["tag"] == tag && out["protocol"] == "loopback")
+        .map(|out| &out["settings"]["inboundTag"]);
+    let Some(entrance) = entrance.and_then(Value::as_str) else {
+        return vec![];
+    };
+    let routing = &config["routing"];
+    let list = |value: &'a Value| value.as_array().into_iter().flatten();
+    let mut tags = vec![];
+    for rule in list(&routing["rules"]) {
+        if !list(&rule["inboundTag"]).any(|inbound| inbound == entrance) {
+            continue;
+        }
+        tags.extend(rule["outboundTag"].as_str());
+        for pool in list(&routing["balancers"]).filter(|pool| pool["tag"] == rule["balancerTag"]) {
+            tags.extend(pool["fallbackTag"].as_str());
+            for prefix in list(&pool["selector"]).filter_map(Value::as_str) {
+                let lines = outbounds(config).filter_map(|out| out["tag"].as_str());
+                tags.extend(lines.filter(|line| line.starts_with(prefix)));
+            }
+        }
+    }
+    tags
 }
 
 /// Serves a bounded number of peers at a time, for either kind of listener.

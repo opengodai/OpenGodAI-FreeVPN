@@ -14,7 +14,7 @@ OpenGodAI (@opengodai) là tác giả độc lập phát triển và duy trì th
 
 ## Bản quyền và giấy phép
 
-© 2026 OpenGodAI. Mã gốc của dự án được cấp phép AGPL-3.0-only. Thành phần bên thứ ba giữ giấy phép và thông báo riêng. Mỗi bản nhị phân đi kèm mã nguồn, giấy phép và tệp xác minh tương ứng; kho riêng tư không hủy quyền mã nguồn mở của người nhận.
+© 2026 OpenGodAI. Mã gốc của dự án được cấp phép AGPL-3.0-only. Thành phần bên thứ ba giữ giấy phép và thông báo riêng. Mỗi bản nhị phân đi kèm mã nguồn, giấy phép và tệp xác minh tương ứng.
 
 ## Nội dung và nhận diện bên thứ ba
 
@@ -27,6 +27,6 @@ Thành phần, phông chữ, bản đồ và cờ giữ quyền/giấy phép ri�
 
 Email liên hệ: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
 
-Mã gốc của dự án được cấp phép AGPL-3.0-only. Thành phần bên thứ ba giữ giấy phép và thông báo riêng. Mỗi bản nhị phân đi kèm mã nguồn, giấy phép và tệp xác minh tương ứng; kho riêng tư không hủy quyền mã nguồn mở của người nhận.
+Mã gốc của dự án được cấp phép AGPL-3.0-only. Thành phần bên thứ ba giữ giấy phép và thông báo riêng. Mỗi bản nhị phân đi kèm mã nguồn, giấy phép và tệp xác minh tương ứng.
 
 [AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [COPYRIGHT](../../../COPYRIGHT) · [Điều khoản sử dụng](TERMS.md) · [Chọn bản tải xuống](README.md)

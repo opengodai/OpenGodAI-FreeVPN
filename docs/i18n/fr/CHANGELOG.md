@@ -10,16 +10,25 @@ Développé et maintenu de manière indépendante par une seule personne, **[Ope
 
 Les fonctionnalités dépendent de la version installée et du système.
 
-- Connexion : gestion commune des nœuds et abonnements, importation, recherche et groupes. Sur ordinateur, mesurez la latence de tous les nœuds en un clic.
+- Connexion : gestion commune des nœuds et abonnements, importation, recherche et groupes. Sur ordinateur, mesurez la latence de tous les nœuds en un clic. Un second nœud peut servir de sortie finale.
 - Statistiques : débit, trafic par ligne, règles appliquées et domaines contactés pendant la session, conservés uniquement en mémoire et effacés à la déconnexion.
 - Espace de travail : diagnostics réseau et navigateur virtuel.
-- Paramètres : réseau, DNS, routage, thèmes et neuf langues ; informations, mises à jour et confidentialité regroupées.
+- Paramètres : réseau, DNS, routage, thèmes et neuf langues ; informations, mises à jour et confidentialité regroupées. Les données peuvent être sauvegardées dans un fichier chiffré par mot de passe puis restaurées.
 - Les drapeaux nationaux et régionaux gardent leurs proportions originales. Déplacez l’œuf ou la colombe sans déclencher de connexion.
 - Changez de nœud depuis la zone de notification ; le vert indique que la connexion du nœud actuel a été vérifiée.
 
 ## 0.1.19 · 2026-12-24
 
-0.1.19 ajoute des erreurs lisibles en neuf langues, reconnaît les codes de localisation des nœuds, aligne les liens exportés sur les abonnements et ajoute une sélection automatique de ligne affichant la ligne utilisée. Les dépendances sont mises à jour et la précision numérique de l’export JSON est corrigée. Actualisez une fois un abonnement existant pour voir la sélection automatique dans la liste. Le coupe-circuit TUN de macOS, qui ne pouvait pas démarrer auparavant, est corrigé. Une connexion utilisée vérifie sa ligne en continu : l’application signale une ligne qui ne répond plus et rétablit la connexion si la reconnexion automatique ou la sélection automatique est active. Les noms de ligne que vous avez modifiés sont conservés après la mise à jour de l’abonnement.
+0.1.20 contient toutes les nouveautés depuis 0.1.18 :
+
+- Sortie finale : choisissez un second nœud comme sortie. Le trafic passe d’abord par le nœud sélectionné, puis atteint les sites depuis la sortie finale.
+- Sauvegarde et restauration : enregistrez nœuds, abonnements, réglages et règles de routage dans un fichier chiffré par mot de passe, restaurable sur un autre appareil.
+- Statistiques : débit, trafic par ligne, règles appliquées et domaines contactés pendant la session, conservés uniquement en mémoire et effacés à la déconnexion.
+- Règles de routage : ajoutez des régions en connexion directe (Chine continentale, Iran, Russie). Les données géographiques importées peuvent être mises à jour, avec progression et annulation.
+- Sélection automatique : les abonnements par liens utilisent la ligne la plus rapide et l’affichent. Actualisez une fois un abonnement existant pour la voir.
+- Connexions plus stables : une ligne qui ne répond plus est signalée, et la connexion se rétablit seule avec la reconnexion ou la sélection automatique.
+- Corrections : mises à jour d’abonnement Android qui échouaient ou ne finissaient pas sur certains réseaux ; coupe-circuit macOS qui ne démarrait pas ; précision numérique perdue à l’export JSON ; ligne choisie qui changeait après une mise à jour d’abonnement.
+- Interface : icône sur fond noir, configuration automatique du fournisseur en tête de liste, erreurs lisibles en neuf langues, réglages et affichage mobile remaniés.
 
 | Système | Paquet |
 | --- | --- |

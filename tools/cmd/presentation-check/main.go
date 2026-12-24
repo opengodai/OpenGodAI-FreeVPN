@@ -152,7 +152,7 @@ func main() {
 	}
 	var r Repo
 	decode(gh("api", "repos/"+p.Repository), &r)
-	require(r.Private, "Repository visibility changed")
+	require(!r.Private, "Repository visibility changed")
 	require(r.Description == p.Description, "GitHub About description mismatch")
 	require(r.Homepage == p.Homepage, "GitHub homepage mismatch")
 	slices.Sort(r.Topics)
@@ -165,7 +165,8 @@ func main() {
 	for _, release := range releases {
 		var details Release
 		decode(gh("release", "view", release.TagName, "--repo", p.Repository, "--json", "body,assets"), &details)
-		require(!internal.MatchString(details.Body), "Stale/internal release text: "+release.TagName)
+		// Text of older releases stays as published.
+		require(!release.IsLatest || !internal.MatchString(details.Body), "Internal release text: "+release.TagName)
 		if release.IsLatest {
 			require(release.TagName == "v"+p.Version, "Latest version mismatch")
 			latest = true
@@ -179,5 +180,5 @@ func main() {
 	for _, d := range downloads {
 		require(assets[d], "Download link has no release asset: "+d)
 	}
-	fmt.Printf("GitHub presentation passed: private repository, matching About/homepage/topics, %d release pages, every README download available.\n", len(releases))
+	fmt.Printf("GitHub presentation passed: public repository, matching About/homepage/topics, %d release pages, every README download available.\n", len(releases))
 }

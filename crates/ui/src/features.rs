@@ -1,6 +1,6 @@
 use crate::i18n::{tf, tr};
 use crate::{invoke, rpc};
-use ai_free_vpn_model::{NetworkSettings, RouteRule, Snapshot};
+use ai_free_vpn_model::{NetworkSettings, RouteRule, Snapshot, node_list};
 use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -54,6 +54,11 @@ fn bytes(v: Option<u64>) -> String {
     v.map(|n| format!("{:.2} GB", n as f64 / 1_073_741_824.))
         .unwrap_or("—".into())
 }
+/// Days since a subscription last brought new nodes, once that is worth mentioning.
+fn days_old(updated: Option<u64>, now: u64) -> Option<u64> {
+    let days = now.saturating_sub(updated?) / 86400;
+    (days >= 7).then_some(days)
+}
 fn cadence(value: &str) -> String {
     match value {
         "daily" => tr("每日"),
@@ -80,6 +85,20 @@ pub fn SubscriptionsPane(
         !url.get().is_empty() || !name.get().is_empty()
     });
     let notice = RwSignal::new(String::new());
+    // Sources of complete configurations lead this list too, as those entries do among the nodes.
+    let leading = Memo::new(move |_| {
+        let ids = sources.with(|list| list.iter().map(|s| s.id.clone()).collect::<Vec<_>>());
+        snapshot.with(|s| {
+            ids.into_iter()
+                .filter(|id| node_list::supplies_complete(&s.profiles, id))
+                .collect::<Vec<_>>()
+        })
+    });
+    let listed = move || {
+        let mut list = sources.get();
+        leading.with(|first| list.sort_by_key(|s| !first.contains(&s.id)));
+        list
+    };
     let refresh = use_context::<crate::SubscriptionRefresh>()
         .expect("subscription refresh context")
         .0;
@@ -131,7 +150,7 @@ pub fn SubscriptionsPane(
           <Show when=move || adding.get()><div class="feature-card subscription-create"><div class="card-title"><h4>{move || tr("添加订阅")}</h4><button class="secondary-button" disabled=move || working.get() on:click=move |_| adding.set(false)>{move || tr("收起")}</button></div><div class="form-grid"><label>{move || tr("订阅名称")}<input placeholder=move || tr("可选，优先读取服务商名称") prop:value=move||name.get() on:input=move|e|name.set(event_target_value(&e))/></label><label>{move || tr("订阅链接")}<input type="password" autocomplete="off" placeholder="https://…" prop:value=move||url.get() on:input=move|e|url.set(event_target_value(&e))/></label></div><button class="primary-button" disabled=move||working.get()||url.get().trim().is_empty() on:click=move |_|operation("add_subscription",json!({"url":url.get(),"name":name.get()}))>{move||if working.get(){tr("处理中…")}else{tr("添加订阅")}}</button></div></Show>
           <Show when=move||!notice.get().is_empty()><p class="success-message">{move||crate::i18n::status(&notice.get())}</p></Show>
           <Show when=move||sources.get().is_empty()&&!adding.get()><div class="feature-card empty-state"><button class="primary-button" on:click=move |_| adding.set(true)>{move || tr("添加订阅")}</button></div></Show>
-          <For each=move||sources.get() key=|s|serde_json::to_string(s).unwrap_or_else(|_|s.id.clone()) children=move|s|{
+          <For each=listed key=|s|serde_json::to_string(s).unwrap_or_else(|_|s.id.clone()) children=move|s|{
             let expansion = StoredValue::new(s.id.clone()); let swipe_id=expansion;
             let refresh=s.id.clone();let schedule=s.id.clone();let remove=s.id.clone();let detach=s.id.clone();let options_id=s.id.clone();let user_agent=RwSignal::new(s.request_options.user_agent.clone());let allow_insecure=RwSignal::new(s.request_options.allow_insecure);
             let original_agent=StoredValue::new(s.request_options.user_agent.clone()); let original_insecure=s.request_options.allow_insecure;
@@ -139,7 +158,7 @@ pub fn SubscriptionsPane(
             crate::navigation::track_draft(format!("subscription-options:{}",s.id), options_dirty);
             let count=s.count;let next=s.next_update;let cadence_label=s.cadence.clone();let cadence_help=s.cadence.clone();let interval=s.update_interval_hours;
             let used=match(s.traffic.upload,s.traffic.download){(Some(a),Some(b))=>Some(a.saturating_add(b)),_=>None};
-            view!{<crate::swipe::Surface action=move || view!{<crate::navigation::ConfirmAction label="删除" disabled=Signal::derive(move || working.get()||snapshot.get().state!="disconnected") on_confirm=move |_|operation("remove_subscription",json!({"id":swipe_id.get_value(),"removeNodes":true}))/>}><details class="disclosure subscription-card" open=move || expanded.get().contains(&expansion.get_value()) on:toggle=move |event| { use wasm_bindgen::JsCast; if let Some(element)=event.current_target().and_then(|e|e.dyn_into::<web_sys::Element>().ok()) { let open=element.has_attribute("open"); expanded.update(|ids| { if open { ids.insert(expansion.get_value()); } else { ids.remove(&expansion.get_value()); } }); } }><summary><span class="menu-copy"><strong>{s.name}</strong><small>{move||tf("{} 节点",&[count.to_string()])}" · "{format!("{} / {}",bytes(used),bytes(s.traffic.total))}</small><Show when=move || used.is_some() && s.traffic.total.is_some_and(|v|v>0)><progress class="subscription-progress" aria-label=move || tr("已用 / 总流量") max=s.traffic.total.unwrap_or(1) as f64 value=used.unwrap_or(0) as f64/></Show></span></summary><div class="subscription-body">
+            view!{<crate::swipe::Surface action=move || view!{<crate::navigation::ConfirmAction label="删除" disabled=Signal::derive(move || working.get()||snapshot.get().state!="disconnected") on_confirm=move |_|operation("remove_subscription",json!({"id":swipe_id.get_value(),"removeNodes":true}))/>}><details class="disclosure subscription-card" open=move || expanded.get().contains(&expansion.get_value()) on:toggle=move |event| { use wasm_bindgen::JsCast; if let Some(element)=event.current_target().and_then(|e|e.dyn_into::<web_sys::Element>().ok()) { let open=element.has_attribute("open"); expanded.update(|ids| { if open { ids.insert(expansion.get_value()); } else { ids.remove(&expansion.get_value()); } }); } }><summary><span class="menu-copy"><strong>{s.name}</strong><small>{move||tf("{} 节点",&[count.to_string()])}" · "{format!("{} / {}",bytes(used),bytes(s.traffic.total))}{move||days_old(s.last_updated,(js_sys::Date::now()/1000.) as u64).map(|days|format!(" · {}",tf("{} 天未更新",&[days.to_string()])))}</small><Show when=move || used.is_some() && s.traffic.total.is_some_and(|v|v>0)><progress class="subscription-progress" aria-label=move || tr("已用 / 总流量") max=s.traffic.total.unwrap_or(1) as f64 value=used.unwrap_or(0) as f64/></Show></span></summary><div class="subscription-body">
               <div class="metric-grid"><div><small>{move || tr("已用 / 总流量")}</small><span>{format!("{} / {}",bytes(used),bytes(s.traffic.total))}</span></div><div><small>{move || tr("到期时间")}</small><span>{time(s.traffic.expire)}</span></div><div><small>{move || tr("上次更新")}</small><span>{time(s.last_updated)}</span></div><div><small>{move || tr("下次更新")}</small><span>{move||if cadence_label=="manual"||cadence_label.is_empty(){tr("手动更新").into()}else{time(next)}}</span></div></div>
               {s.error.map(|e|view!{<p class="inline-error">{move||crate::failures::display(&e)}</p>})}
               <div class="card-actions"><label class="inline-label">{move || tr("更新周期")}<select prop:value=s.cadence.clone() disabled=move||working.get()||options_dirty() on:change=move|e|operation("set_subscription_schedule",json!({"id":schedule,"cadence":event_target_value(&e)}))><option value="manual">{move || tr("手动")}</option><option value="daily">{move || tr("每日")}</option><option value="weekly">{move || tr("每周")}</option><option value="monthly">{move || tr("每月")}</option><option value="yearly">{move || tr("每年")}</option></select></label><button class="secondary-button" disabled=move||working.get()||options_dirty() on:click=move |_|operation("refresh_subscription",json!({"id":refresh}))>{move || tr("立即更新")}</button></div>
@@ -164,6 +183,7 @@ pub fn NetworkPane(
     let working = RwSignal::new(false);
     let message = RwSignal::new(String::new());
     let scope = move || section.map(|s| s.get()).unwrap_or("all");
+    let geodata = crate::geodata_ui::watch(snapshot, working);
 
     let editing_rule = RwSignal::new(None::<usize>);
     let rule_name = RwSignal::new(String::new());
@@ -241,9 +261,9 @@ pub fn NetworkPane(
       }).collect_view()}}</div><DirectRegions draft=draft/><details class="disclosure"><summary>{move || tr("添加规则")}</summary><div class="form-grid"><label>{move || tr("规则名称")}<input placeholder=move || tr("可选") prop:value=move||rule_name.get() on:input=move|e|rule_name.set(event_target_value(&e))/></label><label>{move || tr("匹配类型")}<select prop:value=move||rule_kind.get() on:change=move|e|rule_kind.set(event_target_value(&e))><option value="domain">{move || tr("域名")}</option><option value="ip">"IP / CIDR"</option><option value="port">{move || tr("端口")}</option><option value="network">{move || tr("网络类型")}</option></select></label><label>{move || tr("匹配值")}<textarea spellcheck="false" autocapitalize="none" class="short-textarea" placeholder=move || tr("域名/IP 每行一项；端口如 80,443；网络 tcp 或 udp") prop:value=move||rule_values.get() on:input=move|e|rule_values.set(event_target_value(&e))/></label><label>{move || tr("动作")}<select prop:value=move||rule_action.get() on:change=move|e|rule_action.set(event_target_value(&e))><option value="proxy">{move || tr("代理")}</option><option value="direct">{move || tr("直连")}</option><option value="block">{move || tr("阻断")}</option></select></label></div><button class="secondary-button" disabled=move||rule_values.get().trim().is_empty() on:click=move |_|{
         let values=rule_values.get();let entries=values.lines().map(str::trim).filter(|s|!s.is_empty()).map(str::to_owned).collect();
         let mut rule=RouteRule{name:rule_name.get(),action:rule_action.get(),..Default::default()};match rule_kind.get().as_str(){"domain"=>rule.domains=entries,"ip"=>rule.ips=entries,"port"=>rule.port=values.trim().into(),_=>rule.network=values.trim().into()};draft.update(|s|s.rules.push(rule));rule_values.set(String::new());rule_name.set(String::new());message.set(tr("规则已加入草稿，请保存应用").into());
-      }>{move || tr("加入规则")}</button></details><details class="disclosure"><summary>{move || tr("路由预设与剪贴板")}</summary><RoutePresets snapshot=snapshot draft=draft error=error working=working/></details></Show>
+      }>{move || tr("加入规则")}</button></details><details class="disclosure"><summary>{move || tr("路由预设与剪贴板")}</summary><RoutePresets snapshot=snapshot draft=draft error=error working=working/></details><crate::geodata_ui::Card data=geodata snapshot draft error working blocked=Signal::derive(move||active()||draft.get()!=snapshot.get().network)/></Show>
       <Show when=move||!message.get().is_empty()><p class="success-message">{move||crate::i18n::status(&message.get())}</p></Show><div class="sticky-actions"><button class="secondary-button" disabled=move||working.get()||(draft.get()==snapshot.get().network&&rule_values.get().is_empty()&&rule_name.get().is_empty()) on:click=move |_|{draft.set(snapshot.get().network);rule_values.set(String::new());rule_name.set(String::new());message.set(String::new());}>{move || tr("撤销修改")}</button><button class="primary-button" disabled=move||working.get()||active()||draft.get()==snapshot.get().network on:click=save>{move||if working.get(){tr("正在校验…")}else{tr("保存设置")}}</button></div>
-    </fieldset>{move || editing_rule.get().and_then(|index| draft.get_untracked().rules.get(index).cloned().map(|original|view! {
+    </fieldset><crate::geodata_ui::Transfer data=geodata/>{move || editing_rule.get().and_then(|index| draft.get_untracked().rules.get(index).cloned().map(|original|view! {
         <RouteEditor original=original index=index draft=draft editing=editing_rule/>
     }))}</section>}
 }
@@ -310,6 +330,16 @@ fn replace_edited_rule(
 #[cfg(test)]
 mod route_edit_tests {
     use super::*;
+
+    #[test]
+    fn an_old_subscription_is_mentioned_after_a_week() {
+        let day = 86400;
+        assert_eq!(days_old(None, 100 * day), None);
+        assert_eq!(days_old(Some(94 * day), 100 * day), None);
+        assert_eq!(days_old(Some(93 * day), 100 * day), Some(7));
+        // A clock that was set back claims nothing.
+        assert_eq!(days_old(Some(200 * day), 100 * day), None);
+    }
 
     #[test]
     fn edit_keeps_position_and_detaches_only_changed_team_rules() {

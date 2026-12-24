@@ -10,16 +10,25 @@ Von **[OpenGodAI (@opengodai)](https://github.com/opengodai)** als einzelnem Ent
 
 Funktionen hängen von installierter Version und Systemunterstützung ab.
 
-- Verbindung: Knoten und Abonnements gemeinsam verwalten, mit Import, Suche und Gruppen. Am Desktop können Sie die Latenz aller Knoten mit einem Klick prüfen.
+- Verbindung: Knoten und Abonnements gemeinsam verwalten, mit Import, Suche und Gruppen. Am Desktop können Sie die Latenz aller Knoten mit einem Klick prüfen. Ein zweiter Knoten kann als finaler Ausgang dienen.
 - Statistik: Geschwindigkeit, Datenverkehr je Leitung, angewendete Regeln und kontaktierte Domains der aktuellen Sitzung, nur im Arbeitsspeicher und beim Trennen gelöscht.
 - Arbeitsbereich: Netzwerkdiagnose und virtueller Browser.
-- Einstellungen: Netzwerk, DNS, Routing, Designs und neun Sprachen; Produktinformationen, Updates und Datenschutz sind zusammengefasst.
+- Einstellungen: Netzwerk, DNS, Routing, Designs und neun Sprachen; Produktinformationen, Updates und Datenschutz sind zusammengefasst. Daten lassen sich in einer passwortverschlüsselten Datei sichern und wiederherstellen.
 - Länder- und Regionsflaggen behalten ihre Originalproportionen. Ei und Taube lassen sich ohne Verbindungsaktion verschieben.
 - Knoten über das Desktopsymbol wechseln; Grün zeigt eine erfolgreich geprüfte Verbindung des aktuellen Knotens an.
 
 ## 0.1.19 · 2026-12-24
 
-0.1.19 ergänzt lesbare Fehlermeldungen in neun Sprachen, erkennt Standortcodes in Abo-Knotennamen, gleicht exportierte Links an Abos an und fügt eine automatische Leitungsauswahl mit Anzeige der genutzten Leitung hinzu. Abhängigkeiten werden aktualisiert und die numerische Genauigkeit des JSON-Exports wird korrigiert. Aktualisieren Sie ein vorhandenes Abo einmal, damit die automatische Auswahl in der Liste erscheint. Der macOS-TUN-Notausschalter, der bisher nicht starten konnte, ist behoben. Eine genutzte Verbindung prüft ihre Leitung laufend: Antwortet sie nicht mehr, erscheint ein Hinweis, und bei aktivierter automatischer Wiederverbindung oder Leitungsauswahl stellt sich die Verbindung selbst wieder her. Von Ihnen geänderte Leitungsnamen bleiben nach Abo-Updates erhalten.
+0.1.20 enthält alles seit 0.1.18:
+
+- Finaler Ausgang: Wählen Sie einen zweiten Knoten als Ausgang. Der Datenverkehr geht zuerst zum gewählten Knoten und erreicht Websites vom finalen Ausgang aus.
+- Sichern und Wiederherstellen: Knoten, Abonnements, Einstellungen und Routingregeln in einer passwortverschlüsselten Datei speichern und auf einem anderen Gerät wiederherstellen.
+- Statistik: Geschwindigkeit, Datenverkehr je Leitung, angewendete Regeln und kontaktierte Domains der aktuellen Sitzung, nur im Arbeitsspeicher und beim Trennen gelöscht.
+- Routingregeln: Regionen mit direkter Verbindung hinzufügen (Festlandchina, Iran, Russland). Importierte Geodaten lassen sich aktualisieren, mit Fortschrittsanzeige und Abbruch.
+- Automatische Auswahl: Link-Abonnements nutzen die Leitung mit der geringsten Latenz und zeigen sie an. Aktualisieren Sie ein vorhandenes Abonnement einmal, damit sie erscheint.
+- Stabilere Verbindungen: Antwortet eine Leitung nicht mehr, erscheint ein Hinweis; mit automatischer Wiederverbindung oder Auswahl stellt sich die Verbindung selbst wieder her.
+- Behoben: Abo-Aktualisierungen unter Android, die in manchen Netzen fehlschlugen oder nicht endeten; ein macOS-Notausschalter, der nicht startete; verlorene Zahlengenauigkeit beim JSON-Export; eine gewählte Leitung, die nach einer Abo-Aktualisierung wechselte.
+- Oberfläche: App-Symbol auf schwarzem Grund, automatische Konfiguration des Anbieters an erster Stelle der Knotenliste, lesbare Fehlermeldungen in neun Sprachen, überarbeitete Einstellungen und Telefonansicht.
 
 | Betriebssystem | Installationspaket |
 | --- | --- |

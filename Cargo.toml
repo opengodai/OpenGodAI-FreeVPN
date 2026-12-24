@@ -22,6 +22,12 @@ strip = true
 [profile.release.package.ai-free-vpn-ui]
 strip = "debuginfo"
 
+# The key of a backup is meant to cost work; without optimisation tests would wait for it.
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3
+
 # Compatibility patches retain the framework's API while updating retired dependencies.
 # Original versions/licenses and the exact changes are recorded in third_party/rust/.
 [patch.crates-io]

@@ -15,22 +15,22 @@ sub read_file {
     return <$f>;
 }
 
-# Approved existing dove assets. Updating the logo requires reviewing these pins.
+# The approved dove and its black launcher tiles. Updating them requires reviewing these pins.
 my %approved = (
     'web/brand-dove-transparent.png' =>
       '5573725c77adda6263d8cd62cafaac4db4fb00e0946760db1afcf399c2cd92d7',
     'src-tauri/icons/icon.ico' =>
-      'a107cee36ed3009dabbd055a5ee1f263a7559fd560bc1c519d5c086b19f5d854',
+      'a91c432b37229aacf883ab96aa6d7894b423051f01f8ef526b1385414e94e09b',
     'src-tauri/icons/icon.icns' =>
-      '18d099ee3ae4ebbc4aa276517a9582291533e7d1f1042c8d70a05955ca153075',
+      'c60b2f5c0d3661c3333fbfaa80386b20eea9a804b3b578d113aa3f2276431105',
     'src-tauri/icons/icon.png' =>
-      '061a70a524da6a06534893911ba36a5eba6fffaa1c11eae18a9243c6b35c6697',
+      '59da2d669122eef3515fa83b5314bfc8f5a88a4b87ee2271f022809c1d70631d',
     'src-tauri/icons/32x32.png' =>
-      'c29f0d9459054a3bf62f40f5c28f6790c06880bdc4c4b55f7765f6886ecee6c5',
+      '8c8329b584d3fe89d4629885aae7e6b8a8867e239ed3fe4b031ab87c1daf9058',
     'src-tauri/icons/128x128.png' =>
-      '0a2136cb36212e51d6d33498df2738d7e0113918931a8f863d979322852fb595',
+      '4039b3393e226d966fb4a5d449f042225376f9266d718e1526fdf3d2867da96e',
     'src-tauri/icons/128x128@2x.png' =>
-      '1869220551b0fb14036b17bf2544f366b9fb5868e48d3329f3d1f486363903e6',
+      '57fce83a43638e9a1a8287b5736d5778238dd7317e15eeefe3f195a0010f70cb',
 );
 for my $path ( sort keys %approved ) {
     die "Unreviewed brand resource: $path\n"

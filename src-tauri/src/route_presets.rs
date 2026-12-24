@@ -1,4 +1,4 @@
-use crate::{AppState, engine::private_write};
+use crate::{AppState, engine::private_write, geodata::Download, routing_assets::Source};
 use ai_free_vpn_model::{NetworkSettings, RouteRule, Snapshot};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -21,6 +21,18 @@ pub struct Preset {
     pub direct_dns_server: Option<String>,
     #[serde(default)]
     pub routing_assets: Vec<ai_free_vpn_model::RoutingAsset>,
+}
+impl Preset {
+    fn apply(&self, network: &mut NetworkSettings) {
+        let preset = self.clone();
+        network.routing_mode = preset.routing_mode;
+        network.domain_strategy = preset.domain_strategy;
+        network.bypass_lan = preset.bypass_lan;
+        network.dns_blocking = preset.dns_blocking;
+        network.rules = preset.rules;
+        network.direct_dns_server = preset.direct_dns_server;
+        network.routing_assets = preset.routing_assets;
+    }
 }
 fn builtins() -> Vec<Preset> {
     vec![Preset {
@@ -59,11 +71,11 @@ fn available(app: &tauri::AppHandle) -> Result<Vec<Preset>, String> {
     Ok(presets)
 }
 fn load(app: &tauri::AppHandle) -> Result<Vec<Preset>, String> {
-    let file = app
-        .path()
-        .app_data_dir()
-        .map_err(|_| "无法读取应用目录")?
-        .join("routing-presets.json");
+    stored(&app.path().app_data_dir().map_err(|_| "无法读取应用目录")?)
+}
+/// The presets the person saved.
+pub(crate) fn stored(root: &std::path::Path) -> Result<Vec<Preset>, String> {
+    let file = root.join("routing-presets.json");
     if !file.exists() {
         return Ok(vec![]);
     }
@@ -72,6 +84,21 @@ fn load(app: &tauri::AppHandle) -> Result<Vec<Preset>, String> {
         return Err("路由预设文件过大".into());
     }
     serde_json::from_slice(&bytes).map_err(|_| "路由预设格式无效".into())
+}
+/// Presets from a backup in the stored form. None when one of them could not be applied.
+pub(crate) fn checked(presets: &[Preset]) -> Option<Vec<u8>> {
+    let sound = |preset: &Preset| {
+        let mut network = NetworkSettings::default();
+        preset.apply(&mut network);
+        !preset.name.trim().is_empty()
+            && !preset.name.starts_with("region:")
+            && preset.name.chars().count() <= 80
+            && crate::network::validate(&network).is_ok()
+    };
+    let names: std::collections::BTreeSet<_> = presets.iter().map(|p| &p.name).collect();
+    (presets.len() <= 64 && names.len() == presets.len() && presets.iter().all(sound))
+        .then(|| serde_json::to_vec_pretty(presets).ok())
+        .flatten()
 }
 fn save(app: &tauri::AppHandle, presets: &[Preset]) -> Result<(), String> {
     private_write(
@@ -152,21 +179,11 @@ pub async fn apply_route_preset(
             .snapshot()
             .network;
         let mut n = original.clone();
-        n.routing_mode = preset.routing_mode;
-        n.domain_strategy = preset.domain_strategy;
-        n.bypass_lan = preset.bypass_lan;
-        n.dns_blocking = preset.dns_blocking;
-        n.rules = preset.rules;
-        n.direct_dns_server = preset.direct_dns_server;
-        n.routing_assets = preset.routing_assets;
+        preset.apply(&mut n);
+        let download = Download::begin()?;
         let root = engine.lock().map_err(|_| "状态锁不可用")?.routing_root();
-        crate::routing_assets::ensure(&root, &n.routing_assets, &download_asset)?;
-        let mut e = engine.lock().map_err(|_| "状态锁不可用")?;
-        if e.snapshot().network != original {
-            return Err("E_CHANGED".into());
-        }
-        e.save_network(n)?;
-        Ok(e.snapshot())
+        crate::routing_assets::ensure(&root, &n.routing_assets, &download)?;
+        commit(&engine, &original, n)
     })
     .await
     .map_err(|_| "路由预设应用失败")?
@@ -178,13 +195,7 @@ fn parse(text: &str, mut network: NetworkSettings) -> Result<NetworkSettings, St
     let value: Value = serde_json::from_str(text).map_err(|_| "路由 JSON 格式无效")?;
     if value["schema"] == "ai-free-vpn.routing.v1" {
         let preset: Preset = serde_json::from_value(value).map_err(|_| "路由预设格式无效")?;
-        network.routing_mode = preset.routing_mode;
-        network.bypass_lan = preset.bypass_lan;
-        network.dns_blocking = preset.dns_blocking;
-        network.domain_strategy = preset.domain_strategy;
-        network.rules = preset.rules;
-        network.direct_dns_server = preset.direct_dns_server;
-        network.routing_assets = preset.routing_assets;
+        preset.apply(&mut network);
     } else {
         let routing = if value["routing"].is_object() {
             &value["routing"]
@@ -296,12 +307,27 @@ fn parse(text: &str, mut network: NetworkSettings) -> Result<NetworkSettings, St
     crate::network::validate(&network)?;
     Ok(network)
 }
+/// Saves settings made from `original`, unless they changed in the meantime.
+fn commit(
+    engine: &std::sync::Arc<std::sync::Mutex<crate::engine::Engine>>,
+    original: &NetworkSettings,
+    settings: NetworkSettings,
+) -> Result<Snapshot, String> {
+    let mut engine = engine.lock().map_err(|_| "状态锁不可用")?;
+    if engine.snapshot().network != *original {
+        return Err("E_CHANGED".into());
+    }
+    engine.save_network(settings)?;
+    Ok(engine.snapshot())
+}
 fn prepare_template(
     text: &str,
     mut network: NetworkSettings,
     root: &std::path::Path,
+    download: &Download,
 ) -> Result<NetworkSettings, String> {
-    let prepared = ai_free_vpn_parser::routing::prepare(text, &download_asset)?;
+    download.expect(ai_free_vpn_parser::routing::sources(text));
+    let prepared = ai_free_vpn_parser::routing::prepare(text, &|url| download.fetch(url))?;
     network.routing_assets = prepared
         .assets
         .iter()
@@ -317,44 +343,6 @@ fn prepare_template(
     crate::network::validate(&network)?;
     crate::routing_assets::install(root, &prepared.assets)?;
     Ok(network)
-}
-fn download_asset(source: &str) -> Result<Vec<u8>, String> {
-    use std::{io::Read, time::Duration};
-    let client = reqwest::blocking::Client::builder()
-        .timeout(Duration::from_secs(30))
-        .connect_timeout(Duration::from_secs(10))
-        .redirect(reqwest::redirect::Policy::custom(|attempt| {
-            if attempt.previous().len() >= 5
-                || attempt.url().scheme() != "https"
-                || !attempt.url().username().is_empty()
-                || attempt.url().password().is_some()
-            {
-                attempt.error("E_ROUTE_ASSET_REDIRECT")
-            } else {
-                attempt.follow()
-            }
-        }))
-        .build()
-        .map_err(|_| "E_ROUTE_ASSET_CLIENT")?;
-    let response = client
-        .get(source)
-        .send()
-        .map_err(|_| "E_ROUTE_ASSET_DOWNLOAD")?
-        .error_for_status()
-        .map_err(|_| "E_ROUTE_ASSET_HTTP")?;
-    let limit = ai_free_vpn_parser::routing::MAX_ASSET;
-    if response.content_length().is_some_and(|n| n > limit as u64) {
-        return Err("E_ROUTE_ASSET_SIZE".into());
-    }
-    let mut bytes = Vec::new();
-    response
-        .take(limit as u64 + 1)
-        .read_to_end(&mut bytes)
-        .map_err(|_| "E_ROUTE_ASSET_DOWNLOAD")?;
-    if bytes.len() > limit {
-        return Err("E_ROUTE_ASSET_SIZE".into());
-    }
-    Ok(bytes)
 }
 fn merge_route_qr(text: &str, network: NetworkSettings) -> Result<NetworkSettings, String> {
     // Accept only inline rules. QR imports never fetch assets or import nodes.
@@ -485,25 +473,64 @@ pub async fn import_routes_clipboard(
             .snapshot()
             .network;
         let value: Value = serde_json::from_str(&text).map_err(|_| "路由 JSON 格式无效")?;
+        let download = Download::begin()?;
         let settings = if value.get("geodata").is_some()
             || (value.get("dns").is_some() && value.get("outbounds").is_some())
         {
             let root = engine.lock().map_err(|_| "状态锁不可用")?.routing_root();
-            prepare_template(&text, original.clone(), &root)?
+            prepare_template(&text, original.clone(), &root, &download)?
         } else {
             parse(&text, original.clone())?
         };
         let root = engine.lock().map_err(|_| "状态锁不可用")?.routing_root();
-        crate::routing_assets::ensure(&root, &settings.routing_assets, &download_asset)?;
-        let mut e = engine.lock().map_err(|_| "状态锁不可用")?;
-        if e.snapshot().network != original {
-            return Err("E_CHANGED".into());
-        }
-        e.save_network(settings)?;
-        Ok(e.snapshot())
+        crate::routing_assets::ensure(&root, &settings.routing_assets, &download)?;
+        commit(&engine, &original, settings)
     })
     .await
     .map_err(|_| "路由导入任务失败")?
+}
+/// Fetches the imported routing data again. Rules move to the new files only when every file
+/// arrived, still has the categories they use, and the core accepts the result.
+#[tauri::command]
+pub async fn update_routing_data(state: State<'_, AppState>) -> Result<Snapshot, String> {
+    let engine = state.0.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let (original, root) = {
+            let mut engine = engine.lock().map_err(|_| "状态锁不可用")?;
+            engine.ensure_stopped()?;
+            (engine.snapshot().network, engine.routing_root())
+        };
+        let download = Download::begin()?;
+        download.expect(original.routing_assets.len());
+        let renewed = crate::routing_assets::renew(&root, original.clone(), &download)
+            .and_then(|settings| commit(&engine, &original, settings));
+        if renewed.is_err() {
+            crate::routing_assets::prune(&root, &original.routing_assets);
+        }
+        renewed
+    })
+    .await
+    .map_err(|_| "路由导入任务失败")?
+}
+#[tauri::command]
+pub fn cancel_routing_download() {
+    crate::geodata::cancel();
+}
+#[tauri::command]
+pub async fn get_routing_data(
+    state: State<'_, AppState>,
+) -> Result<ai_free_vpn_model::geodata::GeoData, String> {
+    let engine = state.0.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        // Saving holds the engine for as long as the core checks the settings.
+        let known = engine
+            .try_lock()
+            .ok()
+            .map(|mut engine| (engine.routing_root(), engine.snapshot().network));
+        crate::geodata::state(known)
+    })
+    .await
+    .map_err(|_| "E_STATE_BUSY".into())
 }
 #[tauri::command]
 pub async fn export_routes_clipboard(
@@ -669,7 +696,13 @@ mod tests {
             .unwrap()
             .text()
             .unwrap();
-            let network = prepare_template(&text, NetworkSettings::default(), &directory).unwrap();
+            let network = prepare_template(
+                &text,
+                NetworkSettings::default(),
+                &directory,
+                &Download::begin().unwrap(),
+            )
+            .unwrap();
             let mut config =
                 crate::engine::build_config(json!({"tag":"proxy","protocol":"freedom"}), false);
             crate::network::apply(&mut config, &network);

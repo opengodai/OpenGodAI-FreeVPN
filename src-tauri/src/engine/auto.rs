@@ -96,7 +96,7 @@ fn sealed(outbound: &Value) -> bool {
 
 /// A line the pool can take. One left out can still be selected by hand.
 fn usable(line: &Profile) -> bool {
-    plain(line) && sealed(&line.outbound)
+    plain(line) && sealed(&line.outbound) && !exit::dependent(line)
 }
 
 /// The lines an entry stands for right now: the usable nodes still kept from its subscription.
@@ -111,6 +111,14 @@ pub(super) fn members<'a>(store: &'a Store, entry: &Profile) -> Vec<&'a Profile>
         })
         .take(LIMIT)
         .collect()
+}
+/// The members a connection uses. The final exit is no way to itself.
+pub(super) fn lines<'a>(store: &'a Store, entry: &Profile) -> Vec<&'a Profile> {
+    let mut lines = members(store, entry);
+    if let Some(exit) = store.exit.as_ref().and_then(|exit| store.node(&exit.id)) {
+        lines.retain(|line| line.outbound != exit.outbound && exit::reaches(line, exit));
+    }
+    lines
 }
 
 /// The lines `loads` accepts, found by halving a refused group. A good group costs one check.
@@ -310,6 +318,7 @@ mod tests {
         let mut store = Store {
             profiles: vec![made.clone(), other, manual],
             selected: None,
+            exit: None,
             mode: "socks".into(),
         };
         store.profiles.extend(lines);
@@ -453,6 +462,7 @@ mod tests {
         let mut store = Store {
             profiles: vec![made.clone()],
             selected: None,
+            exit: None,
             mode: "socks".into(),
         };
         store.profiles.extend(lines);
@@ -472,7 +482,7 @@ mod tests {
     #[test]
     fn fragment_dialer_goes_to_lines_that_can_use_it_and_never_to_the_loopback() {
         let mut lines = fixture();
-        lines[1].outbound["streamSettings"]["sockopt"]["dialerProxy"] = json!("own-chain");
+        lines[1].outbound["streamSettings"]["sockopt"]["dialerProxy"] = json!("direct");
         let refs: Vec<&Profile> = lines.iter().collect();
         let settings = NetworkSettings {
             fragmentation: true,
@@ -492,8 +502,8 @@ mod tests {
         assert_eq!(outbound("fragment-out")["protocol"], "freedom");
         let dialer = |tag: &str| outbound(tag)["streamSettings"]["sockopt"]["dialerProxy"].clone();
         assert_eq!(dialer("line-000"), "fragment-out");
-        // A line with its own chain keeps it; a line without TLS has nothing to fragment.
-        assert_eq!(dialer("line-001"), "own-chain");
+        // A line with a dialer of its own keeps it; a line without TLS has nothing to fragment.
+        assert_eq!(dialer("line-001"), "direct");
         assert!(dialer("line-002").is_null());
     }
 

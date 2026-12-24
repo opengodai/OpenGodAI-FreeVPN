@@ -14,7 +14,7 @@ OpenGodAI (@opengodai) independently develops and maintains original project cha
 
 ## Copyright and licensing
 
-© 2026 OpenGodAI. Original project code is licensed under AGPL-3.0-only. Third-party components retain their respective licenses and notices. Deliver corresponding source, licenses and verification files with each binary; private repository visibility does not remove recipients’ open-source rights.
+© 2026 OpenGodAI. Original project code is licensed under AGPL-3.0-only. Third-party components retain their respective licenses and notices. Deliver corresponding source, licenses and verification files with each binary.
 
 ## Third-party content and identity
 
@@ -27,6 +27,6 @@ The client does not preinstall or operate your selected nodes and has no built-i
 
 Contact email: [OpenGodAI@gmail.com](mailto:OpenGodAI@gmail.com)
 
-Original project code is licensed under AGPL-3.0-only. Third-party components retain their respective licenses and notices. Deliver corresponding source, licenses and verification files with each binary; private repository visibility does not remove recipients’ open-source rights.
+Original project code is licensed under AGPL-3.0-only. Third-party components retain their respective licenses and notices. Deliver corresponding source, licenses and verification files with each binary.
 
 [AGPL-3.0-only](../../../LICENSE) · [NOTICE](../../../NOTICE) · [COPYRIGHT](../../../COPYRIGHT) · [Terms of use](TERMS.md) · [Choose your download](README.md)

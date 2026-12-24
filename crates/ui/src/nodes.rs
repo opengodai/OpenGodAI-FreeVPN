@@ -130,7 +130,13 @@ pub(crate) fn title(profile: &ProfileSummary) -> String {
 /// selection what it does and, once traffic shows it, the line in use.
 pub(crate) fn caption(profile: &ProfileSummary, snapshot: &Snapshot) -> String {
     if !profile.automatic {
-        return format!("{} · {}", profile.protocol, profile.transport);
+        let text = format!("{} · {}", profile.protocol, profile.transport);
+        let exit = snapshot.final_exit.as_ref();
+        return if exit.is_some_and(|exit| exit.id == profile.id) {
+            format!("{text} · {}", tr("最终出口"))
+        } else {
+            text
+        };
     }
     match line_in_use(snapshot) {
         Some(line) if snapshot.selected_id.as_deref() == Some(profile.id.as_str()) => {
@@ -155,7 +161,7 @@ fn city_label(city: &str) -> String {
     }
 }
 /// Search also accepts a name and a city as the interface language shows them.
-fn found(profile: &ProfileSummary, query: &str, group: &str) -> bool {
+pub(crate) fn found(profile: &ProfileSummary, query: &str, group: &str) -> bool {
     let shown = ProfileSummary {
         name: title(profile),
         city: city_label(&profile.city),

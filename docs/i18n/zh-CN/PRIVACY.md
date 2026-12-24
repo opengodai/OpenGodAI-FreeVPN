@@ -18,13 +18,15 @@
 
 连接期间，统计页会显示本次会话访问的域名或地址、命中的规则和连接次数；这些内容只保存在本机内存中，断开后清除，不写入文件，也不发送给任何人。
 
+备份文件只在你主动导出时生成，保存在你选择的位置，内容用你设置的密码加密，其中包含节点凭据和订阅链接。应用不保存这个密码，也不上传备份文件。
+
 ## 3. 联网请求与触发方式
 
 首页只读取本机缓存的延迟结果，不定时联系检测服务；手动刷新延迟或检测全部节点时才发起相应检测。连接时仍进行必要的可用性验证。
 
 连接时会进行必要的连通性验证；主动使用延迟、测速和 IP 诊断时，会向检测服务发出请求。节点与 DNS 服务、订阅源、Cloudflare 检测服务、proxycheck.io IP 查询以及 GitHub 下载服务可能接收你的来源或出口 IP、请求时间和所请求的内容。启用自动连接、重连或订阅计划后，对应请求按你的设置触发；解析节点域名可能发生在隧道建立前。选择自动选线并连接后，客户端会定期经由该订阅的线路（最多 32 条）访问 Cloudflare 检测服务，用来比较线路延迟。连接使用期间，客户端还会定期经由隧道访问 Cloudflare 检测服务，没有回应时再访问 GitHub，以确认线路是否可用。
 
-客户端不包含广告、运行日志记录、遥测上报或推广内容。只有你主动导入自定义规则时，才按需下载其声明的公开规则数据；规则缓存保存公开数据及来源校验信息，不保存访问或使用历史。必要配置、网络恢复状态和短期检测读数在本机处理。
+客户端不包含广告、运行日志记录、遥测上报或推广内容。只有你主动导入、更新或重新启用自定义规则时，才按需下载其声明的公开规则数据；规则缓存保存公开数据及来源校验信息，不保存访问或使用历史。必要配置、网络恢复状态和短期检测读数在本机处理。
 
 ## 4. 权限与浏览器会话
 
@@ -44,7 +46,7 @@ VPN、通知与后台权限用于系统隧道和连接状态；文件、剪贴�
 
 ## 8. 第三方与跨境处理
 
-节点、DNS、订阅与网页服务商独立决定其数据处理，可能在其他国家或地区运行；客户端不能替其作出不记录或不共享的承诺。相关政策：[GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)、[Cloudflare](https://www.cloudflare.com/privacypolicy/)、[proxycheck.io](https://proxycheck.io/privacy/)、[Google 邮件服务](https://policies.google.com/privacy)。其他服务以你选择的提供商政策为准。
+节点、DNS、订阅与网页服务商独立决定其数据处理，可能在其他国家或地区运行；客户端不能替其作出不记录或不共享的承诺。相关政策：[GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)、[Cloudflare](https://www.cloudflare.com/privacypolicy/)、[proxycheck.io](https://proxycheck.io/privacy/)、[Google 邮件服务](https://policies.google.com/privacy)。其他服务以你选择的提供商政策为准。使用最终出口时，流量会依次经过两个节点的服务商。
 
 ## 9. 政策更新
 

@@ -1,4 +1,4 @@
-use ai_free_vpn_model::{NetworkSettings, ProfileSummary, Snapshot};
+use ai_free_vpn_model::{FinalExit, NetworkSettings, ProfileSummary, Snapshot};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
@@ -11,8 +11,10 @@ use std::{
 const REFUSED: &str = "官方 Xray 配置校验未通过，请检查节点、DNS 与路由规则；当前配置未改变";
 
 mod auto;
+pub(crate) mod exit;
 mod profiles;
 mod proxy;
+pub(crate) use profiles::unusable;
 use profiles::{Profile, Store, full_profile, presented, profile};
 pub struct Engine {
     #[cfg(target_os = "android")]
@@ -117,41 +119,66 @@ fn stored_network(
     serde_json::to_vec_pretty(&value)
 }
 
+/// The longest node list a start reads.
+const STORE_LIMIT: usize = 32 * 1024 * 1024;
+struct Stored {
+    store: Store,
+    network: NetworkSettings,
+    store_record: Option<crate::secure_store::Record>,
+    network_record: Option<crate::secure_store::Record>,
+}
+/// What a start reads, with the limits of a start. A restored backup has to pass it as well.
+fn stored(root: &Path) -> Result<Stored, Box<dyn std::error::Error>> {
+    let network_record = crate::secure_store::read(root, "network.json", 32 * 1024 * 1024)?;
+    let mut network = if let Some(record) = &network_record {
+        let settings = load_network(&record.bytes, std::env::consts::OS)?;
+        crate::network::validate(&settings)?;
+        settings
+    } else {
+        NetworkSettings::default()
+    };
+    let store_record = crate::secure_store::read(root, "profiles.json", STORE_LIMIT)?;
+    let store = if let Some(record) = &store_record {
+        serde_json::from_slice::<Store>(&record.bytes)?
+    } else {
+        Store {
+            profiles: vec![],
+            selected: None,
+            exit: None,
+            mode: "tun".into(),
+        }
+    };
+    if !["tun", "socks"].contains(&store.mode.as_str()) {
+        return Err("E_STORE_MODE".into());
+    }
+    ai_free_vpn_model::capabilities::Capabilities::for_platform(std::env::consts::OS)
+        .for_mode(&store.mode)
+        .normalize_legacy(&mut network);
+    // Parse every legacy store before replacing its plaintext. Recoverable
+    // transactions have already been handled, so no plaintext backup remains.
+    #[cfg(not(target_os = "ios"))]
+    crate::subscriptions::migrate(root).map_err(io::Error::other)?;
+    Ok(Stored {
+        store,
+        network,
+        store_record,
+        network_record,
+    })
+}
+
 impl Engine {
     pub fn new(resource: PathBuf, root: PathBuf) -> Result<Self, Box<dyn std::error::Error>> {
         private_dir(&root)?;
         crate::storage::recover(&root)?;
         private_dir(&root.join("runtime"))?;
         crate::privacy::purge_legacy(&root)?;
-        let network_record = crate::secure_store::read(&root, "network.json", 32 * 1024 * 1024)?;
-        let mut network = if let Some(record) = &network_record {
-            let settings = load_network(&record.bytes, std::env::consts::OS)?;
-            crate::network::validate(&settings)?;
-            settings
-        } else {
-            NetworkSettings::default()
-        };
-        let record = crate::secure_store::read(&root, "profiles.json", 32 * 1024 * 1024)?;
-        let store = if let Some(record) = &record {
-            serde_json::from_slice::<Store>(&record.bytes)?
-        } else {
-            Store {
-                profiles: vec![],
-                selected: None,
-                mode: "tun".into(),
-            }
-        };
-        if !["tun", "socks"].contains(&store.mode.as_str()) {
-            return Err("E_STORE_MODE".into());
-        }
-        ai_free_vpn_model::capabilities::Capabilities::for_platform(std::env::consts::OS)
-            .for_mode(&store.mode)
-            .normalize_legacy(&mut network);
-        // Parse every legacy store before replacing its plaintext. Recoverable
-        // transactions have already been handled, so no plaintext backup remains.
-        #[cfg(not(target_os = "ios"))]
-        crate::subscriptions::migrate(&root).map_err(io::Error::other)?;
-        if let Some(record) = &record {
+        let Stored {
+            store,
+            network,
+            store_record,
+            network_record,
+        } = stored(&root)?;
+        if let Some(record) = &store_record {
             crate::secure_store::migrate(&root, "profiles.json", record)?;
         } else {
             crate::secure_store::write(
@@ -215,12 +242,15 @@ impl Engine {
     }
 
     fn persist(&mut self) -> Result<(), String> {
-        let result = crate::secure_store::write(
-            &self.root,
-            "profiles.json",
-            &serde_json::to_vec_pretty(&self.store).map_err(|_| "保存失败")?,
-        )
-        .map_err(|_| "无法写入私有配置".to_owned());
+        let bytes = serde_json::to_vec(&self.store).map_err(|_| "保存失败".to_owned());
+        let result = bytes.and_then(|bytes| {
+            // The next start would refuse a longer list, and with it every node.
+            if bytes.len() > STORE_LIMIT {
+                return Err("节点过多，无法保存；请删除不再使用的订阅或节点".into());
+            }
+            crate::secure_store::write(&self.root, "profiles.json", &bytes)
+                .map_err(|_| "无法写入私有配置".into())
+        });
         match &result {
             Ok(()) => self.committed_store = self.store.clone(),
             Err(_) => self.store = self.committed_store.clone(),
@@ -249,7 +279,66 @@ impl Engine {
         }
         outcome
     }
-    fn ensure_stopped(&self) -> Result<(), String> {
+    /// Nodes and network settings in their stored form, for the encrypted backup.
+    pub(crate) fn stored_state(&self) -> Result<(Value, NetworkSettings), String> {
+        let nodes = serde_json::to_value(&self.store).map_err(|_| "无法读取节点配置")?;
+        Ok((nodes, self.network.clone()))
+    }
+    /// Puts a backup in the place of everything stored, or changes nothing. `files` are further
+    /// files of the application folder. Returns how many nodes were left out as unusable.
+    pub(crate) fn replace_all(
+        &mut self,
+        nodes: Value,
+        network: NetworkSettings,
+        sources: &[u8],
+        files: &[(&str, Vec<u8>)],
+    ) -> Result<usize, String> {
+        self.ensure_stopped()?;
+        let state = self.snapshot();
+        if state.guard_active || state.recovery_pending {
+            return Err("E_RECOVERY_PENDING".into());
+        }
+        let (store, unusable) = profiles::restored(nodes)?;
+        crate::network::validate(&network)?;
+        let transaction =
+            crate::storage::Transaction::begin_all(&self.root).map_err(|_| "无法准备恢复备份")?;
+        let before = self.store.clone();
+        let outcome = (|| {
+            self.store = store;
+            self.prune_automatic_entries();
+            self.keep_selection(None);
+            self.persist()?;
+            let write = |name: &str, bytes: &[u8]| {
+                crate::secure_store::write(&self.root, name, bytes).map_err(|_| "无法写入备份内容")
+            };
+            write("sources.json", sources)?;
+            write(
+                "network.json",
+                &stored_network(&network, std::env::consts::OS).map_err(|_| "网络配置保存失败")?,
+            )?;
+            for (name, bytes) in files {
+                private_write(&self.root.join(name), bytes).map_err(|_| "无法写入备份内容")?;
+            }
+            // The next start reads the same files. What it would refuse must not be committed.
+            stored(&self.root).map_err(|_| "备份内容无效，未修改当前数据")?;
+            transaction.commit().map_err(|_| "无法写入备份内容".into())
+        })();
+        if let Err(error) = outcome {
+            self.store = before.clone();
+            self.committed_store = before;
+            crate::storage::recover(&self.root)
+                .map_err(|_| "恢复未完成，原有数据的记录已保留；请重启应用")?;
+            return Err(error);
+        }
+        self.network = network;
+        // An error of the former nodes says nothing about these.
+        (self.state, self.error) = ("disconnected".into(), None);
+        crate::routing_assets::prune(&self.root, &self.network.routing_assets);
+        // Addresses and credentials of the former node.
+        let _ = fs::remove_file(self.root.join("runtime/endpoint-cache.json"));
+        Ok(unusable)
+    }
+    pub(crate) fn ensure_stopped(&self) -> Result<(), String> {
         if self.child.is_some()
             || ["connected", "connecting", "reconnecting", "disconnecting"]
                 .contains(&self.state.as_str())
@@ -281,6 +370,9 @@ impl Engine {
             .ok_or("节点不存在")?;
         profile.renamed |= profile.summary.name != name;
         profile.summary.name = name.into();
+        if let Some(exit) = self.store.exit.as_mut().filter(|exit| exit.id == id) {
+            exit.name = name.into();
+        }
         self.persist()?;
 
         Ok(())
@@ -305,6 +397,75 @@ impl Engine {
             .iter()
             .find(|p| Some(&p.summary.id) == self.store.selected.as_ref())
             .and_then(|p| p.subscription_id.clone())
+    }
+    /// Chooses the node behind the selected one, or none.
+    pub fn set_final_exit(&mut self, id: Option<&str>) -> Result<(), String> {
+        self.ensure_stopped()?;
+        let chosen = match id {
+            None => None,
+            Some(id) => {
+                let node = self.store.node(id).ok_or("节点不存在")?;
+                if !exit::usable(node) {
+                    return Err(exit::UNFIT.into());
+                }
+                Some(exit::Exit::to(node))
+            }
+        };
+        let previous = std::mem::replace(&mut self.store.exit, chosen);
+        // The core judges a new chain now, not when a connection starts. Turning the exit off
+        // always works.
+        if self.store.exit.is_some() {
+            if let Err(error) = self.check_route(&self.network) {
+                self.store.exit = previous;
+                return Err(error);
+            }
+        }
+        self.persist()
+    }
+    /// What the selected node, the exit and these settings would run. No node, nothing to run.
+    fn check_route(&self, settings: &NetworkSettings) -> Result<(), String> {
+        let selected = self.store.selected.as_deref();
+        let Some(entry) = selected.and_then(|id| self.store.node(id)) else {
+            return Ok(());
+        };
+        // A lost exit is reported by the connection; it must not stand in the way of settings.
+        let exit = self.store.exit_behind(entry).unwrap_or(None);
+        let (config, _) = self.graph(entry, exit, self.store.mode == "tun", settings)?;
+        self.validate_value(&config)
+    }
+    /// What a connection through the selected node runs, and the lines of its automatic selection.
+    fn route(&self, tun: bool) -> Result<(Value, Vec<(String, String)>), String> {
+        let selected = self.store.selected.as_deref();
+        let entry = selected
+            .and_then(|id| self.store.node(id))
+            .ok_or("请先选择节点")?;
+        self.graph(entry, self.store.exit_behind(entry)?, tun, &self.network)
+    }
+    fn graph(
+        &self,
+        entry: &Profile,
+        exit: Option<&Profile>,
+        tun: bool,
+        settings: &NetworkSettings,
+    ) -> Result<(Value, Vec<(String, String)>), String> {
+        if let Some(source) = &entry.full_config {
+            return Ok((crate::full_config::runtime(source, tun, settings)?, vec![]));
+        }
+        let (mut config, lines) = if entry.summary.automatic {
+            auto::graph(&self.pool_lines(entry)?, tun, settings)?
+        } else {
+            // Phones always accepted this combination; there is simply nothing to split then.
+            if !cfg!(any(target_os = "android", target_os = "ios")) {
+                validate_transport_options(&entry.outbound, settings)?;
+            }
+            let mut config = build_config(entry.standalone()?, tun);
+            crate::network::apply(&mut config, settings);
+            (config, vec![])
+        };
+        if let Some(node) = exit {
+            exit::append(&mut config, node)?;
+        }
+        Ok((config, lines))
     }
     /// When the selected node is gone, stay with its subscription as long as that has a node.
     fn keep_selection(&mut self, source: Option<&str>) {
@@ -585,6 +746,22 @@ impl Engine {
             }
         }
         let source = self.selected_source();
+        // A line whose parameters changed has a new identity. The selection and the exit follow
+        // it by the name the provider gave it.
+        let followed = |node: &str| {
+            let old = previous.node(node)?;
+            old.successor(&incoming).filter(|_| {
+                old.subscription_id.as_deref() == Some(id)
+                    && incoming.iter().all(|line| line.summary.id != node)
+            })
+        };
+        if let Some(line) = self.store.selected.as_deref().and_then(&followed) {
+            self.store.selected = Some(line.summary.id.clone());
+        }
+        let exit = self.store.exit.as_ref().map(|exit| exit.id.clone());
+        if let Some(line) = exit.as_deref().and_then(&followed) {
+            self.store.exit = Some(exit::Exit::to(line));
+        }
         // Lines kept from an earlier removal of this source carry the same ids. Take them back
         // instead of storing them twice.
         self.store.profiles.retain(|p| {
@@ -673,7 +850,7 @@ impl Engine {
         } else if p.summary.automatic {
             auto::graph(&self.pool_lines(p)?, false, &settings)?.0
         } else {
-            let mut value = build_config(p.outbound.clone(), false);
+            let mut value = build_config(p.standalone()?, false);
             crate::network::apply(&mut value, &settings);
             value
         };
@@ -782,7 +959,7 @@ impl Engine {
     /// The lines of an automatic entry that the core agrees to load. It refuses a whole graph for
     /// one outdated line, such as a retired cipher, so such lines are found and left out here.
     fn pool_lines(&self, entry: &Profile) -> Result<Vec<&Profile>, String> {
-        let lines = auto::members(&self.store, entry);
+        let lines = auto::lines(&self.store, entry);
         // Android has already checked every line while importing it.
         if cfg!(target_os = "android") {
             return Ok(lines);
@@ -861,7 +1038,7 @@ impl Engine {
             .iter()
             .find(|p| Some(&p.summary.id) == self.store.selected.as_ref())
         {
-            if let Some(source) = &p.full_config {
+            if p.full_config.is_some() {
                 if settings.dns_server != self.network.dns_server
                     || settings.dns_blocking != self.network.dns_blocking
                     || settings.direct_dns_server != self.network.direct_dns_server
@@ -875,19 +1052,9 @@ impl Engine {
                 {
                     return Err("完整配置使用自身 DNS 与路由，请在节点完整参数编辑器中修改".into());
                 }
-                self.validate_value(&crate::full_config::runtime(
-                    source,
-                    self.store.mode == "tun",
-                    &settings,
-                )?)?;
-            } else if p.summary.automatic {
-                let (config, _) =
-                    auto::graph(&self.pool_lines(p)?, self.store.mode == "tun", &settings)?;
-                self.validate_value(&config)?;
-            } else {
-                self.validate_generated(&p.outbound, &settings)?;
             }
         }
+        self.check_route(&settings)?;
         if self.store.selected.is_none() && !settings.routing_assets.is_empty() {
             self.validate_generated(&json!({"tag":"proxy","protocol":"freedom"}), &settings)?;
         }
@@ -1002,6 +1169,19 @@ impl Engine {
                     .map(|p| presented(&p.summary))
                     .collect(),
                 selected_id: self.store.selected.clone(),
+                final_exit: self.store.exit.as_ref().map(|exit| {
+                    let node = self.store.node(&exit.id).filter(|node| exit::usable(node));
+                    let selected = self.store.selected.as_deref();
+                    let entry = selected.and_then(|id| self.store.node(id));
+                    FinalExit {
+                        id: exit.id.clone(),
+                        name: node.map_or(&exit.name, |node| &node.summary.name).clone(),
+                        available: node.is_some(),
+                        behind: entry.is_some_and(|entry| {
+                            matches!(self.store.exit_behind(entry), Ok(Some(_)))
+                        }),
+                    }
+                }),
                 state: self.state.clone(),
                 mode: self.store.mode.clone(),
                 error: self.error.clone(),
@@ -1127,19 +1307,7 @@ impl Engine {
             return Err("系统断网保护当前先支持 macOS".into());
         }
         let automatic = profile.summary.automatic;
-        let mut auto_lines = vec![];
-        let mut config = if let Some(source) = &profile.full_config {
-            crate::full_config::runtime(source, tun, &self.network)?
-        } else if automatic {
-            let (config, lines) = auto::graph(&self.pool_lines(profile)?, tun, &self.network)?;
-            auto_lines = lines;
-            config
-        } else {
-            validate_transport_options(&profile.outbound, &self.network)?;
-            let mut config = build_config(profile.outbound.clone(), tun);
-            crate::network::apply(&mut config, &self.network);
-            config
-        };
+        let (mut config, mut auto_lines) = self.route(tun)?;
         let graph_hash = crate::digest::hash(
             &serde_json::to_vec(&config["outbounds"]).map_err(|_| "配置无法序列化")?,
         );
@@ -1567,6 +1735,23 @@ impl Engine {
             .load(std::sync::atomic::Ordering::Acquire)
     }
 
+    /// What the Android service itself applies. Rules travel inside the configuration; here they
+    /// would exceed the size the service accepts.
+    #[cfg(any(target_os = "android", target_os = "ios", test))]
+    pub(crate) fn mobile_options(&self) -> Value {
+        let network = &self.network;
+        json!({
+            "autoReconnect": network.auto_reconnect,
+            // Automatic selection may replace a core whose line stopped answering.
+            "automatic": self.automatic_pool(),
+            "dnsBlocking": network.dns_blocking,
+            "sniffing": network.sniffing,
+            "mtu": network.mtu,
+            "financeBypass": network.finance_bypass,
+            "bypassAdd": network.bypass_add,
+            "bypassRemove": network.bypass_remove,
+        })
+    }
     #[cfg(any(target_os = "android", target_os = "ios"))]
     pub fn mobile_config(&mut self) -> Result<(String, String), String> {
         let profile = self
@@ -1575,18 +1760,7 @@ impl Engine {
             .iter()
             .find(|p| Some(&p.summary.id) == self.store.selected.as_ref())
             .ok_or("请先选择节点")?;
-        let mut auto_lines = vec![];
-        let mut config = if let Some(source) = &profile.full_config {
-            crate::full_config::runtime(source, false, &self.network)?
-        } else if profile.summary.automatic {
-            let (config, lines) = auto::graph(&self.pool_lines(profile)?, false, &self.network)?;
-            auto_lines = lines;
-            config
-        } else {
-            let mut config = build_config(profile.outbound.clone(), false);
-            crate::network::apply(&mut config, &self.network);
-            config
-        };
+        let (mut config, auto_lines) = self.route(false)?;
         // The system shows this name; the stored one of an unrenamed entry is always Chinese.
         let name = if profile.summary.automatic && profile.summary.name == auto::NAME {
             crate::preferences::tr(auto::NAME)
@@ -1660,7 +1834,7 @@ impl Engine {
                 .find(|p| {
                     p.summary.automatic && Some(&p.summary.id) == self.store.selected.as_ref()
                 })
-                .map(|p| auto::names(&auto::members(&self.store, p)))
+                .map(|p| auto::names(&auto::lines(&self.store, p)))
                 .unwrap_or_default();
         }
     }
@@ -2318,6 +2492,7 @@ mod tests {
         let existing = Store {
             profiles: vec![p],
             selected: Some(id.clone()),
+            exit: None,
             mode: "tun".into(),
         };
         // The legacy profile belongs to a separate pre-upgrade installation.
@@ -2347,6 +2522,7 @@ mod tests {
         let store = Store {
             profiles: vec![p],
             selected: Some(id.clone()),
+            exit: None,
             mode: "tun".into(),
         };
         let sources = json!({"sources":[{"url":"https://provider.invalid/sub?token=synthetic-vault-secret","custom_name":true,"summary":{"id":"source-fixture","name":"Private source","count":1,"lastUpdated":null,"error":null,"traffic":{}}}]});
@@ -2478,6 +2654,11 @@ mod tests {
             .import_subscription(&source.to_string(), "Source group", "fixture-source")
             .unwrap();
         let id = engine.store.profiles.last().unwrap().summary.id.clone();
+        // Lists recognise the source of a complete configuration by the id of its node.
+        assert!(ai_free_vpn_model::node_list::supplies_complete(
+            &engine.snapshot().profiles,
+            "fixture-source"
+        ));
         engine
             .batch_profiles(&[id.clone()], Some("Personal group"), false)
             .unwrap();
@@ -2757,6 +2938,7 @@ mod tests {
         let mut store = Store {
             profiles: vec![entry.clone()],
             selected: None,
+            exit: None,
             mode: "socks".into(),
         };
         store.profiles.extend(lines);
@@ -2796,6 +2978,89 @@ mod tests {
             }
         }
         assert!(refused.is_empty(), "{}", refused.join("\n"));
+    }
+    #[test]
+    fn a_resolved_server_is_shown_the_host_the_core_would_have_chosen() {
+        let shown = |stream: Value| {
+            let outbound = json!({"protocol":"vless","settings":{"address":"localhost","port":443},"streamSettings":stream});
+            let stream = resolve_outbound(outbound).unwrap()["streamSettings"].clone();
+            let network = stream["network"].as_str().unwrap();
+            match network {
+                "grpc" => stream["grpcSettings"]["authority"].clone(),
+                "websocket" => stream["wsSettings"]["host"].clone(),
+                _ => stream[format!("{network}Settings")]["host"].clone(),
+            }
+        };
+        for network in ["ws", "websocket", "httpupgrade", "xhttp", "grpc"] {
+            let tls = json!({"network":network,"security":"tls","tlsSettings":{"serverName":"name.example"}});
+            assert_eq!(shown(tls), "name.example", "{network}");
+            let unnamed = json!({"network":network,"security":"tls","tlsSettings":{}});
+            assert_eq!(shown(unnamed), "localhost", "{network}");
+            assert_eq!(shown(json!({"network":network})), "localhost", "{network}");
+        }
+        let reality = |network: &str| json!({"network":network,"security":"reality","realitySettings":{"serverName":"front.example"}});
+        assert_eq!(shown(reality("xhttp")), "front.example");
+        assert_eq!(shown(reality("grpc")), "localhost");
+        // A host of the node itself stays, and a separate download has its own names.
+        let own = json!({"network":"xhttp","security":"tls","tlsSettings":{"serverName":"name.example"},"xhttpSettings":{"host":"own.example","extra":{"downloadSettings":{"address":"localhost","port":443,"network":"xhttp","security":"tls","tlsSettings":{"serverName":"down.example"}}}}});
+        let outbound = json!({"protocol":"vless","settings":{"address":"localhost","port":443},"streamSettings":own});
+        let settings =
+            resolve_outbound(outbound).unwrap()["streamSettings"]["xhttpSettings"].clone();
+        assert_eq!(settings["host"], "own.example");
+        let download = &settings["extra"]["downloadSettings"];
+        assert_eq!(download["xhttpSettings"]["host"], "down.example");
+    }
+    #[test]
+    fn a_node_list_the_next_start_would_refuse_is_not_saved() {
+        let root = std::env::temp_dir().join(format!("freevpn-limit-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let mut engine = Engine::new(PathBuf::new(), root.clone()).unwrap();
+        let node = json!({"protocol":"socks","settings":{"servers":[{"address":"192.0.2.1","port":1080}]}});
+        engine.import(&node.to_string(), "Kept").unwrap();
+        engine.store.profiles[0].import_metadata = Some(json!("x".repeat(STORE_LIMIT)));
+        let refused = engine.rename(&engine.store.profiles[0].summary.id.clone(), "Other");
+        assert!(crate::preferences::known(&refused.unwrap_err()));
+        assert_eq!(engine.store.profiles[0].summary.name, "Kept");
+        let mut again = Engine::new(PathBuf::new(), root.clone()).unwrap();
+        assert_eq!(again.snapshot().profiles[0].name, "Kept");
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn android_receives_its_options_without_the_rules() {
+        let root = std::env::temp_dir().join(format!("freevpn-options-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let mut engine = Engine::new(PathBuf::new(), root.clone()).unwrap();
+        engine.network.bypass_add = vec!["org.example.app".into()];
+        engine.network.rules = (0..200)
+            .map(|index| ai_free_vpn_model::RouteRule {
+                domains: (0..40)
+                    .map(|n| format!("domain:{index}-{n}.example.invalid"))
+                    .collect(),
+                ..Default::default()
+            })
+            .collect();
+        let whole = serde_json::to_string(&engine.network).unwrap();
+        let sent = engine.mobile_options().to_string();
+        assert!(whole.len() > 65_536 && sent.len() < 1024, "{}", sent.len());
+        // Every key the service reads, by the name it reads.
+        let service = [
+            include_str!(
+                "../../native/android/src/main/kotlin/ai/freevpn/engine/VpnEngineService.kt"
+            ),
+            include_str!("../../native/android/src/main/kotlin/ai/freevpn/engine/XrayNative.kt"),
+        ]
+        .concat();
+        let sent: Value = serde_json::from_str(&sent).unwrap();
+        for key in sent.as_object().unwrap().keys() {
+            assert!(service.contains(&format!("\"{key}\"")), "{key}");
+        }
+        for part in service.split("options.opt").skip(1) {
+            let name = part.split('"').nth(1).unwrap_or_default();
+            if part.contains('(') && !part.starts_with("JSONArray(key)") {
+                assert!(!sent[name].is_null(), "{name}");
+            }
+        }
+        fs::remove_dir_all(root).unwrap();
     }
     #[test]
     fn duplicate_identity_ignores_display_name_and_original_tag() {
@@ -2975,11 +3240,23 @@ fn resolve_outbound(mut outbound: Value) -> Result<Value, String> {
             {
                 value["tlsSettings"]["serverName"] = json!(host);
             }
-            let transport = match value["network"].as_str() {
-                Some("xhttp") => Some("xhttpSettings"),
-                Some("splithttp") => Some("splithttpSettings"),
-                Some("ws") | Some("websocket") => Some("wsSettings"),
-                Some("httpupgrade") => Some("httpupgradeSettings"),
+            let kind = exit::transport(value);
+            // Without a host the core shows the server name, and the address only without one.
+            let named = |settings: &str| {
+                let name = value[settings]["serverName"].as_str();
+                name.filter(|name| !name.is_empty()).map(str::to_owned)
+            };
+            let shown = match value["security"].as_str() {
+                Some("tls") => named("tlsSettings"),
+                Some("reality") if kind != "grpc" => named("realitySettings"),
+                _ => None,
+            };
+            let shown = shown.unwrap_or_else(|| host.to_owned());
+            let transport = match kind.as_str() {
+                "xhttp" => Some("xhttpSettings"),
+                "splithttp" => Some("splithttpSettings"),
+                "ws" | "websocket" => Some("wsSettings"),
+                "httpupgrade" => Some("httpupgradeSettings"),
                 _ => None,
             };
             if let Some(transport) = transport {
@@ -2989,15 +3266,15 @@ fn resolve_outbound(mut outbound: Value) -> Result<Value, String> {
                         headers.keys().any(|key| key.eq_ignore_ascii_case("host"))
                     });
                 if !has_host && value[transport]["host"].as_str().is_none_or(str::is_empty) {
-                    value[transport]["host"] = json!(host);
+                    value[transport]["host"] = json!(shown);
                 }
             }
-            if value["network"] == "grpc"
+            if kind == "grpc"
                 && value["grpcSettings"]["authority"]
                     .as_str()
                     .is_none_or(str::is_empty)
             {
-                value["grpcSettings"]["authority"] = json!(host);
+                value["grpcSettings"]["authority"] = json!(shown);
             }
         }
         for kind in ["xhttpSettings", "splithttpSettings"] {
@@ -3070,7 +3347,10 @@ fn resolve_endpoint_outbounds(
         .iter()
         .enumerate()
         .filter(|(_, out)| {
+            // The first hop looks up the address of the exit. Asking here would tell the local
+            // resolver about it and could bring back a forged answer.
             crate::full_config::ENDPOINT_PROTOCOLS.contains(&out["protocol"].as_str().unwrap_or(""))
+                && !exit::behind(out)
         })
         .map(|(index, _)| index)
         .collect();

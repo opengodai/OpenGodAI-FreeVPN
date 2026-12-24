@@ -17,6 +17,7 @@ run(
     'ai-free-vpn-ui',         '--target',
     'wasm32-unknown-unknown', '--release'
 );
+
 # Start clean, so a file that is no longer part of the interface is not shipped.
 remove_tree('dist');
 make_path('dist');
@@ -24,9 +25,8 @@ my $bindgen = $ENV{WASM_BINDGEN} // "$ENV{HOME}/.cargo/bin/wasm-bindgen";
 run( $bindgen, 'target/wasm32-unknown-unknown/release/ai_free_vpn_ui.wasm',
     '--target', 'web', '--out-dir', 'dist', '--no-typescript' );
 
-for my $file (
-    qw(index.html product.css brand-dove-transparent.png bootstrap.js)
-  )
+for
+  my $file (qw(index.html product.css brand-dove-transparent.png bootstrap.js))
 {
     copy( "web/$file", "dist/$file" ) or die "Copy $file: $!";
 }

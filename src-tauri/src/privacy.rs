@@ -53,11 +53,13 @@ pub(crate) fn purge_runtime_configs(root: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Remove only known historical log files, never configuration or recovery journals.
+/// Remove only known leftovers of older versions: log files, and a core input with node data in
+/// the clear. Never touch a stored configuration or a recovery journal.
 /// remove_file unlinks a symlink itself, so migration cannot follow it outside root.
 pub(crate) fn purge_legacy(root: &Path) -> Result<(), String> {
     for relative in [
         "runtime/core.log",
+        "runtime/config.json",
         "traffic-history.json",
         "traffic-active.json",
     ] {
@@ -131,6 +133,7 @@ mod tests {
         std::fs::create_dir(root.join("runtime")).unwrap();
         for file in [
             "runtime/core.log",
+            "runtime/config.json",
             "traffic-history.json",
             "traffic-active.json",
             "profiles.json",

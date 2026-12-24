@@ -2,6 +2,7 @@
 use crate::{
     AppState,
     connection_control::{Controller, Desired},
+    engine::Engine,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -13,7 +14,7 @@ use std::{
         net::{UnixListener, UnixStream},
     },
     sync::{
-        Arc,
+        Arc, Mutex,
         atomic::{AtomicUsize, Ordering},
     },
     time::Duration,
@@ -30,12 +31,16 @@ enum Request {
     Activate { id: String },
     Verify {},
     Probes { ids: Vec<String> },
+    SetAutoReconnect { enabled: bool },
 }
-fn path() -> Result<std::path::PathBuf, String> {
+fn root() -> Result<std::path::PathBuf, String> {
     Ok(directories::BaseDirs::new()
         .ok_or("E_DATA_DIR")?
         .home_dir()
-        .join("Library/Application Support/ai.opengod.freevpn/runtime/control.sock"))
+        .join("Library/Application Support/ai.opengod.freevpn"))
+}
+fn path() -> Result<std::path::PathBuf, String> {
+    Ok(root()?.join("runtime/control.sock"))
 }
 fn same_user(stream: &UnixStream) -> bool {
     let (mut uid, mut gid) = (0, 0);
@@ -58,7 +63,14 @@ fn read_request(stream: &mut UnixStream) -> Result<Request, String> {
     serde_json::from_str(&line).map_err(|_| "E_CONTROL_REQUEST".into())
 }
 fn summary(s: ai_free_vpn_model::Snapshot) -> Value {
-    json!({"state":s.state,"selectedId":s.selected_id,"mode":s.mode,"guardActive":s.guard_active,"recoveryPending":s.recovery_pending,"operation":s.operation,"error":s.error,"traffic":s.traffic})
+    json!({"state":s.state,"selectedId":s.selected_id,"mode":s.mode,"guardActive":s.guard_active,"recoveryPending":s.recovery_pending,"operation":s.operation,"error":s.error,"traffic":s.traffic,"autoReconnect":s.network.auto_reconnect})
+}
+/// One stored setting, saved through the same checks as the settings page.
+fn set_auto_reconnect(engine: &Mutex<Engine>, enabled: bool) -> Result<(), String> {
+    let mut engine = engine.lock().map_err(|_| "E_STATE_BUSY")?;
+    let mut settings = engine.snapshot().network;
+    settings.auto_reconnect = enabled;
+    engine.save_network(settings)
 }
 async fn dispatch(app: tauri::AppHandle, request: Request) -> Result<Value, String> {
     let controller = app.state::<Arc<Controller>>().inner().clone();
@@ -92,6 +104,10 @@ async fn dispatch(app: tauri::AppHandle, request: Request) -> Result<Value, Stri
                 rows.push(crate::node_probe::measure(engine.clone(), id, || false).await);
             }
             serde_json::to_value(rows).map_err(|_| "E_CONTROL_JSON")?
+        }
+        Request::SetAutoReconnect { enabled } => {
+            set_auto_reconnect(&engine, enabled)?;
+            summary(controller.snapshot())
         }
     })
 }
@@ -150,7 +166,40 @@ pub fn install(app: tauri::AppHandle) -> Result<(), String> {
     });
     Ok(())
 }
+/// `--vpn-storage-check`: confirms that this build can open every stored file. It changes nothing
+/// and stays silent. With `ask` the system may put its question about the storage key, so a new
+/// build can be allowed while the installed one still keeps the connection.
+fn storage_check() -> bool {
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    let args: Vec<_> = args.iter().map(String::as_str).collect();
+    let ask = match args[..] {
+        ["--vpn-storage-check"] => false,
+        ["--vpn-storage-check", "ask"] => true,
+        _ => return false,
+    };
+    #[link(name = "Security", kind = "framework")]
+    unsafe extern "C" {
+        fn SecKeychainSetUserInteractionAllowed(state: u8) -> i32;
+    }
+    let result = (|| {
+        if !ask && unsafe { SecKeychainSetUserInteractionAllowed(0) } != 0 {
+            return Err("E_STORE_KEY_SERVICE".to_owned());
+        }
+        crate::secure_store::check(&root()?).map_err(|error| error.to_string())
+    })();
+    match result {
+        Ok(()) => println!("{}", json!({"ok":true})),
+        Err(error) => {
+            eprintln!("{}", crate::connection_control::code(&error));
+            std::process::exit(1);
+        }
+    }
+    true
+}
 pub fn entry() -> bool {
+    if storage_check() {
+        return true;
+    }
     if std::env::args().nth(1).as_deref() != Some("--vpn-control") {
         return false;
     }
@@ -197,9 +246,30 @@ mod tests {
             r#"{"action":"status","path":"/private"}"#,
             r#"{"action":"assistant","text":"repair","language":"en"}"#,
             r#"{"action":"chat","text":"hello","language":"en"}"#,
+            r#"{"action":"set_auto_reconnect"}"#,
+            r#"{"action":"set_auto_reconnect","enabled":"yes"}"#,
+            r#"{"action":"set_auto_reconnect","enabled":true,"killSwitch":true}"#,
         ] {
             assert!(serde_json::from_str::<Request>(text).is_err());
         }
+    }
+    #[test]
+    fn automatic_reconnection_is_saved_alone_and_survives_a_restart() {
+        let root = std::env::temp_dir().join(format!("freevpn-reconnect-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let engine = Mutex::new(Engine::new(Default::default(), root.clone()).unwrap());
+        let before = engine.lock().unwrap().snapshot().network;
+        assert!(!before.auto_reconnect);
+        set_auto_reconnect(&engine, true).unwrap();
+        drop(engine);
+        let mut engine = Engine::new(Default::default(), root.clone()).unwrap();
+        let mut after = engine.snapshot().network;
+        assert!(after.auto_reconnect);
+        assert_eq!(summary(engine.snapshot())["autoReconnect"], true);
+        // Nothing else moved.
+        after.auto_reconnect = false;
+        assert_eq!(after, before);
+        std::fs::remove_dir_all(root).unwrap();
     }
     #[test]
     fn same_user_control_socket_is_identified() {

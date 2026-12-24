@@ -57,7 +57,9 @@ fn endpoints(config: &Value) -> Result<BTreeSet<SocketAddr>> {
         .as_array()
         .ok_or("断网保护缺少代理出站")?
     {
+        // The final exit is dialled by the first hop, so this computer never needs its address.
         if !crate::full_config::ENDPOINT_PROTOCOLS.contains(&out["protocol"].as_str().unwrap_or(""))
+            || crate::engine::exit::behind(out)
         {
             continue;
         }

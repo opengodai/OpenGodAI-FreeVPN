@@ -1,7 +1,7 @@
 [[permission]]
 identifier = "app-read"
 description = "Local main window: read operations"
-commands.allow = ["applied_bypass","get_app_language","get_build_info","get_ip_info","get_latency","get_profile_config","get_route_presets","get_session_stats","get_snapshot","get_speed_status","get_subscriptions","get_virtual_profile"]
+commands.allow = ["applied_bypass","get_app_language","get_build_info","get_ip_info","get_latency","get_profile_config","get_route_presets","get_routing_data","get_session_stats","get_snapshot","get_speed_status","get_subscriptions","get_virtual_profile"]
 
 [[permission]]
 identifier = "app-connection"
@@ -11,7 +11,7 @@ commands.allow = ["activate_profile","cancel_node_probes","connect","disconnect"
 [[permission]]
 identifier = "app-configuration"
 description = "Local main window: configuration operations"
-commands.allow = ["add_subscription","apply_route_preset","batch_profiles","export_profile","export_routes_clipboard","import_clipboard","import_config","import_file","import_link","import_qr","import_routes_clipboard","preview_route_qr","preview_team_routes","refresh_subscription","remove_profile","remove_route_preset","remove_subscription","rename_profile","save_network","save_route_preset","save_virtual_profile","select_profile","set_app_language","set_mode","set_subscription_options","set_subscription_schedule","update_profile_config"]
+commands.allow = ["add_subscription","apply_route_preset","batch_profiles","cancel_routing_download","close_backup","export_backup","export_profile","export_routes_clipboard","import_clipboard","import_config","import_file","import_link","import_qr","import_routes_clipboard","open_backup","preview_route_qr","preview_team_routes","refresh_subscription","remove_profile","remove_route_preset","remove_subscription","rename_profile","restore_backup","save_network","save_route_preset","save_virtual_profile","select_profile","set_app_language","set_final_exit","set_mode","set_subscription_options","set_subscription_schedule","unlock_backup","update_profile_config","update_routing_data"]
 
 [[permission]]
 identifier = "app-system"

@@ -10,20 +10,30 @@ chdir $root or die $!;
 my $preferred_go = "$ENV{HOME}/.local/share/toolchains/go1.27.5/bin/go";
 my $go           = $ENV{GO} // ( -x $preferred_go ? $preferred_go : 'go' );
 chdir "$root/tools" or die $!;
-system( $go, 'run', './cmd/launcher-icon', '-source',
-    "$root/web/brand-dove-transparent.png",
-    '-out', "$root/artifacts/brand/launcher-dove.png" ) == 0
-  or die "Launcher positioning failed\n";
-chdir $root or die $!;
 
-# User-approved full-color source; no regeneration of the previous A logo.
-system(
-    'cargo-tauri',                       'icon',
-    'artifacts/brand/launcher-dove.png', '--output',
-    'src-tauri/icons',                   '--ios-color',
-    '#000000'
-  ) == 0
-  or die "Dove icon generation failed\n";
+# macOS keeps a clear border around the tile; every other system fills the canvas.
+for my $icon ( [ mac => .09765625, 1024 ], [ tile => 0, 1024 ],
+    [ logo => 0, 512 ] )
+{
+    my ( $name, $margin, $size ) = @$icon;
+    my $out =
+      $name eq 'logo'
+      ? "$root/docs/images/logo.png"
+      : "$root/artifacts/brand/launcher-$name.png";
+    system( $go, 'run', './cmd/launcher-icon', '-source',
+        "$root/web/brand-dove-transparent.png",
+        '-out', $out, '-margin', $margin, '-size', $size ) == 0
+      or die "Launcher tile failed: $name\n";
+}
+chdir $root or die $!;
+my $mac = 'artifacts/brand/mac';
+for my $set ( [ tile => 'src-tauri/icons' ], [ mac => $mac ] ) {
+    my ( $name, $out ) = @$set;
+    system( 'cargo-tauri', 'icon', "artifacts/brand/launcher-$name.png",
+        '--output', $out, '--ios-color', '#000000' ) == 0
+      or die "Dove icon generation failed\n";
+}
+copy( "$mac/icon.icns", 'src-tauri/icons/icon.icns' ) or die "Copy icon: $!";
 for my $host ( 'native/templates/android', 'src-tauri/gen/android' ) {
     next unless -d $host;
     for my $density (qw(mdpi hdpi xhdpi xxhdpi xxxhdpi)) {
@@ -44,7 +54,7 @@ for my $host ( 'native/templates/android', 'src-tauri/gen/android' ) {
         }
     }
 }
-print "User-approved nine-tail dove icon set generated.\n";
+print "Nine-tail dove icon set on black generated.\n";
 chdir "$root/tools" or die $!;
 system(
     $go, 'run', './cmd/icon', '-source', "$root/web/brand-dove-transparent.png",
