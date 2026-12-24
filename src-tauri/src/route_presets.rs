@@ -335,6 +335,10 @@ pub(crate) fn commit(
     settings: NetworkSettings,
 ) -> Result<Snapshot, String> {
     let mut engine = engine.lock().map_err(|_| "状态锁不可用")?;
+    // `editable` found it stopped, so somebody connected in the meantime.
+    if engine.ensure_stopped().is_err() {
+        return Err("下载期间已开始连接，修改未保存；请断开连接后重试".into());
+    }
     if engine.snapshot().network != *original {
         return Err("E_CHANGED".into());
     }
@@ -763,6 +767,27 @@ mod tests {
             );
         }
         std::fs::remove_dir_all(directory).unwrap();
+    }
+    #[test]
+    fn a_change_that_a_connection_overtook_is_named_and_not_saved() {
+        let root = std::env::temp_dir().join(format!("freevpn-overtaken-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let engine = std::sync::Arc::new(std::sync::Mutex::new(
+            crate::engine::Engine::new(root.join("no-resource"), root.clone()).unwrap(),
+        ));
+        let (original, _) = editable(&engine).unwrap();
+        let mut changed = original.clone();
+        changed.mtu = 1400;
+        engine.lock().unwrap().pretend("connected");
+        let answer = commit(&engine, &original, changed.clone()).err().unwrap();
+        assert!(answer.starts_with("下载期间已开始连接") && crate::preferences::known(&answer));
+        engine.lock().unwrap().pretend("disconnected");
+        let snapshot = commit(&engine, &original, changed.clone()).unwrap();
+        assert_eq!(snapshot.network.mtu, 1400);
+        changed.mtu = 1300;
+        let answer = commit(&engine, &original, changed).err().unwrap();
+        assert_eq!(answer, "E_CHANGED");
+        std::fs::remove_dir_all(root).unwrap();
     }
     #[test]
     fn validates_import_and_keeps_dns() {

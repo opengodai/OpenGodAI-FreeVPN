@@ -91,6 +91,12 @@ pub(crate) use crate::private_fs::{private_dir, private_write};
 // new unattended behavior. Record the platform only on an explicit settings save.
 fn load_network(bytes: &[u8], platform: &str) -> Result<NetworkSettings, serde_json::Error> {
     let mut settings: NetworkSettings = serde_json::from_slice(bytes)?;
+    // Up to 0.1.15 a rule could name the files of the core this way. It means the same.
+    for line in settings.rules.iter_mut().flat_map(|rule| &mut rule.domains) {
+        if let Some(code) = line.strip_prefix("ext:geosite.dat:") {
+            *line = format!("geosite:{code}");
+        }
+    }
     if matches!(platform, "windows" | "linux") {
         #[derive(Deserialize)]
         struct Consent {
@@ -1004,7 +1010,7 @@ impl Engine {
                 &self.network,
             )?)?;
         } else {
-            self.validate_generated(&p.outbound, &self.network)?;
+            self.validate_generated(&p.outbound, &self.judging(&self.network))?;
         }
         let index = self
             .store
@@ -1151,7 +1157,9 @@ impl Engine {
             .for_mode(&self.store.mode)
             .validate_network(&settings)?;
         self.ensure_stopped()?;
-        crate::network::validate_change(&self.network, &settings)?;
+        // The form refuses new entries that have to be corrected. What comes from a preset or
+        // from an update of the data was stored before.
+        crate::network::validate_stored(&settings)?;
         if let Some(p) = self
             .store
             .profiles
@@ -2411,6 +2419,23 @@ mod tests {
     }
 
     #[test]
+    fn a_rule_of_the_first_versions_keeps_its_meaning() {
+        let mut settings = NetworkSettings::default();
+        settings.rules = vec![ai_free_vpn_model::RouteRule {
+            domains: vec!["ext:geosite.dat:cn".into(), "domain:a.example".into()],
+            ..Default::default()
+        }];
+        let stored = serde_json::to_vec(&settings).unwrap();
+        assert!(crate::network::validate_stored(&settings).is_err());
+        let settings = load_network(&stored, "macos").unwrap();
+        assert_eq!(
+            settings.rules[0].domains,
+            ["geosite:cn", "domain:a.example"]
+        );
+        assert_eq!(crate::network::validate_stored(&settings), Ok(()));
+    }
+
+    #[test]
     fn dormant_desktop_preferences_never_grant_startup_consent() {
         let settings = NetworkSettings {
             auto_connect: true,
@@ -3169,6 +3194,10 @@ mod tests {
         assert!(!named(&engine.probe_spec(&id, 20900).unwrap().2));
         assert!(!engine.judging(&engine.network).rules[0].enabled);
         assert!(engine.network.rules[0].enabled);
+        // An edited node goes on to the core, which this test does not have.
+        let edited = node.to_string().replace("192.0.2.1", "192.0.2.2");
+        let answer = engine.update_profile_config(&id, &edited, "Node");
+        assert_eq!(answer.unwrap_err(), "无法执行官方 Xray 配置校验");
         fs::remove_dir_all(root).unwrap();
     }
     #[test]

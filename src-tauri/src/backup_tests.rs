@@ -305,6 +305,10 @@ fn doubled_lines_and_rules_of_older_versions_are_restored() {
     assert_eq!(check(&new), Ok(()));
     new.rules.last_mut().unwrap().action = "direct".into();
     assert_eq!(check(&new).unwrap_err(), "E_ROUTE_DOMAIN_FORMAT");
+    // A preset with it still reaches the core, which this test does not have. Only the form is
+    // strict.
+    let answer = device.engine.lock().unwrap().save_network(new.clone());
+    assert_eq!(answer.unwrap_err(), "无法执行官方 Xray 配置校验");
     new.rules.pop();
     assert_eq!(check(&new), Ok(()));
 }

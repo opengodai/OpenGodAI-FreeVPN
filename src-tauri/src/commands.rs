@@ -220,6 +220,7 @@ pub(crate) async fn save_network(
         #[cfg(not(target_os = "ios"))]
         {
             let (original, root) = route_presets::editable(&engine)?;
+            network::validate_change(&original, &settings)?;
             let known = routing_assets::missing(&root, &original);
             let missing = routing_assets::missing(&root, &settings);
             if missing.iter().any(|asset| !known.contains(asset)) {
