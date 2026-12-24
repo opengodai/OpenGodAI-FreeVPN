@@ -33,28 +33,29 @@ fn restart_delay(
 /// Consumes the application's request for a new core. Removing the entry never follows a link,
 /// and its content is never read.
 #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
-fn take_restart(runtime: &Path) -> Result<bool, String> {
-    match std::fs::remove_file(runtime.join("restart")) {
-        Ok(()) => Ok(true),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
-        Err(_) => Err("The restart request could not be consumed.".into()),
-    }
+fn take_restart(runtime: &Path) -> bool {
+    // An entry that cannot be removed yet, because it is still being written, is tried again on
+    // the next pass. A request must never end a running session.
+    std::fs::remove_file(runtime.join("restart")).is_ok()
 }
 #[test]
 fn restart_request_is_consumed_once_and_never_follows_a_link() {
     let root = std::env::temp_dir().join(format!("freevpn-restart-{}", std::process::id()));
     std::fs::create_dir_all(&root).unwrap();
-    assert_eq!(take_restart(&root), Ok(false));
+    assert!(!take_restart(&root));
     std::fs::write(root.join("restart"), b"restart").unwrap();
-    assert_eq!(take_restart(&root), Ok(true));
-    assert_eq!(take_restart(&root), Ok(false));
+    assert!(take_restart(&root));
+    assert!(!take_restart(&root));
     #[cfg(unix)]
     {
         std::fs::write(root.join("kept"), b"kept").unwrap();
         std::os::unix::fs::symlink(root.join("kept"), root.join("restart")).unwrap();
-        assert_eq!(take_restart(&root), Ok(true));
+        assert!(take_restart(&root));
         assert!(root.join("kept").exists());
     }
+    // Something that cannot be removed as a file is ignored.
+    std::fs::create_dir(root.join("restart")).unwrap();
+    assert!(!take_restart(&root));
     std::fs::remove_dir_all(root).unwrap();
 }
 #[test]
@@ -1070,7 +1071,7 @@ mod supervisor {
                 }
                 verify_guard(false)?;
                 // The application found that nothing comes back through a running core.
-                let requested = super::take_restart(runtime)?;
+                let requested = super::take_restart(runtime);
                 if requested || session.child.as_mut().unwrap().exited()? {
                     if healthy_since
                         .take()

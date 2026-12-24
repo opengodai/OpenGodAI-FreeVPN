@@ -1210,7 +1210,7 @@ fn run_inner(
                 if stopping() {
                     return status(ready, "disconnecting", None);
                 }
-                requested = super::take_restart(runtime)?;
+                requested = super::take_restart(runtime);
                 if requested {
                     break;
                 }
