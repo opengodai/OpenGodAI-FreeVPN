@@ -1,6 +1,6 @@
 # Engineering workflow
 
-This document is for maintainers. The product version is **0.1.19**. Internal build IDs additionally identify source/build revisions within each application version.
+This document is for maintainers. The product version is **0.1.20**. Internal build IDs additionally identify source/build revisions within each application version.
 
 ## Unified entry point
 
@@ -26,7 +26,7 @@ Supported build targets are `darwin/arm64`, `android/arm64`, `windows/amd64`, `w
 
 ## Build provenance and validation
 
-A clean build ID has the form `0.1.19+<commit-prefix>`. Development source changes add a content-derived dirty suffix. The Rust executable embeds the ID, full source commit, profile and source epoch; the read-only `get_build_info` command returns these non-sensitive fields. Android versionCode is 1019. Build scripts pass these values through environment variables instead of editing product version files.
+A clean build ID has the form `0.1.20+<commit-prefix>`. Development source changes add a content-derived dirty suffix. The Rust executable embeds the ID, full source commit, profile and source epoch; the read-only `get_build_info` command returns these non-sensitive fields. Android versionCode is 1020. Build scripts pass these values through environment variables instead of editing product version files.
 
 Build receipts are written only after successful packaging, native identity inspection and applicable signature verification. A source change during a build rejects the receipt. Receipts live under `audit/engineering/builds/<build-id>/`. Installer digests are rechecked during staging. Corresponding source is archived from the exact commit, and distributed document links point to that immutable commit.
 
@@ -171,7 +171,7 @@ Formal macOS/Windows signing first validates the original core against the commi
 
 Only mainland China is offered as a built-in regional preset. It uses the already bundled `geosite:cn` / `geoip:cn`, keeps the user's proxy DNS, and requires no extra installer resource or network download. Other country presets are not included. The routing page can also add ordinary direct rules for mainland China, Iran and Russia: these are the only regions the bundled geodata covers, and the core refuses to start when a rule names any other. A generic custom-template adapter remains available through the existing routing clipboard import. It validates the complete supported structure before downloading, preserves ordered AND/OR conditions, maps a single selected entry and rejects unsupported multi-entry or rule fields instead of dropping them. Every enabled unconditional direct-domain rule can select the tagged direct resolver only where no earlier enabled non-direct domain rule could match the candidate; an earlier non-direct rule without domain conditions conservatively blocks all later candidates. Unknown or ambiguous matcher overlaps (including ext-domain/ext-site) are excluded conservatively. Conditional direct rules (IP/port/network) never select it. This keeps domain-scoped DNS aligned with ordered routing instead of leaking a proxied name to the direct resolver.
 
-GeoData declared by a user-imported template is downloaded only when the person imports the template, updates the data, applies a preset or saves a rule that needs a missing file, over certificate-verified HTTPS, and stored under content-derived SHA-256 names. The configuration and IPC retain compact references, never expanded country lists. Limits are 32 MiB per asset, 64 MiB per import/session, eight resources and a 96 MiB persistent managed cache. Saved presets pin their resources; saving network settings removes unreferenced managed cache/runtime copies. Network configuration is committed only after official Xray validation. Failed downloads/validation leave the current network settings unchanged. "Update geodata" fetches every address again. Rules move to the new files only when all files arrived, still have the categories in use, and the core accepts the result. No periodic network polling or usage history is introduced. One download runs at a time; its progress is held in memory and it can be cancelled. Export carries dependency URLs and hashes; changed remote bytes are rejected rather than silently substituted.
+GeoData declared by a user-imported template is downloaded only when the person imports the template, updates the data, applies a preset or saves a rule that needs a missing file, over certificate-verified HTTPS, and stored under content-derived SHA-256 names. The configuration and IPC retain compact references, never expanded country lists. Limits are 32 MiB per asset, 64 MiB per import/session, eight resources and a 128 MiB persistent managed cache. Saved presets pin their resources; saving network settings removes unreferenced managed cache/runtime copies. Network configuration is committed only after official Xray validation. Failed downloads/validation leave the current network settings unchanged. "Update geodata" fetches every address again. Rules move to the new files only when all files arrived, still have the categories in use, and the core accepts the result. No periodic network polling or usage history is introduced. One download runs at a time; its progress is held in memory and it can be cancelled. Export carries dependency URLs and hashes; changed remote bytes are rejected rather than silently substituted.
 
 Desktop supervisors permit only flat `route-<sha256>.dat` names, read owner-checked files, verify their complete hashes, enforce aggregate limits and copy immutable data into their private session alongside the independently verified official core. Android validates private app-directory containment, names, lengths and streamed hashes before choosing the native asset directory. Neither path accepts arbitrary external files. These resources are local data, not bundled installer content or executable updates.
 
@@ -203,7 +203,9 @@ A second node can stand behind the selected one (`engine/exit.rs`). In the gener
 - On Linux and Android the local proxy entrance carries a mask that changes nothing. Without it the core starts to copy straight between sockets while bytes still wait between two Vision hops, and downloads arrive damaged. Check this again with every core update.
 - Selecting the exit itself uses it directly, and an automatic pool leaves it out. The same server imported from a second source counts as the same node.
 - A pool judges its lines by the detection service, not by whether they reach the exit. The latency check in the node list dials every node directly, the exit included.
-- After a subscription update the selection and the exit follow a line whose parameters changed by the name the provider gave it, if that name is unique.
+- After a subscription update the selection and the exit follow a line whose parameters changed by the name the provider gave it, if that name was and is unique. When the selected node disappears, another line takes its place in front of the exit; the exit itself is taken only when nothing else is left.
+- While the guard keeps the network closed, the exit cannot be changed, just as another node cannot be chosen: only the person releases the guard (`Snapshot::held`).
+- On Android a new choice of node or exit removes the stored session first, so always-on cannot start the former one.
 
 ### Backup file
 
@@ -211,13 +213,14 @@ A second node can stand behind the selected one (`engine/exit.rs`). In the gener
 
 The content holds nodes, subscription sources, network settings, routing presets, language, theme and the virtual device. Runtime state, measurements, caches and downloaded GeoData are left out. A restore passes the checks an import passes, and names, protocols and places shown for a node are read from its configuration again. It then replaces all files under one encrypted journal (`storage.rs`), reads them back with the reader of a start, and only then commits, so a restore that is interrupted or that the next start would refuse is undone.
 
-- Options that one of the two systems does not have stay as they are on this device. Starting at login and connecting at the start are always kept, because a file cannot agree to them.
-- Rules whose GeoData is missing stay switched on. Switched off, they would route differently. A connection answers `E_ROUTE_ASSET_ABSENT` until the data is downloaded or the person switches the rules off.
+- Rules, DNS addresses and doubled lines that older versions stored pass (`network::validate_stored`); only a changed entry has to be corrected. A start uses the same check, so it never refuses what an older version saved.
+- Options that one of the two systems does not have stay as they are on this device, and so does the mode when the file comes from a phone. Starting at login and connecting at the start are always kept, because a file cannot agree to them.
+- Rules whose GeoData is missing stay switched on. Switched off, they would route differently. A connection answers `E_ROUTE_ASSET_ABSENT` until the data is downloaded or the person switches the rules off. Nodes, latency checks and other settings are judged without those rules. Applying a preset or switching a rule on takes the provider's present file, not the one the backup was made with.
 - Nothing connects by itself. On Android the stored session of the former node is removed first, so always-on cannot start it.
 
 ### Transfers
 
-Subscriptions and GeoData use `transfer.rs`. Each transfer runs on its own thread and the caller waits no longer than the deadline, because a name lookup or a certificate check can block without a limit of its own. Subscriptions end within 30 seconds. GeoData ends after 20 seconds without data, or when cancelled.
+Subscriptions and GeoData use `transfer.rs`. Each transfer runs on its own thread and the caller waits no longer than the deadline, because a name lookup or a certificate check can block without a limit of its own. Subscriptions end within 30 seconds and GeoData within 15 minutes, plus one second for every 16 KiB that arrived, so a slow line can finish and an endless trickle cannot. Without data, subscriptions end after 25 seconds and GeoData after 20. GeoData also ends when cancelled.
 
 On Android the Java half of `rustls-platform-verifier` is our own `CertificateVerifier.kt`. It asks the platform's trust manager as other apps do, accepts an OCSP answer only when the server delivers it, and never uses the network. The library published with the crate downloads revocation lists inside the handshake: a list server that stays silent blocks the connection without end, and one that cannot be reached makes a valid certificate count as revoked. Certificate authorities installed by the user are not accepted. The Gradle build stops when the crate version changes, until the class has been compared with it again.
 

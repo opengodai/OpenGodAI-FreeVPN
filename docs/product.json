@@ -6,10 +6,10 @@
   "homepage": "https://github.com/opengodai/OpenGodAI-FreeVPN/releases/latest",
   "name": "OpenGodAI FreeVPN",
   "platformVersions": {
-    "Android": "0.1.19",
-    "Linux": "0.1.19",
-    "Windows": "0.1.19",
-    "macOS": "0.1.19"
+    "Android": "0.1.20",
+    "Linux": "0.1.20",
+    "Windows": "0.1.20",
+    "macOS": "0.1.20"
   },
   "platforms": [
     "macOS",
@@ -17,15 +17,15 @@
     "Linux",
     "Android"
   ],
-  "policyDate": "2026-12-24",
-  "releaseDate": "2026-12-24",
+  "policyDate": "2026-12-25",
+  "releaseDate": "2026-12-25",
   "repository": "opengodai/OpenGodAI-FreeVPN",
   "screenshots": [
     "connection.png",
     "workbench.png",
     "settings.png"
   ],
-  "sourceArchive": "OpenGodAI-FreeVPN-Source-0.1.19.tar.gz",
+  "sourceArchive": "OpenGodAI-FreeVPN-Source-0.1.20.tar.gz",
   "topics": [
     "vpn",
     "privacy",
@@ -39,5 +39,5 @@
     "arm64",
     "independent-developer"
   ],
-  "version": "0.1.19"
+  "version": "0.1.20"
 }

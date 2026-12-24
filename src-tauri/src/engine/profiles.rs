@@ -75,7 +75,8 @@ impl Store {
         let node = node.ok_or(exit::GONE)?;
         // Two sources can bring the same server. Behind itself it would only take a detour.
         let same = !entry.summary.automatic && node.outbound == entry.outbound;
-        if !same && !exit::reaches(entry, node) {
+        // A pool leaves out the lines that cannot lead there.
+        if !same && !entry.summary.automatic && !exit::reaches(entry, node) {
             return Err(exit::UNFIT.into());
         }
         Ok((!same).then_some(node))
@@ -93,14 +94,15 @@ pub(super) fn restored(nodes: Value) -> Result<(Store, usize), String> {
     if cfg!(any(target_os = "android", target_os = "ios")) {
         store.mode = "tun".into();
     }
-    let mut ids = std::collections::HashSet::new();
-    if !store
-        .profiles
-        .iter()
-        .all(|p| !p.summary.id.is_empty() && ids.insert(p.summary.id.clone()))
-    {
+    if store.profiles.iter().any(|p| p.summary.id.is_empty()) {
         return Err(DAMAGED.into());
     }
+    // Up to 0.1.18 a source removed without its nodes and added again stored every line twice.
+    // The later one belongs to the subscription.
+    let mut ids = std::collections::HashSet::new();
+    store.profiles.reverse();
+    store.profiles.retain(|p| ids.insert(p.summary.id.clone()));
+    store.profiles.reverse();
     let before = store.profiles.len();
     store.profiles.retain_mut(|p| {
         let made = match &p.full_config {

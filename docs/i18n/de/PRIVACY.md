@@ -4,9 +4,9 @@
 
 Von **[OpenGodAI (@opengodai)](https://github.com/opengodai)** als einzelnem Entwickler unabhängig entwickelt und gepflegt. Rechte und Lizenzen fremder Komponenten bleiben erhalten.
 
-**OpenGodAI FreeVPN 0.1.19** · [Passenden Download wählen](README.md)
+**OpenGodAI FreeVPN 0.1.20** · [Passenden Download wählen](README.md)
 
-Gültig ab: 2026-12-24
+Gültig ab: 2026-12-25
 
 ## 1. Geltung und Verantwortlicher
 
@@ -26,7 +26,7 @@ Die Startseite liest nur lokal gespeicherte Latenzwerte und kontaktiert keinen T
 
 Beim Verbinden wird die Erreichbarkeit geprüft. Latenz-, Geschwindigkeits- und IP-Diagnosen kontaktieren Testdienste. Knoten, DNS, Abonnements, Cloudflare-Tests, proxycheck.io-Abfragen und GitHub-Downloads können Quell-/Ausgangs-IP, Zeitpunkt und angeforderte Inhalte erhalten. Aktivierte automatische Verbindungen, Wiederverbindungen und Abonnementpläne lösen entsprechende Anfragen aus. Knotennamen können vor dem Tunnelaufbau aufgelöst werden. Ist die automatische Auswahl gewählt und verbunden, kontaktiert der Client den Cloudflare-Testdienst regelmäßig über bis zu 32 Verbindungen dieses Abonnements, um deren Latenz zu vergleichen. Während eine Verbindung genutzt wird, kontaktiert der Client außerdem regelmäßig den Cloudflare-Testdienst über den Tunnel und bei ausbleibender Antwort GitHub, um die Leitung zu prüfen.
 
-Der Client enthält keine Werbung, Laufzeitprotokollierung, Telemetrieübermittlung oder Werbeinhalte. Öffentliche Regeldaten werden nur geladen, wenn Sie eigene Regeln importieren, aktualisieren oder wieder einschalten. Der Cache speichert diese Daten und Prüfinformationen, keinen Browser- oder Nutzungsverlauf. Notwendige Konfiguration, Netzwerk-Wiederherstellung und kurzzeitige Messwerte werden lokal verarbeitet.
+Der Client enthält keine Werbung, Laufzeitprotokollierung, Telemetrieübermittlung oder Werbeinhalte. Öffentliche Regeldaten werden nur geladen, wenn Sie eigene Regeln importieren, aktualisieren oder wieder einschalten. Das geschieht nur bei getrennter Verbindung und direkt beim in den Regeln genannten Server; dieser erhält Ihre IP-Adresse, den Zeitpunkt und die angeforderte Datei. Der Cache speichert diese Daten und Prüfinformationen, keinen Browser- oder Nutzungsverlauf. Eine vollständige Konfiguration eines Anbieters kann eigene Prüfungen enthalten: Während der Verbindung kontaktieren ihre Leitungen regelmäßig die vom Anbieter festgelegte Adresse. Notwendige Konfiguration, Netzwerk-Wiederherstellung und kurzzeitige Messwerte werden lokal verarbeitet.
 
 ## 4. Berechtigungen und Browserdaten
 

@@ -8,7 +8,7 @@
 
 支援多種裝置與九種介面語言的 VPN 用戶端。
 
-**0.1.19** · [依裝置下載](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/latest)
+**0.1.20** · [依裝置下載](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/latest)
 
 安裝套件、對應原始碼與驗證檔案都在 GitHub 發布頁。
 
@@ -27,12 +27,12 @@
 
 | 作業系統 | 處理器 | 版本 | 安裝套件 |
 | --- | --- | --- | --- |
-| macOS | Apple Silicon · ARM64 | 0.1.19 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-macOS-arm64.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-macOS-arm64.zip) |
-| Android | ARM64 / arm64-v8a | 0.1.19 | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Android-arm64.apk) |
-| Windows | x64 / x86_64 | 0.1.19 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
-| Windows | ARM64 / aarch64 | 0.1.19 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
-| Linux | x64 / amd64 / x86_64 | 0.1.19 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Linux-x64.rpm) |
-| Linux | ARM64 / aarch64 | 0.1.19 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
+| macOS | Apple Silicon · ARM64 | 0.1.20 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-macOS-arm64.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-macOS-arm64.zip) |
+| Android | ARM64 / arm64-v8a | 0.1.20 | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-Android-arm64.apk) |
+| Windows | x64 / x86_64 | 0.1.20 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
+| Windows | ARM64 / aarch64 | 0.1.20 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
+| Linux | x64 / amd64 / x86_64 | 0.1.20 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-Linux-x64.rpm) |
+| Linux | ARM64 / aarch64 | 0.1.20 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
 
 安裝前請確認作業系統、處理器與版本需求。
 
@@ -68,7 +68,7 @@ sudo dnf install ./OpenGodAI-FreeVPN-Linux-arm64.rpm
 
 ## 介面截圖
 
-0.1.16 · 連線 · 工作台 · 設定
+0.1.20 · 連線 · 工作台 · 設定
 
 <table><tr><th>連線</th><th>工作台</th><th>設定</th></tr><tr><td><img src="../../../docs/images/connection.png" width="260" alt="連線"></td><td><img src="../../../docs/images/workbench.png" width="260" alt="工作台"></td><td><img src="../../../docs/images/settings.png" width="260" alt="設定"></td></tr></table>
 

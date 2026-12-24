@@ -121,6 +121,24 @@ async fn get_snapshot(
     }
     Ok(engine.snapshot())
 }
+/// The system can start the last session again, for example with always-on. After another choice
+/// of node, exit or data that session would lead somewhere else than the interface says.
+#[cfg(target_os = "android")]
+pub(crate) async fn forget_session(
+    app: tauri::AppHandle,
+    engine: &Mutex<Engine>,
+) -> Result<(), String> {
+    engine
+        .lock()
+        .map_err(|_| "状态锁不可用")?
+        .ensure_stopped()?;
+    let status = mobile_call(app, "stop", serde_json::json!({})).await?;
+    engine
+        .lock()
+        .map_err(|_| "状态锁不可用")?
+        .mobile_state(status);
+    Ok(())
+}
 #[cfg(target_os = "android")]
 #[tauri::command]
 async fn applied_bypass(app: tauri::AppHandle) -> Result<Vec<String>, String> {
@@ -131,11 +149,15 @@ async fn applied_bypass(app: tauri::AppHandle) -> Result<Vec<String>, String> {
 #[cfg(any(target_os = "android", target_os = "ios"))]
 #[tauri::command]
 async fn connect(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<Snapshot, String> {
-    let (config, name, options) = {
-        let mut engine = state.0.lock().map_err(|_| "状态锁不可用")?;
+    let engine = state.0.clone();
+    // The core judges the lines of an automatic selection, which must not wait on this thread.
+    let (config, name, options) = tauri::async_runtime::spawn_blocking(move || {
+        let mut engine = engine.lock().map_err(|_| "状态锁不可用")?;
         let (config, name) = engine.mobile_config()?;
-        (config, name, engine.mobile_options().to_string())
-    };
+        Ok::<_, String>((config, name, engine.mobile_options().to_string()))
+    })
+    .await
+    .map_err(|_| "E_STATE_BUSY")??;
     let status = mobile_call(
         app,
         "start",
@@ -580,11 +602,19 @@ mod desktop {
         });
     }
 
+    /// macOS colours its menu-bar picture itself. On Windows and Linux the white dove would be
+    /// lost on a light bar, so it comes with the black background of the app icon.
     fn icon() -> tauri::image::Image<'static> {
-        let rgba = image::load_from_memory(include_bytes!("../icons/tray.png"))
+        let file: &[u8] = if cfg!(target_os = "macos") {
+            include_bytes!("../icons/tray.png")
+        } else {
+            include_bytes!("../icons/32x32.png")
+        };
+        let picture = image::load_from_memory(file)
             .expect("bundled tray logo")
             .into_rgba8();
-        tauri::image::Image::new_owned(rgba.into_raw(), 44, 44)
+        let (width, height) = picture.dimensions();
+        tauri::image::Image::new_owned(picture.into_raw(), width, height)
     }
 
     pub fn install(app: &mut tauri::App) -> tauri::Result<()> {

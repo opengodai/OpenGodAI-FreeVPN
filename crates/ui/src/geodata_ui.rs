@@ -12,7 +12,8 @@ use wasm_bindgen_futures::spawn_local;
 /// Said wherever rules need data that is not on this device.
 pub(crate) const WAITING: &str = "{} 条分流规则需要的地理数据不在此设备上。请在分流规则中更新地理数据，或停用这些规则，然后才能连接。";
 
-/// Reads the state when the settings change, and often while something is running.
+/// Reads the state with every snapshot, about once a second, and more often while this page
+/// itself runs something. A download goes on when its page is left, and another page shows it.
 pub(crate) fn watch(snapshot: RwSignal<Snapshot>, working: RwSignal<bool>) -> RwSignal<GeoData> {
     let data = RwSignal::new(GeoData::default());
     let read = move || async move {
@@ -20,9 +21,8 @@ pub(crate) fn watch(snapshot: RwSignal<Snapshot>, working: RwSignal<bool>) -> Rw
             data.try_set(value);
         }
     };
-    let assets = Memo::new(move |_| snapshot.with(|s| s.network.routing_assets.clone()));
     Effect::new(move |_| {
-        assets.track();
+        snapshot.track();
         working.track();
         spawn_local(read());
     });

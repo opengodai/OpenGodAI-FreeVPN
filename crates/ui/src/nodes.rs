@@ -24,7 +24,7 @@ pub(crate) fn visible(
     let mode = sort.get();
     if mode == "latency" {
         let mut rows = probes.rows.get();
-        if let Some(live) = probes.live.get().filter(|live| {
+        if let Some(live) = probes.own().filter(|live| {
             !rows
                 .iter()
                 .any(|r| r.id == live.profile_id && r.measured_at_ms > live.measured_at_ms)
@@ -52,6 +52,15 @@ pub(crate) struct Probes {
     clock: RwSignal<u64>,
     running: RwSignal<bool>,
     epoch: RwSignal<u64>,
+    /// An exit stands behind the selected node.
+    chained: Memo<bool>,
+}
+impl Probes {
+    /// The home page reading, where it says something about the node itself. With an exit behind
+    /// it the reading covers both hops and cannot stand beside nodes measured alone.
+    fn own(&self) -> Option<ai_free_vpn_model::diagnostics::LatencyReading> {
+        self.live.get().filter(|_| !self.chained.get())
+    }
 }
 pub(crate) fn initialize_probes(snapshot: RwSignal<Snapshot>) {
     let probes = Probes {
@@ -60,6 +69,9 @@ pub(crate) fn initialize_probes(snapshot: RwSignal<Snapshot>) {
         rows: RwSignal::new(vec![]),
         running: RwSignal::new(false),
         epoch: RwSignal::new(0),
+        chained: Memo::new(move |_| {
+            snapshot.with(|s| s.final_exit.as_ref().is_some_and(|exit| exit.behind))
+        }),
     };
     provide_context(probes);
     let alive = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
@@ -76,7 +88,7 @@ pub(crate) fn initialize_probes(snapshot: RwSignal<Snapshot>) {
     let scope = Memo::new(move |_| {
         snapshot.with(|s| {
             (
-                s.selected_id.clone(),
+                (s.selected_id.clone(), s.final_exit.clone()),
                 s.state.clone(),
                 s.operation.request_id,
                 s.mode.clone(),
@@ -111,8 +123,8 @@ pub(crate) fn ProbeControl(snapshot: RwSignal<Snapshot>, error: RwSignal<String>
 pub(crate) fn ProbeValue(id: String) -> impl IntoView {
     let probes = use_context::<Probes>().unwrap();
     let title_id = id.clone();
-    view! {<span class="node-latency" title=move||{let reading=probes.live.get().filter(|r|r.profile_id==title_id).map(|r|r.measured_at_ms).or_else(||probes.rows.get().iter().find(|r|r.id==title_id).map(|r|r.measured_at_ms));format!("{} · {}",tr("HTTP 往返 · 3 次采样中位数"),reading.map(crate::latency::timestamp).unwrap_or_default())}>{move||{
-    if let Some(r) = probes.live.get().filter(|r| r.profile_id == id && probes.clock.get().saturating_sub(r.measured_at_ms) < 30000) {
+    view! {<span class="node-latency" title=move||{let reading=probes.own().filter(|r|r.profile_id==title_id).map(|r|r.measured_at_ms).or_else(||probes.rows.get().iter().find(|r|r.id==title_id).map(|r|r.measured_at_ms));format!("{} · {}",tr("HTTP 往返 · 3 次采样中位数"),reading.map(crate::latency::timestamp).unwrap_or_default())}>{move||{
+    if let Some(r) = probes.own().filter(|r| r.profile_id == id && probes.clock.get().saturating_sub(r.measured_at_ms) < 30000) {
         return r.latency_ms.filter(|_| r.error_code.is_none()).map(|ms|format!("{ms:.0} ms")).unwrap_or_else(||tr("检测失败"));
     }
     probes.rows.with(|rows|rows.iter().find(|r|r.id==id && probes.clock.get().saturating_sub(r.measured_at_ms) < 30000).map(|r|r.latency_ms.map(|ms|format!("{ms:.0} ms")).unwrap_or_else(||match r.error_code.as_deref(){Some("E_CANCELLED")=>tr("已取消"),Some("E_NETWORK_ROUTE")=>tr("网络不可达"),Some("E_TIMEOUT")=>tr("检测超时"),Some(_)=>tr("检测失败"),None=>String::new()})).unwrap_or_default())}}</span>}

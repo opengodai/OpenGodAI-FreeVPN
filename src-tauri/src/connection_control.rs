@@ -437,12 +437,7 @@ impl Controller {
             && matches!(initial.state.as_str(), "disconnected" | "error");
         let retry = matches!(&desired,Desired::Connect(Some(target))|Desired::Reconnect(Some(target))
             if initial.selected_id.as_ref()==Some(target) && (initial.state=="blocked" || guarded_restart));
-        if !matches!(desired, Desired::Disconnect)
-            && !retry
-            && (guarded_restart
-                || ((initial.guard_active || initial.network.kill_switch)
-                    && matches!(initial.state.as_str(), "blocked" | "reconnecting")))
-        {
+        if !matches!(desired, Desired::Disconnect) && !retry && initial.held() {
             return Err("E_GUARD_ACTIVE".into());
         }
         if !same

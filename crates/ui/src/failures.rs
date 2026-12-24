@@ -178,10 +178,12 @@ fn general(cause: &str) -> Option<&'static str> {
         "E_ANDROID_PERMISSION_PENDING" => "正在等待 VPN 权限确认。",
         "E_ANDROID_LOCAL_NETWORK" => "此节点位于本地网络，需要允许本地网络权限。",
         "E_ANDROID_CONFIG" | "E_ANDROID_CONFIG_SIZE" => "节点配置无法用于 Android VPN。",
-        "E_ANDROID_SERVICE"
-        | "E_ANDROID_START"
-        | "E_ANDROID_ENGINE_PROCESS"
-        | "E_ANDROID_RECOVERY" => "Android VPN 服务未能运行，请重试连接。",
+        "E_ANDROID_LINE_SILENT" => "当前线路没有响应，请重新连接或更换线路",
+        "E_ANDROID_REVOKED" => "Android 已收回 VPN 权限，可能启动了其他 VPN。请重新连接。",
+        "E_ANDROID_STOPPED" => "VPN 内核已停止，请重新连接。",
+        "E_ANDROID_STATE_FILE" => "无法保存连接状态，请检查设备的剩余空间。",
+        // The service names the stage of a start that failed: E_ANDROID_TUN, E_ANDROID_CORE, …
+        code if code.starts_with("E_ANDROID_") => "Android VPN 服务未能运行，请重试连接。",
         code if code.starts_with("E_STORE_") => "加密存储出错，未能读取或保存数据。",
         _ => return None,
     })

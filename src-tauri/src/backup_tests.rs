@@ -239,10 +239,7 @@ fn a_backup_that_cannot_be_used_or_written_leaves_every_file_as_it_was() {
     let changes: [fn(&mut Content); 7] = [
         |c| c.nodes = json!("text"),
         |c| c.nodes["mode"] = json!("bridge"),
-        |c| {
-            let first = c.nodes["profiles"][0].clone();
-            c.nodes["profiles"].as_array_mut().unwrap().push(first);
-        },
+        |c| c.nodes["profiles"][1]["summary"]["id"] = json!(""),
         |c| c.subscriptions["sources"][0]["url"] = json!("file:///etc/passwd"),
         |c| c.network.mtu = 1,
         |c| c.language = Some("xx".into()),
@@ -261,6 +258,65 @@ fn a_backup_that_cannot_be_used_or_written_leaves_every_file_as_it_was() {
     let after = device.engine.lock().unwrap().stored_state().unwrap();
     assert_eq!(after.0, nodes);
     assert_eq!(device.reopened().0, nodes);
+}
+
+/// What older versions stored has to survive the way through a file as well.
+#[test]
+fn doubled_lines_and_rules_of_older_versions_are_restored() {
+    let mut old = content();
+    let lines = old.nodes["profiles"].as_array().unwrap().len();
+    // Up to 0.1.18: the source was removed without its nodes and then added again.
+    let mut kept = old.nodes["profiles"][1].clone();
+    kept["subscription_id"] = Value::Null;
+    old.nodes["profiles"]
+        .as_array_mut()
+        .unwrap()
+        .insert(0, kept);
+    // Up to 0.1.17: two names in one entry, and an address in place of a name.
+    old.network.rules.push(ai_free_vpn_model::RouteRule {
+        domains: vec![
+            "a.example,b.example".into(),
+            "full:https://a.example/".into(),
+        ],
+        ..Default::default()
+    });
+    old.presets = vec![
+        serde_json::from_value(json!({"name":"Old","rules":old.network.rules,"routingMode":"custom","bypassLan":true,"domainStrategy":"AsIs"})).unwrap(),
+    ];
+    let device = Device::new("older");
+    let shown = preview(&device.root, &old).unwrap();
+    assert_eq!((shown.nodes, shown.left_out), (lines - 1, 0));
+    let restored = apply(&device.root, &device.engine, old.clone()).unwrap();
+    assert_eq!(restored.left_out, 0);
+    let (nodes, network) = device.reopened();
+    let nodes = nodes["profiles"].as_array().unwrap();
+    assert_eq!(nodes.len(), lines);
+    let id = &old.nodes["profiles"][0]["summary"]["id"];
+    let one = nodes.iter().find(|node| node["summary"]["id"] == *id);
+    assert_eq!(one.unwrap()["subscription_id"], "sub");
+    // The application starts with such a rule. It asks for a correction once the rule is touched.
+    assert_eq!(network.rules, old.network.rules);
+    let check = |new: &NetworkSettings| crate::network::validate_change(&network, new);
+    let mut new = network.clone();
+    new.mtu = 1400;
+    assert_eq!(check(&new), Ok(()));
+    new.rules.last_mut().unwrap().action = "direct".into();
+    assert_eq!(check(&new).unwrap_err(), "E_ROUTE_DOMAIN_FORMAT");
+    new.rules.pop();
+    assert_eq!(check(&new), Ok(()));
+}
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+#[test]
+fn a_file_of_a_phone_leaves_the_mode_of_a_computer() {
+    let device = Device::new("mode");
+    device.engine.lock().unwrap().set_mode("socks").unwrap();
+    let mut phone = content();
+    phone.platform = "android".into();
+    apply(&device.root, &device.engine, phone).unwrap();
+    assert_eq!(device.reopened().0["mode"], "socks");
+    // Another computer does choose its mode.
+    apply(&device.root, &device.engine, content()).unwrap();
+    assert_eq!(device.reopened().0["mode"], content().nodes["mode"]);
 }
 
 #[test]

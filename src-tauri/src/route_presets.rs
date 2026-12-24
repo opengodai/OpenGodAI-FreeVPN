@@ -93,7 +93,7 @@ pub(crate) fn checked(presets: &[Preset]) -> Option<Vec<u8>> {
         !preset.name.trim().is_empty()
             && !preset.name.starts_with("region:")
             && preset.name.chars().count() <= 80
-            && crate::network::validate(&network).is_ok()
+            && crate::network::validate_stored(&network).is_ok()
     };
     let names: std::collections::BTreeSet<_> = presets.iter().map(|p| &p.name).collect();
     (presets.len() <= 64 && names.len() == presets.len() && presets.iter().all(sound))
@@ -173,16 +173,17 @@ pub async fn apply_route_preset(
         .ok_or("路由预设不存在")?;
     let engine = state.0.clone();
     tauri::async_runtime::spawn_blocking(move || {
-        let original = engine
-            .lock()
-            .map_err(|_| "状态锁不可用")?
-            .snapshot()
-            .network;
+        let (original, root) = editable(&engine)?;
         let mut n = original.clone();
         preset.apply(&mut n);
-        let download = Download::begin()?;
-        let root = engine.lock().map_err(|_| "状态锁不可用")?.routing_root();
-        crate::routing_assets::ensure(&root, &n.routing_assets, &download)?;
+        // Providers replace their files about daily. A preset from another device therefore takes
+        // the present file, as an update does, instead of looking for the one it was saved with.
+        let absent = |asset: &ai_free_vpn_model::RoutingAsset| {
+            crate::routing_assets::present(&root, asset).is_none()
+        };
+        if n.routing_assets.iter().any(absent) {
+            n = renewed(&root, n)?;
+        }
         commit(&engine, &original, n)
     })
     .await
@@ -307,8 +308,26 @@ fn parse(text: &str, mut network: NetworkSettings) -> Result<NetworkSettings, St
     crate::network::validate(&network)?;
     Ok(network)
 }
+/// The present settings and the data folder. Nothing is downloaded for a change that a running
+/// connection would refuse in the end.
+pub(crate) fn editable(
+    engine: &std::sync::Mutex<crate::engine::Engine>,
+) -> Result<(NetworkSettings, std::path::PathBuf), String> {
+    let mut engine = engine.lock().map_err(|_| "状态锁不可用")?;
+    engine.ensure_stopped()?;
+    Ok((engine.snapshot().network, engine.routing_root()))
+}
+/// `settings` on the present content of every address they name.
+pub(crate) fn renewed(
+    root: &std::path::Path,
+    settings: NetworkSettings,
+) -> Result<NetworkSettings, String> {
+    let download = Download::begin()?;
+    download.expect(settings.routing_assets.len());
+    crate::routing_assets::renew(root, settings, &download)
+}
 /// Saves settings made from `original`, unless they changed in the meantime.
-fn commit(
+pub(crate) fn commit(
     engine: &std::sync::Arc<std::sync::Mutex<crate::engine::Engine>>,
     original: &NetworkSettings,
     settings: NetworkSettings,
@@ -467,22 +486,16 @@ pub async fn import_routes_clipboard(
             .map_err(|_| "无法访问剪贴板")?
             .get_text()
             .map_err(|_| "剪贴板没有路由配置")?;
-        let original = engine
-            .lock()
-            .map_err(|_| "状态锁不可用")?
-            .snapshot()
-            .network;
+        let (original, root) = editable(&engine)?;
         let value: Value = serde_json::from_str(&text).map_err(|_| "路由 JSON 格式无效")?;
         let download = Download::begin()?;
         let settings = if value.get("geodata").is_some()
             || (value.get("dns").is_some() && value.get("outbounds").is_some())
         {
-            let root = engine.lock().map_err(|_| "状态锁不可用")?.routing_root();
             prepare_template(&text, original.clone(), &root, &download)?
         } else {
             parse(&text, original.clone())?
         };
-        let root = engine.lock().map_err(|_| "状态锁不可用")?.routing_root();
         crate::routing_assets::ensure(&root, &settings.routing_assets, &download)?;
         commit(&engine, &original, settings)
     })
@@ -495,19 +508,13 @@ pub async fn import_routes_clipboard(
 pub async fn update_routing_data(state: State<'_, AppState>) -> Result<Snapshot, String> {
     let engine = state.0.clone();
     tauri::async_runtime::spawn_blocking(move || {
-        let (original, root) = {
-            let mut engine = engine.lock().map_err(|_| "状态锁不可用")?;
-            engine.ensure_stopped()?;
-            (engine.snapshot().network, engine.routing_root())
-        };
-        let download = Download::begin()?;
-        download.expect(original.routing_assets.len());
-        let renewed = crate::routing_assets::renew(&root, original.clone(), &download)
+        let (original, root) = editable(&engine)?;
+        let updated = renewed(&root, original.clone())
             .and_then(|settings| commit(&engine, &original, settings));
-        if renewed.is_err() {
+        if updated.is_err() {
             crate::routing_assets::prune(&root, &original.routing_assets);
         }
-        renewed
+        updated
     })
     .await
     .map_err(|_| "路由导入任务失败")?
@@ -523,10 +530,19 @@ pub async fn get_routing_data(
     let engine = state.0.clone();
     tauri::async_runtime::spawn_blocking(move || {
         // Saving holds the engine for as long as the core checks the settings.
-        let known = engine
-            .try_lock()
-            .ok()
-            .map(|mut engine| (engine.routing_root(), engine.snapshot().network));
+        let known = engine.try_lock().ok().map(|mut engine| {
+            let snapshot = engine.snapshot();
+            let mut network = snapshot.network;
+            // A complete configuration brings its own rules, so these keep nobody waiting.
+            let own = snapshot
+                .profiles
+                .iter()
+                .any(|p| p.full_config && Some(&p.id) == snapshot.selected_id.as_ref());
+            if own {
+                network.rules.clear();
+            }
+            (engine.routing_root(), network)
+        });
         crate::geodata::state(known)
     })
     .await

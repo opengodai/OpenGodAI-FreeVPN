@@ -1,7 +1,39 @@
 use ai_free_vpn_model::NetworkSettings;
 use serde_json::{Value, json};
 
+/// New input: what is stored has to pass, and the forms a person should correct are refused.
 pub fn validate(settings: &NetworkSettings) -> Result<(), String> {
+    validate_stored(settings)?;
+    let servers = [
+        Some(&settings.dns_server),
+        settings.direct_dns_server.as_ref(),
+    ];
+    if !servers.into_iter().flatten().all(|s| valid_dns_server(s)) {
+        return Err("DNS 应为 IP 地址或 HTTPS DoH 地址".into());
+    }
+    let mut domains = settings.rules.iter().flat_map(|rule| &rule.domains);
+    if !domains.all(|domain| valid_domain_rule(domain)) {
+        return Err("E_ROUTE_DOMAIN_FORMAT".into());
+    }
+    Ok(())
+}
+/// `new` in place of `old`. What an older version stored may stay until somebody touches it, so
+/// that it does not stand in the way of every other setting.
+pub fn validate_change(old: &NetworkSettings, new: &NetworkSettings) -> Result<(), String> {
+    validate_stored(new)?;
+    let mut touched = new.clone();
+    touched.rules.retain(|rule| !old.rules.contains(rule));
+    if touched.dns_server == old.dns_server {
+        touched.dns_server = NetworkSettings::default().dns_server;
+    }
+    if touched.direct_dns_server == old.direct_dns_server {
+        touched.direct_dns_server = None;
+    }
+    validate(&touched)
+}
+/// Settings of this device or of a backup. Versions up to 0.1.17 saved rules and DNS addresses
+/// that `validate` refuses today, and the core runs them.
+pub fn validate_stored(settings: &NetworkSettings) -> Result<(), String> {
     if !["global", "bypass_cn", "custom", "direct"].contains(&settings.routing_mode.as_str()) {
         return Err("无效路由模式".into());
     }
@@ -26,14 +58,14 @@ pub fn validate(settings: &NetworkSettings) -> Result<(), String> {
     if settings.socks_port < 1024 {
         return Err("本地端口应为 1024–65535".into());
     }
-    if !valid_dns_server(&settings.dns_server) {
+    if !stored_dns_server(&settings.dns_server) {
         return Err("DNS 应为 IP 地址或 HTTPS DoH 地址".into());
     }
     if !["AsIs", "IPIfNonMatch", "IPOnDemand"].contains(&settings.domain_strategy.as_str()) {
         return Err("无效域名匹配策略".into());
     }
     if let Some(server) = &settings.direct_dns_server {
-        if !valid_dns_server(server) {
+        if !stored_dns_server(server) {
             return Err("DNS 应为 IP 地址或 HTTPS DoH 地址".into());
         }
     }
@@ -88,9 +120,6 @@ pub fn validate(settings: &NetworkSettings) -> Result<(), String> {
             }
             if domain.is_empty() || domain.len() > 512 || domain.chars().any(char::is_whitespace) {
                 return Err("域名规则不能为空或包含空格".into());
-            }
-            if !valid_domain_rule(domain) {
-                return Err("E_ROUTE_DOMAIN_FORMAT".into());
             }
         }
         for ip in &rule.ips {
@@ -247,6 +276,11 @@ fn direct_dns_domains(settings: &NetworkSettings) -> Vec<&str> {
     accepted
 }
 
+fn stored_dns_server(value: &str) -> bool {
+    value.len() <= 1024
+        && !value.chars().any(char::is_whitespace)
+        && (value.parse::<std::net::IpAddr>().is_ok() || value.starts_with("https://"))
+}
 fn valid_dns_server(value: &str) -> bool {
     if value.len() > 1024 || value.chars().any(char::is_whitespace) {
         return false;

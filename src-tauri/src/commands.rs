@@ -214,18 +214,16 @@ pub(crate) async fn save_network(
 ) -> Result<Snapshot, String> {
     let engine = state.0.clone();
     tauri::async_runtime::spawn_blocking(move || {
-        // A rule switched on again can need data that is not on this device, for example after
-        // settings came from a backup.
+        // Switching a rule on can need data that is not on this device, for example after settings
+        // came from a backup. Rules that wait for theirs already do not make other saves wait.
         #[cfg(not(target_os = "ios"))]
         {
-            let root = {
-                let engine = engine.lock().map_err(|_| "状态锁不可用")?;
-                engine.ensure_stopped()?;
-                engine.routing_root()
-            };
+            let (original, root) = route_presets::editable(&engine)?;
+            let known = routing_assets::missing(&root, &original);
             let missing = routing_assets::missing(&root, &settings);
-            if !missing.is_empty() {
-                routing_assets::ensure(&root, &missing, &geodata::Download::begin()?)?;
+            if missing.iter().any(|asset| !known.contains(asset)) {
+                let settings = route_presets::renewed(&root, settings)?;
+                return route_presets::commit(&engine, &original, settings);
             }
         }
         let mut engine = engine.lock().map_err(|_| "状态锁不可用")?;
@@ -499,7 +497,14 @@ pub(crate) fn remove_profile(id: String, state: State<'_, AppState>) -> Result<S
 }
 
 #[tauri::command]
-pub(crate) fn select_profile(id: String, state: State<'_, AppState>) -> Result<Snapshot, String> {
+pub(crate) async fn select_profile(
+    app: tauri::AppHandle,
+    id: String,
+    state: State<'_, AppState>,
+) -> Result<Snapshot, String> {
+    #[cfg(target_os = "android")]
+    crate::forget_session(app.clone(), &state.0).await?;
+    let _ = app;
     let mut engine = state.0.lock().map_err(|_| "状态锁不可用")?;
     engine.select(&id)?;
     Ok(engine.snapshot())
@@ -507,17 +512,24 @@ pub(crate) fn select_profile(id: String, state: State<'_, AppState>) -> Result<S
 
 #[tauri::command]
 pub(crate) async fn set_final_exit(
+    app: tauri::AppHandle,
     id: Option<String>,
     state: State<'_, AppState>,
 ) -> Result<Snapshot, String> {
     let engine = state.0.clone();
-    tauri::async_runtime::spawn_blocking(move || {
+    #[cfg(target_os = "android")]
+    crate::forget_session(app.clone(), &engine).await?;
+    let snapshot = tauri::async_runtime::spawn_blocking(move || {
         let mut engine = engine.lock().map_err(|_| "状态锁不可用")?;
         engine.set_final_exit(id.as_deref())?;
-        Ok(engine.snapshot())
+        Ok::<_, String>(engine.snapshot())
     })
     .await
-    .map_err(|_| "E_STATE_BUSY")?
+    .map_err(|_| "E_STATE_BUSY")??;
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    app.state::<Arc<connection_control::Controller>>().forget();
+    let _ = app;
+    Ok(snapshot)
 }
 
 #[tauri::command]

@@ -91,7 +91,7 @@ internal object EngineState {
                 if (unchanged) return
             } catch(_:Exception){
                 if (unchanged) next["publication"] = ++publication
-                next["error"]="Could not persist VPN lifecycle state."
+                next["error"]="E_ANDROID_STATE_FILE"
             }
         }
         value = next.toMap()

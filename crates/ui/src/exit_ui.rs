@@ -48,6 +48,10 @@ pub(crate) fn Row(page: RwSignal<&'static str>, snapshot: RwSignal<Snapshot>) ->
 
 /// Stops a running connection, changes the exit and connects again.
 async fn choose(id: Option<String>, snapshot: RwSignal<Snapshot>) -> Result<(), String> {
+    // Stopping first would release the guard.
+    if snapshot.with_untracked(Snapshot::held) {
+        return Err("E_GUARD_ACTIVE".into());
+    }
     let running = snapshot.with_untracked(|s| {
         !["disconnected", "error"].contains(&s.state.as_str())
             || s.guard_active

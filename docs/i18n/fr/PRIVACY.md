@@ -4,9 +4,9 @@
 
 Développé et maintenu de manière indépendante par une seule personne, **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Les composants tiers conservent leurs droits et licences.
 
-**OpenGodAI FreeVPN 0.1.19** · [Choisir un téléchargement](README.md)
+**OpenGodAI FreeVPN 0.1.20** · [Choisir un téléchargement](README.md)
 
-Date d’entrée en vigueur: 2026-12-24
+Date d’entrée en vigueur: 2026-12-25
 
 ## 1. Portée et responsable
 
@@ -26,7 +26,7 @@ La page d’accueil lit uniquement la latence locale en cache, sans contacter p�
 
 Une connexion déclenche une vérification de connectivité. Latence, débit et diagnostic IP sollicitent des services de test. Nœuds, DNS, abonnements, tests Cloudflare, requêtes IP proxycheck.io et téléchargements GitHub peuvent recevoir IP source/de sortie, heure et contenu demandé. Les options de connexion automatique, reconnexion et abonnements programmés déclenchent leurs requêtes ; un nom de nœud peut être résolu avant le tunnel. Lorsque la sélection automatique est choisie et connectée, le client contacte régulièrement le service de test Cloudflare via 32 lignes au maximum de cet abonnement afin de comparer leur latence. Pendant l’utilisation d’une connexion, le client contacte aussi régulièrement le service de test Cloudflare par le tunnel, puis GitHub en l’absence de réponse, pour vérifier que la ligne fonctionne.
 
-Le client ne contient ni publicité, ni journalisation d’exécution, ni télémétrie, ni contenu promotionnel. Les données publiques déclarées par des règles personnalisées ne sont téléchargées que lorsque vous importez, mettez à jour ou réactivez ces règles. Le cache conserve ces données et leur vérification, sans historique de navigation ou d’utilisation. La configuration, la récupération réseau et les mesures temporaires sont traitées sur l’appareil.
+Le client ne contient ni publicité, ni journalisation d’exécution, ni télémétrie, ni contenu promotionnel. Les données publiques déclarées par des règles personnalisées ne sont téléchargées que lorsque vous importez, mettez à jour ou réactivez ces règles. Ce téléchargement n’a lieu que hors connexion VPN et s’adresse directement au serveur indiqué dans les règles, qui reçoit votre adresse IP, l’heure et le fichier demandé. Le cache conserve ces données et leur vérification, sans historique de navigation ou d’utilisation. Une configuration complète d’un fournisseur peut comporter ses propres vérifications : pendant la connexion, ses lignes contactent régulièrement l’adresse définie par le fournisseur. La configuration, la récupération réseau et les mesures temporaires sont traitées sur l’appareil.
 
 ## 4. Autorisations et navigateur
 

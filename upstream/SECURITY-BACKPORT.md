@@ -1,6 +1,6 @@
 # Xray-core v26.12.22 dependency security backport
 
-2026-12-24 · prepared for release 0.1.19; continues the owner's 2026-12-17 decision for 0.1.18
+2026-12-24 · prepared for 0.1.19, which was not published, and used by release 0.1.20; continues the owner's 2026-12-17 decision for 0.1.18
 
 ## Why
 

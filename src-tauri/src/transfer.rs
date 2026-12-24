@@ -12,7 +12,7 @@ use std::{
     io::Read,
     sync::{
         Arc,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
         mpsc,
     },
     time::{Duration, Instant},
@@ -22,6 +22,8 @@ use std::{
 /// check runs inside this limit, and with TLS 1.2 a late but good result would be thrown away.
 const CONNECT: Duration = Duration::from_secs(15);
 const REDIRECTS: usize = 5;
+/// Bytes that earn one more second. A slow line can finish; an endless trickle cannot.
+const PACE: u64 = 16 * 1024;
 
 pub struct Request {
     pub url: String,
@@ -33,6 +35,7 @@ pub struct Request {
     pub limit: usize,
     /// The longest wait for the next bytes.
     pub silence: Duration,
+    /// The end for a transfer that hardly moves. What has arrived extends it.
     pub deadline: Duration,
 }
 pub struct Reply {
@@ -64,19 +67,26 @@ impl Watch for Unwatched {}
 
 pub fn get(request: Request, watch: impl Watch) -> Result<Reply, Failure> {
     let deadline = request.deadline;
-    detached(deadline, watch, move |watch, abandoned| {
-        run(&request, watch, abandoned)
+    detached(deadline, watch, move |watch, course| {
+        run(&request, watch, course)
     })
+}
+/// What the caller and the working thread know of each other.
+#[derive(Default)]
+struct Course {
+    /// Nobody waits any more.
+    abandoned: AtomicBool,
+    received: AtomicU64,
 }
 
 /// Runs `work` on its own thread. The caller waits until it is done, cancelled or overdue.
 fn detached<W: Watch, T: Send + 'static>(
     deadline: Duration,
     watch: W,
-    work: impl FnOnce(&W, &AtomicBool) -> Result<T, Failure> + Send + 'static,
+    work: impl FnOnce(&W, &Course) -> Result<T, Failure> + Send + 'static,
 ) -> Result<T, Failure> {
     let started = Instant::now();
-    let shared = Arc::new((watch, AtomicBool::new(false)));
+    let shared = Arc::new((watch, Course::default()));
     let (send, receive) = mpsc::sync_channel(1);
     let theirs = shared.clone();
     std::thread::Builder::new()
@@ -90,12 +100,17 @@ fn detached<W: Watch, T: Send + 'static>(
             Ok(result) => return result,
             Err(mpsc::RecvTimeoutError::Disconnected) => break Failure::Network,
             Err(_) if shared.0.cancelled() => break Failure::Cancelled,
-            Err(_) if started.elapsed() >= deadline => break Failure::Network,
+            Err(_) if started.elapsed() >= deadline + earned(&shared.1) => {
+                break Failure::Network;
+            }
             Err(_) => (),
         }
     };
-    shared.1.store(true, Ordering::Release);
+    shared.1.abandoned.store(true, Ordering::Release);
     Err(failure)
+}
+fn earned(course: &Course) -> Duration {
+    Duration::from_secs(course.received.load(Ordering::Relaxed) / PACE)
 }
 
 /// A redirect stays on the web, carries no account and never leaves HTTPS.
@@ -108,7 +123,7 @@ fn allowed(attempt: &Attempt, allow_http: bool) -> bool {
         && url.password().is_none()
 }
 
-fn run(request: &Request, watch: &impl Watch, abandoned: &AtomicBool) -> Result<Reply, Failure> {
+fn run(request: &Request, watch: &impl Watch, course: &Course) -> Result<Reply, Failure> {
     let allow_http = request.allow_http;
     let mut client = Client::builder()
         .referer(false)
@@ -147,8 +162,10 @@ fn run(request: &Request, watch: &impl Watch, abandoned: &AtomicBool) -> Result<
     let mut chunk = vec![0; 64 * 1024];
     loop {
         watch.received(reply.body.len() as u64, total);
-        // Nobody waits for the rest any more.
-        if abandoned.load(Ordering::Acquire) {
+        course
+            .received
+            .store(reply.body.len() as u64, Ordering::Relaxed);
+        if course.abandoned.load(Ordering::Acquire) {
             return Err(Failure::Cancelled);
         }
         match response.read(&mut chunk).map_err(|_| Failure::Network)? {
@@ -233,6 +250,30 @@ mod tests {
         ask.deadline = Duration::from_millis(500);
         assert_eq!(get(ask, Unwatched).err(), Some(Failure::Network));
         assert!(started.elapsed() < Duration::from_secs(3));
+    }
+
+    #[test]
+    fn a_slow_line_that_moves_outlives_the_deadline_and_a_trickle_does_not() {
+        let url = server(|line, stream| {
+            let part = vec![b'x'; if line.contains("slow") { 24 * 1024 } else { 1 }];
+            let _ = write!(stream, "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n");
+            for _ in 0..12 {
+                if stream.write_all(&part).is_err() {
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(100));
+            }
+        });
+        let ask = |path: &str| Request {
+            limit: 1024 * 1024,
+            deadline: Duration::from_millis(500),
+            ..request(&format!("{url}/{path}"))
+        };
+        let reply = get(ask("slow"), Unwatched).unwrap();
+        assert_eq!(reply.body.len(), 12 * 24 * 1024);
+        let started = Instant::now();
+        assert_eq!(get(ask("trickle"), Unwatched).err(), Some(Failure::Network));
+        assert!(started.elapsed() < Duration::from_millis(1000));
     }
 
     #[test]

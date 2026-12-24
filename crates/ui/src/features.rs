@@ -184,6 +184,17 @@ pub fn NetworkPane(
     let message = RwSignal::new(String::new());
     let scope = move || section.map(|s| s.get()).unwrap_or("all");
     let geodata = crate::geodata_ui::watch(snapshot, working);
+    // Another page can have started the download that is running now.
+    let busy = Memo::new(move |_| working.get() || geodata.with(|d| !d.progress.phase.is_empty()));
+    // What it brings lands in the stored settings. A form nobody touched follows them.
+    let saved = Memo::new(move |_| snapshot.with(|s| s.network.clone()));
+    Effect::new(move |before: Option<NetworkSettings>| {
+        let now = saved.get();
+        if before.is_some_and(|before| draft.with_untracked(|d| *d == before)) {
+            draft.set(now.clone());
+        }
+        now
+    });
 
     let editing_rule = RwSignal::new(None::<usize>);
     let rule_name = RwSignal::new(String::new());
@@ -238,7 +249,7 @@ pub fn NetworkPane(
             working.set(false);
         });
     };
-    view! {<section class="feature-pane network-settings"><details class="page-help"><summary>{move || tr("功能说明")}</summary><p>{move || tr("设置会生成官方 Xray 配置，保存前执行本地配置校验。请先断开连接再修改。")}</p><Show when=full><p class="field-help">{move||tr("完整配置使用自身 DNS 与路由，请在节点完整参数编辑器中修改")}</p></Show></details><fieldset style="border:0;padding:0;margin:0;min-width:0" disabled=move||working.get()||editing_rule.get().is_some()||(routing&&full())>
+    view! {<section class="feature-pane network-settings"><details class="page-help"><summary>{move || tr("功能说明")}</summary><p>{move || tr("设置会生成官方 Xray 配置，保存前执行本地配置校验。请先断开连接再修改。")}</p><Show when=full><p class="field-help">{move||tr("完整配置使用自身 DNS 与路由，请在节点完整参数编辑器中修改")}</p></Show></details><fieldset style="border:0;padding:0;margin:0;min-width:0" disabled=move||busy.get()||editing_rule.get().is_some()||(routing&&full())>
       <Show when=move||!routing><Show when=move || ["all","behavior"].contains(&scope())><TunnelOptions draft=draft capabilities=Signal::derive(move||snapshot.get().capabilities)/></Show><Show when=move || ["all","dns"].contains(&scope())><div class="feature-card"><h4>{move || tr("解析选项")}</h4><div class="form-grid"><label>{move || tr("远程 DNS / DoH")}<input disabled=full prop:value=move||draft.get().dns_server on:input=move|e|draft.update(|s|s.dns_server=event_target_value(&e))/></label><label>{move || tr("直连 DNS（可选）")}<input disabled=full prop:value=move||draft.get().direct_dns_server.unwrap_or_default() on:input=move|e|draft.update(|s|s.direct_dns_server=Some(event_target_value(&e)).filter(|v|!v.trim().is_empty()))/></label><label>{move || tr("DNS 查询策略")}<select disabled=full prop:value=move||draft.get().dns_strategy on:change=move|e|draft.update(|s|s.dns_strategy=event_target_value(&e))><option value="UseIP">"IPv4 + IPv6"</option><option value="UseIPv4">{move || tr("仅 IPv4")}</option><option value="UseIPv6">{move || tr("仅 IPv6")}</option></select></label></div><p class="field-help">{move || tr("支持 IP 或 HTTPS DoH。DNS 请求交给 Xray；代理服务器域名会在接管网络前解析。")}</p></div></Show>
       <Show when=move || ["all","tunnel"].contains(&scope())><div class="feature-card"><h4>{move || tr("基础参数")}</h4>
       <label>{move||tr("连接模式")}<select class="connection-mode" disabled=move||working.get()||active()||draft.get()!=snapshot.get().network||!crate::desktop(&snapshot.get())||snapshot.get().platform.is_empty() prop:value=move||{let _=working.get();snapshot.get().mode} on:change=move|e|{

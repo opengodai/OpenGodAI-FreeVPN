@@ -9,7 +9,8 @@ use std::{
 };
 
 pub const MAX_ASSET: u64 = 32 * 1024 * 1024;
-const MAX_CACHE: u64 = 96 * 1024 * 1024;
+/// The largest import twice: an update stores the new files before it gives up the old ones.
+const MAX_CACHE: u64 = 128 * 1024 * 1024;
 static CACHE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 fn quota(cache: &Path, name: &str, bytes: usize) -> Result<(), String> {
     let mut total = bytes as u64;

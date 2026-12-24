@@ -4,7 +4,7 @@
 
 Onafhankelijk ontwikkeld en onderhouden door één ontwikkelaar: **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Onderdelen van derden behouden hun eigen auteursrechten en licenties.
 
-Ingangsdatum: 2026-12-24
+Ingangsdatum: 2026-12-25
 
 ## Melding en reikwijdte
 

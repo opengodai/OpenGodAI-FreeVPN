@@ -4,9 +4,9 @@
 
 Desarrollado y mantenido de forma independiente por una sola persona: **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Los componentes de terceros conservan sus derechos y licencias.
 
-**OpenGodAI FreeVPN 0.1.19** · [Elegir descarga](README.md)
+**OpenGodAI FreeVPN 0.1.20** · [Elegir descarga](README.md)
 
-Fecha de entrada en vigor: 2026-12-24
+Fecha de entrada en vigor: 2026-12-25
 
 ## 1. Alcance y responsable
 
@@ -26,7 +26,7 @@ La página principal solo lee la latencia local en caché y no contacta periódi
 
 Conectar inicia una verificación de conectividad. Las pruebas de latencia, velocidad e IP contactan servicios de diagnóstico. Nodos, DNS, suscripciones, pruebas Cloudflare, consultas IP proxycheck.io y descargas GitHub pueden recibir IP de origen/salida, hora y contenido solicitado. La conexión automática, reconexión y suscripciones programadas habilitadas generan sus solicitudes. Un nombre de nodo puede resolverse antes del túnel. Con la selección automática elegida y conectada, el cliente contacta periódicamente con el servicio de prueba de Cloudflare a través de un máximo de 32 conexiones de esa suscripción para comparar su latencia. Mientras se usa una conexión, el cliente también contacta periódicamente a través del túnel con el servicio de prueba de Cloudflare y, si no hay respuesta, con GitHub, para confirmar que la línea funciona.
 
-El cliente no incluye anuncios, registros de ejecución, telemetría ni contenido promocional. Los datos públicos de reglas solo se descargan cuando usted importa, actualiza o vuelve a activar reglas propias. La caché almacena esos datos y su verificación, sin historial de navegación o uso. La configuración necesaria, la recuperación de red y las mediciones temporales se procesan en el dispositivo.
+El cliente no incluye anuncios, registros de ejecución, telemetría ni contenido promocional. Los datos públicos de reglas solo se descargan cuando usted importa, actualiza o vuelve a activar reglas propias. Esto ocurre solo sin conexión VPN y directamente desde el servidor indicado en las reglas, que recibe su dirección IP, la hora y el archivo solicitado. La caché almacena esos datos y su verificación, sin historial de navegación o uso. Una configuración completa de un proveedor puede incluir sus propias comprobaciones: durante la conexión, sus líneas contactan periódicamente con la dirección que fijó el proveedor. La configuración necesaria, la recuperación de red y las mediciones temporales se procesan en el dispositivo.
 
 ## 4. Permisos y navegador
 

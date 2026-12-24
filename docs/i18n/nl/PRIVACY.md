@@ -4,9 +4,9 @@
 
 Onafhankelijk ontwikkeld en onderhouden door één ontwikkelaar: **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Onderdelen van derden behouden hun eigen auteursrechten en licenties.
 
-**OpenGodAI FreeVPN 0.1.19** · [Kies je download](README.md)
+**OpenGodAI FreeVPN 0.1.20** · [Kies je download](README.md)
 
-Ingangsdatum: 2026-12-24
+Ingangsdatum: 2026-12-25
 
 ## 1. Reikwijdte en verantwoordelijke
 
@@ -26,7 +26,7 @@ De startpagina leest alleen lokaal gecachte latentie en neemt niet periodiek con
 
 Verbinden start een bereikbaarheidscontrole. Latentie-, snelheids- en IP-diagnoses benaderen testdiensten. Nodes, DNS, abonnementen, Cloudflare-tests, proxycheck.io-opvragingen en GitHub-downloads kunnen bron-/uitgangs-IP, tijd en opgevraagde inhoud ontvangen. Ingeschakelde automatische verbinding, herverbinding en abonnementsschema’s starten de bijbehorende verzoeken; nodenamen kunnen vóór de tunnel worden opgezocht. Als automatische selectie is gekozen en verbonden, neemt de client regelmatig via maximaal 32 verbindingen van dat abonnement contact op met de Cloudflare-testdienst om de latentie te vergelijken. Tijdens het gebruik van een verbinding neemt de client ook regelmatig via de tunnel contact op met de Cloudflare-testdienst, en bij geen antwoord met GitHub, om te controleren of de lijn werkt.
 
-De client bevat geen advertenties, uitvoerlogboeken, telemetrierapportage of promotionele inhoud. Openbare regelgegevens worden alleen gedownload wanneer u eigen regels importeert, bijwerkt of weer aanzet. De cache bewaart deze gegevens en verificatie-informatie, geen browse- of gebruiksgeschiedenis. Configuratie, netwerkherstel en tijdelijke metingen worden lokaal verwerkt.
+De client bevat geen advertenties, uitvoerlogboeken, telemetrierapportage of promotionele inhoud. Openbare regelgegevens worden alleen gedownload wanneer u eigen regels importeert, bijwerkt of weer aanzet. Dit gebeurt alleen zonder verbinding en rechtstreeks bij de server die in de regels staat; die ontvangt uw IP-adres, het tijdstip en het gevraagde bestand. De cache bewaart deze gegevens en verificatie-informatie, geen browse- of gebruiksgeschiedenis. Een volledige configuratie van een aanbieder kan eigen controles bevatten: tijdens de verbinding nemen de lijnen daarvan regelmatig contact op met het adres dat de aanbieder heeft ingesteld. Configuratie, netwerkherstel en tijdelijke metingen worden lokaal verwerkt.
 
 ## 4. Machtigingen en browsergegevens
 

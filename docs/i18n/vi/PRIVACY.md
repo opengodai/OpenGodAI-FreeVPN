@@ -4,9 +4,9 @@
 
 Được phát triển và duy trì độc lập bởi một tác giả duy nhất: **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Các thành phần bên thứ ba giữ nguyên bản quyền và giấy phép riêng.
 
-**OpenGodAI FreeVPN 0.1.19** · [Chọn bản tải xuống](README.md)
+**OpenGodAI FreeVPN 0.1.20** · [Chọn bản tải xuống](README.md)
 
-Ngày có hiệu lực: 2026-12-24
+Ngày có hiệu lực: 2026-12-25
 
 ## 1. Phạm vi và người phụ trách
 
@@ -26,7 +26,7 @@ Trang chính chỉ đọc độ trễ đã lưu tạm trên thiết bị, không
 
 Kết nối sẽ kiểm tra khả năng truy cập. Đo độ trễ, tốc độ và chẩn đoán IP liên hệ dịch vụ kiểm tra. Nút, DNS, đăng ký, kiểm tra Cloudflare, tra cứu IP proxycheck.io và tải GitHub có thể nhận IP nguồn/đầu ra, thời điểm và nội dung yêu cầu. Tự kết nối, kết nối lại và lịch đăng ký đã bật sẽ phát sinh yêu cầu tương ứng; tên nút có thể được phân giải trước khi có đường hầm. Khi đã chọn tự động chọn tuyến và kết nối, ứng dụng định kỳ liên hệ dịch vụ kiểm tra Cloudflare qua tối đa 32 tuyến của đăng ký đó để so sánh độ trễ. Trong khi kết nối được sử dụng, ứng dụng cũng định kỳ liên hệ dịch vụ kiểm tra Cloudflare qua đường hầm, và GitHub nếu không có phản hồi, để xác nhận tuyến hoạt động.
 
-Ứng dụng không có quảng cáo, ghi nhật ký chạy, báo cáo đo từ xa hoặc nội dung quảng bá. Dữ liệu công khai của quy tắc chỉ được tải khi bạn nhập, cập nhật hoặc bật lại quy tắc tùy chỉnh. Bộ nhớ đệm lưu dữ liệu và thông tin xác minh, không lưu lịch sử truy cập hay sử dụng. Cấu hình cần thiết, trạng thái khôi phục mạng và số đo tạm thời được xử lý trên thiết bị.
+Ứng dụng không có quảng cáo, ghi nhật ký chạy, báo cáo đo từ xa hoặc nội dung quảng bá. Dữ liệu công khai của quy tắc chỉ được tải khi bạn nhập, cập nhật hoặc bật lại quy tắc tùy chỉnh. Việc này chỉ diễn ra khi đã ngắt kết nối và kết nối trực tiếp tới máy chủ ghi trong quy tắc; máy chủ đó nhận địa chỉ IP của bạn, thời điểm và tệp được yêu cầu. Bộ nhớ đệm lưu dữ liệu và thông tin xác minh, không lưu lịch sử truy cập hay sử dụng. Cấu hình đầy đủ của nhà cung cấp có thể có phép kiểm tra riêng: trong khi kết nối, các tuyến của nó định kỳ liên hệ địa chỉ do nhà cung cấp đặt. Cấu hình cần thiết, trạng thái khôi phục mạng và số đo tạm thời được xử lý trên thiết bị.
 
 ## 4. Quyền và trình duyệt
 

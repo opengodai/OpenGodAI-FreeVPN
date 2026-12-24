@@ -17,7 +17,7 @@ Les fonctionnalités dépendent de la version installée et du système.
 - Les drapeaux nationaux et régionaux gardent leurs proportions originales. Déplacez l’œuf ou la colombe sans déclencher de connexion.
 - Changez de nœud depuis la zone de notification ; le vert indique que la connexion du nœud actuel a été vérifiée.
 
-## 0.1.19 · 2026-12-24
+## 0.1.20 · 2026-12-25
 
 0.1.20 contient toutes les nouveautés depuis 0.1.18 :
 
@@ -25,18 +25,18 @@ Les fonctionnalités dépendent de la version installée et du système.
 - Sauvegarde et restauration : enregistrez nœuds, abonnements, réglages et règles de routage dans un fichier chiffré par mot de passe, restaurable sur un autre appareil.
 - Statistiques : débit, trafic par ligne, règles appliquées et domaines contactés pendant la session, conservés uniquement en mémoire et effacés à la déconnexion.
 - Règles de routage : ajoutez des régions en connexion directe (Chine continentale, Iran, Russie). Les données géographiques importées peuvent être mises à jour, avec progression et annulation.
-- Sélection automatique : les abonnements par liens utilisent la ligne la plus rapide et l’affichent. Actualisez une fois un abonnement existant pour la voir.
+- Sélection automatique : les abonnements par liens ont une entrée de ce nom dans la liste des nœuds. Choisissez-la pour utiliser la ligne la plus rapide et voir laquelle est utilisée. Un abonnement existant l’affiche après une mise à jour.
 - Connexions plus stables : une ligne qui ne répond plus est signalée, et la connexion se rétablit seule avec la reconnexion ou la sélection automatique.
 - Corrections : mises à jour d’abonnement Android qui échouaient ou ne finissaient pas sur certains réseaux ; coupe-circuit macOS qui ne démarrait pas ; précision numérique perdue à l’export JSON ; ligne choisie qui changeait après une mise à jour d’abonnement.
 - Interface : icône sur fond noir, configuration automatique du fournisseur en tête de liste, erreurs lisibles en neuf langues, réglages et affichage mobile remaniés.
 
 | Système | Paquet |
 | --- | --- |
-| macOS ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-macOS-arm64.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-macOS-arm64.zip) |
-| Android ARM64 | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Android-arm64.apk) |
-| Windows x64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
-| Windows ARM64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
-| Linux x64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Linux-x64.rpm) |
-| Linux ARM64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
+| macOS ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-macOS-arm64.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-macOS-arm64.zip) |
+| Android ARM64 | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-Android-arm64.apk) |
+| Windows x64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
+| Windows ARM64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
+| Linux x64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-Linux-x64.rpm) |
+| Linux ARM64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
 
 [Choisir un téléchargement](README.md) · [Confidentialité](PRIVACY.md) · [Sécurité et vérification](SECURITY.md) · [Sources et licence](https://github.com/opengodai/OpenGodAI-FreeVPN/tree/main)

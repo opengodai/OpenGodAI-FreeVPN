@@ -11009,5 +11009,38 @@
     "Este nodo se conecta a través de otra salida y no puede usarse solo; importe la configuración completa que la contiene",
     "Nút này kết nối qua một đầu ra khác nên không thể dùng riêng; hãy nhập cấu hình đầy đủ có chứa đầu ra đó",
     "이 노드는 다른 아웃바운드를 거쳐 연결되므로 단독으로 쓸 수 없습니다. 해당 아웃바운드가 포함된 전체 구성을 가져오세요"
+  ],
+  [
+    "Android 已收回 VPN 权限，可能启动了其他 VPN。请重新连接。",
+    "Android 已收回 VPN 權限，可能啟動了其他 VPN。請重新連線。",
+    "Android withdrew the VPN permission, perhaps because another VPN was started. Connect again.",
+    "Android a retiré l’autorisation VPN, peut-être parce qu’un autre VPN a démarré. Reconnectez-vous.",
+    "Android hat die VPN-Berechtigung entzogen, vielleicht weil ein anderes VPN gestartet wurde. Bitte neu verbinden.",
+    "Android heeft de VPN-toestemming ingetrokken, mogelijk omdat een andere VPN is gestart. Maak opnieuw verbinding.",
+    "Android retiró el permiso de VPN, quizá porque se inició otra VPN. Vuelva a conectarse.",
+    "Android đã thu hồi quyền VPN, có thể vì một VPN khác vừa được bật. Hãy kết nối lại.",
+    "Android가 VPN 권한을 회수했습니다. 다른 VPN이 시작되었을 수 있습니다. 다시 연결하세요."
+  ],
+  [
+    "VPN 内核已停止，请重新连接。",
+    "VPN 核心已停止，請重新連線。",
+    "The VPN core has stopped. Connect again.",
+    "Le noyau VPN s’est arrêté. Reconnectez-vous.",
+    "Der VPN-Kern wurde beendet. Bitte neu verbinden.",
+    "De VPN-kern is gestopt. Maak opnieuw verbinding.",
+    "El núcleo de la VPN se detuvo. Vuelva a conectarse.",
+    "Lõi VPN đã dừng. Hãy kết nối lại.",
+    "VPN 코어가 중지되었습니다. 다시 연결하세요."
+  ],
+  [
+    "无法保存连接状态，请检查设备的剩余空间。",
+    "無法儲存連線狀態，請檢查裝置的剩餘空間。",
+    "The connection state could not be saved. Check the free space on this device.",
+    "L’état de la connexion n’a pas pu être enregistré. Vérifiez l’espace libre de l’appareil.",
+    "Der Verbindungsstatus konnte nicht gespeichert werden. Bitte den freien Speicher des Geräts prüfen.",
+    "De verbindingsstatus kon niet worden opgeslagen. Controleer de vrije ruimte op dit apparaat.",
+    "No se pudo guardar el estado de la conexión. Compruebe el espacio libre del dispositivo.",
+    "Không lưu được trạng thái kết nối. Hãy kiểm tra dung lượng trống của thiết bị.",
+    "연결 상태를 저장하지 못했습니다. 기기의 남은 공간을 확인하세요."
   ]
 ]

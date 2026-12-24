@@ -26,6 +26,7 @@ class VpnEngineService : VpnService() {
     private var retryCount = 0
     private var lineCheck: ScheduledFuture<*>? = null
     private var silentCount = 0
+    private var silenceShown = false
     @Volatile private var stopRequested = false
     private var activeTicket = 0L
     @Volatile private var serviceStartId = 0
@@ -94,6 +95,7 @@ class VpnEngineService : VpnService() {
 
         retryCount = 0
         silentCount = 0
+        silenceShown = false
         activeName = request.profileName
         if (!PendingStart.whileCurrent(ticket) { EngineState.emit("connecting", profileName = activeName) }) return
         var stage="SESSION"
@@ -166,13 +168,14 @@ class VpnEngineService : VpnService() {
     /**
      * A line can die while the core keeps running. Ask through the tunnel once a minute while the
      * screen is on, and replace only the core when nothing answers twice: the TUN stays open, so
-     * no traffic leaves outside the VPN. Requests wait on their own thread, never on [worker].
+     * no traffic leaves outside the VPN. Without automatic reconnection the person decides, so the
+     * silence is only named. Requests wait on their own thread, never on [worker].
      */
     private fun watchLine() {
         lineCheck?.cancel(false)
         lineCheck = null
         val options = activeRequest?.options ?: return
-        if (!options.optBoolean("autoReconnect", true) && !options.optBoolean("automatic", false)) return
+        val recovers = options.optBoolean("autoReconnect", true) || options.optBoolean("automatic", false)
         val ticket = activeTicket
         val generation = EngineState.generation
         val pause = longArrayOf(60, 60, 120, 300)[minOf(silentCount, 3)]
@@ -182,8 +185,17 @@ class VpnEngineService : VpnService() {
             worker.execute {
                 if (!stopRequested && PendingStart.current(ticket) && tun != null && monitor != null &&
                     EngineState.generation == generation) {
-                    if (silent) { silentCount++; reconnect(renew = true) }
-                    else { if (interactive) silentCount = 0; watchLine() }
+                    if (silent && recovers) { silentCount++; reconnect(renew = true) }
+                    else {
+                        if (interactive && silent != silenceShown) {
+                            silenceShown = silent
+                            PendingStart.whileCurrent(ticket) {
+                                EngineState.emit("connected", if (silent) "E_ANDROID_LINE_SILENT" else null, activeName)
+                            }
+                        }
+                        if (interactive && !silent) silentCount = 0
+                        watchLine()
+                    }
                 }
             }
         }, pause, TimeUnit.SECONDS)
@@ -214,7 +226,7 @@ class VpnEngineService : VpnService() {
         val request = activeRequest
         if (stopRequested || !PendingStart.current(activeTicket) || request == null) { shutdown("disconnected"); return }
         if (!renew && (!request.options.optBoolean("autoReconnect", true) || retryCount >= 8)) {
-            shutdown("error", "The VPN engine stopped. Reconnect or enable Android's always-on VPN blocking.")
+            shutdown("error", "E_ANDROID_STOPPED")
             return
         }
         try { XrayNative.invoke("stopXray") } catch (_: Exception) { }
@@ -233,6 +245,7 @@ class VpnEngineService : VpnService() {
                 if (!PendingStart.whileCurrent(activeTicket) { EngineState.emit("connected",profileName=activeName) }) {
                     shutdown("disconnected"); return@schedule
                 }
+                silenceShown = false
                 watchCore()
             } catch (_: Exception) { reconnect() }
         },delay,TimeUnit.SECONDS)
@@ -266,7 +279,7 @@ class VpnEngineService : VpnService() {
     override fun onRevoke() {
         PendingStart.cancel()
         stopRequested = true
-        worker.execute { shutdown("error", "VPN permission was revoked by Android.") }
+        worker.execute { shutdown("error", "E_ANDROID_REVOKED") }
     }
 
     override fun onDestroy() {

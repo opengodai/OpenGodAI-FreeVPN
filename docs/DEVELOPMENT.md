@@ -22,7 +22,7 @@ Current source navigation uses one Nodes and subscriptions entry under Connectio
 
 The macOS distribution build targets generic ARM64 for Apple Silicon (M1–M5 families), with macOS 13.0 as the minimum required by the bundled core. It does not target the build host's CPU. Local builds and CI share the same entry point and validate every bundled Mach-O executable. Inherited Rust flags are rejected to prevent accidental chip-specific builds. Builds and architecture checks do not replace device testing on each supported generation.
 
-The macOS 0.1.19 distribution uses portable ARM64 packages. Historical 0.1.13 M5-specific downloads remain archived with their original names; their binaries are not relabeled as portable packages.
+The macOS 0.1.20 distribution uses portable ARM64 packages. Historical 0.1.13 M5-specific downloads remain archived with their original names; their binaries are not relabeled as portable packages.
 
 ## Documentation
 

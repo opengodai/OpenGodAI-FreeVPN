@@ -17,7 +17,7 @@ Tính năng phụ thuộc vào phiên bản đã cài và khả năng hỗ trợ
 - Cờ quốc gia và khu vực giữ nguyên tỷ lệ gốc. Kéo trứng hoặc chim bồ câu mà không kích hoạt kết nối.
 - Chuyển nút từ khay hệ thống; màu xanh lá biểu thị kết nối của nút hiện tại đã được xác minh.
 
-## 0.1.19 · 2026-12-24
+## 0.1.20 · 2026-12-25
 
 0.1.20 gồm mọi thay đổi kể từ 0.1.18:
 
@@ -25,18 +25,18 @@ Tính năng phụ thuộc vào phiên bản đã cài và khả năng hỗ trợ
 - Sao lưu và khôi phục: lưu nút, đăng ký, cài đặt và quy tắc định tuyến vào một tệp mã hóa bằng mật khẩu và khôi phục trên thiết bị khác.
 - Thống kê: tốc độ, lưu lượng theo đường truyền, quy tắc được áp dụng và tên miền đã truy cập trong phiên hiện tại, chỉ nằm trong bộ nhớ và bị xóa khi ngắt kết nối.
 - Quy tắc định tuyến: thêm khu vực kết nối trực tiếp (Trung Quốc đại lục, Iran, Nga). Dữ liệu địa lý đã nhập có thể cập nhật, có tiến độ tải và nút hủy.
-- Tự động chọn tuyến: đăng ký dạng liên kết dùng tuyến có độ trễ thấp nhất và hiển thị tuyến đang dùng. Hãy cập nhật đăng ký hiện có một lần để thấy mục này.
+- Tự động chọn tuyến: đăng ký dạng liên kết có một mục cùng tên trong danh sách nút. Chọn mục này để dùng tuyến có độ trễ thấp nhất và xem tuyến đang dùng. Đăng ký hiện có sẽ hiển thị mục này sau một lần cập nhật.
 - Kết nối ổn định hơn: ứng dụng báo khi tuyến không phản hồi và tự khôi phục nếu bật tự động kết nối lại hoặc tự động chọn tuyến.
 - Đã sửa: trên Android, cập nhật đăng ký bị lỗi hoặc không bao giờ kết thúc ở một số mạng; ngắt mạng an toàn trên macOS không khởi động được; mất độ chính xác số khi xuất JSON; tuyến đã chọn bị đổi sau khi cập nhật đăng ký.
 - Giao diện: biểu tượng nền đen, cấu hình tự động của nhà cung cấp đứng đầu danh sách nút, thông báo lỗi dễ hiểu bằng chín ngôn ngữ, sắp xếp lại cài đặt và bố cục điện thoại.
 
 | Hệ điều hành | Gói cài đặt |
 | --- | --- |
-| macOS ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-macOS-arm64.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-macOS-arm64.zip) |
-| Android ARM64 | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Android-arm64.apk) |
-| Windows x64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
-| Windows ARM64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
-| Linux x64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Linux-x64.rpm) |
-| Linux ARM64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.19/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
+| macOS ARM64 | [DMG](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-macOS-arm64.dmg) · [ZIP](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-macOS-arm64.zip) |
+| Android ARM64 | [APK](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-Android-arm64.apk) |
+| Windows x64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-Windows-x64-setup.exe) |
+| Windows ARM64 | [EXE](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-Windows-arm64-setup.exe) |
+| Linux x64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-Linux-x64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-Linux-x64.rpm) |
+| Linux ARM64 | [DEB](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-Linux-arm64.deb) · [RPM](https://github.com/opengodai/OpenGodAI-FreeVPN/releases/download/v0.1.20/OpenGodAI-FreeVPN-Linux-arm64.rpm) |
 
 [Chọn bản tải xuống](README.md) · [Chính sách quyền riêng tư](PRIVACY.md) · [Bảo mật và xác minh](SECURITY.md) · [Mã nguồn và giấy phép](https://github.com/opengodai/OpenGodAI-FreeVPN/tree/main)

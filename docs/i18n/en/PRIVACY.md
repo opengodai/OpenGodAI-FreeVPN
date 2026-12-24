@@ -4,9 +4,9 @@
 
 Independently developed and maintained by **[OpenGodAI (@opengodai)](https://github.com/opengodai)** as a sole developer. Third-party components retain their own copyrights and licenses.
 
-**OpenGodAI FreeVPN 0.1.19** · [Choose your download](README.md)
+**OpenGodAI FreeVPN 0.1.20** · [Choose your download](README.md)
 
-Effective date: 2026-12-24
+Effective date: 2026-12-25
 
 ## 1. Scope and responsible developer
 
@@ -26,7 +26,7 @@ The home page reads cached on-device latency only and does not periodically cont
 
 Connecting triggers connectivity verification. Latency, speed and IP diagnostics contact test services when used. Nodes, DNS resolvers, subscription providers, Cloudflare tests, proxycheck.io IP lookups and GitHub downloads may receive source or exit IPs, request times and requested content. Enabled auto-connect, reconnection and subscription schedules trigger their corresponding requests. Node names may be resolved before the tunnel starts. With automatic selection chosen and connected, the client regularly contacts the Cloudflare test service through up to 32 lines of that subscription to compare their latency. While a connection is in use, the client also regularly contacts the Cloudflare test service through the tunnel, and GitHub if there is no answer, to confirm that the line works.
 
-The client includes no advertisements, runtime log recording, telemetry reporting or promotional content. The public rule data named by custom rules is downloaded only when you import, update or switch on those rules. The rule cache stores public datasets and source-verification information, not browsing or usage history. Necessary configuration, network-recovery state and short-lived measurements are processed on device.
+The client includes no advertisements, runtime log recording, telemetry reporting or promotional content. The public rule data named by custom rules is downloaded only when you import, update or switch on those rules. This happens only while you are disconnected and goes directly to the server named in the rules, which receives your IP address, the time and the file requested. The rule cache stores public datasets and source-verification information, not browsing or usage history. A complete configuration from a provider can contain checks of its own: while you are connected, its lines regularly contact the address the provider set. Necessary configuration, network-recovery state and short-lived measurements are processed on device.
 
 ## 4. Permissions and browser data
 

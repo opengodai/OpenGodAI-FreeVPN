@@ -178,3 +178,12 @@ Use test-only roots, loopback fixtures and disposable emulators. Stop each faile
 - Removed: four superseded style sheets, unused style rules and 202 unused translations.
 - Finding: a first list of 41 regions passed every unit test but the official core refused 38 of them, because its geodata has no such entries. The list now holds only covered regions and a core test runs all of them.
 - Remaining limits: no physical phone, native Windows or Linux run. Settings backup, a choice of final exit and geodata progress are not implemented.
+
+### 2026-12-25 0.1.20: final exit, encrypted backup, routing data progress
+
+- Input: the owner asked for a backup of settings, a choice of the final exit and download progress for routing data, a black background for the logo, a release for all platforms as 0.1.20, and the switch of this Mac to it with automatic reconnection on. The Go tools stay Go. A provider's complete configuration comes first in the default node order.
+- Decisions: the exit takes the place of `proxy` and dials through the first hop; there is no fallback. A backup is one compressed and encrypted file; a restore replaces everything or nothing. Rules without their data stay on, because switching them off would route differently. Starting at login and connecting at the start are never taken from a file.
+- Found on the way: updating a subscription on Android failed or never ended because the certificate check downloaded revocation lists inside the handshake. The published 0.1.18 reproduces it on an emulator. The check is now our own class without network access.
+- Found by the emulator tests: since the statistics page, DNS blocking had no effect on Android, because each rule carries a counting field the service did not expect. Several emulator tests still described the interface of 0.1.18; they were corrected.
+- Found in the core: with Vision on both hops, downloads through the local proxy port arrive damaged on Linux and Android. A mask on that entrance avoids it. See docs/ENGINEERING.md.
+- Outage: this Mac lost its network again on 2026-12-25 from about 00:28 until the owner reconnected at 00:56, with the tunnel shown as connected. It is the case the check for silent lines in 0.1.20 is for; 0.1.18 has no such check.

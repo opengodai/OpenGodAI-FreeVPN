@@ -731,6 +731,37 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
             ),
             json!([0, "地理数据已是最新"])
         );
+        // The page is left while the data arrives. Opened again, it still follows the download,
+        // and the buttons to save come back when it ends.
+        press(c, session, "更新地理数据");
+        eval(
+            c,
+            session,
+            "(()=>{Object.assign(fixture.geodata.progress,{phase:'download',file:1,files:1,received:1048576,total:4194304,bytesPerSecond:0});return true})()",
+        );
+        click(c, session, "连接");
+        click(c, session, "设置");
+        click(c, session, "分流规则");
+        let seen = "[document.querySelector('.geodata-transfer [role=status]')?.textContent??'',document.querySelector('.network-settings fieldset').disabled,getComputedStyle(document.querySelector('.network-settings .sticky-actions')).visibility]";
+        for (received, text) in [("2097152", "2.0 MB"), ("3145728", "3.0 MB")] {
+            eval(
+                c,
+                session,
+                &format!("(()=>{{fixture.geodata.progress.received={received};return true}})()"),
+            );
+            std::thread::sleep(Duration::from_millis(1500));
+            assert_eq!(
+                eval(c, session, seen),
+                json!([format!("正在下载 1/1 · {text} / 4.0 MB"), true, "hidden"])
+            );
+        }
+        eval(
+            c,
+            session,
+            "(()=>{fixture.geodata.progress.phase='';fixture.finishDownload();return true})()",
+        );
+        std::thread::sleep(Duration::from_millis(1500));
+        assert_eq!(eval(c, session, seen), json!(["", false, "visible"]));
         // Without the file nothing connects. Only the person switches the rule off.
         let button = "[...document.querySelectorAll('.geodata-card button')].map(b=>b.textContent)";
         assert_eq!(eval(c, session, button), json!(["更新地理数据"]));

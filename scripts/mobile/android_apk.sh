@@ -17,7 +17,9 @@ scripts/native/fetch_libxray.sh android
 mkdir -p src-tauri/gen/android/app/src/main/assets/xray
 cp artifacts/core/geoip.dat artifacts/core/geosite.dat src-tauri/gen/android/app/src/main/assets/xray/
 cp crates/ui/src/translations.json src-tauri/gen/android/app/src/main/assets/i18n.json
-# Preserve distribution licenses inside the APK as well as beside the release.
+# Preserve distribution licenses inside the APK as well as beside the release. The folder outlives
+# a build, so a notice that left the source tree has to leave it as well.
+rm -rf src-tauri/gen/android/app/src/main/assets/legal
 mkdir -p src-tauri/gen/android/app/src/main/assets/legal
 cp LICENSE NOTICE COPYRIGHT AUTHORS.md TERMS.md PRIVACY.md SECURITY.md src-tauri/gen/android/app/src/main/assets/legal/
 ditto legal src-tauri/gen/android/app/src/main/assets/legal/notices

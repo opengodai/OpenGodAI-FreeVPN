@@ -190,7 +190,7 @@ fn download_response(
         allow_insecure: options.allow_insecure,
         allow_http: true,
         limit: MAX_TEXT,
-        silence: Duration::from_secs(20),
+        silence: Duration::from_secs(25),
         deadline: DEADLINE,
     };
     let reply = transfer::get(request, transfer::Unwatched).map_err(|failure| match failure {

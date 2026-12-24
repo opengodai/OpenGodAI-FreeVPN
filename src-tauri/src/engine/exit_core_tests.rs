@@ -403,12 +403,12 @@ fn official_core_moves_the_way_to_the_exit_with_the_automatic_selection() {
 fn official_xray_accepts_the_final_exit_in_every_mode() {
     let (_folder, mut engine) = offline_engine("exit-modes");
     engine.core = core_path();
-    let key = "i3hKV_lR2H01gNw7n4eaPS7zO33usyM5gyZI1W9ZU3o";
+    let pbk = "i3hKV_lR2H01gNw7n4eaPS7zO33usyM5gyZI1W9ZU3o";
     let host = "exit.example.com:443";
     let vless = |rest: &str| format!("vless://{ID}@{host}?encryption=none&{rest}");
     let split = "extra=%7B%22downloadSettings%22%3A%7B%22address%22%3A%22down.example.com%22%2C%22port%22%3A443%2C%22network%22%3A%22xhttp%22%2C%22security%22%3A%22tls%22%2C%22tlsSettings%22%3A%7B%22serverName%22%3A%22down.example.com%22%7D%2C%22xhttpSettings%22%3A%7B%22path%22%3A%22%2Fx%22%7D%7D%7D";
     let exits = [
-        vless(&format!("type=tcp&security=reality&sni=www.example.com&fp=chrome&pbk={key}&sid=0123abcd&flow=xtls-rprx-vision#reality")),
+        vless(&format!("type=tcp&security=reality&sni=www.example.com&fp=chrome&pbk={pbk}&sid=0123abcd&flow=xtls-rprx-vision#reality")),
         vless("type=tcp&security=tls&sni=www.example.com&flow=xtls-rprx-vision#tls"),
         vless("type=xhttp&security=tls&alpn=h2&path=%2Fx#h2"),
         vless("type=xhttp&security=tls&alpn=h3&path=%2Fx&mode=packet-up#h3"),
@@ -426,7 +426,7 @@ fn official_xray_accepts_the_final_exit_in_every_mode() {
     import(&mut engine, "far", &exits);
     let line = |host: u8, name: &str| {
         format!(
-            "vless://{ID}@203.0.113.{host}:443?encryption=none&type=tcp&security=reality&sni=www.example.com&fp=chrome&pbk={key}&sid=0123abcd&flow=xtls-rprx-vision#{name}"
+            "vless://{ID}@203.0.113.{host}:443?encryption=none&type=tcp&security=reality&sni=www.example.com&fp=chrome&pbk={pbk}&sid=0123abcd&flow=xtls-rprx-vision#{name}"
         )
     };
     import(&mut engine, "sub", &[line(1, "one"), line(2, "two")]);

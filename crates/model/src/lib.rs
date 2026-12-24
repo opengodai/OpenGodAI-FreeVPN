@@ -68,6 +68,58 @@ pub struct Snapshot {
     pub network: NetworkSettings,
 }
 
+impl Snapshot {
+    /// The guard keeps the network closed: after a crash, or while the line comes back. Only the
+    /// person releases it. Choosing another node or another exit must not do that on the way.
+    pub fn held(&self) -> bool {
+        let interrupted = self.mode == "tun" && self.network.kill_switch && self.recovery_pending;
+        match self.state.as_str() {
+            "blocked" | "reconnecting" => self.guard_active || self.network.kill_switch,
+            "disconnected" | "error" => interrupted,
+            _ => false,
+        }
+    }
+}
+
+#[cfg(test)]
+mod guard_tests {
+    use super::*;
+    #[test]
+    fn the_guard_is_held_after_a_crash_and_while_the_line_comes_back() {
+        let of = |state: &str, guard: bool, pending: bool, wanted: bool| Snapshot {
+            state: state.into(),
+            guard_active: guard,
+            recovery_pending: pending,
+            network: NetworkSettings {
+                kill_switch: wanted,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        for held in [
+            of("blocked", true, false, true),
+            of("reconnecting", true, false, true),
+            of("blocked", true, false, false),
+            of("error", false, true, true),
+            of("disconnected", false, true, true),
+        ] {
+            assert!(held.held(), "{}", held.state);
+        }
+        for free in [
+            of("connected", true, true, true),
+            of("connecting", true, true, true),
+            of("disconnected", false, false, true),
+            of("error", false, true, false),
+            of("reconnecting", false, false, false),
+        ] {
+            assert!(!free.held(), "{}", free.state);
+        }
+        let mut proxy = of("error", false, true, true);
+        proxy.mode = "socks".into();
+        assert!(!proxy.held());
+    }
+}
+
 impl Default for Snapshot {
     fn default() -> Self {
         Self {

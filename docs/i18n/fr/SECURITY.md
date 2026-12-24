@@ -4,7 +4,7 @@
 
 Développé et maintenu de manière indépendante par une seule personne, **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Les composants tiers conservent leurs droits et licences.
 
-Date d’entrée en vigueur: 2026-12-24
+Date d’entrée en vigueur: 2026-12-25
 
 ## Signalement et portée
 

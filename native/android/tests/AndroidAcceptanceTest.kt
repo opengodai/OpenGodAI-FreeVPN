@@ -85,8 +85,7 @@ class AndroidAcceptanceTest {
         assertFalse("UI must not load the protocol runtime",java.io.File("/proc/self/maps").readText().contains("libgojni.so"))
         val uri=android.net.Uri.parse("content://${context.packageName}.vpn.control/runtime")
         val config=JSONObject().put("outbounds",org.json.JSONArray().put(JSONObject()
-            .put("protocol","socks").put("settings",JSONObject().put("servers",org.json.JSONArray()
-                .put(JSONObject().put("address","192.0.2.2").put("port",1080))))))
+            .put("protocol","socks").put("settings",JSONObject().put("address","192.0.2.2").put("port",1080))))
             .put("remarks","x".repeat(1200000))
         val payload=JSONObject().put("config",config.toString()).put("name","PipeFixture").put("options",JSONObject()).toString().toByteArray()
         fun send(method:String,order:Long,fd:android.os.ParcelFileDescriptor?=null):android.os.Bundle = context.contentResolver.call(uri,method,null,
@@ -99,7 +98,7 @@ class AndroidAcceptanceTest {
                 val writing=executor.submit { android.os.ParcelFileDescriptor.AutoCloseOutputStream(full[1]).use { it.write(payload) } }
                 val checked=send("validate",0,full[0])
                 writing.get(10,TimeUnit.SECONDS)
-                assertFalse(checked.toString(),checked.containsKey("error"))
+                assertNull(checked.getString("error"))
             } finally { full.forEach { try { it.close() } catch(_:Exception){} } }
             // Stop must supersede a Start already waiting for the rest of its request.
             val delayed=android.os.ParcelFileDescriptor.createPipe()
@@ -107,7 +106,7 @@ class AndroidAcceptanceTest {
                 val order=android.os.SystemClock.elapsedRealtimeNanos()
                 val pending=executor.submit<android.os.Bundle> { send("start",order,delayed[0]) }
                 Thread.sleep(300)
-                assertFalse(send("stop",order+1).containsKey("error"))
+                assertNull(send("stop",order+1).getString("error"))
                 android.os.ParcelFileDescriptor.AutoCloseOutputStream(delayed[1]).use { it.write(payload) }
                 assertEquals("E_ANDROID_SUPERSEDED",pending.get(10,TimeUnit.SECONDS).getString("error"))
                 assertEquals("disconnected",nativeState().getString("state"))
@@ -581,7 +580,7 @@ class AndroidAcceptanceTest {
             if(failure.isNotEmpty()) return@repeat
             Thread.sleep(100)
         }
-        assertTrue("Failure must be short and include a code: $failure",Regex("^E[A-Z0-9_]+$").matches(failure))
+        assertTrue("Failure must be short and readable: $failure",failure.length in 4..120&&!Regex("^E[A-Z0-9_]+$").matches(failure))
         assertFalse(failure.contains("unsupported-fixture"))
         Thread.sleep(3500) // Let Android's clipboard preview dismiss before the product screenshot.
         androidx.test.uiautomator.UiDevice.getInstance(instrument).takeScreenshot(java.io.File(context.getExternalFilesDir(null),"centered-import-failure.png"))
@@ -677,13 +676,14 @@ class AndroidAcceptanceTest {
             const workspace=document.querySelector('.workspace'), help=document.querySelector('.connection-resources .menu-value'), title=document.querySelector('.workspace-heading h2');
             const a=luminance(style(help).color),b=luminance(style(workspace).backgroundColor);
             const nav=[...document.querySelectorAll('.rail button')].filter(e=>e.getClientRects().length&&style(e).display!=='none');
-            return {contrast:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),distinct:style(help).color!==style(title).color,bodyFamily:style(document.body).fontFamily,numberFamily:style(document.querySelector('.ambient-metrics strong')).fontFamily,navCount:nav.length,targets:nav.every(e=>{const r=e.getBoundingClientRect();return r.width>=48&&r.height>=48}),gestureClearance:Math.min(...nav.map(e=>innerHeight-e.getBoundingClientRect().bottom)),logo:document.querySelector('.brand-image').getAttribute('src')};
+            return {contrast:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),distinct:style(help).color!==style(title).color,bodyFamily:style(document.body).fontFamily,numbers:style(document.querySelector('.ambient-metrics strong')).fontVariantNumeric,navCount:nav.length,targets:nav.every(e=>{const r=e.getBoundingClientRect();return r.width>=48&&r.height>=48}),gestureClearance:Math.min(...nav.map(e=>innerHeight-e.getBoundingClientRect().bottom)),logo:document.querySelector('.brand-image').getAttribute('src')};
         })())""")).nextValue().toString())
         assertTrue(checks.toString(),checks.getDouble("contrast")>=4.5)
         assertTrue(checks.toString(),checks.getBoolean("distinct"))
         assertFalse(checks.toString(),checks.getString("bodyFamily").contains("monospace"))
-        assertTrue(checks.toString(),checks.getString("numberFamily").contains("monospace"))
-        assertEquals(3,checks.getInt("navCount"))
+        // Digits of one width, so that a changing speed does not shake the line.
+        assertEquals("tabular-nums",checks.getString("numbers"))
+        assertEquals(4,checks.getInt("navCount"))
         assertTrue(checks.toString(),checks.getBoolean("targets"))
         assertTrue(checks.toString(),checks.getDouble("gestureClearance")>=20)
         assertEquals("/brand-dove-transparent.png",checks.getString("logo"))
@@ -728,7 +728,7 @@ class AndroidAcceptanceTest {
         val metrics = eval("JSON.stringify({width:innerWidth,scroll:document.documentElement.scrollWidth,buttons:[...document.querySelectorAll('.rail button')].filter(e=>e.getClientRects().length&&getComputedStyle(e).display!=='none').length,rail:document.querySelector('.rail').getBoundingClientRect().width})")
         val dimensions = JSONObject(JSONTokener(metrics).nextValue() as String)
         assertTrue(dimensions.toString(), dimensions.getInt("scroll") <= dimensions.getInt("width"))
-        assertEquals(3, dimensions.getInt("buttons"))
+        assertEquals(4, dimensions.getInt("buttons"))
         assertTrue(dimensions.toString(),dimensions.getDouble("rail")>250)
         // Real HTTP subscription server in the emulator; never contact a real node.
         val listener=java.net.ServerSocket(0,4,java.net.InetAddress.getByName("127.0.0.1"))
@@ -838,11 +838,13 @@ class AndroidAcceptanceTest {
                 .put("rules", org.json.JSONArray().put(JSONObject().put("name", "DNS fixture")
                     .put("domains", org.json.JSONArray().put("full:ads.example.invalid"))
                     .put("action", "block").put("enabled", true)))
-            assertTrue(rpc("save_network", JSONObject().put("settings", settings)).optBoolean("ok"))
+            val saved = rpc("save_network", JSONObject().put("settings", settings))
+            assertTrue(saved.optString("error"), saved.optBoolean("ok"))
             begin("connect")
             val device = androidx.test.uiautomator.UiDevice.getInstance(instrument)
             device.wait(androidx.test.uiautomator.Until.findObject(androidx.test.uiautomator.By.res("android","button1")),6000)?.click()
-            assertTrue(result("connect").optBoolean("ok"))
+            val connected = result("connect")
+            assertTrue(connected.optString("error"), connected.optBoolean("ok"))
             var state = JSONObject()
             for (attempt in 0 until 30) {
                 state = rpc("get_snapshot").getJSONObject("value")
@@ -938,6 +940,53 @@ class AndroidAcceptanceTest {
             next(target,client)
         }
         override fun close()=listener.close()
+    }
+    /** A server that accepts and never answers. Without automatic reconnection the app says so and stays connected. */
+    @Test fun releaseSilentLineIsNamed() {
+        val context=instrument.targetContext
+        val device=androidx.test.uiautomator.UiDevice.getInstance(instrument)
+        assertEquals("1",device.executeShellCommand("getprop ro.kernel.qemu").trim())
+        context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName)!!)
+        Thread.sleep(3000)
+        val before=rpc("get_snapshot").getJSONObject("value")
+        assertEquals("disconnected",before.getString("state"))
+        assertFalse(before.getJSONObject("network").getBoolean("autoReconnect"))
+        val old=before.optString("selectedId","")
+        val listener=java.net.ServerSocket(0,50,java.net.InetAddress.getByName("127.0.0.1"))
+        val held=java.util.concurrent.CopyOnWriteArrayList<java.net.Socket>()
+        Thread { while(!listener.isClosed)try{held.add(listener.accept())}catch(_:Exception){} }.start()
+        var id:String?=null
+        try {
+            val config="""{"protocol":"socks","settings":{"servers":[{"address":"127.0.0.1","port":${listener.localPort}}]}}"""
+            val imported=rpc("import_config",JSONObject().put("configJson",config).put("name","SilentFixture"))
+            assertTrue(imported.optString("error"),imported.optBoolean("ok"))
+            val rows=imported.getJSONObject("value").getJSONArray("profiles")
+            id=rows.getJSONObject(rows.length()-1).getString("id")
+            assertTrue(rpc("select_profile",JSONObject().put("id",id)).optBoolean("ok"))
+            begin("connect")
+            device.wait(androidx.test.uiautomator.Until.findObject(androidx.test.uiautomator.By.res("android","button1")),4000)?.click()
+            val connected=result("connect");assertTrue(connected.optString("error"),connected.optBoolean("ok"))
+            var state=JSONObject()
+            // One minute until the first question, then two rounds of two services.
+            for(attempt in 0 until 90) {
+                device.wakeUp()
+                state=rpc("get_snapshot").getJSONObject("value")
+                if(!state.isNull("error"))break
+                Thread.sleep(2000)
+            }
+            assertEquals("E_ANDROID_LINE_SILENT",state.optString("error"))
+            assertEquals("connected",state.optString("state"))
+            navigate("连接")
+            Thread.sleep(1500)
+            val shown=JSONTokener(eval("document.querySelector('.error-banner')?.textContent||''")).nextValue().toString()
+            assertTrue(shown,shown.contains("没有响应")||shown.contains("not responding"))
+        } finally {
+            rpc("disconnect")
+            for(attempt in 0 until 20){if(rpc("get_snapshot").getJSONObject("value").optString("state")=="disconnected")break;Thread.sleep(150)}
+            if(id!=null)rpc("remove_profile",JSONObject().put("id",id))
+            if(old.isNotEmpty()&&old!="null")rpc("select_profile",JSONObject().put("id",old))
+            listener.close();held.forEach{it.close()}
+        }
     }
     /** Traffic reaches the exit only by way of the selected node, which also looks up the exit's name. */
     @Test fun releaseFinalExitThroughTheSelectedNode() {

@@ -451,6 +451,81 @@ mod tests {
     }
 
     #[test]
+    fn a_pair_that_cannot_work_is_refused_when_it_is_chosen() {
+        let (root, mut engine) = engine("pair");
+        let proxy = json!({"tag":"Proxy","protocol":"http","settings":{"servers":[{"address":"203.0.113.3","port":8080}]}});
+        let mut far = node("Far", "exit.example.invalid");
+        far["streamSettings"] = json!({"network":"xhttp","security":"tls","tlsSettings":{"alpn":["h3"]},"xhttpSettings":{"path":"/"}});
+        let lines =
+            json!({"outbounds":[proxy,node("A","203.0.113.1"),node("B","203.0.113.2"),far]});
+        engine
+            .import_subscription(&lines.to_string(), "Group", "sub")
+            .unwrap();
+        let (near, far) = (id(&engine, "Proxy"), id(&engine, "Far"));
+        engine.select(&near).unwrap();
+        engine.error = Some(GONE.into());
+        assert_eq!(engine.set_final_exit(Some(&far)).unwrap_err(), UNFIT);
+        assert!(engine.store.exit.is_none());
+        // A pool that starts with such a line leads there through the other lines.
+        engine.select("sub-auto").unwrap();
+        assert_ne!(engine.set_final_exit(Some(&far)), Err(UNFIT.into()));
+        choose(&mut engine, "Far");
+        let lines = engine.route(false).unwrap().1;
+        let names: Vec<&str> = lines.iter().map(|(_, name)| name.as_str()).collect();
+        assert_eq!(names, ["A", "B"]);
+        // Turning the exit off answers the message that asked for it.
+        engine.set_final_exit(None).unwrap();
+        assert!(engine.snapshot().error.is_none());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_name_that_two_lines_shared_is_not_followed_and_the_exit_is_no_substitute() {
+        let (root, mut engine) = engine("shared");
+        let import = |engine: &mut Engine, lines: Value| {
+            let source = json!({"outbounds":lines}).to_string();
+            engine.import_subscription(&source, "Group", "sub").unwrap();
+        };
+        let (a, b) = (node("HK", "203.0.113.10"), node("HK", "203.0.113.11"));
+        import(&mut engine, json!([node("Near", "203.0.113.1"), a, b]));
+        let of = |engine: &Engine, address: &str| {
+            let mut nodes = engine.store.profiles.iter();
+            let node = nodes.find(|p| p.outbound.to_string().contains(address));
+            node.unwrap().summary.id.clone()
+        };
+        let near = id(&engine, "Near");
+        engine.select(&near).unwrap();
+        let far = of(&engine, "203.0.113.11");
+        engine.store.exit = Some(Exit::to(engine.store.node(&far).unwrap()));
+        // The provider drops the chosen one of the two. The other one is not a successor.
+        import(
+            &mut engine,
+            json!([node("Near", "203.0.113.1"), node("HK", "203.0.113.10")]),
+        );
+        assert!(!engine.snapshot().final_exit.unwrap().available);
+        assert_eq!(engine.route(false).unwrap_err(), GONE);
+
+        // The selected node goes. Another line takes its place in front of the exit.
+        let lines = json!([
+            node("Far", "203.0.113.2"),
+            node("Other", "203.0.113.3"),
+            node("Near", "203.0.113.1")
+        ]);
+        import(&mut engine, lines);
+        let near = id(&engine, "Near");
+        engine.select(&near).unwrap();
+        choose(&mut engine, "Far");
+        engine.remove(&near).unwrap();
+        let other = id(&engine, "Other");
+        assert_eq!(engine.store.selected.as_deref(), Some(other.as_str()));
+        assert!(engine.snapshot().final_exit.unwrap().behind);
+        engine.remove(&other).unwrap();
+        let far = id(&engine, "Far");
+        assert_eq!(engine.store.selected.as_deref(), Some(far.as_str()));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn only_a_single_node_without_a_chain_of_its_own_can_be_the_exit() {
         let (root, mut engine) = engine("unfit");
         engine

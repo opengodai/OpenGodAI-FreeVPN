@@ -229,6 +229,9 @@ class VpnPlugin(initialActivity: Activity) : Plugin(initialActivity) {
         }
         val rows=JSONObject(config).optJSONArray("outbounds")?:return false
         for(i in 0 until rows.length()){
+            // The final exit is dialled by the first hop, never by this phone.
+            val dialer=rows.getJSONObject(i).optJSONObject("streamSettings")?.optJSONObject("sockopt")?.optString("dialerProxy")
+            if(dialer=="first-hop")continue
             val settings=rows.getJSONObject(i).optJSONObject("settings")?:continue
             if(local(settings.optString("address")))return true
             for(key in listOf("vnext","servers")){

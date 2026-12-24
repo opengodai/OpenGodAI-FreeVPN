@@ -137,9 +137,13 @@ pub async fn measure(
     id: String,
     cancelled: impl Fn() -> bool,
 ) -> NodeProbe {
+    // The running connection measures the selected node, unless an exit stands behind it: then
+    // it measures both hops, and the node is dialled alone like every other.
     let active = engine.lock().ok().is_some_and(|mut e| {
         let snapshot = e.snapshot();
-        snapshot.state == "connected" && snapshot.selected_id.as_deref() == Some(id.as_str())
+        snapshot.state == "connected"
+            && snapshot.selected_id.as_deref() == Some(id.as_str())
+            && !snapshot.final_exit.is_some_and(|exit| exit.behind)
     });
     if active && !cancelled() {
         match crate::diagnostics::latency(engine.clone()).await {

@@ -118,8 +118,9 @@ internal object XrayNative {
             } ?: return false
         val tags = first.optJSONArray("inboundTag") ?: return false
         val appTags = (0 until tags.length()).map { tags.optString(it) }.toSet()
+        // Any other condition would leave lookups out of this rule. The webhook only counts.
         return first.optString("type") == "field" &&
-            first.keys().asSequence().all { it in setOf("type", "inboundTag", "port", "outboundTag") } &&
+            first.keys().asSequence().all { it in setOf("type", "inboundTag", "port", "outboundTag", "webhook") } &&
             first.optString("port") == "53" && first.optString("outboundTag") == "dns-out" &&
             appTags == setOf("vpn-in", "proxy-in")
     }

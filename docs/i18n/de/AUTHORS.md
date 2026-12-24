@@ -6,7 +6,7 @@ Von **[OpenGodAI (@opengodai)](https://github.com/opengodai)** als einzelnem Ent
 
 © 2026 OpenGodAI
 
-Gültig ab: 2026-12-24
+Gültig ab: 2026-12-25
 
 ## Unabhängige Entwicklung
 

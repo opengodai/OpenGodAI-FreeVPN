@@ -6,7 +6,7 @@ Independently developed and maintained by **[OpenGodAI (@opengodai)](https://git
 
 © 2026 OpenGodAI
 
-Effective date: 2026-12-24
+Effective date: 2026-12-25
 
 ## Independent development and scope
 

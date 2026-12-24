@@ -132,7 +132,7 @@ fn stored(root: &Path) -> Result<Stored, Box<dyn std::error::Error>> {
     let network_record = crate::secure_store::read(root, "network.json", 32 * 1024 * 1024)?;
     let mut network = if let Some(record) = &network_record {
         let settings = load_network(&record.bytes, std::env::consts::OS)?;
-        crate::network::validate(&settings)?;
+        crate::network::validate_stored(&settings)?;
         settings
     } else {
         NetworkSettings::default()
@@ -299,7 +299,7 @@ impl Engine {
             return Err("E_RECOVERY_PENDING".into());
         }
         let (store, unusable) = profiles::restored(nodes)?;
-        crate::network::validate(&network)?;
+        crate::network::validate_stored(&network)?;
         let transaction =
             crate::storage::Transaction::begin_all(&self.root).map_err(|_| "无法准备恢复备份")?;
         let before = self.store.clone();
@@ -415,12 +415,29 @@ impl Engine {
         // The core judges a new chain now, not when a connection starts. Turning the exit off
         // always works.
         if self.store.exit.is_some() {
-            if let Err(error) = self.check_route(&self.network) {
+            let selected = self.store.selected.as_deref();
+            let fits = match selected.and_then(|id| self.store.node(id)) {
+                Some(entry) => self.store.exit_behind(entry).map(|_| ()),
+                None => Ok(()),
+            };
+            if let Err(error) = fits.and_then(|()| self.check_route(&self.network)) {
                 self.store.exit = previous;
                 return Err(error);
             }
         }
-        self.persist()
+        self.persist()?;
+        // An error of the former choice says nothing about this one.
+        (self.state, self.error) = ("disconnected".into(), None);
+        Ok(())
+    }
+    /// `settings` without the switched-on rules whose data is not on this device. They must not
+    /// count against a node or another setting. A connection keeps them and is refused.
+    fn judging(&self, settings: &NetworkSettings) -> NetworkSettings {
+        let mut settings = settings.clone();
+        for index in crate::routing_assets::waiting(&self.root, &settings) {
+            settings.rules[index].enabled = false;
+        }
+        settings
     }
     /// What the selected node, the exit and these settings would run. No node, nothing to run.
     fn check_route(&self, settings: &NetworkSettings) -> Result<(), String> {
@@ -430,7 +447,8 @@ impl Engine {
         };
         // A lost exit is reported by the connection; it must not stand in the way of settings.
         let exit = self.store.exit_behind(entry).unwrap_or(None);
-        let (config, _) = self.graph(entry, exit, self.store.mode == "tun", settings)?;
+        let settings = self.judging(settings);
+        let (config, _) = self.graph(entry, exit, self.store.mode == "tun", &settings)?;
         self.validate_value(&config)
     }
     /// What a connection through the selected node runs, and the lines of its automatic selection.
@@ -476,11 +494,15 @@ impl Engine {
         {
             return;
         }
-        self.store.selected = profiles
-            .iter()
-            .find(|p| {
+        let exit = self.store.exit.as_ref().map(|exit| exit.id.as_str());
+        let kept = || {
+            profiles.iter().filter(|p| {
                 source.is_some() && p.subscription_id.as_deref() == source && !p.summary.automatic
             })
+        };
+        self.store.selected = kept()
+            .find(|p| Some(p.summary.id.as_str()) != exit)
+            .or_else(|| kept().next())
             .map(|p| p.summary.id.clone())
             .or_else(|| profiles::first_choice(profiles));
     }
@@ -654,7 +676,7 @@ impl Engine {
         }
         #[cfg(target_os = "android")]
         for p in &imported {
-            self.validate_generated(&p.outbound, &self.network)?;
+            self.validate_generated(&p.outbound, &self.judging(&self.network))?;
         }
         self.store.profiles.extend(imported);
         if self.store.selected.is_none() {
@@ -727,7 +749,7 @@ impl Engine {
         #[cfg(target_os = "android")]
         for p in &incoming {
             if p.full_config.is_none() && !p.summary.automatic {
-                self.validate_generated(&p.outbound, &self.network)?;
+                self.validate_generated(&p.outbound, &self.judging(&self.network))?;
             }
         }
         let count = incoming.iter().filter(|p| !p.summary.automatic).count();
@@ -748,10 +770,18 @@ impl Engine {
         let source = self.selected_source();
         // A line whose parameters changed has a new identity. The selection and the exit follow
         // it by the name the provider gave it.
+        let before: Vec<Profile> = previous
+            .profiles
+            .iter()
+            .filter(|p| p.subscription_id.as_deref() == Some(id))
+            .cloned()
+            .collect();
         let followed = |node: &str| {
             let old = previous.node(node)?;
             old.successor(&incoming).filter(|_| {
-                old.subscription_id.as_deref() == Some(id)
+                // A name that two lines shared does not tell which of them changed.
+                old.successor(&before).is_some()
+                    && old.subscription_id.as_deref() == Some(id)
                     && incoming.iter().all(|line| line.summary.id != node)
             })
         };
@@ -843,7 +873,7 @@ impl Engine {
             .iter()
             .find(|p| p.summary.id == id)
             .ok_or("E_NODE_NOT_FOUND")?;
-        let mut settings = self.network.clone();
+        let mut settings = self.judging(&self.network);
         settings.socks_port = port;
         let mut config = if let Some(full) = &p.full_config {
             crate::full_config::runtime(full, false, &settings)?
@@ -960,10 +990,6 @@ impl Engine {
     /// one outdated line, such as a retired cipher, so such lines are found and left out here.
     fn pool_lines(&self, entry: &Profile) -> Result<Vec<&Profile>, String> {
         let lines = auto::lines(&self.store, entry);
-        // Android has already checked every line while importing it.
-        if cfg!(target_os = "android") {
-            return Ok(lines);
-        }
         let accepted = auto::accepted(&lines, &|lines| {
             let outbounds: Vec<&Value> = lines.iter().map(|line| &line.outbound).collect();
             // Only a refusal speaks against a line. A check that cannot run is reported by the
@@ -1031,7 +1057,7 @@ impl Engine {
             .for_mode(&self.store.mode)
             .validate_network(&settings)?;
         self.ensure_stopped()?;
-        crate::network::validate(&settings)?;
+        crate::network::validate_change(&self.network, &settings)?;
         if let Some(p) = self
             .store
             .profiles
@@ -1056,7 +1082,8 @@ impl Engine {
         }
         self.check_route(&settings)?;
         if self.store.selected.is_none() && !settings.routing_assets.is_empty() {
-            self.validate_generated(&json!({"tag":"proxy","protocol":"freedom"}), &settings)?;
+            let node = json!({"tag":"proxy","protocol":"freedom"});
+            self.validate_generated(&node, &self.judging(&settings))?;
         }
         #[cfg(target_os = "macos")]
         if settings.start_at_login != self.network.start_at_login {
@@ -3009,6 +3036,33 @@ mod tests {
         assert_eq!(settings["host"], "own.example");
         let download = &settings["extra"]["downloadSettings"];
         assert_eq!(download["xhttpSettings"]["host"], "down.example");
+    }
+    #[test]
+    fn rules_that_wait_for_their_data_hold_back_the_connection_and_nothing_else() {
+        let root = std::env::temp_dir().join(format!("freevpn-waiting-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let mut engine = Engine::new(PathBuf::new(), root.clone()).unwrap();
+        let node = json!({"protocol":"socks","settings":{"servers":[{"address":"192.0.2.1","port":1080}]}});
+        engine.import(&node.to_string(), "Node").unwrap();
+        let sha256 = crate::digest::hash(b"not on this device");
+        let file = format!("route-{sha256}.dat");
+        engine.network.rules = vec![ai_free_vpn_model::RouteRule {
+            domains: vec![format!("ext:{file}:AD")],
+            action: "block".into(),
+            ..Default::default()
+        }];
+        engine.network.routing_assets = vec![ai_free_vpn_model::RoutingAsset {
+            file: file.clone(),
+            sha256,
+            url: "https://data.example.invalid/geosite.dat".into(),
+        }];
+        let named = |config: &Value| crate::routing_assets::references(config).contains(&file);
+        let id = engine.store.profiles[0].summary.id.clone();
+        assert!(named(&engine.route(false).unwrap().0));
+        assert!(!named(&engine.probe_spec(&id, 20900).unwrap().2));
+        assert!(!engine.judging(&engine.network).rules[0].enabled);
+        assert!(engine.network.rules[0].enabled);
+        fs::remove_dir_all(root).unwrap();
     }
     #[test]
     fn a_node_list_the_next_start_would_refuse_is_not_saved() {

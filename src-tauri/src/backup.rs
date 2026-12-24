@@ -229,15 +229,18 @@ pub fn is_backup(text: &str) -> bool {
 
 fn summary(content: &Content) -> Summary {
     let count = |value: &Value| value.as_array().map_or(0, Vec::len);
-    let nodes = content.nodes["profiles"].as_array();
+    // Older versions could store a line twice; it counts once.
+    let nodes = content.nodes["profiles"].as_array().into_iter().flatten();
+    let nodes: std::collections::BTreeSet<&str> = nodes
+        .map(|node| &node["summary"])
+        .filter(|summary| summary["automatic"] != true)
+        .filter_map(|summary| summary["id"].as_str())
+        .collect();
     Summary {
         created: content.created,
         app: content.app.clone(),
         platform: content.platform.clone(),
-        nodes: nodes.map_or(0, |nodes| {
-            let automatic = |node: &&Value| node["summary"]["automatic"] == true;
-            nodes.len() - nodes.iter().filter(automatic).count()
-        }),
+        nodes: nodes.len(),
         subscriptions: count(&content.subscriptions["sources"]),
         rules: content.network.rules.len(),
         presets: content.presets.len(),
@@ -245,11 +248,24 @@ fn summary(content: &Content) -> Summary {
         waiting: 0,
     }
 }
+/// Rules that would keep the selected node from connecting because their data is not here. A
+/// complete configuration brings its own rules.
+fn waiting(root: &Path, nodes: &Value, network: &NetworkSettings) -> usize {
+    let mut profiles = nodes["profiles"].as_array().into_iter().flatten();
+    let own = profiles.any(|node| {
+        node["summary"]["id"] == nodes["selected"] && node["summary"]["fullConfig"] == true
+    });
+    if own {
+        0
+    } else {
+        crate::routing_assets::waiting(root, network).len()
+    }
+}
 /// The summary together with what a restore on this device would lack. Changes nothing.
 fn preview(root: &Path, content: &Content) -> Result<Summary, String> {
     Ok(Summary {
         left_out: crate::engine::unusable(content.nodes.clone())?,
-        waiting: crate::routing_assets::waiting(root, &content.network).len(),
+        waiting: waiting(root, &content.nodes, &content.network),
         ..summary(content)
     })
 }
@@ -276,7 +292,8 @@ fn collect(root: &Path, engine: &Mutex<crate::engine::Engine>) -> Result<Content
 /// one of the two systems does not have stays as it is here, or off.
 fn adopted(content: &Content, here: &NetworkSettings) -> NetworkSettings {
     let mut network = content.network.clone();
-    let theirs = Capabilities::for_platform(&content.platform);
+    let theirs = Capabilities::for_platform(&content.platform)
+        .for_mode(content.nodes["mode"].as_str().unwrap_or_default());
     let android = content.platform == "android";
     for (known, value, kept) in [
         (
@@ -294,7 +311,12 @@ fn adopted(content: &Content, here: &NetworkSettings) -> NetworkSettings {
             &mut network.disconnect_on_sleep,
             here.disconnect_on_sleep,
         ),
-        (!android, &mut network.exclude_apns, here.exclude_apns),
+        // The phone has no switch for it, so nobody could turn it off there again.
+        (
+            !android && cfg!(not(target_os = "android")),
+            &mut network.exclude_apns,
+            here.exclude_apns,
+        ),
         // Starting and connecting without a person present is agreed to on this device, never
         // by a file.
         (false, &mut network.auto_connect, here.auto_connect),
@@ -328,16 +350,20 @@ fn adopted(content: &Content, here: &NetworkSettings) -> NetworkSettings {
 fn apply(
     root: &Path,
     engine: &Mutex<crate::engine::Engine>,
-    content: Content,
+    mut content: Content,
 ) -> Result<Restored, String> {
     let _pause = crate::subscriptions::pause()?;
     let mut engine = engine.lock().map_err(|_| "状态锁不可用")?;
     engine.ensure_stopped()?;
-    let here = engine.stored_state()?.1;
+    let (present, here) = engine.stored_state()?;
+    // A phone has only the tunnel; a computer keeps the mode chosen on it.
+    if content.platform == "android" && content.nodes.is_object() {
+        content.nodes["mode"] = present["mode"].clone();
+    }
     let network = adopted(&content, &here);
     let kept_start = (network.auto_connect, network.start_at_login)
         != (content.network.auto_connect, content.network.start_at_login);
-    let waiting = crate::routing_assets::waiting(root, &network).len();
+    let waiting = waiting(root, &content.nodes, &network);
     let (sources, _) = crate::subscriptions::checked(content.subscriptions).ok_or(DAMAGED)?;
     let mut files = vec![(
         "routing-presets.json",
@@ -540,16 +566,8 @@ pub async fn restore_backup(
         Some(Opened::Readable(content)) => content.clone(),
         _ => return Err("请先选择备份文件".into()),
     };
-    // The system could start the last session again. It belongs to the nodes that go now.
     #[cfg(target_os = "android")]
-    {
-        let status = crate::mobile_call(app.clone(), "stop", serde_json::json!({})).await?;
-        state
-            .0
-            .lock()
-            .map_err(|_| "状态锁不可用")?
-            .mobile_state(status);
-    }
+    crate::forget_session(app.clone(), &state.0).await?;
     let (root, engine) = (folder(&app)?, state.0.clone());
     let restored = tauri::async_runtime::spawn_blocking(move || apply(&root, &engine, *content))
         .await
