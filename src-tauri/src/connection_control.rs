@@ -23,7 +23,14 @@ pub(crate) trait Driver: Send + Sync {
     fn select(&self, id: &str) -> Result<(), String>;
     fn start(&self) -> Result<(), String>;
     fn verify(&self, cancelled: &dyn Fn() -> bool) -> Result<(), String>;
+    /// Whether anything still answers through the running connection.
+    fn answers(&self, cancelled: &dyn Fn() -> bool) -> Result<bool, String>;
+    /// Asks the supervisor for a new core in place. False when there is no supervisor.
+    fn renew(&self) -> Result<bool, String>;
 }
+
+/// Shown while the core runs but nothing comes back through the line.
+pub(crate) const SILENT: &str = "当前线路没有响应，请重新连接或更换线路";
 
 #[derive(Default)]
 struct Observation {
@@ -199,6 +206,79 @@ impl Controller {
                 Err(err) => this.update(id, "failed", Some(err), false),
             }
         });
+    }
+
+    /// Keeps asking a connection that is in use, for as long as the application runs.
+    pub fn watch(self: &Arc<Self>) {
+        let this = self.clone();
+        std::thread::spawn(move || {
+            let mut watch = crate::line_watch::Watch::default();
+            loop {
+                std::thread::sleep(Duration::from_secs(2));
+                let s = this.snapshot();
+                if !watch.due(&s, Instant::now()) {
+                    continue;
+                }
+                match this.check_line(&s) {
+                    Some(true) => watch.answered(Instant::now()),
+                    Some(false) => watch.unanswered(Instant::now()),
+                    None => (),
+                }
+            }
+        });
+    }
+    /// None when the connection changed meanwhile and the answer says nothing about it.
+    fn check_line(self: &Arc<Self>, s: &Snapshot) -> Option<bool> {
+        let id = s.operation.request_id;
+        let core = self.fresh().ok()?.1;
+        let cancelled = || !self.current(id);
+        // One lost request proves nothing; two rounds in a row do.
+        let mut answered = false;
+        for _ in 0..2 {
+            answered = self.driver.answers(&cancelled).ok()?;
+            if answered {
+                break;
+            }
+        }
+        {
+            let mut cached = self.cached.lock().unwrap();
+            self.refresh(&mut cached).ok()?;
+            let mut op = self.operation.lock().unwrap();
+            if op.request_id != id
+                || !matches!(op.phase.as_str(), "ready" | "failed")
+                || cached.core != core
+                || cached.value.state != "connected"
+                || cached.value.selected_id != op.target_id
+            {
+                return None;
+            }
+            if answered {
+                // A connection shown as failed is verified again by the status loop.
+                if op.phase == "failed" {
+                    op.phase = "recovering".into();
+                    op.error_code = None;
+                }
+                return Some(true);
+            }
+            op.phase = "failed".into();
+            op.error_code = Some(SILENT.into());
+            op.verified = false;
+        }
+        // Without the network guard a new core leaves the system on its own route for a moment.
+        // Do it only for people who asked for reconnection or left the choice of line to us.
+        let automatic = s
+            .profiles
+            .iter()
+            .any(|p| p.automatic && Some(&p.id) == s.selected_id.as_ref());
+        if (automatic || s.network.auto_reconnect)
+            && self.current(id)
+            && matches!(self.driver.renew(), Ok(false))
+            && s.mode == "socks"
+        {
+            // The local proxy is started by this application and needs no authorization.
+            let _ = self.submit_if_current(id, Desired::Reconnect(None));
+        }
+        Some(false)
     }
 
     pub fn stop_and_wait(self: &Arc<Self>, timeout: Duration) -> Result<(), String> {
@@ -465,17 +545,32 @@ impl Driver for EngineDriver {
         Engine::start_shared(&self.0).map(|_| ())
     }
     fn verify(&self, cancelled: &dyn Fn() -> bool) -> Result<(), String> {
-        tauri::async_runtime::block_on(async {
-            let operation = crate::diagnostics::verify_connection(self.0.clone());
-            tokio::pin!(operation);
-            loop {
-                tokio::select! {
-                    value=&mut operation=>return value.map(|_|()),
-                    _=tokio::time::sleep(Duration::from_millis(100))=>if cancelled(){return Err("E_CANCELLED".into());}
-                }
-            }
-        })
+        until_cancelled(
+            crate::diagnostics::verify_connection(self.0.clone()),
+            cancelled,
+        )
+        .map(|_| ())
     }
+    fn answers(&self, cancelled: &dyn Fn() -> bool) -> Result<bool, String> {
+        until_cancelled(crate::diagnostics::line_answers(self.0.clone()), cancelled)
+    }
+    fn renew(&self) -> Result<bool, String> {
+        self.0.lock().map_err(|_| "E_STATE_BUSY")?.renew_core()
+    }
+}
+fn until_cancelled<T>(
+    operation: impl std::future::Future<Output = Result<T, String>>,
+    cancelled: &dyn Fn() -> bool,
+) -> Result<T, String> {
+    tauri::async_runtime::block_on(async {
+        tokio::pin!(operation);
+        loop {
+            tokio::select! {
+                value=&mut operation=>return value,
+                _=tokio::time::sleep(Duration::from_millis(100))=>if cancelled(){return Err("E_CANCELLED".into());}
+            }
+        }
+    })
 }
 
 #[cfg(test)]
@@ -490,6 +585,8 @@ mod tests {
         hold_connect: AtomicBool,
         fail_verify: AtomicBool,
         deny_start: AtomicBool,
+        silent: AtomicBool,
+        supervised: AtomicBool,
     }
     impl Fake {
         fn new() -> Arc<Self> {
@@ -518,6 +615,8 @@ mod tests {
                 hold_connect: AtomicBool::new(false),
                 fail_verify: AtomicBool::new(false),
                 deny_start: AtomicBool::new(false),
+                silent: AtomicBool::new(false),
+                supervised: AtomicBool::new(true),
             })
         }
     }
@@ -565,6 +664,16 @@ mod tests {
                 .unwrap()
                 .push(format!("start:{}", v.selected_id.as_deref().unwrap()));
             Ok(())
+        }
+        fn answers(&self, _: &dyn Fn() -> bool) -> Result<bool, String> {
+            Ok(!self.silent.load(Ordering::Acquire))
+        }
+        fn renew(&self) -> Result<bool, String> {
+            let supervised = self.supervised.load(Ordering::Acquire);
+            if supervised {
+                self.trace.lock().unwrap().push("renew".into());
+            }
+            Ok(supervised)
         }
         fn verify(&self, _: &dyn Fn() -> bool) -> Result<(), String> {
             if self.fail_verify.load(Ordering::Acquire) {
@@ -737,6 +846,68 @@ mod tests {
         c.verify_recovered(&c.snapshot());
         until(|| c.snapshot().operation.verified);
         assert!(fake.trace.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_silent_line_is_reported_and_renewed_only_with_consent() {
+        for (automatic, reconnect, expected) in [
+            (false, false, vec![]),
+            (false, true, vec!["renew"]),
+            (true, false, vec!["renew"]),
+        ] {
+            let fake = Fake::new();
+            {
+                let mut s = fake.value.lock().unwrap();
+                s.profiles[0].automatic = automatic;
+                s.network.auto_reconnect = reconnect;
+            }
+            let c = Controller::with_driver(fake.clone());
+            c.submit(Desired::Connect(None)).unwrap();
+            until(|| c.snapshot().operation.verified);
+            assert_eq!(c.check_line(&c.snapshot()), Some(true));
+            assert!(c.snapshot().operation.verified);
+            fake.silent.store(true, Ordering::Release);
+            assert_eq!(c.check_line(&c.snapshot()), Some(false));
+            let s = c.snapshot();
+            assert!(!s.operation.verified);
+            assert_eq!(s.error.as_deref(), Some(SILENT));
+            assert_eq!(*fake.trace.lock().unwrap(), expected);
+            // The replaced core is verified again and clears the message.
+            fake.silent.store(false, Ordering::Release);
+            if reconnect || automatic {
+                fake.core.store(2, Ordering::Release);
+            } else {
+                assert_eq!(c.check_line(&c.snapshot()), Some(true));
+            }
+            c.verify_recovered(&c.snapshot());
+            until(|| c.snapshot().operation.verified);
+            assert!(c.snapshot().error.is_none());
+        }
+    }
+
+    #[test]
+    fn a_silent_local_proxy_restarts_and_a_disconnect_always_wins() {
+        let fake = Fake::new();
+        {
+            let mut s = fake.value.lock().unwrap();
+            s.profiles[0].automatic = true;
+            s.mode = "socks".into();
+        }
+        fake.supervised.store(false, Ordering::Release);
+        let c = Controller::with_driver(fake.clone());
+        c.submit(Desired::Connect(None)).unwrap();
+        until(|| c.snapshot().operation.verified);
+        let before = c.snapshot();
+        fake.silent.store(true, Ordering::Release);
+        assert_eq!(c.check_line(&before), Some(false));
+        until(|| fake.trace.lock().unwrap().len() == 3);
+        assert_eq!(
+            *fake.trace.lock().unwrap(),
+            vec!["stop", "select:a", "start:a"]
+        );
+        c.stop_and_wait(Duration::from_secs(2)).unwrap();
+        assert_eq!(c.check_line(&before), None);
+        assert_eq!(c.snapshot().state, "disconnected");
     }
 
     #[test]

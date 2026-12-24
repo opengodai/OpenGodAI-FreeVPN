@@ -230,7 +230,7 @@ mod tests {
     #[test]
     #[ignore = "Downloads the current official XTLS archive and verifies its digest/contents; no VPN node traffic"]
     fn official_archive_matches_bundled_core_without_modification() {
-        let release = release(CORE, Some("v26.11.9"), None).unwrap();
+        let release = release(CORE, Some("v26.12.22"), None).unwrap();
         let asset = select(&release, CORE, core_asset().unwrap()).unwrap();
         let bytes = download(asset, None, 268435456).unwrap();
         let files = unpack(&bytes).unwrap();
@@ -247,7 +247,7 @@ mod tests {
     #[test]
     fn release_paths_and_hashes_cannot_be_redirected_by_metadata() {
         let mut r = Release {
-            tag: "v26.11.9".into(),
+            tag: "v26.12.22".into(),
             draft: false,
             prerelease: false,
             assets: vec![Asset {
@@ -259,7 +259,7 @@ mod tests {
         };
         assert!(select(&r, CORE, "fixture.zip").is_err());
         r.assets[0].url =
-            "https://github.com/XTLS/Xray-core/releases/download/v26.11.9/fixture.zip".into();
+            "https://github.com/XTLS/Xray-core/releases/download/v26.12.22/fixture.zip".into();
         assert!(select(&r, CORE, "fixture.zip").is_ok());
         r.assets[0].digest = None;
         assert!(select(&r, CORE, "fixture.zip").is_err());

@@ -674,7 +674,7 @@ class AndroidAcceptanceTest {
         val initial = rpc("get_snapshot")
         assertTrue(initial.toString(), initial.optBoolean("ok"))
         assertTrue(initial.getJSONObject("value").getString("platform").startsWith("android"))
-        assertTrue(initial.getJSONObject("value").getString("coreVersion").contains("26.11.9"))
+        assertTrue(initial.getJSONObject("value").getString("coreVersion").contains("26.12.22"))
         val old = initial.getJSONObject("value").getJSONArray("profiles")
         for (i in 0 until old.length()) if (old.getJSONObject(i).getString("name").startsWith("Android")) {
             rpc("remove_profile",JSONObject().put("id",old.getJSONObject(i).getString("id")))

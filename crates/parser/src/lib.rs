@@ -3,7 +3,9 @@ use base64::{Engine as _, engine::general_purpose};
 use serde_json::{Value, json};
 use url::Url;
 pub mod routing;
+mod settings_form;
 mod share_links;
+pub use settings_form::flatten;
 pub const MAX_TEXT: usize = 4 * 1024 * 1024;
 pub const METADATA: &str = "_aiFreeVpnImport";
 pub fn parse_offline(text: &str) -> Result<Value, String> {
@@ -17,7 +19,8 @@ pub fn normalize_with(
         .map_err(|_| "无法生成节点配置".into())
 }
 pub fn export_text(config: &str, format: &str) -> Result<(String, String), String> {
-    let outbound: Value = serde_json::from_str(config).map_err(|_| "节点配置无效")?;
+    let mut outbound: Value = serde_json::from_str(config).map_err(|_| "节点配置无效")?;
+    flatten_config(&mut outbound);
     let (text, kind) = match format {
         "json" => (
             serde_json::to_string_pretty(&outbound).map_err(|_| "无法导出配置")?,
@@ -34,6 +37,14 @@ pub fn export_text(config: &str, format: &str) -> Result<(String, String), Strin
         _ => return Err("导出格式应为 auto、link 或 json".into()),
     };
     Ok((text, kind.into()))
+}
+
+/// Brings a node, or every outbound of a whole configuration, to the form the current core loads.
+pub fn flatten_config(config: &mut Value) {
+    match config.get_mut("outbounds").and_then(Value::as_array_mut) {
+        Some(outbounds) => outbounds.iter_mut().for_each(flatten),
+        None => flatten(config),
+    }
 }
 
 /// Inspect locally before normalization so all UI entry points keep subscription identity.

@@ -191,6 +191,7 @@ class VpnPlugin(initialActivity: Activity) : Plugin(initialActivity) {
         val rows=JSONObject(config).optJSONArray("outbounds")?:return false
         for(i in 0 until rows.length()){
             val settings=rows.getJSONObject(i).optJSONObject("settings")?:continue
+            if(local(settings.optString("address")))return true
             for(key in listOf("vnext","servers")){
                 val servers=settings.optJSONArray(key)?:continue
                 for(j in 0 until servers.length())if(local(servers.getJSONObject(j).optString("address")))return true

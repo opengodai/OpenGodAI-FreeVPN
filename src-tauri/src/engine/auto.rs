@@ -53,6 +53,7 @@ pub(super) fn entry(subscription: &str, group: &str, lines: &[Profile]) -> Optio
         import_metadata: None,
         subscription_id: Some(subscription.into()),
         full_config: None,
+        renamed: false,
     })
 }
 
@@ -137,6 +138,7 @@ pub(super) fn outbounds_only(outbounds: &[&Value]) -> Value {
         .map(|(index, outbound)| {
             let mut outbound = (*outbound).clone();
             outbound["tag"] = json!(tag(index));
+            ai_free_vpn_parser::flatten(&mut outbound);
             outbound
         })
         .collect();
@@ -190,6 +192,7 @@ pub(super) fn graph(
     for (index, line) in lines.iter().enumerate() {
         let mut outbound = line.outbound.clone();
         outbound["tag"] = json!(tag(index));
+        ai_free_vpn_parser::flatten(&mut outbound);
         if settings.fragmentation && validate_transport_options(&outbound, settings).is_ok() {
             outbound["streamSettings"]["sockopt"]["dialerProxy"] = json!("fragment-out");
         }

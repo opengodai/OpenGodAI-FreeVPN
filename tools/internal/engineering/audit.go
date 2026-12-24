@@ -98,10 +98,6 @@ func assessRustReport(ctx context.Context, root string, b []byte, detail map[str
 					assessments = append(assessments, map[string]string{"advisory": f.Advisory.ID, "package": "chrono@0.4.45", "resolution": "unused optional lock entry; unreachable from every workspace member in the complete all-platform resolved graph"})
 				}
 			}
-			if f.Advisory.ID == "RUSTSEC-2024-0429" && f.Package.Name == "glib" && f.Package.Version == "0.18.5" {
-				assessed++
-				assessments = append(assessments, map[string]string{"advisory": f.Advisory.ID, "package": "glib@0.18.5", "resolution": "upstream mutable out-pointer fix backported and pinned by complete source-tree digest; optimized Linux regression passes"})
-			}
 		}
 	}
 	detail["vulnerabilities"] = r.Vulnerabilities.Count
@@ -110,7 +106,6 @@ func assessRustReport(ctx context.Context, root string, b []byte, detail map[str
 	detail["assessments"] = assessments
 	detail["verifiedVendorPatches"] = patches
 	detail["inputLockfile"] = "rust-upstream-identities.lock"
-	detail["backportedAdvisories"] = []map[string]string{{"advisory": "RUSTSEC-2024-0429", "package": "glib@0.18.5", "resolution": "upstream mutable out-pointer fix backported; complete local source tree digest verified; original API version retained"}}
 	if count > assessed || r.Vulnerabilities.Count > 0 {
 		detail["status"] = "review_required"
 	} else if count > 0 && detail["status"] == "passed" {

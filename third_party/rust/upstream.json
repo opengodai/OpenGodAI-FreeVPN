@@ -6,24 +6,6 @@
     "treeSHA256": "164fa6f99e077bc6e6b5eff857ad8e8e291e2c585484242520b268228e550680"
   },
   {
-    "package": "glib-0.18.5",
-    "path": "third_party/rust/glib-0.18.5",
-    "registryArchiveSHA256": "233daaf6e83ae6a12a52055f568f9d7cf4671dabb78ff9560ab6da230ce00ee5",
-    "treeSHA256": "3451f4424d0157d90be37384169f2fadb7efd5e410f97ac476af22cba17543ab"
-  },
-  {
-    "package": "glib-macros-0.18.5",
-    "path": "third_party/rust/glib-macros-0.18.5",
-    "registryArchiveSHA256": "0bb0228f477c0900c880fd78c8759b95c7636dbd7842707f49e132378aa2acdc",
-    "treeSHA256": "11fd7f899d2a872946210267176dc28d0f87d1cd1f6bbd1103e38ee769942551"
-  },
-  {
-    "package": "gtk3-macros-0.18.2",
-    "path": "third_party/rust/gtk3-macros-0.18.2",
-    "registryArchiveSHA256": "52ff3c5b21f14f0736fed6dcfc0bfb4225ebf5725f3c0209edeec181e4d73e9d",
-    "treeSHA256": "3a4fef67881dc0f8fa902130fbb8ff29a1a5380194b22b4699c387683c074898"
-  },
-  {
     "package": "leptos-0.8.23",
     "path": "third_party/rust/leptos-0.8.23",
     "registryArchiveSHA256": "4b0f9f061ff585050a77e18b93a58d6c881c6785f473fc98924c4f77da50d891",

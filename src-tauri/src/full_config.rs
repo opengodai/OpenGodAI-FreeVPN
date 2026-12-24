@@ -54,7 +54,7 @@ pub const ENDPOINT_PROTOCOLS: &[&str] = &[
     "hysteria",
     "masque",
 ];
-/// Official v26.11.9 outbound registry. The simple-node PROXIES list remains
+/// Official v26.12.22 outbound registry. The simple-node PROXIES list remains
 /// separate so JSON-only protocols cannot enter the simple editor/import path.
 pub(crate) const OFFICIAL_OUTBOUNDS: &[&str] = &[
     "vless",
@@ -167,6 +167,7 @@ pub fn runtime(source: &Value, tun: bool, settings: &NetworkSettings) -> Result<
     let mut template = crate::engine::build_config(primary(source)?, tun);
     crate::network::apply(&mut template, settings);
     config["inbounds"] = template["inbounds"].clone();
+    ai_free_vpn_parser::flatten_config(&mut config);
     // Never inherit imported log destinations or levels.
     config["log"] = json!({"loglevel":"none"});
     if let Some(rules) = config["routing"]["rules"].as_array_mut() {
@@ -260,7 +261,7 @@ mod tests {
     #[test]
     fn preserves_fake_dns_alias_and_pure_version_for_both_runtime_modes() {
         for key in ["fakeDns", "fakedns"] {
-            let source = json!({key:[{"ipPool":"198.18.0.0/15","poolSize":65535}],"version":{"min":"26","max":"26.11.9"},"outbounds":[{"protocol":"direct","settings":{}}]});
+            let source = json!({key:[{"ipPool":"198.18.0.0/15","poolSize":65535}],"version":{"min":"26","max":"26.12.22"},"outbounds":[{"protocol":"direct","settings":{}}]});
             for tun in [false, true] {
                 let result = runtime(&source, tun, &Default::default()).unwrap();
                 assert_eq!(result[key], source[key]);
@@ -360,10 +361,17 @@ mod tests {
             ipv6: true,
             ..Default::default()
         };
+        // Only the form of the proxy settings follows the current core.
+        let mut expected = source.clone();
+        ai_free_vpn_parser::flatten_config(&mut expected);
+        assert_eq!(
+            expected["outbounds"][0]["settings"]["address"],
+            "203.0.113.10"
+        );
         for tun in [false, true] {
             let c = runtime(&source, tun, &settings).unwrap();
             for field in ["dns", "outbounds", "observatory", "routing", "stats"] {
-                assert_eq!(c[field], source[field], "{field}");
+                assert_eq!(c[field], expected[field], "{field}");
             }
             assert!(c.get("remarks").is_none());
             assert_eq!(c["log"], json!({"loglevel":"none"}));
@@ -409,7 +417,9 @@ mod tests {
         };
         for tun in [false, true] {
             let c = runtime(&source, tun, &settings).unwrap();
-            assert_eq!(c["outbounds"], source["outbounds"]);
+            let mut expected = source.clone();
+            ai_free_vpn_parser::flatten_config(&mut expected);
+            assert_eq!(c["outbounds"], expected["outbounds"]);
             assert_eq!(c["routing"], source["routing"]);
             assert_eq!(c["observatory"], source["observatory"]);
         }

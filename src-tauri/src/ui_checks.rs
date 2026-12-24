@@ -31,7 +31,7 @@ fn built_ui_all_panels_and_languages_offline() {
     fixture_snapshot.platform = "macos-fixture".into();
     fixture_snapshot.capabilities =
         ai_free_vpn_model::capabilities::Capabilities::for_platform("macos");
-    fixture_snapshot.core_version = "Xray 26.11.9".into();
+    fixture_snapshot.core_version = "Xray 26.12.22".into();
     fixture_snapshot.profiles = vec![ai_free_vpn_model::ProfileSummary {
         id: "fixture-node".into(),
         name: "我的节点 · 示例线路".into(),
@@ -69,7 +69,7 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
  case 'remove_profile':fixture.snapshot.profiles=fixture.snapshot.profiles.filter(p=>p.id!==args.id);fixture.snapshot.selectedId=null;return fixture.snapshot;
  case 'get_app_language':return fixture.language;
  case 'set_app_language':fixture.language=args.language;return null;
- case 'get_updates':if(fixture.failUpdates)throw Error('E_FIXTURE_UPDATES');return {{core:{{cadence:'manual',installed:'26.11.9'}},data:{{cadence:'manual',installed:'bundled'}},rollbackAvailable:false,appVersion:'0.1.0'}};
+ case 'get_updates':if(fixture.failUpdates)throw Error('E_FIXTURE_UPDATES');return {{core:{{cadence:'manual',installed:'26.12.22'}},data:{{cadence:'manual',installed:'bundled'}},rollbackAvailable:false,appVersion:'0.1.0'}};
  case 'open_repository':case 'open_releases':await new Promise(r=>setTimeout(r,fixture.externalDelay||0));if(fixture.failExternal)throw Error('E_FIXTURE_EXTERNAL');return null;
  case 'get_route_presets':case 'get_traffic_history':return [];
  case 'get_subscriptions':return [{{id:'fixture-source',name:'离线订阅',count:1,lastUpdated:null,error:null,traffic:{{upload:null,download:null,total:null,expire:null}},updateIntervalHours:null,cadence:'manual',nextUpdate:null,requestOptions:{{userAgent:'',allowInsecure:false}}}}];
@@ -1357,7 +1357,10 @@ window.__TAURI_INTERNALS__={{transformCallback:(fn)=>{{const id=++fixture.callba
         for (label, expected) in [
             ("系统断网保护（macOS TUN）", caps.supports_kill_switch),
             ("登录时启动应用", caps.supports_start_at_login),
-            ("核心异常退出时自动重连", caps.supports_background_reconnect),
+            (
+                "核心异常退出或线路没有响应时自动重连",
+                caps.supports_background_reconnect,
+            ),
             ("系统睡眠时断开连接", caps.supports_disconnect_on_sleep),
             ("应用启动时自动连接所选节点", caps.supports_auto_connect),
         ] {

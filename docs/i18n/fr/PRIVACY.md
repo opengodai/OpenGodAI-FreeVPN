@@ -6,7 +6,7 @@ Développé et maintenu de manière indépendante par une seule personne, **[Ope
 
 **OpenGodAI FreeVPN 0.1.19** · [Choisir un téléchargement](README.md)
 
-Date d’entrée en vigueur: 2026-11-22
+Date d’entrée en vigueur: 2026-12-24
 
 ## 1. Portée et responsable
 
@@ -20,7 +20,7 @@ Adresses, identifiants de connexion, abonnements, DNS et routage servent aux con
 
 La page d’accueil lit uniquement la latence locale en cache, sans contacter périodiquement un service de test. Une actualisation manuelle ou un test de tous les nœuds déclenche les mesures. La connexion conserve la vérification de disponibilité nécessaire.
 
-Une connexion déclenche une vérification de connectivité. Latence, débit et diagnostic IP sollicitent des services de test. Nœuds, DNS, abonnements, tests Cloudflare, requêtes IP proxycheck.io et téléchargements GitHub peuvent recevoir IP source/de sortie, heure et contenu demandé. Les options de connexion automatique, reconnexion et abonnements programmés déclenchent leurs requêtes ; un nom de nœud peut être résolu avant le tunnel. Lorsque la sélection automatique est choisie et connectée, le client contacte régulièrement le service de test Cloudflare via 32 lignes au maximum de cet abonnement afin de comparer leur latence.
+Une connexion déclenche une vérification de connectivité. Latence, débit et diagnostic IP sollicitent des services de test. Nœuds, DNS, abonnements, tests Cloudflare, requêtes IP proxycheck.io et téléchargements GitHub peuvent recevoir IP source/de sortie, heure et contenu demandé. Les options de connexion automatique, reconnexion et abonnements programmés déclenchent leurs requêtes ; un nom de nœud peut être résolu avant le tunnel. Lorsque la sélection automatique est choisie et connectée, le client contacte régulièrement le service de test Cloudflare via 32 lignes au maximum de cet abonnement afin de comparer leur latence. Pendant l’utilisation d’une connexion, le client contacte aussi régulièrement le service de test Cloudflare par le tunnel, puis GitHub en l’absence de réponse, pour vérifier que la ligne fonctionne.
 
 Le client ne contient ni publicité, ni journalisation d’exécution, ni télémétrie, ni contenu promotionnel. Seul l’import de règles demandé par l’utilisateur télécharge les données publiques déclarées. Le cache conserve ces données et leur vérification, sans historique de navigation ou d’utilisation. La configuration, la récupération réseau et les mesures temporaires sont traitées sur l’appareil.
 

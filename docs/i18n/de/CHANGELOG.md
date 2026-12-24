@@ -18,7 +18,7 @@ Funktionen hängen von installierter Version und Systemunterstützung ab.
 
 ## 0.1.19 · 2026-12-24
 
-0.1.19 ergänzt lesbare Fehlermeldungen in neun Sprachen, erkennt Standortcodes in Abo-Knotennamen, gleicht exportierte Links an Abos an und fügt eine automatische Leitungsauswahl mit Anzeige der genutzten Leitung hinzu. Abhängigkeiten werden aktualisiert und die numerische Genauigkeit des JSON-Exports wird korrigiert. Aktualisieren Sie ein vorhandenes Abo einmal, damit die automatische Auswahl in der Liste erscheint. Der macOS-TUN-Notausschalter, der bisher nicht starten konnte, ist behoben.
+0.1.19 ergänzt lesbare Fehlermeldungen in neun Sprachen, erkennt Standortcodes in Abo-Knotennamen, gleicht exportierte Links an Abos an und fügt eine automatische Leitungsauswahl mit Anzeige der genutzten Leitung hinzu. Abhängigkeiten werden aktualisiert und die numerische Genauigkeit des JSON-Exports wird korrigiert. Aktualisieren Sie ein vorhandenes Abo einmal, damit die automatische Auswahl in der Liste erscheint. Der macOS-TUN-Notausschalter, der bisher nicht starten konnte, ist behoben. Eine genutzte Verbindung prüft ihre Leitung laufend: Antwortet sie nicht mehr, erscheint ein Hinweis, und bei aktivierter automatischer Wiederverbindung oder Leitungsauswahl stellt sich die Verbindung selbst wieder her. Von Ihnen geänderte Leitungsnamen bleiben nach Abo-Updates erhalten.
 
 | Betriebssystem | Installationspaket |
 | --- | --- |

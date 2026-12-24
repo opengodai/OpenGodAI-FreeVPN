@@ -4,7 +4,7 @@
 
 Von **[OpenGodAI (@opengodai)](https://github.com/opengodai)** als einzelnem Entwickler unabhängig entwickelt und gepflegt. Rechte und Lizenzen fremder Komponenten bleiben erhalten.
 
-Gültig ab: 2026-11-22
+Gültig ab: 2026-12-24
 
 ## Meldung und Umfang
 

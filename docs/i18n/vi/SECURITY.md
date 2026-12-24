@@ -4,7 +4,7 @@
 
 Được phát triển và duy trì độc lập bởi một tác giả duy nhất: **[OpenGodAI (@opengodai)](https://github.com/opengodai)**. Các thành phần bên thứ ba giữ nguyên bản quyền và giấy phép riêng.
 
-Ngày có hiệu lực: 2026-11-22
+Ngày có hiệu lực: 2026-12-24
 
 ## Báo cáo và phạm vi
 

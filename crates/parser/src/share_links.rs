@@ -276,6 +276,7 @@ fn link_network(network: &str) -> &str {
 }
 
 pub fn export(outbound: &Value) -> Result<String, String> {
+    let outbound = &crate::settings_form::nest(outbound);
     let failure = "此配置无法无损转换为通用分享链接，请导出完整 Xray JSON";
     let name = outbound["tag"].as_str().unwrap_or("OpenGodAI FreeVPN");
     let protocol = outbound["protocol"].as_str().ok_or(failure)?;

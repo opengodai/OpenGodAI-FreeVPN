@@ -1,6 +1,7 @@
 //! Minimal official-core runtime graph construction.
 use super::*;
-pub fn build_config(outbound: Value, tun: bool) -> Value {
+pub fn build_config(mut outbound: Value, tun: bool) -> Value {
+    ai_free_vpn_parser::flatten(&mut outbound);
     let inbound = if tun {
         let mut settings = json!({"name":if cfg!(target_os="macos") { "utun66" } else { "aifreevpn0" }, "mtu":1500,
             "gateway":["172.28.0.1/30", "fdfe:dcba:9876::1/126"], "dns":["1.1.1.1", "2606:4700:4700::1111"],

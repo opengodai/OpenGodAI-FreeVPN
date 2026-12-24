@@ -9,7 +9,7 @@ links = "tauri-plugin-vpn"
 build = "build.rs"
 
 [dependencies]
-tauri = { version = "=2.12.5", default-features = false }
+tauri = { version = "=2.13.1", default-features = false }
 
 [build-dependencies]
 tauri-plugin = { version = "2", features = ["build"] }

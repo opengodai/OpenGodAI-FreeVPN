@@ -270,13 +270,14 @@ impl Engine {
         if name.is_empty() || name.chars().count() > 120 {
             return Err("名称长度应为 1–120 个字符".into());
         }
-        self.store
+        let profile = self
+            .store
             .profiles
             .iter_mut()
             .find(|p| p.summary.id == id)
-            .ok_or("节点不存在")?
-            .summary
-            .name = name.into();
+            .ok_or("节点不存在")?;
+        profile.renamed |= profile.summary.name != name;
+        profile.summary.name = name.into();
         self.persist()?;
 
         Ok(())
@@ -574,8 +575,9 @@ impl Engine {
                 .find(|p| p.summary.id == profile.summary.id)
             {
                 profile.summary.group = existing.summary.group.clone();
-                if profile.summary.automatic {
+                if profile.summary.automatic || existing.keeps_name() {
                     profile.summary.name = existing.summary.name.clone();
+                    profile.renamed = true;
                 }
             }
         }
@@ -739,6 +741,7 @@ impl Engine {
         };
         p.summary.id = id.into();
         p.import_metadata = original.import_metadata.clone();
+        p.renamed = original.renamed || p.summary.name != original.summary.name;
         p.subscription_id = original.subscription_id;
         p.full_config = full;
         p.summary.full_config = p.full_config.is_some();
@@ -939,7 +942,7 @@ impl Engine {
                     _ if self.state == "connected" => self.state = "reconnecting".into(),
                     _ => {}
                 }
-                self.error = ready["error"].as_str().map(str::to_owned);
+                self.error = ready["error"].as_str().map(crate::helper_errors::present);
             }
         }
         if let Some(child) = self.child.as_mut() {
@@ -1284,6 +1287,7 @@ impl Engine {
         if tun {
             private_write(&runtime.join("recovery-options.json"),&serde_json::to_vec(&json!({"enabled":self.network.kill_switch,"allowLan":self.network.bypass_lan,"reconnect":self.network.auto_reconnect})).map_err(|_|"恢复选项编码失败")?).map_err(|_|"无法保存恢复选项")?;
             let _ = fs::remove_file(runtime.join("retry"));
+            let _ = fs::remove_file(runtime.join("restart"));
             #[cfg(target_os = "macos")]
             {
                 if let Some(_name) = connected_system_vpn()? {
@@ -1534,6 +1538,17 @@ impl Engine {
             state: snapshot.state,
             lines: self.auto_lines.clone(),
         }
+    }
+    /// Asks the privileged supervisor to replace the running core. The tunnel configuration, the
+    /// recovery record and an active network guard stay as they are. False without a supervisor.
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    pub(crate) fn renew_core(&mut self) -> Result<bool, String> {
+        if !self.helper || self.child.is_none() || self.state != "connected" {
+            return Ok(false);
+        }
+        private_write(&self.root.join("runtime/restart"), b"restart")
+            .map_err(|_| "E_CORE_RESTART")?;
+        Ok(true)
     }
     /// True while the running connection is an automatic selection over several lines.
     pub(crate) fn automatic_pool(&self) -> bool {
@@ -2529,6 +2544,53 @@ mod tests {
             "{}",
             String::from_utf8_lossy(&result.stderr)
         );
+    }
+    #[test]
+    fn a_chosen_name_survives_updates_while_other_names_follow_the_provider() {
+        let root = std::env::temp_dir().join(format!("freevpn-alias-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let mut engine = Engine::new(PathBuf::new(), root.clone()).unwrap();
+        let source = |first: &str, second: &str| {
+            let line = |name: &str, port: u16| json!({"protocol":"socks","settings":{"servers":[{"address":"192.0.2.10","port":port}]},"_aiFreeVpnImport":{"name":name}});
+            json!({"outbounds":[line(first,1080),line(second,1081)]}).to_string()
+        };
+        let names = |engine: &Engine| -> Vec<String> {
+            let lines = engine.store.profiles.iter();
+            let lines = lines.filter(|p| !p.summary.automatic);
+            lines.map(|p| p.summary.name.clone()).collect()
+        };
+        engine
+            .import_subscription(&source("One", "Two"), "Group", "sub")
+            .unwrap();
+        let id = |engine: &Engine, name: &str| {
+            let mut lines = engine.store.profiles.iter();
+            lines
+                .find(|p| p.summary.name == name)
+                .unwrap()
+                .summary
+                .id
+                .clone()
+        };
+        let first = id(&engine, "One");
+        engine.rename(&first, "Mine").unwrap();
+        // The provider renames both lines; only the untouched one follows, however often.
+        for next in ["Dos", "Deux"] {
+            engine
+                .import_subscription(&source("Uno", next), "Group", "sub")
+                .unwrap();
+            assert_eq!(names(&engine), ["Mine", next]);
+        }
+        // A name chosen in an older version carries no mark.
+        let second = id(&engine, "Deux");
+        engine.rename(&second, "Old choice").unwrap();
+        for p in &mut engine.store.profiles {
+            p.renamed = false;
+        }
+        engine
+            .import_subscription(&source("Uno", "Zwei"), "Group", "sub")
+            .unwrap();
+        assert_eq!(names(&engine), ["Mine", "Old choice"]);
+        fs::remove_dir_all(root).unwrap();
     }
     #[test]
     fn automatic_selection_follows_its_subscription_and_is_never_the_default() {

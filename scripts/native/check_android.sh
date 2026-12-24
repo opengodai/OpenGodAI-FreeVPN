@@ -8,9 +8,9 @@ gradle_command=${GRADLE_COMMAND:-gradle}
 check_dir="$project_root/native/build/android"
 tauri_root=${TAURI_SOURCE_DIR:-$project_root/native/vendor/tauri}
 if [ ! -d "$tauri_root/.git" ]; then
-  git clone --filter=blob:none --depth 1 --branch tauri-v2.12.5 https://github.com/tauri-apps/tauri.git "$tauri_root"
+  git clone --filter=blob:none --depth 1 --branch tauri-v2.13.1 https://github.com/tauri-apps/tauri.git "$tauri_root"
 fi
-[ "$(git -C "$tauri_root" rev-parse HEAD)" = 993038c49185307dfc895ab7657d77ca0d5ed7c7 ] || {
+[ "$(git -C "$tauri_root" rev-parse HEAD)" = e8a798648533627cda58889c09ec970a47e56dc8 ] || {
   echo 'Unexpected Tauri source revision' >&2; exit 1;
 }
 "$project_root/scripts/native/fetch_libxray.sh" android
@@ -33,7 +33,7 @@ plugins {
 GRADLE
 cat > "$check_dir/gradle.properties" <<'PROPERTIES'
 android.useAndroidX=true
-# Official Tauri 2.12.5 applies the standalone Kotlin plugin and legacy Android DSL.
+# Official Tauri 2.13.1 applies the standalone Kotlin plugin and legacy Android DSL.
 android.builtInKotlin=false
 android.newDsl=false
 org.gradle.jvmargs=-Xmx3g

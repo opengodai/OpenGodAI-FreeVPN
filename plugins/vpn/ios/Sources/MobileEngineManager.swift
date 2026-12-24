@@ -50,7 +50,7 @@ public final class MobileEngineManager {
             protocolConfig.serverAddress = "AI Free VPN"
             protocolConfig.disconnectOnSleep = false
             // Do not store node credentials in the OS VPN preferences.
-            protocolConfig.providerConfiguration = ["engineRelease": "26.11.9"]
+            protocolConfig.providerConfiguration = ["engineRelease": "26.12.22"]
             loaded.protocolConfiguration = protocolConfig
             loaded.localizedDescription = "AI Free VPN"
             loaded.isEnabled = true
@@ -96,7 +96,7 @@ public final class MobileEngineManager {
     public func version(completion: @escaping (String) -> Void) {
         guard let session = manager?.connection as? NETunnelProviderSession,
               session.status == .connected else {
-            completion("26.11.9 (bundled; engine stopped)"); return
+            completion("26.12.22 (bundled; engine stopped)"); return
         }
         do {
             try session.sendProviderMessage(Data("{\"method\":\"version\"}".utf8)) { data in

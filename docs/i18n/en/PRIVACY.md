@@ -6,7 +6,7 @@ Independently developed and maintained by **[OpenGodAI (@opengodai)](https://git
 
 **OpenGodAI FreeVPN 0.1.19** · [Choose your download](README.md)
 
-Effective date: 2026-11-22
+Effective date: 2026-12-24
 
 ## 1. Scope and responsible developer
 
@@ -20,7 +20,7 @@ Node addresses, credentials, subscription URLs, DNS and routing settings establi
 
 The home page reads cached on-device latency only and does not periodically contact a test service. Manual latency refresh and all-node checks initiate tests. Connecting still performs the necessary availability check.
 
-Connecting triggers connectivity verification. Latency, speed and IP diagnostics contact test services when used. Nodes, DNS resolvers, subscription providers, Cloudflare tests, proxycheck.io IP lookups and GitHub downloads may receive source or exit IPs, request times and requested content. Enabled auto-connect, reconnection and subscription schedules trigger their corresponding requests. Node names may be resolved before the tunnel starts. With automatic selection chosen and connected, the client regularly contacts the Cloudflare test service through up to 32 lines of that subscription to compare their latency.
+Connecting triggers connectivity verification. Latency, speed and IP diagnostics contact test services when used. Nodes, DNS resolvers, subscription providers, Cloudflare tests, proxycheck.io IP lookups and GitHub downloads may receive source or exit IPs, request times and requested content. Enabled auto-connect, reconnection and subscription schedules trigger their corresponding requests. Node names may be resolved before the tunnel starts. With automatic selection chosen and connected, the client regularly contacts the Cloudflare test service through up to 32 lines of that subscription to compare their latency. While a connection is in use, the client also regularly contacts the Cloudflare test service through the tunnel, and GitHub if there is no answer, to confirm that the line works.
 
 The client includes no advertisements, runtime log recording, telemetry reporting or promotional content. Only user-requested custom rule imports download their declared public rule data. The rule cache stores public datasets and source-verification information, not browsing or usage history. Necessary configuration, network-recovery state and short-lived measurements are processed on device.
 

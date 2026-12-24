@@ -24,6 +24,8 @@ class VpnEngineService : VpnService() {
     private var activeRequest: StartRequest? = null
     private var retry: ScheduledFuture<*>? = null
     private var retryCount = 0
+    private var lineCheck: ScheduledFuture<*>? = null
+    private var silentCount = 0
     @Volatile private var stopRequested = false
     private var activeTicket = 0L
     @Volatile private var serviceStartId = 0
@@ -91,6 +93,7 @@ class VpnEngineService : VpnService() {
         activeRequest = request
 
         retryCount = 0
+        silentCount = 0
         activeName = request.profileName
         if (!PendingStart.whileCurrent(ticket) { EngineState.emit("connecting", profileName = activeName) }) return
         var stage="SESSION"
@@ -145,25 +148,72 @@ class VpnEngineService : VpnService() {
             if (!PendingStart.whileCurrent(ticket) { EngineState.emit("connected", profileName = activeName) }) {
                 shutdown("disconnected"); return
             }
-            monitor = worker.scheduleWithFixedDelay({
-                try {
-                    if (!XrayNative.invoke("getXrayState").optBoolean("running")) {
-                        reconnect()
-                    }
-                } catch (_: Exception) { reconnect() }
-            }, 2, 2, TimeUnit.SECONDS)
+            watchCore()
         } catch (failure: Exception) {
             EngineState.failure=mapOf("stage" to stage,"type" to failure.javaClass.simpleName,"androidSdk" to Build.VERSION.SDK_INT)
             shutdown("error", "E_ANDROID_$stage")
         }
     }
 
-    private fun reconnect() {
+    private fun watchCore() {
+        monitor = worker.scheduleWithFixedDelay({
+            try { if (!XrayNative.invoke("getXrayState").optBoolean("running")) reconnect() }
+            catch (_: Exception) { reconnect() }
+        }, 2, 2, TimeUnit.SECONDS)
+        watchLine()
+    }
+
+    /**
+     * A line can die while the core keeps running. Ask through the tunnel once a minute while the
+     * screen is on, and replace only the core when nothing answers twice: the TUN stays open, so
+     * no traffic leaves outside the VPN. Requests wait on their own thread, never on [worker].
+     */
+    private fun watchLine() {
+        lineCheck?.cancel(false)
+        lineCheck = null
+        val options = activeRequest?.options ?: return
+        if (!options.optBoolean("autoReconnect", true) && !options.optBoolean("automatic", false)) return
+        val ticket = activeTicket
+        val generation = EngineState.generation
+        val pause = longArrayOf(60, 60, 120, 300)[minOf(silentCount, 3)]
+        lineCheck = lineWorker.schedule({
+            val interactive = getSystemService(android.os.PowerManager::class.java).isInteractive
+            val silent = interactive && !lineAnswers() && !lineAnswers()
+            worker.execute {
+                if (!stopRequested && PendingStart.current(ticket) && tun != null && monitor != null &&
+                    EngineState.generation == generation) {
+                    if (silent) { silentCount++; reconnect(renew = true) }
+                    else { if (interactive) silentCount = 0; watchLine() }
+                }
+            }
+        }, pause, TimeUnit.SECONDS)
+    }
+
+    /** Any HTTP status from either service is an answer; no body is read. */
+    private fun lineAnswers(): Boolean =
+        listOf("https://speed.cloudflare.com/__down?bytes=0", "https://github.com/").any { address ->
+            try {
+                val connection = java.net.URL(address).openConnection() as java.net.HttpURLConnection
+                try {
+                    connection.requestMethod = "HEAD"
+                    connection.connectTimeout = 6000
+                    connection.readTimeout = 6000
+                    connection.instanceFollowRedirects = false
+                    connection.useCaches = false
+                    connection.responseCode > 0
+                } finally { connection.disconnect() }
+            } catch (_: Exception) { false }
+        }
+
+    /** With [renew] the running core is replaced at once and the crash budget is left alone. */
+    private fun reconnect(renew: Boolean = false) {
         monitor?.cancel(false)
         monitor = null
+        lineCheck?.cancel(false)
+        lineCheck = null
         val request = activeRequest
         if (stopRequested || !PendingStart.current(activeTicket) || request == null) { shutdown("disconnected"); return }
-        if (!request.options.optBoolean("autoReconnect", true) || retryCount >= 8) {
+        if (!renew && (!request.options.optBoolean("autoReconnect", true) || retryCount >= 8)) {
             shutdown("error", "The VPN engine stopped. Reconnect or enable Android's always-on VPN blocking.")
             return
         }
@@ -171,7 +221,7 @@ class VpnEngineService : VpnService() {
         if (!PendingStart.whileCurrent(activeTicket) { EngineState.emit("reconnecting", profileName = activeName) }) {
             shutdown("disconnected"); return
         }
-        val delay = minOf(30L, 1L shl retryCount++)
+        val delay = if (renew) 0L else minOf(30L, 1L shl retryCount++)
         retry = worker.schedule({
             if (stopRequested || !PendingStart.current(activeTicket) || tun == null) { shutdown("disconnected"); return@schedule }
             try {
@@ -183,10 +233,7 @@ class VpnEngineService : VpnService() {
                 if (!PendingStart.whileCurrent(activeTicket) { EngineState.emit("connected",profileName=activeName) }) {
                     shutdown("disconnected"); return@schedule
                 }
-                monitor = worker.scheduleWithFixedDelay({
-                    try { if (!XrayNative.invoke("getXrayState").optBoolean("running")) reconnect() }
-                    catch (_: Exception) { reconnect() }
-                },2,2,TimeUnit.SECONDS)
+                watchCore()
             } catch (_: Exception) { reconnect() }
         },delay,TimeUnit.SECONDS)
     }
@@ -196,6 +243,8 @@ class VpnEngineService : VpnService() {
         sendBroadcast(Intent(VirtualBrowserActivity.CLOSE).setPackage(packageName))
         retry?.cancel(false)
         retry = null
+        lineCheck?.cancel(false)
+        lineCheck = null
         appliedBypass = emptyList()
         activeRequest = null
         if (stopRequested) try { SecretStore.invoke(this,"delete","__vpn_session","") } catch (_: Exception) { }
@@ -271,6 +320,7 @@ class VpnEngineService : VpnService() {
         }
         // Serialize teardown and startup across service instances sharing one Go runtime.
         private val engineWorker = Executors.newSingleThreadScheduledExecutor()
+        private val lineWorker = Executors.newSingleThreadScheduledExecutor()
         const val ACTION_STOP = "ai.freevpn.engine.STOP"
         const val ACTION_START = "ai.freevpn.engine.START"
         const val TICKET = "requestTicket"

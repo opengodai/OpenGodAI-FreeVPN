@@ -18,7 +18,7 @@ Les fonctionnalités dépendent de la version installée et du système.
 
 ## 0.1.19 · 2026-12-24
 
-0.1.19 ajoute des erreurs lisibles en neuf langues, reconnaît les codes de localisation des nœuds, aligne les liens exportés sur les abonnements et ajoute une sélection automatique de ligne affichant la ligne utilisée. Les dépendances sont mises à jour et la précision numérique de l’export JSON est corrigée. Actualisez une fois un abonnement existant pour voir la sélection automatique dans la liste. Le coupe-circuit TUN de macOS, qui ne pouvait pas démarrer auparavant, est corrigé.
+0.1.19 ajoute des erreurs lisibles en neuf langues, reconnaît les codes de localisation des nœuds, aligne les liens exportés sur les abonnements et ajoute une sélection automatique de ligne affichant la ligne utilisée. Les dépendances sont mises à jour et la précision numérique de l’export JSON est corrigée. Actualisez une fois un abonnement existant pour voir la sélection automatique dans la liste. Le coupe-circuit TUN de macOS, qui ne pouvait pas démarrer auparavant, est corrigé. Une connexion utilisée vérifie sa ligne en continu : l’application signale une ligne qui ne répond plus et rétablit la connexion si la reconnexion automatique ou la sélection automatique est active. Les noms de ligne que vous avez modifiés sont conservés après la mise à jour de l’abonnement.
 
 | Système | Paquet |
 | --- | --- |

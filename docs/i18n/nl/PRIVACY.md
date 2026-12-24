@@ -6,7 +6,7 @@ Onafhankelijk ontwikkeld en onderhouden door één ontwikkelaar: **[OpenGodAI (@
 
 **OpenGodAI FreeVPN 0.1.19** · [Kies je download](README.md)
 
-Ingangsdatum: 2026-11-22
+Ingangsdatum: 2026-12-24
 
 ## 1. Reikwijdte en verantwoordelijke
 
@@ -20,7 +20,7 @@ Nodeadressen, inloggegevens, abonnementslinks, DNS en routering dienen de gekoze
 
 De startpagina leest alleen lokaal gecachte latentie en neemt niet periodiek contact op met een testdienst. Handmatig vernieuwen of alle nodes testen start metingen. Bij verbinden blijft de noodzakelijke beschikbaarheidscontrole actief.
 
-Verbinden start een bereikbaarheidscontrole. Latentie-, snelheids- en IP-diagnoses benaderen testdiensten. Nodes, DNS, abonnementen, Cloudflare-tests, proxycheck.io-opvragingen en GitHub-downloads kunnen bron-/uitgangs-IP, tijd en opgevraagde inhoud ontvangen. Ingeschakelde automatische verbinding, herverbinding en abonnementsschema’s starten de bijbehorende verzoeken; nodenamen kunnen vóór de tunnel worden opgezocht. Als automatische selectie is gekozen en verbonden, neemt de client regelmatig via maximaal 32 verbindingen van dat abonnement contact op met de Cloudflare-testdienst om de latentie te vergelijken.
+Verbinden start een bereikbaarheidscontrole. Latentie-, snelheids- en IP-diagnoses benaderen testdiensten. Nodes, DNS, abonnementen, Cloudflare-tests, proxycheck.io-opvragingen en GitHub-downloads kunnen bron-/uitgangs-IP, tijd en opgevraagde inhoud ontvangen. Ingeschakelde automatische verbinding, herverbinding en abonnementsschema’s starten de bijbehorende verzoeken; nodenamen kunnen vóór de tunnel worden opgezocht. Als automatische selectie is gekozen en verbonden, neemt de client regelmatig via maximaal 32 verbindingen van dat abonnement contact op met de Cloudflare-testdienst om de latentie te vergelijken. Tijdens het gebruik van een verbinding neemt de client ook regelmatig via de tunnel contact op met de Cloudflare-testdienst, en bij geen antwoord met GitHub, om te controleren of de lijn werkt.
 
 De client bevat geen advertenties, uitvoerlogboeken, telemetrierapportage of promotionele inhoud. Alleen een door de gebruiker gestarte regelimport downloadt de opgegeven openbare gegevens. De cache bewaart deze gegevens en verificatie-informatie, geen browse- of gebruiksgeschiedenis. Configuratie, netwerkherstel en tijdelijke metingen worden lokaal verwerkt.
 

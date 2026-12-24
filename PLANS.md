@@ -158,3 +158,14 @@ Use test-only roots, loopback fixtures and disposable emulators. Stop each faile
 - The fuzz lockfile, dependency notices, nine-language limits text and release notes were corrected.
 - Evidence: workspace tests 170+8+11+1+1+17 passed with 15 ignored; check_core 8 of 8; the unified check passed; Windows x64 all-targets and Android ARM64 library compile checks passed. The selection test also passed at a real 30-second pace over loopback: it moved to the fastest answering line, left slow, silent and closed lines, did not leak when every line was down, and returned after recovery. Both current subscription formats imported and passed the core check.
 - Remaining limits: DNS over a silently dead line may take up to about 60 seconds to recover; some start failures still show codes; a refresh overwrites aliases of ordinary lines, as before. No physical-device, live-server or native-install acceptance was run. Nightly heavy gate has no self-hosted runner and cannot pass remotely.
+
+### 2026-12-24 Upstream alignment, silent lines and leftovers
+
+- Input: the owner asked to align with Xray-core and the other upstream projects, to resolve leftover problems, and to find why this Mac lost its network between 19:30 and 19:40.
+- Outage: read-only system logs show normal Wi-Fi throughout. From 19:33:50 until the application was closed at 19:39:44, connections through the tunnel sent data and received none, while the core kept running. A new core at 19:41:14 worked at once. Whether the server, the path or the old upstream connection failed cannot be told from this Mac. Release 0.1.18 verifies a connection only when it starts, so it neither noticed nor recovered.
+- Fix: a connection in use is now checked continuously and a silent line gets a new core in place (see docs/ENGINEERING.md). This needs automatic reconnection or automatic line selection; otherwise the application only reports the line. It also replaces the earlier limit of up to about ten minutes before a large automatic pool noticed a dead line.
+- Xray-core v26.12.22 no longer reads nested outbound settings. Nodes stay stored in the old form and are flattened when handed to the core, so identities and selections are kept. Client and server versions 26.11.9 and 26.12.22 interoperated in all three upgrade orders on a loopback replica, 12 of 12 lines each.
+- Desktop cores are the official source with only pion/dtls changed; Android uses the unmodified official library. See upstream/SECURITY-BACKPORT.md.
+- Rust 1.100.1, Tauri 2.13.1 and refreshed locks cover Dependabot #9 to #13. The glib and GTK macro patches are retired because Tauri's glib 0.22 contains the fix.
+- Names a person gave to subscription lines survive updates. Errors of the privileged helper are shown as translated messages instead of codes.
+- Remaining limits: the silent-line recovery was not run on a live tunnel, a physical phone or native Windows. Nightly heavy gate still has no self-hosted runner.

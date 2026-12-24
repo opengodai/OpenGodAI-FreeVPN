@@ -111,6 +111,25 @@ pub async fn verify_connection(engine: Arc<Mutex<Engine>>) -> Result<LatencyRead
     Ok(reading)
 }
 
+/// Whether anything answers through the running connection. A second, unrelated service that the
+/// application already uses for updates is asked before a line is called silent, so that an
+/// outage of one service never restarts a working tunnel.
+pub async fn line_answers(engine: Arc<Mutex<Engine>>) -> Result<bool, String> {
+    let connection = Connection::capture(&engine).map_err(|_| "E_NOT_CONNECTED")?;
+    let client = connection.latency_client().map_err(|_| "E_PROXY")?;
+    for url in [
+        "https://speed.cloudflare.com/__down?bytes=0",
+        "https://github.com/",
+    ] {
+        // Any HTTP status is an answer; the body is never read.
+        let request = client.head(url).timeout(Duration::from_secs(6)).send();
+        if request.await.is_ok() {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 pub fn cached_latency(engine: Arc<Mutex<Engine>>) -> Result<LatencyReading, String> {
     let connection = Connection::capture(&engine).map_err(|_| "E_NOT_CONNECTED")?;
     if let Some((scope, reading, sampled)) =

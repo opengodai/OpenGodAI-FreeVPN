@@ -18,7 +18,7 @@ Las funciones dependen de la versión instalada y del sistema.
 
 ## 0.1.19 · 2026-12-24
 
-0.1.19 añade mensajes de error legibles en nueve idiomas, reconoce códigos de ubicación en los nombres de nodos, alinea los enlaces exportados con las suscripciones y añade selección automática de línea mostrando la línea en uso. Se actualizan dependencias y se corrige la precisión numérica de la exportación JSON. Actualice una vez una suscripción existente para que la selección automática aparezca en la lista. Se ha corregido el bloqueo de red TUN de macOS, que antes no podía iniciarse.
+0.1.19 añade mensajes de error legibles en nueve idiomas, reconoce códigos de ubicación en los nombres de nodos, alinea los enlaces exportados con las suscripciones y añade selección automática de línea mostrando la línea en uso. Se actualizan dependencias y se corrige la precisión numérica de la exportación JSON. Actualice una vez una suscripción existente para que la selección automática aparezca en la lista. Se ha corregido el bloqueo de red TUN de macOS, que antes no podía iniciarse. Una conexión en uso comprueba su línea de forma continua: se avisa cuando la línea deja de responder y la conexión se recupera sola si está activada la reconexión automática o la selección automática. Los nombres de línea que haya cambiado se conservan tras actualizar la suscripción.
 
 | Sistema operativo | Paquete |
 | --- | --- |

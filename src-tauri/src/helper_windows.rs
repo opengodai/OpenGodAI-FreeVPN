@@ -1204,18 +1204,27 @@ fn run_inner(
             }
             publish(ready, "connected", None, Some((child.pid, launch)))?;
             let started = Instant::now();
+            // The application asks for a new core when nothing comes back through a running one.
+            let mut requested = false;
             while !child.exited() {
                 if stopping() {
                     return status(ready, "disconnecting", None);
+                }
+                requested = super::take_restart(runtime)?;
+                if requested {
+                    break;
                 }
                 std::thread::sleep(Duration::from_millis(200));
             }
             if stopping() {
                 return Ok(());
             }
-            let Some(delay) =
+            let delay = if requested {
+                Some(Duration::ZERO)
+            } else {
                 super::restart_delay(options.reconnect, &mut attempts, started.elapsed())
-            else {
+            };
+            let Some(delay) = delay else {
                 return Err("The Windows VPN core exited unexpectedly.".into());
             };
             status(ready, "reconnecting", None)?;

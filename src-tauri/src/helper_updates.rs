@@ -500,7 +500,7 @@ mod tests {
     }
     fn fixture_pins() -> Pins {
         Pins {
-            version: "26.11.9".into(),
+            version: "26.12.22".into(),
             core: upstream::hash(b"pinned-core"),
             geoip: upstream::hash(b"pinned-ip"),
             geosite: upstream::hash(b"pinned-site"),
@@ -692,7 +692,7 @@ mod tests {
     }
     #[test]
     fn independent_data_update_uses_official_lite_asset_and_separate_cache() {
-        let mut manifest = json!({"version":"26.11.9","asset":ASSET,"archiveSha256":"0".repeat(64),"dataRelease":"20261117"});
+        let mut manifest = json!({"version":"26.12.22","asset":ASSET,"archiveSha256":"0".repeat(64),"dataRelease":"20261117"});
         let mut catalog = Catalog::default();
         catalog.releases.insert(
             (upstream::DATA.into(), "20261117".into()),

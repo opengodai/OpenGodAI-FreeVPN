@@ -30,6 +30,33 @@ fn restart_delay(
     *attempts += 1;
     Some(std::time::Duration::from_secs(seconds))
 }
+/// Consumes the application's request for a new core. Removing the entry never follows a link,
+/// and its content is never read.
+#[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
+fn take_restart(runtime: &Path) -> Result<bool, String> {
+    match std::fs::remove_file(runtime.join("restart")) {
+        Ok(()) => Ok(true),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(_) => Err("The restart request could not be consumed.".into()),
+    }
+}
+#[test]
+fn restart_request_is_consumed_once_and_never_follows_a_link() {
+    let root = std::env::temp_dir().join(format!("freevpn-restart-{}", std::process::id()));
+    std::fs::create_dir_all(&root).unwrap();
+    assert_eq!(take_restart(&root), Ok(false));
+    std::fs::write(root.join("restart"), b"restart").unwrap();
+    assert_eq!(take_restart(&root), Ok(true));
+    assert_eq!(take_restart(&root), Ok(false));
+    #[cfg(unix)]
+    {
+        std::fs::write(root.join("kept"), b"kept").unwrap();
+        std::os::unix::fs::symlink(root.join("kept"), root.join("restart")).unwrap();
+        assert_eq!(take_restart(&root), Ok(true));
+        assert!(root.join("kept").exists());
+    }
+    std::fs::remove_dir_all(root).unwrap();
+}
 #[test]
 fn bounded_restart_requires_consent_and_resets_after_healthy_session() {
     use std::time::Duration;
@@ -1042,14 +1069,16 @@ mod supervisor {
                     break;
                 }
                 verify_guard(false)?;
-                if session.child.as_mut().unwrap().exited()? {
+                // The application found that nothing comes back through a running core.
+                let requested = super::take_restart(runtime)?;
+                if requested || session.child.as_mut().unwrap().exited()? {
                     if healthy_since
                         .take()
                         .is_some_and(|t| t.elapsed() > Duration::from_secs(30))
                     {
                         attempts = 0;
                     }
-                    if !options.reconnect || attempts >= 8 {
+                    if !requested && (!options.reconnect || attempts >= 8) {
                         if !options.enabled {
                             return Err("The VPN core exited unexpectedly.".into());
                         }
@@ -1072,10 +1101,13 @@ mod supervisor {
                             std::thread::sleep(Duration::from_millis(200));
                         }
                     }
-                    attempts += 1;
                     status(ready, "reconnecting", None)?;
-                    let delay =
-                        Duration::from_secs((1u64 << attempts.saturating_sub(1).min(5)).min(30));
+                    let delay = if requested {
+                        Duration::ZERO
+                    } else {
+                        attempts += 1;
+                        Duration::from_secs((1u64 << attempts.saturating_sub(1).min(5)).min(30))
+                    };
                     let until = Instant::now() + delay;
                     while Instant::now() < until {
                         verify_guard(false)?;
@@ -1178,7 +1210,7 @@ mod supervisor {
                         true,
                     );
                     config[dns_key] = json!([{"ipPool":"198.18.0.0/15","poolSize":65535}]);
-                    config["version"] = json!({"min":"26","max":"26.11.9"});
+                    config["version"] = json!({"min":"26","max":"26.12.22"});
                     assert!(validate_config(&serde_json::to_vec(&config).unwrap()).is_ok());
                     config["geodata"] = json!({});
                     assert!(

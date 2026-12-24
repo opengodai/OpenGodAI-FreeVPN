@@ -4103,15 +4103,15 @@
     "코어 및 규칙 업데이트"
   ],
   [
-    "核心异常退出时自动重连",
-    "核心意外結束時自動重新連線",
-    "Reconnect after a core crash",
-    "Reconnecter après un arrêt du cœur",
-    "Nach Kernabsturz neu verbinden",
-    "Opnieuw verbinden na kerncrash",
-    "Reconectar tras un fallo del núcleo",
-    "Kết nối lại khi lõi gặp sự cố",
-    "코어 충돌 시 자동 재연결"
+    "核心异常退出或线路没有响应时自动重连",
+    "核心意外結束或線路沒有回應時自動重新連線",
+    "Reconnect after a core crash or when the line stops responding",
+    "Reconnecter après un arrêt du cœur ou quand la ligne ne répond plus",
+    "Nach Kernabsturz oder bei nicht antwortender Leitung neu verbinden",
+    "Opnieuw verbinden na kerncrash of als de lijn niet meer reageert",
+    "Reconectar tras un fallo del núcleo o si la línea deja de responder",
+    "Kết nối lại khi lõi gặp sự cố hoặc đường truyền không phản hồi",
+    "코어 충돌 또는 회선 무응답 시 자동 재연결"
   ],
   [
     "核心日志级别",
@@ -12219,5 +12219,93 @@
     "La selección automática se compone de las conexiones de su suscripción y no tiene una configuración propia que ver, editar o exportar",
     "Tự động chọn tuyến gồm các tuyến trong đăng ký và không có cấu hình riêng để xem, sửa hoặc xuất",
     "자동 회선 선택은 구독의 회선들로 구성되며, 보거나 편집하거나 내보낼 별도 구성이 없습니다"
+  ],
+  [
+    "当前线路没有响应，请重新连接或更换线路",
+    "目前線路沒有回應，請重新連線或更換線路",
+    "The current line is not responding. Reconnect or choose another line",
+    "La ligne actuelle ne répond pas. Reconnectez-vous ou choisissez une autre ligne",
+    "Die aktuelle Leitung antwortet nicht. Neu verbinden oder eine andere Leitung wählen",
+    "De huidige lijn reageert niet. Maak opnieuw verbinding of kies een andere lijn",
+    "La línea actual no responde. Vuelve a conectar o elige otra línea",
+    "Đường truyền hiện tại không phản hồi. Hãy kết nối lại hoặc chọn đường khác",
+    "현재 회선이 응답하지 않습니다. 다시 연결하거나 다른 회선을 선택하세요"
+  ],
+  [
+    "上一次的 VPN 进程或虚拟网卡仍在使用，请稍后重试或重启电脑",
+    "上一次的 VPN 程序或虛擬網卡仍在使用，請稍後重試或重新啟動電腦",
+    "The previous VPN process or virtual adapter is still in use. Try again shortly or restart the computer",
+    "Le processus VPN ou l’adaptateur virtuel précédent est encore utilisé. Réessayez bientôt ou redémarrez l’ordinateur",
+    "Der vorherige VPN-Prozess oder virtuelle Adapter wird noch verwendet. Gleich erneut versuchen oder den Computer neu starten",
+    "Het vorige VPN-proces of de virtuele adapter is nog in gebruik. Probeer het zo opnieuw of herstart de computer",
+    "El proceso VPN o el adaptador virtual anterior sigue en uso. Inténtalo en unos momentos o reinicia el equipo",
+    "Tiến trình VPN hoặc card mạng ảo trước đó vẫn đang được dùng. Hãy thử lại sau hoặc khởi động lại máy tính",
+    "이전 VPN 프로세스 또는 가상 어댑터가 아직 사용 중입니다. 잠시 후 다시 시도하거나 컴퓨터를 다시 시작하세요"
+  ],
+  [
+    "VPN 虚拟网卡没有就绪，请重试；若仍失败请重启电脑",
+    "VPN 虛擬網卡沒有就緒，請重試；若仍失敗請重新啟動電腦",
+    "The VPN virtual adapter was not ready. Try again; if it still fails, restart the computer",
+    "L’adaptateur virtuel VPN n’était pas prêt. Réessayez ; si l’échec persiste, redémarrez l’ordinateur",
+    "Der virtuelle VPN-Adapter war nicht bereit. Erneut versuchen; bei weiterem Fehler den Computer neu starten",
+    "De virtuele VPN-adapter was niet gereed. Probeer het opnieuw; herstart de computer als het blijft mislukken",
+    "El adaptador virtual de la VPN no estaba listo. Inténtalo de nuevo; si sigue fallando, reinicia el equipo",
+    "Card mạng ảo VPN chưa sẵn sàng. Hãy thử lại; nếu vẫn lỗi, hãy khởi động lại máy tính",
+    "VPN 가상 어댑터가 준비되지 않았습니다. 다시 시도하고, 계속 실패하면 컴퓨터를 다시 시작하세요"
+  ],
+  [
+    "VPN 核心启动后立即退出，请更换线路后重试",
+    "VPN 核心啟動後立即結束，請更換線路後重試",
+    "The VPN core exited right after starting. Choose another line and try again",
+    "Le cœur VPN s’est arrêté juste après son démarrage. Choisissez une autre ligne et réessayez",
+    "Der VPN-Kern wurde direkt nach dem Start beendet. Eine andere Leitung wählen und erneut versuchen",
+    "De VPN-kern stopte direct na het starten. Kies een andere lijn en probeer het opnieuw",
+    "El núcleo de la VPN se cerró justo al iniciarse. Elige otra línea e inténtalo de nuevo",
+    "Lõi VPN thoát ngay sau khi khởi động. Hãy chọn đường truyền khác rồi thử lại",
+    "VPN 코어가 시작 직후 종료되었습니다. 다른 회선을 선택한 후 다시 시도하세요"
+  ],
+  [
+    "网络设置没有完全恢复，恢复记录已保留；请再次断开或重启应用",
+    "網路設定沒有完全復原，復原記錄已保留；請再次中斷連線或重新啟動應用程式",
+    "Network settings were not fully restored; the recovery record was kept. Disconnect again or restart the app",
+    "Les paramètres réseau n’ont pas été entièrement restaurés ; l’enregistrement de restauration est conservé. Déconnectez-vous à nouveau ou redémarrez l’application",
+    "Netzwerkeinstellungen wurden nicht vollständig wiederhergestellt; der Wiederherstellungseintrag wurde beibehalten. Erneut trennen oder die App neu starten",
+    "De netwerkinstellingen zijn niet volledig hersteld; het herstelrecord is bewaard. Verbreek de verbinding opnieuw of herstart de app",
+    "La configuración de red no se restauró por completo; se conservó el registro de restauración. Desconecta de nuevo o reinicia la aplicación",
+    "Cài đặt mạng chưa được khôi phục hoàn toàn; bản ghi khôi phục đã được giữ lại. Hãy ngắt kết nối lại hoặc khởi động lại ứng dụng",
+    "네트워크 설정이 완전히 복구되지 않았습니다. 복구 기록은 보존되었습니다. 다시 연결을 끊거나 앱을 다시 시작하세요"
+  ],
+  [
+    "VPN 核心文件没有通过完整性校验，请重新安装应用",
+    "VPN 核心檔案沒有通過完整性驗證，請重新安裝應用程式",
+    "The VPN core files did not pass the integrity check. Reinstall the app",
+    "Les fichiers du cœur VPN n’ont pas passé le contrôle d’intégrité. Réinstallez l’application",
+    "Die VPN-Kerndateien haben die Integritätsprüfung nicht bestanden. Die App neu installieren",
+    "De VPN-kernbestanden zijn niet door de integriteitscontrole gekomen. Installeer de app opnieuw",
+    "Los archivos del núcleo VPN no superaron la comprobación de integridad. Reinstala la aplicación",
+    "Tệp lõi VPN không vượt qua kiểm tra toàn vẹn. Hãy cài đặt lại ứng dụng",
+    "VPN 코어 파일이 무결성 검사를 통과하지 못했습니다. 앱을 다시 설치하세요"
+  ],
+  [
+    "线路配置没有通过权限助手的安全检查，未启动连接",
+    "線路設定沒有通過權限輔助程式的安全檢查，未啟動連線",
+    "The line configuration did not pass the privileged helper’s safety check; no connection was started",
+    "La configuration de la ligne n’a pas passé le contrôle de sécurité de l’assistant privilégié ; aucune connexion n’a été lancée",
+    "Die Leitungskonfiguration hat die Sicherheitsprüfung des Hilfsprogramms nicht bestanden; es wurde keine Verbindung gestartet",
+    "De lijnconfiguratie is niet door de veiligheidscontrole van het hulpprogramma gekomen; er is geen verbinding gestart",
+    "La configuración de la línea no superó la comprobación de seguridad del asistente con privilegios; no se inició la conexión",
+    "Cấu hình đường truyền không vượt qua kiểm tra an toàn của trình trợ giúp đặc quyền; chưa bắt đầu kết nối",
+    "회선 구성이 권한 도우미의 안전 검사를 통과하지 못해 연결을 시작하지 않았습니다"
+  ],
+  [
+    "启动 VPN 需要管理员授权",
+    "啟動 VPN 需要管理員授權",
+    "Starting the VPN requires administrator authorization",
+    "Le démarrage du VPN nécessite une autorisation d’administrateur",
+    "Zum Starten des VPN ist eine Administratorfreigabe erforderlich",
+    "Voor het starten van de VPN is beheerdersautorisatie nodig",
+    "Para iniciar la VPN se necesita autorización de administrador",
+    "Cần quyền quản trị viên để khởi động VPN",
+    "VPN을 시작하려면 관리자 권한 승인이 필요합니다"
   ]
 ]

@@ -6,7 +6,7 @@ Desarrollado y mantenido de forma independiente por una sola persona: **[OpenGod
 
 **OpenGodAI FreeVPN 0.1.19** · [Elegir descarga](README.md)
 
-Fecha de entrada en vigor: 2026-11-22
+Fecha de entrada en vigor: 2026-12-24
 
 ## 1. Alcance y responsable
 
@@ -20,7 +20,7 @@ Direcciones, credenciales, enlaces de suscripción, DNS y rutas permiten las con
 
 La página principal solo lee la latencia local en caché y no contacta periódicamente con un servicio de prueba. La actualización manual o la comprobación de todos los nodos inicia las mediciones. Al conectar se mantiene la comprobación necesaria de disponibilidad.
 
-Conectar inicia una verificación de conectividad. Las pruebas de latencia, velocidad e IP contactan servicios de diagnóstico. Nodos, DNS, suscripciones, pruebas Cloudflare, consultas IP proxycheck.io y descargas GitHub pueden recibir IP de origen/salida, hora y contenido solicitado. La conexión automática, reconexión y suscripciones programadas habilitadas generan sus solicitudes. Un nombre de nodo puede resolverse antes del túnel. Con la selección automática elegida y conectada, el cliente contacta periódicamente con el servicio de prueba de Cloudflare a través de un máximo de 32 conexiones de esa suscripción para comparar su latencia.
+Conectar inicia una verificación de conectividad. Las pruebas de latencia, velocidad e IP contactan servicios de diagnóstico. Nodos, DNS, suscripciones, pruebas Cloudflare, consultas IP proxycheck.io y descargas GitHub pueden recibir IP de origen/salida, hora y contenido solicitado. La conexión automática, reconexión y suscripciones programadas habilitadas generan sus solicitudes. Un nombre de nodo puede resolverse antes del túnel. Con la selección automática elegida y conectada, el cliente contacta periódicamente con el servicio de prueba de Cloudflare a través de un máximo de 32 conexiones de esa suscripción para comparar su latencia. Mientras se usa una conexión, el cliente también contacta periódicamente a través del túnel con el servicio de prueba de Cloudflare y, si no hay respuesta, con GitHub, para confirmar que la línea funciona.
 
 El cliente no incluye anuncios, registros de ejecución, telemetría ni contenido promocional. Los datos públicos de reglas solo se descargan al solicitar una importación. La caché almacena esos datos y su verificación, sin historial de navegación o uso. La configuración necesaria, la recuperación de red y las mediciones temporales se procesan en el dispositivo.
 

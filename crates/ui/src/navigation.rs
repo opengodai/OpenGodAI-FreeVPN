@@ -316,7 +316,8 @@ pub(crate) fn SettingsMenu(
         !query.get().trim().is_empty()
             && has_behavior(&c)
             && (matches(&["连接行为"])
-                || c.supports_background_reconnect && matches(&["核心异常退出时自动重连"])
+                || c.supports_background_reconnect
+                    && matches(&["核心异常退出或线路没有响应时自动重连"])
                 || c.supports_start_at_login && matches(&["登录时启动应用"])
                 || c.supports_auto_connect && matches(&["应用启动时自动连接所选节点"])
                 || c.supports_disconnect_on_sleep && matches(&["系统睡眠时断开连接"])

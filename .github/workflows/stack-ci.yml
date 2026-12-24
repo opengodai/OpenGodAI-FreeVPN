@@ -50,7 +50,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          (cd tools && go run ./cmd/upstream -os darwin -arch arm64 -version v26.11.9 -out ../artifacts/core)
+          (cd tools && go run ./cmd/upstream -os darwin -arch arm64 -version v26.12.22 -out ../artifacts/core)
           perl scripts/build_ui.pl
       - uses: actions/setup-node@v7
         if: inputs.node_version != ''

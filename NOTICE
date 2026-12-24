@@ -29,7 +29,7 @@ Native menu PNGs retain the same complete artwork; renderer provenance: native/f
 Reviewed Rust compatibility patches are distributed in third_party/rust/.
 Original component licenses, copyright notices, source-archive SHA-256 hashes
 and reviewable patches are retained there. This includes Leptos-related crates,
-GTK/glib crates, the Tauri single-instance plugin and the Secret Service keyring
+the Tauri single-instance plugin and the Secret Service keyring
 store. Original OpenGodAI adapters are AGPL-3.0-only; their presence does not
 relicense or remove the notices of the original third-party sources.
 

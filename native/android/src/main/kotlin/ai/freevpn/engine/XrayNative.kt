@@ -39,7 +39,7 @@ internal object XrayNative {
     }
 
     @Synchronized fun assets(context: android.content.Context): String {
-        val directory = java.io.File(context.filesDir, "xray-assets-26.11.9")
+        val directory = java.io.File(context.filesDir, "xray-assets-26.12.22")
         check(directory.isDirectory || directory.mkdirs())
         for (name in listOf("geoip.dat", "geosite.dat")) {
             val destination = java.io.File(directory, name)
@@ -124,6 +124,28 @@ internal object XrayNative {
             appTags == setOf("vpn-in", "proxy-in")
     }
 
+    // Rust writes the flat proxy settings the current core requires. Encrypted sessions saved by
+    // an earlier version may still hold the removed nested form when the service resumes them.
+    fun flattenOutbounds(root: JSONObject) {
+        val outbounds = root.optJSONArray("outbounds") ?: return
+        for (i in 0 until outbounds.length()) {
+            val outbound = outbounds.optJSONObject(i) ?: continue
+            val key = when (outbound.optString("protocol")) {
+                "vless", "vmess" -> "vnext"
+                "trojan", "shadowsocks", "socks", "http" -> "servers"
+                else -> continue
+            }
+            val settings = outbound.optJSONObject("settings") ?: continue
+            val server = settings.optJSONArray(key)?.takeIf { it.length() == 1 }?.optJSONObject(0) ?: continue
+            val users = server.optJSONArray("users")
+            if (users != null && users.length() > 1) continue
+            settings.remove(key)
+            for (name in server.keys()) if (name != "users") settings.put(name, server.get(name))
+            val user = users?.optJSONObject(0) ?: continue
+            for (name in user.keys()) settings.put(name, user.get(name))
+        }
+    }
+
     fun configForTunnel(config: String, fd: Int, assetDir: String, options: JSONObject): String {
         val root = JSONObject(config)
         val managedDns = usesManagedDns(root, options)
@@ -131,6 +153,7 @@ internal object XrayNative {
         require(root.optJSONArray("outbounds")?.length()?.let { it > 0 } == true) {
             "The profile has no Xray outbound."
         }
+        flattenOutbounds(root)
         val env = root.optJSONObject("env") ?: JSONObject()
         env.put("xray.tun.fd", fd.toString()).put("xray.location.asset", assetDir)
         root.put("env", env)

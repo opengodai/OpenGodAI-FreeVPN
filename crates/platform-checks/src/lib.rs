@@ -1,9 +1,4 @@
-//! Platform regression checks for narrowly backported third-party fixes.
-#[cfg(test)]
-extern crate proc_macro;
-#[cfg(test)]
-#[path = "../../../third_party/rust/glib-macros-0.18.5/src/diagnostics.rs"]
-mod diagnostics;
+//! Platform regression checks for third-party behavior the application relies on.
 #[cfg(all(test, target_os = "linux"))]
 mod tests {
     use glib::variant::ToVariant;

@@ -40,7 +40,7 @@ pub(crate) fn validate_security_keys(config: &Value) -> Result<(), String> {
                     .into(),
             );
         }
-        // Official v26.11.9 uses fakeDns. Retain only the previously accepted
+        // Official v26.12.22 uses fakeDns. Retain only the previously accepted
         // fakedns spelling, never two aliases whose decoding order could differ.
         let aliases: Vec<_> = object
             .keys()
@@ -177,8 +177,8 @@ mod tests {
     fn version_is_only_a_bounded_min_max_declaration_and_geodata_is_explicitly_denied() {
         for value in [
             json!({}),
-            json!({"min":"26","max":"26.11.9"}),
-            json!({"min":"","max":"26.11.9.0"}),
+            json!({"min":"26","max":"26.12.22"}),
+            json!({"min":"","max":"26.12.22.0"}),
             Value::Null,
         ] {
             validate_security_keys(&json!({"version":value})).unwrap();

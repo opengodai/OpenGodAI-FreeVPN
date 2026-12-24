@@ -13,7 +13,7 @@ fetch() {
     archive="$DEST/$name.zip"
     if ! [ -f "$archive" ] || ! printf '%s  %s\n' "$digest" "$archive" | shasum -a 256 -c - >/dev/null 2>&1; then
         curl --fail --location --retry 3 --proto '=https' \
-            "https://github.com/XTLS/libXray/releases/download/v26.11.9/$name.zip" \
+            "https://github.com/XTLS/libXray/releases/download/v26.12.22/$name.zip" \
             --output "$archive.partial"
         printf '%s  %s\n' "$digest" "$archive.partial" | shasum -a 256 -c -
         mv "$archive.partial" "$archive"
@@ -24,15 +24,15 @@ fetch() {
 }
 
 case "${1:-mobile}" in
-    android) fetch libxray-android cc74cb685bdb093b07fd5470efbb72c7656ad68c4e20715d1b040f43ef32e6a3 ;;
-    apple) fetch libxray-apple-cgo 7c58346709f1856782a48d8f9926fb815c8ad1bbaf9e5d9dec4ee0cd1f41ed6f ;;
+    android) fetch libxray-android 7625550ef0fae72b5687caf4966bb85341fd0f040c70b51d1e3aadbaac300c00 ;;
+    apple) fetch libxray-apple-cgo ad08b4efd2f47db48256fb65e0efa2d5b70ebfe6072cfc0f5273320d760c5de2 ;;
     mobile)
         "$0" android
         "$0" apple
         ;;
-    linux-arm64) fetch libxray-linux-arm64 d07a84198dabceb63e91f8e3ac9fe137d259edcb2460717c0e953db9bb554d1d ;;
-    linux-x64) fetch libxray-linux-x64 c9ef50234579c8bd7120e50428494c15bc760a45b87c6d60538636ecf7aa12c3 ;;
-    windows-arm64) fetch libxray-windows-arm64 4c2f0ea43084eed4a0c92bd39928721600bd22460661b2760c91ba13413a0199 ;;
-    windows-x64) fetch libxray-windows-x64 666a1af3dcf8079d545b583c41efe60b25bcd689a8317042cfd748a42b34071e ;;
+    linux-arm64) fetch libxray-linux-arm64 35b9fbd9c17c43d49ebd4b83d5fb96dee3a88798e521245baf89df054159ec52 ;;
+    linux-x64) fetch libxray-linux-x64 6a949bde8bcfa882574c83b986a9a13bde23b1f48cad94045b62e6accfb0dea1 ;;
+    windows-arm64) fetch libxray-windows-arm64 7e666d2cbc3d110c89e6f7cd3a81b8fed7c7bfead88ef83e7c35eed613d09bd4 ;;
+    windows-x64) fetch libxray-windows-x64 67f8c14f3b6603e8fb592883f47fc1c4435f994fa5ffd13fa160d9967c693d11 ;;
     *) printf 'Usage: %s [mobile|android|apple|linux-arm64|linux-x64|windows-arm64|windows-x64]\n' "$0" >&2; exit 2 ;;
 esac

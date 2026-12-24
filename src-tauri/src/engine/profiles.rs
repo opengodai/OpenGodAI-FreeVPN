@@ -10,6 +10,22 @@ pub(super) struct Profile {
     pub(super) subscription_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) full_config: Option<Value>,
+    /// The person chose this name; a subscription update keeps it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(super) renamed: bool,
+}
+impl Profile {
+    /// Versions before 0.1.19 did not record a rename. The imported name still tells.
+    pub(super) fn keeps_name(&self) -> bool {
+        self.renamed
+            || self.import_metadata.as_ref().is_some_and(|import| {
+                import["name"].as_str().is_some_and(|given| {
+                    let given = given.trim();
+                    !given.is_empty()
+                        && given.chars().take(120).collect::<String>() != self.summary.name
+                })
+            })
+    }
 }
 #[derive(Clone, Serialize, Deserialize)]
 pub(super) struct Store {
@@ -162,6 +178,7 @@ pub(super) fn profile(name: &str, mut outbound: Value) -> Result<Profile, String
         import_metadata: None,
         subscription_id: None,
         full_config: None,
+        renamed: false,
     })
 }
 
@@ -197,6 +214,7 @@ pub(super) fn full_profile(name: &str, source: &Value) -> Result<Profile, String
         import_metadata: None,
         subscription_id: None,
         full_config: Some(source.clone()),
+        renamed: false,
     })
 }
 

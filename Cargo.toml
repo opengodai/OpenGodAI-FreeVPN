@@ -25,9 +25,6 @@ strip = "debuginfo"
 # Compatibility patches retain the framework's API while updating retired dependencies.
 # Original versions/licenses and the exact changes are recorded in third_party/rust/.
 [patch.crates-io]
-glib = { path = "third_party/rust/glib-0.18.5" }
-glib-macros = { path = "third_party/rust/glib-macros-0.18.5" }
-gtk3-macros = { path = "third_party/rust/gtk3-macros-0.18.2" }
 leptos = { path = "third_party/rust/leptos-0.8.23" }
 reactive_graph = { path = "third_party/rust/reactive_graph-0.2.16" }
 reactive_stores = { path = "third_party/rust/reactive_stores-0.4.4" }

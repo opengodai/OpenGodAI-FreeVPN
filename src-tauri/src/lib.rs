@@ -10,9 +10,12 @@ mod digest;
 mod engine;
 mod full_config;
 mod helper;
+mod helper_errors;
 mod http_latency;
 #[cfg(not(target_os = "ios"))]
 mod importer;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+mod line_watch;
 #[cfg(target_os = "macos")]
 mod local_control;
 #[cfg(target_os = "macos")]
@@ -125,11 +128,13 @@ async fn connect(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<Sn
     let (config, name, options) = {
         let mut engine = state.0.lock().map_err(|_| "状态锁不可用")?;
         let (config, name) = engine.mobile_config()?;
-        (
-            config,
-            name,
-            serde_json::to_string(&engine.snapshot().network).map_err(|_| "配置生成失败")?,
-        )
+        (config, name, {
+            let mut options =
+                serde_json::to_value(engine.snapshot().network).map_err(|_| "配置生成失败")?;
+            // Automatic selection may replace a core whose line stopped answering.
+            options["automatic"] = engine.automatic_pool().into();
+            options.to_string()
+        })
     };
     let status = mobile_call(
         app,
@@ -168,7 +173,11 @@ pub fn run() {
             let engine = Arc::new(Mutex::new(Engine::new(resource, root.clone())?));
             app.manage(AppState(engine.clone()));
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
-            app.manage(connection_control::Controller::new(engine.clone()));
+            {
+                let controller = connection_control::Controller::new(engine.clone());
+                controller.watch();
+                app.manage(controller);
+            }
             preferences::initialize(&root).map_err(std::io::Error::other)?;
             #[cfg(not(target_os = "ios"))]
             traffic_stats::start(root.clone(), engine.clone()).map_err(std::io::Error::other)?;
@@ -631,8 +640,7 @@ mod desktop {
             error: Mutex::new(None),
         });
         TrayIconBuilder::with_id("ai-free-vpn")
-            .icon(icon())
-            .icon_as_template(true)
+            .icon_templated(icon())
             .tooltip("OpenGodAI FreeVPN")
             .menu(&menu)
             .show_menu_on_left_click(true)

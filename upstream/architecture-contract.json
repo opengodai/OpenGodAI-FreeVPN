@@ -47,7 +47,7 @@
     "language": "Go",
     "organization": "XTLS",
     "policy": "Use verified official stable artifacts and upstream configuration/API semantics; retain checksum manifests and upstream licenses.",
-    "release": "v26.11.9"
+    "release": "v26.12.22"
   },
   "excluded": [
     "sing-box",

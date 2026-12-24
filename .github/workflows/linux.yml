@@ -36,7 +36,7 @@ jobs:
           cargo install tauri-cli --version 2.12.4 --locked
       - name: Fetch verified official Xray and rule assets
         working-directory: tools
-        run: go run ./cmd/upstream -os linux -arch '${{ matrix.arch }}' -version v26.11.9 -out ../artifacts/core
+        run: go run ./cmd/upstream -os linux -arch '${{ matrix.arch }}' -version v26.12.22 -out ../artifacts/core
       - name: Validate and build shared UI
         run: |
           perl scripts/i18n/audit.pl

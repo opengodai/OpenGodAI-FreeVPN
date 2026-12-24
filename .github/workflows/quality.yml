@@ -33,7 +33,7 @@ jobs:
           cargo install wasm-bindgen-cli --version 0.2.130 --locked
       - name: Pinned official core
         working-directory: tools
-        run: go run ./cmd/upstream -os linux -arch amd64 -version v26.11.9 -out ../artifacts/core
+        run: go run ./cmd/upstream -os linux -arch amd64 -version v26.12.22 -out ../artifacts/core
       - name: Perl format check
         run: |
           tidy_dir=$(mktemp -d)

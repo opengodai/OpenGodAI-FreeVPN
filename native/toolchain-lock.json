@@ -1,19 +1,18 @@
 {
-  "verifiedOn": "2026-12-17",
+  "verifiedOn": "2026-12-24",
   "libXray": {
-    "version": "26.11.9",
+    "version": "26.12.22",
     "repository": "https://github.com/XTLS/libXray",
-    "commit": "69def19be2028c4f7f2b638dc46c359808bae525",
-    "androidSha256": "cc74cb685bdb093b07fd5470efbb72c7656ad68c4e20715d1b040f43ef32e6a3",
-    "appleCgoSha256": "7c58346709f1856782a48d8f9926fb815c8ad1bbaf9e5d9dec4ee0cd1f41ed6f",
-    "androidXrayCoreCommit": "676eaf66f8f05d4d558ee7a74b4736623d3feeb9",
-    "androidGoVersion": "go1.27.5",
-    "androidSecurityBackport": "golang.org/x/net v0.65.0; golang.org/x/crypto v0.61.0; github.com/klauspost/compress v1.20.4; github.com/pion/dtls/v3 v3.1.16"
+    "commit": "6088b4e52f1e65f3e708c4db1ab9998d23fe2d2e",
+    "androidSha256": "7625550ef0fae72b5687caf4966bb85341fd0f040c70b51d1e3aadbaac300c00",
+    "appleCgoSha256": "ad08b4efd2f47db48256fb65e0efa2d5b70ebfe6072cfc0f5273320d760c5de2",
+    "androidXrayCoreCommit": "cb0b20ee851d7fd68a903756b0c6ae3cd6486349",
+    "androidGoVersion": "go1.27.5"
   },
   "tauri": {
-    "version": "2.12.5",
+    "version": "2.13.1",
     "repository": "https://github.com/tauri-apps/tauri",
-    "commit": "993038c49185307dfc895ab7657d77ca0d5ed7c7"
+    "commit": "e8a798648533627cda58889c09ec970a47e56dc8"
   },
   "android": {
     "compileSdk": 36,
@@ -27,7 +26,7 @@
     "jdkMacArm64Sha256": "c2619cb73ff1d296edd0644d92ae8ed94039bc1bdd43282398835b7f88134fb6",
     "commandLineTools": "16111833",
     "commandLineToolsMacSha1": "112cf9618794a997ff273537d55bee02c22abffe",
-    "compatibility": "Gradle 9.8+ supports Java 27. AGP requires minimum JDK 17, not exactly 17. Official Tauri 2.12.5 still requires standalone Kotlin and legacy AGP DSL opt-ins.",
+    "compatibility": "Gradle 9.8+ supports Java 27. AGP requires minimum JDK 17, not exactly 17. Official Tauri 2.13.1 still requires standalone Kotlin and legacy AGP DSL opt-ins.",
     "hostCompileSdk": "37.2",
     "targetSdk": 37,
     "acceptanceEmulator": {

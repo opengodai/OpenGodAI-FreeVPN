@@ -6,7 +6,7 @@ Von **[OpenGodAI (@opengodai)](https://github.com/opengodai)** als einzelnem Ent
 
 **OpenGodAI FreeVPN 0.1.19** · [Passenden Download wählen](README.md)
 
-Gültig ab: 2026-11-22
+Gültig ab: 2026-12-24
 
 ## 1. Geltung und Verantwortlicher
 
@@ -20,7 +20,7 @@ Knotenadressen, Zugangsdaten, Abonnement-URLs, DNS und Routing dienen gewählten
 
 Die Startseite liest nur lokal gespeicherte Latenzwerte und kontaktiert keinen Testdienst regelmäßig. Manuelles Aktualisieren oder Prüfen aller Knoten startet Messungen. Beim Verbinden bleibt die notwendige Erreichbarkeitsprüfung aktiv.
 
-Beim Verbinden wird die Erreichbarkeit geprüft. Latenz-, Geschwindigkeits- und IP-Diagnosen kontaktieren Testdienste. Knoten, DNS, Abonnements, Cloudflare-Tests, proxycheck.io-Abfragen und GitHub-Downloads können Quell-/Ausgangs-IP, Zeitpunkt und angeforderte Inhalte erhalten. Aktivierte automatische Verbindungen, Wiederverbindungen und Abonnementpläne lösen entsprechende Anfragen aus. Knotennamen können vor dem Tunnelaufbau aufgelöst werden. Ist die automatische Auswahl gewählt und verbunden, kontaktiert der Client den Cloudflare-Testdienst regelmäßig über bis zu 32 Verbindungen dieses Abonnements, um deren Latenz zu vergleichen.
+Beim Verbinden wird die Erreichbarkeit geprüft. Latenz-, Geschwindigkeits- und IP-Diagnosen kontaktieren Testdienste. Knoten, DNS, Abonnements, Cloudflare-Tests, proxycheck.io-Abfragen und GitHub-Downloads können Quell-/Ausgangs-IP, Zeitpunkt und angeforderte Inhalte erhalten. Aktivierte automatische Verbindungen, Wiederverbindungen und Abonnementpläne lösen entsprechende Anfragen aus. Knotennamen können vor dem Tunnelaufbau aufgelöst werden. Ist die automatische Auswahl gewählt und verbunden, kontaktiert der Client den Cloudflare-Testdienst regelmäßig über bis zu 32 Verbindungen dieses Abonnements, um deren Latenz zu vergleichen. Während eine Verbindung genutzt wird, kontaktiert der Client außerdem regelmäßig den Cloudflare-Testdienst über den Tunnel und bei ausbleibender Antwort GitHub, um die Leitung zu prüfen.
 
 Der Client enthält keine Werbung, Laufzeitprotokollierung, Telemetrieübermittlung oder Werbeinhalte. Öffentliche Regeldaten werden nur beim ausdrücklich angeforderten Import geladen. Der Cache speichert diese Daten und Prüfinformationen, keinen Browser- oder Nutzungsverlauf. Notwendige Konfiguration, Netzwerk-Wiederherstellung und kurzzeitige Messwerte werden lokal verarbeitet.
 

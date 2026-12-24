@@ -41,7 +41,7 @@ func main() {
 func run() error {
 	platform := flag.String("os", runtime.GOOS, "darwin, linux or windows")
 	arch := flag.String("arch", runtime.GOARCH, "amd64 or arm64")
-	version := flag.String("version", "v26.11.9", "explicit official release tag, or latest")
+	version := flag.String("version", "v26.12.22", "explicit official release tag, or latest")
 	destination := flag.String("out", "artifacts/core", "output directory")
 	flag.Parse()
 	assets := map[string]string{

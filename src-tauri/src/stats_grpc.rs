@@ -1,4 +1,4 @@
-//! Read-only subset of the official Xray v26.11.9 StatsService protobuf contract.
+//! Read-only subset of the official Xray v26.12.22 StatsService protobuf contract.
 //! No HandlerService and no reset of counters. Endpoint is always app-owned loopback.
 use std::time::Duration;
 #[derive(Clone, PartialEq, prost::Message)]

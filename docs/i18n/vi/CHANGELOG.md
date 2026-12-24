@@ -18,7 +18,7 @@ Tính năng phụ thuộc vào phiên bản đã cài và khả năng hỗ trợ
 
 ## 0.1.19 · 2026-12-24
 
-0.1.19 bổ sung thông báo lỗi dễ hiểu bằng chín ngôn ngữ, nhận diện mã vị trí trong tên nút đăng ký, đồng bộ liên kết xuất với gói đăng ký và tự động chọn tuyến theo độ trễ kèm tuyến đang dùng. Phụ thuộc được cập nhật và độ chính xác số của JSON xuất được sửa. Hãy cập nhật gói đăng ký hiện có một lần để mục tự động chọn tuyến xuất hiện trong danh sách. Đã sửa lỗi ngắt mạng an toàn TUN trên macOS trước đây không thể khởi động.
+0.1.19 bổ sung thông báo lỗi dễ hiểu bằng chín ngôn ngữ, nhận diện mã vị trí trong tên nút đăng ký, đồng bộ liên kết xuất với gói đăng ký và tự động chọn tuyến theo độ trễ kèm tuyến đang dùng. Phụ thuộc được cập nhật và độ chính xác số của JSON xuất được sửa. Hãy cập nhật gói đăng ký hiện có một lần để mục tự động chọn tuyến xuất hiện trong danh sách. Đã sửa lỗi ngắt mạng an toàn TUN trên macOS trước đây không thể khởi động. Kết nối đang dùng liên tục kiểm tra tuyến: ứng dụng báo khi tuyến không phản hồi và tự khôi phục kết nối nếu bật tự động kết nối lại hoặc tự động chọn tuyến. Tên tuyến bạn đã đổi được giữ lại sau khi cập nhật gói đăng ký.
 
 | Hệ điều hành | Gói cài đặt |
 | --- | --- |
