@@ -154,7 +154,7 @@ fn query_cli(source: &Source, pattern: &str) -> Result<Vec<u8>, String> {
 }
 const LINE_PATTERN: &str = "outbound>>>line-";
 /// Bytes each automatic-selection line has carried since the core started.
-fn line_totals(source: &Source) -> Result<HashMap<String, u64>, String> {
+pub(crate) fn line_totals(source: &Source) -> Result<HashMap<String, u64>, String> {
     #[cfg(target_os = "android")]
     let stats = tauri::async_runtime::block_on(grpc::query(
         source.port.ok_or("核心未启用统计")?,
@@ -226,7 +226,7 @@ fn busiest(previous: &HashMap<String, u64>, current: &HashMap<String, u64>) -> O
     let next = grown.get(1).map_or(0, |(bytes, _)| *bytes);
     (*most >= BUSY && *most / 2 >= next).then(|| (*tag).clone())
 }
-fn active_line(
+pub(crate) fn active_line(
     lines: &[(String, String)],
     previous: &HashMap<String, u64>,
     current: &HashMap<String, u64>,
@@ -326,11 +326,14 @@ pub fn start(root: PathBuf, engine: Arc<Mutex<crate::engine::Engine>>) -> Result
                                 s.traffic.download_bps = if dt > 0. { dd as f64 / dt } else { 0. };
                                 s.traffic.available = true;
                                 s.traffic.error = None;
-                                // Replace the answer on every sample: if no line is clearly
-                                // carrying traffic, an older answer must not stay on screen.
-                                s.traffic.active_line = lines
+                                // Light traffic names no line. Keep the last answer of this
+                                // connection until another line clearly carries the traffic.
+                                if let Some(line) = lines
                                     .as_ref()
-                                    .and_then(|lines| active_line(&src.lines, &s.lines, lines));
+                                    .and_then(|lines| active_line(&src.lines, &s.lines, lines))
+                                {
+                                    s.traffic.active_line = Some(line);
+                                }
                                 if let Some(lines) = lines {
                                     s.lines = lines;
                                 }

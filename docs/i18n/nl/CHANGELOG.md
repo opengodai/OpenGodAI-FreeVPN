@@ -16,9 +16,9 @@ Functies hangen af van de geïnstalleerde versie en platformondersteuning.
 - Land- en regiovlaggen behouden hun oorspronkelijke verhoudingen. Sleep het ei of de duif zonder een verbinding te starten.
 - Wissel van node via het systeemvak; groen betekent dat de verbinding van de huidige node is geverifieerd.
 
-## 0.1.19 · 2026-12-20
+## 0.1.19 · 2026-12-24
 
-0.1.19 voegt leesbare foutmeldingen in negen talen toe, herkent locatiecodes in abonnementknooppuntnamen, lijnt geëxporteerde links op abonnementen af en voegt automatische lijnselectie toe met de gebruikte lijn in beeld. Afhankelijkheden zijn bijgewerkt en de numerieke precisie van JSON-export is hersteld.
+0.1.19 voegt leesbare foutmeldingen in negen talen toe, herkent locatiecodes in abonnementknooppuntnamen, lijnt geëxporteerde links op abonnementen af en voegt automatische lijnselectie toe met de gebruikte lijn in beeld. Afhankelijkheden zijn bijgewerkt en de numerieke precisie van JSON-export is hersteld. Werk een bestaand abonnement één keer bij om automatische selectie in de lijst te zien. De macOS-TUN-noodstop, die voorheen niet kon starten, is hersteld.
 
 | Besturingssysteem | Installatiepakket |
 | --- | --- |

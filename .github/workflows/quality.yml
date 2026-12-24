@@ -51,6 +51,15 @@ jobs:
           sh scripts/check_core.sh
           cargo test --locked -p ai-free-vpn-platform-checks --release
           ./scripts/project bench -samples 5
+      - name: Android compile check
+        run: |
+          channel=$(perl scripts/toolchain.pl)
+          rustup target add --toolchain "$channel" aarch64-linux-android
+          bin="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export CC_aarch64_linux_android="$bin/aarch64-linux-android26-clang"
+          export AR_aarch64_linux_android="$bin/llvm-ar"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$CC_aarch64_linux_android"
+          cargo check --locked -p ai-free-vpn --lib --target aarch64-linux-android
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:

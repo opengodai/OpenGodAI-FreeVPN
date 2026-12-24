@@ -16,7 +16,11 @@ const POOL: &str = "auto";
 const ENTRY: &str = "auto-in";
 /// The detection service the application already uses for latency. Any answer counts as alive.
 const PROBE: &str = "https://speed.cloudflare.com/__down?bytes=0";
-const INTERVAL: &str = "30s";
+/// Every check is a full HTTPS exchange over every line, about 20 kB each on the wire. The pause
+/// grows with the number of lines so that checking costs about the same for any subscription.
+fn interval(lines: usize) -> String {
+    format!("{}s", (lines * 25).clamp(60, 600))
+}
 
 /// Fixed width keeps every tag from being a prefix of another; selectors match by prefix.
 fn tag(index: usize) -> String {
@@ -108,6 +112,46 @@ pub(super) fn members<'a>(store: &'a Store, entry: &Profile) -> Vec<&'a Profile>
         .collect()
 }
 
+/// The lines `loads` accepts, found by halving a refused group. A good group costs one check.
+pub(super) fn accepted<'a>(
+    lines: &[&'a Profile],
+    loads: &dyn Fn(&[&'a Profile]) -> bool,
+) -> Vec<&'a Profile> {
+    if lines.is_empty() || loads(lines) {
+        return lines.to_vec();
+    }
+    if lines.len() == 1 {
+        return vec![];
+    }
+    let (first, second) = lines.split_at(lines.len() / 2);
+    let mut kept = accepted(first, loads);
+    kept.extend(accepted(second, loads));
+    kept
+}
+
+/// The smallest configuration that makes the core judge these lines and nothing else.
+pub(super) fn outbounds_only(outbounds: &[&Value]) -> Value {
+    let outbounds: Vec<Value> = outbounds
+        .iter()
+        .enumerate()
+        .map(|(index, outbound)| {
+            let mut outbound = (*outbound).clone();
+            outbound["tag"] = json!(tag(index));
+            outbound
+        })
+        .collect();
+    json!({"log":{"loglevel":"none"},"outbounds":outbounds})
+}
+
+/// Line tags and the node names shown to the person, in the order `graph` uses.
+pub(super) fn names(lines: &[&Profile]) -> Vec<(String, String)> {
+    lines
+        .iter()
+        .enumerate()
+        .map(|(index, line)| (tag(index), line.summary.name.clone()))
+        .collect()
+}
+
 /// A subscription that pairs each node with a `tcp-` line means that line as the plain way in.
 /// It is used until the first check has finished and whenever no line answers.
 fn fallback(lines: &[&Profile]) -> usize {
@@ -141,7 +185,7 @@ pub(super) fn graph(
     if let Some(first) = config["outbounds"][0].as_object_mut() {
         first.remove("streamSettings");
     }
-    let mut names = Vec::with_capacity(lines.len());
+    let names = names(lines);
     let outbounds = config["outbounds"].as_array_mut().ok_or(NO_LINES)?;
     for (index, line) in lines.iter().enumerate() {
         let mut outbound = line.outbound.clone();
@@ -150,10 +194,9 @@ pub(super) fn graph(
             outbound["streamSettings"]["sockopt"]["dialerProxy"] = json!("fragment-out");
         }
         outbounds.push(outbound);
-        names.push((tag(index), line.summary.name.clone()));
     }
     let tags: Vec<&str> = names.iter().map(|(tag, _)| tag.as_str()).collect();
-    config["observatory"] = json!({"subjectSelector":tags,"probeUrl":PROBE,"probeInterval":INTERVAL,"enableConcurrency":true});
+    config["observatory"] = json!({"subjectSelector":tags,"probeUrl":PROBE,"probeInterval":interval(tags.len()),"enableConcurrency":true});
     // The pool always names a real line to fall back to, so a pick can never come back empty
     // and send traffic round the loopback again.
     config["routing"]["balancers"] = json!([{"tag":POOL,"selector":tags,"strategy":{"type":"leastPing"},"fallbackTag":tags[fallback(lines)]}]);
@@ -184,6 +227,7 @@ pub(super) fn reconcile(config: &mut Value) -> Result<(), String> {
         return Err(NO_LINES.into());
     }
     config["observatory"]["subjectSelector"] = json!(present);
+    config["observatory"]["probeInterval"] = json!(interval(present.len()));
     let pool = &mut config["routing"]["balancers"][0];
     pool["selector"] = json!(present);
     if !pool["fallbackTag"]
@@ -196,8 +240,18 @@ pub(super) fn reconcile(config: &mut Value) -> Result<(), String> {
 }
 
 #[cfg(test)]
+#[path = "auto_core_tests.rs"]
+mod core_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn checks_slow_down_as_lines_are_added() {
+        let pauses = [1, 2, 3, 12, 24, LIMIT].map(interval);
+        assert_eq!(pauses, ["60s", "60s", "75s", "300s", "600s", "600s"]);
+    }
 
     fn line(name: &str, address: &str, security: &str) -> Profile {
         let mut made = profile(

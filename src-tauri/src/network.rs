@@ -403,8 +403,14 @@ pub fn apply(config: &mut Value, settings: &NetworkSettings) {
     };
     let mut rules = vec![
         json!({"type":"field","inboundTag":["vpn-in","proxy-in"],"port":"53","outboundTag":"dns-out"}),
-        json!({"type":"field","inboundTag":["direct-dns"],"outboundTag":"direct"}),
     ];
+    // The network guard refuses any public direct route, so this one exists only while used.
+    if config["dns"]["servers"]
+        .as_array()
+        .is_some_and(|servers| servers.iter().any(|server| server["tag"] == "direct-dns"))
+    {
+        rules.push(json!({"type":"field","inboundTag":["direct-dns"],"outboundTag":"direct"}));
+    }
     if !settings.ipv6 {
         rules.push(json!({"type":"field","inboundTag":["vpn-in","proxy-in"],"ip":["::/0"],"outboundTag":"block"}));
     }

@@ -6,6 +6,7 @@ mod application_menu;
 mod connection_control;
 #[cfg(not(target_os = "ios"))]
 mod diagnostics;
+mod digest;
 mod engine;
 mod full_config;
 mod helper;

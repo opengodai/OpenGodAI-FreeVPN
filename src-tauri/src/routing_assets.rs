@@ -2,7 +2,6 @@
 //! cross the privileged boundary. Existing active sessions keep their own copies.
 use ai_free_vpn_model::RoutingAsset;
 use serde_json::Value;
-use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeSet,
     io::Read,
@@ -114,7 +113,7 @@ pub fn verify(name: &str, bytes: &[u8]) -> Result<(), String> {
     if !valid_name(name)
         || bytes.is_empty()
         || bytes.len() as u64 > MAX_ASSET
-        || name != format!("route-{}.dat", crate::upstream::hash(bytes))
+        || name != format!("route-{}.dat", crate::digest::hash(bytes))
     {
         return Err("E_ROUTE_ASSET_DIGEST".into());
     }
@@ -228,7 +227,7 @@ mod tests {
         ));
         directory(&root.join("routing-data")).unwrap();
         let asset = |bytes: &[u8]| {
-            let sha256 = crate::upstream::hash(bytes);
+            let sha256 = crate::digest::hash(bytes);
             RoutingAsset {
                 file: format!("route-{sha256}.dat"),
                 sha256,
@@ -265,7 +264,7 @@ mod tests {
     #[test]
     fn only_hash_addressed_data_can_cross_the_boundary() {
         let bytes = b"test data";
-        let name = format!("route-{}.dat", crate::upstream::hash(bytes));
+        let name = format!("route-{}.dat", crate::digest::hash(bytes));
         assert!(verify(&name, bytes).is_ok());
         assert!(verify(&name, b"modified").is_err());
         assert_eq!(

@@ -1,5 +1,4 @@
 //! User-scoped Windows DPAPI storage; ciphertext only is written to disk.
-use sha2::{Digest, Sha256};
 use std::{io::Read, path::PathBuf};
 use windows_sys::Win32::{
     Foundation::LocalFree,
@@ -12,10 +11,7 @@ fn path(account: &str) -> Result<PathBuf, String> {
     Ok(base
         .data_local_dir()
         .join("ai.opengod.freevpn/secrets")
-        .join(format!(
-            "{}.dpapi",
-            crate::upstream::hash(account.as_bytes())
-        )))
+        .join(format!("{}.dpapi", crate::digest::hash(account.as_bytes()))))
 }
 fn transform(data: &[u8], account: &str, encrypt: bool) -> Result<Vec<u8>, String> {
     let input = CRYPT_INTEGER_BLOB {

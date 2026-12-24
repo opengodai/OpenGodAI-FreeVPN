@@ -1,6 +1,6 @@
 //! Official XTLS release metadata and bounded, immutable artifact verification.
+pub use crate::digest::hash;
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeMap,
     io::{Cursor, Read},
@@ -23,12 +23,6 @@ pub struct Release {
     pub draft: bool,
     pub prerelease: bool,
     pub assets: Vec<Asset>,
-}
-pub fn hash(bytes: &[u8]) -> String {
-    Sha256::digest(bytes)
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect()
 }
 pub fn tag(value: &str) -> bool {
     !value.is_empty()

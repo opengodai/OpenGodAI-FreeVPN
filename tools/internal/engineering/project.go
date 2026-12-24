@@ -252,7 +252,7 @@ func checks(ctx context.Context, root string) error {
 	return nil
 }
 func checkFuzzLock(ctx context.Context, root string) error {
-	cmd := exec.CommandContext(ctx, "cargo", "metadata", "--manifest-path", filepath.Join(root, "fuzz/Cargo.toml"), "--locked", "--no-deps", "--format-version", "1")
+	cmd := exec.CommandContext(ctx, "cargo", "metadata", "--manifest-path", filepath.Join(root, "fuzz/Cargo.toml"), "--locked", "--format-version", "1")
 	cmd.Dir = root
 	cmd.Stdout = io.Discard
 	cmd.Stderr = os.Stderr

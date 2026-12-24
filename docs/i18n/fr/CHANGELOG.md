@@ -16,9 +16,9 @@ Les fonctionnalités dépendent de la version installée et du système.
 - Les drapeaux nationaux et régionaux gardent leurs proportions originales. Déplacez l’œuf ou la colombe sans déclencher de connexion.
 - Changez de nœud depuis la zone de notification ; le vert indique que la connexion du nœud actuel a été vérifiée.
 
-## 0.1.19 · 2026-12-20
+## 0.1.19 · 2026-12-24
 
-0.1.19 ajoute des erreurs lisibles en neuf langues, reconnaît les codes de localisation des nœuds, aligne les liens exportés sur les abonnements et ajoute une sélection automatique de ligne affichant la ligne utilisée. Les dépendances sont mises à jour et la précision numérique de l’export JSON est corrigée.
+0.1.19 ajoute des erreurs lisibles en neuf langues, reconnaît les codes de localisation des nœuds, aligne les liens exportés sur les abonnements et ajoute une sélection automatique de ligne affichant la ligne utilisée. Les dépendances sont mises à jour et la précision numérique de l’export JSON est corrigée. Actualisez une fois un abonnement existant pour voir la sélection automatique dans la liste. Le coupe-circuit TUN de macOS, qui ne pouvait pas démarrer auparavant, est corrigé.
 
 | Système | Paquet |
 | --- | --- |

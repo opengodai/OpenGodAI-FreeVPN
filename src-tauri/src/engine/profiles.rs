@@ -34,11 +34,11 @@ fn location(name: &str) -> (&str, &'static str) {
     }
 }
 
-/// Nodes saved before coded names were understood still hold the placeholder location. They are
-/// presented with the location their name states; the stored profile is not rewritten.
+/// A coded name states the location, also for nodes saved before such names were understood and
+/// for nodes renamed later. The stored profile is not rewritten.
 pub(super) fn presented(summary: &ProfileSummary) -> ProfileSummary {
     let mut summary = summary.clone();
-    if !summary.full_config && summary.country == "VPN" {
+    if !summary.full_config {
         let located = ai_free_vpn_model::node_code::locate(&summary.name)
             .map(|(city, country)| (city.to_owned(), country));
         if let Some((city, country)) = located {
@@ -132,7 +132,7 @@ pub(super) fn profile(name: &str, mut outbound: Value) -> Result<Profile, String
     }
     outbound["tag"] = json!("proxy");
     let encoded = serde_json::to_vec(&outbound).map_err(|_| "配置无法序列化")?;
-    let id = crate::upstream::hash(&encoded)[..16].to_string();
+    let id = crate::digest::hash(&encoded)[..16].to_string();
     let name = name.trim();
     let (city, country) = location(name);
     Ok(Profile {
@@ -169,7 +169,7 @@ pub(super) fn full_profile(name: &str, source: &Value) -> Result<Profile, String
     let primary = crate::full_config::primary(source)?;
     let id = format!(
         "full-{}",
-        crate::upstream::hash(&serde_json::to_vec(source).map_err(|_| "配置无法序列化")?)
+        crate::digest::hash(&serde_json::to_vec(source).map_err(|_| "配置无法序列化")?)
     );
     Ok(Profile {
         summary: ProfileSummary {
@@ -233,6 +233,10 @@ mod tests {
             (shown.id, shown.name),
             (stored.id.clone(), stored.name.clone())
         );
+        // A later name that states another place moves the label with it.
+        let mut renamed = profile("AUS-SYD-A1", outbound.clone()).unwrap().summary;
+        renamed.name = "NZL-AKL-B1".into();
+        assert_eq!(presented(&renamed).country, "NZ");
         // Complete configurations hold several nodes and keep their own label.
         stored.full_config = true;
         assert_eq!(presented(&stored), stored);

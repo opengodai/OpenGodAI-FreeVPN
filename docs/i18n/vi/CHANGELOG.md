@@ -16,9 +16,9 @@ Tính năng phụ thuộc vào phiên bản đã cài và khả năng hỗ trợ
 - Cờ quốc gia và khu vực giữ nguyên tỷ lệ gốc. Kéo trứng hoặc chim bồ câu mà không kích hoạt kết nối.
 - Chuyển nút từ khay hệ thống; màu xanh lá biểu thị kết nối của nút hiện tại đã được xác minh.
 
-## 0.1.19 · 2026-12-20
+## 0.1.19 · 2026-12-24
 
-0.1.19 bổ sung thông báo lỗi dễ hiểu bằng chín ngôn ngữ, nhận diện mã vị trí trong tên nút đăng ký, đồng bộ liên kết xuất với gói đăng ký và tự động chọn tuyến theo độ trễ kèm tuyến đang dùng. Phụ thuộc được cập nhật và độ chính xác số của JSON xuất được sửa.
+0.1.19 bổ sung thông báo lỗi dễ hiểu bằng chín ngôn ngữ, nhận diện mã vị trí trong tên nút đăng ký, đồng bộ liên kết xuất với gói đăng ký và tự động chọn tuyến theo độ trễ kèm tuyến đang dùng. Phụ thuộc được cập nhật và độ chính xác số của JSON xuất được sửa. Hãy cập nhật gói đăng ký hiện có một lần để mục tự động chọn tuyến xuất hiện trong danh sách. Đã sửa lỗi ngắt mạng an toàn TUN trên macOS trước đây không thể khởi động.
 
 | Hệ điều hành | Gói cài đặt |
 | --- | --- |

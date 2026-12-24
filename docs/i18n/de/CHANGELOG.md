@@ -16,9 +16,9 @@ Funktionen hängen von installierter Version und Systemunterstützung ab.
 - Länder- und Regionsflaggen behalten ihre Originalproportionen. Ei und Taube lassen sich ohne Verbindungsaktion verschieben.
 - Knoten über das Desktopsymbol wechseln; Grün zeigt eine erfolgreich geprüfte Verbindung des aktuellen Knotens an.
 
-## 0.1.19 · 2026-12-20
+## 0.1.19 · 2026-12-24
 
-0.1.19 ergänzt lesbare Fehlermeldungen in neun Sprachen, erkennt Standortcodes in Abo-Knotennamen, gleicht exportierte Links an Abos an und fügt eine automatische Leitungsauswahl mit Anzeige der genutzten Leitung hinzu. Abhängigkeiten werden aktualisiert und die numerische Genauigkeit des JSON-Exports wird korrigiert.
+0.1.19 ergänzt lesbare Fehlermeldungen in neun Sprachen, erkennt Standortcodes in Abo-Knotennamen, gleicht exportierte Links an Abos an und fügt eine automatische Leitungsauswahl mit Anzeige der genutzten Leitung hinzu. Abhängigkeiten werden aktualisiert und die numerische Genauigkeit des JSON-Exports wird korrigiert. Aktualisieren Sie ein vorhandenes Abo einmal, damit die automatische Auswahl in der Liste erscheint. Der macOS-TUN-Notausschalter, der bisher nicht starten konnte, ist behoben.
 
 | Betriebssystem | Installationspaket |
 | --- | --- |

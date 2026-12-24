@@ -438,7 +438,7 @@ fn App() -> impl IntoView {
                 s.profiles
                     .iter()
                     .find(|p| Some(&p.id) == id.as_ref())
-                    .map(|p| p.name.clone())
+                    .map(crate::nodes::title)
                     .unwrap_or_default()
             })
         } else {

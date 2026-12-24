@@ -226,6 +226,7 @@ async fn sample(
             e.probe_must_keep_guard(),
         )
     };
+    let pool = crate::engine::is_pool(&config);
     #[cfg(target_os = "macos")]
     if !guarded {
         bind_physical(&mut config)?;
@@ -339,20 +340,35 @@ async fn sample(
         }
         tokio::time::sleep(Duration::from_millis(40)).await;
     }
-    let client = reqwest::Client::builder()
-        .no_proxy()
-        .proxy(reqwest::Proxy::all(format!("socks5h://127.0.0.1:{port}")).map_err(|_| "E_PROXY")?)
-        .redirect(reqwest::redirect::Policy::none())
-        .timeout(Duration::from_secs(8))
-        .build()
-        .map_err(|_| "E_PROXY")?;
     let operation = async {
-        tokio::time::timeout(
-            Duration::from_secs(8),
-            crate::http_latency::measure(&client),
-        )
-        .await
-        .map_err(|_| "E_TIMEOUT".to_owned())?
+        // A pool starts on its fallback line. Measure after its first round of checks, and once
+        // more on a new connection if that one still met a line that does not answer.
+        let mut measured = Err("E_TIMEOUT".to_owned());
+        for _ in 0..if pool { 2 } else { 1 } {
+            if pool {
+                tokio::time::sleep(Duration::from_secs(2)).await;
+            }
+            let client = reqwest::Client::builder()
+                .no_proxy()
+                .proxy(
+                    reqwest::Proxy::all(format!("socks5h://127.0.0.1:{port}"))
+                        .map_err(|_| "E_PROXY")?,
+                )
+                .redirect(reqwest::redirect::Policy::none())
+                .timeout(Duration::from_secs(8))
+                .build()
+                .map_err(|_| "E_PROXY")?;
+            measured = tokio::time::timeout(
+                Duration::from_secs(8),
+                crate::http_latency::measure(&client),
+            )
+            .await
+            .unwrap_or_else(|_| Err("E_TIMEOUT".into()));
+            if measured.is_ok() {
+                break;
+            }
+        }
+        measured
     };
     tokio::pin!(operation);
     loop {

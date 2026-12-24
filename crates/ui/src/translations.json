@@ -12188,15 +12188,15 @@
     "사용 중인 회선"
   ],
   [
-    "自动选线会定期经由这个订阅的每条线路访问 Cloudflare 检测服务，新连接使用延迟最低的线路；线路不通时改用其他线路。",
-    "自動選線會定期經由這個訂閱的每條線路訪問 Cloudflare 檢測服務，新連接使用延遲最低的線路；線路不通時改用其他線路。",
-    "Automatic selection regularly reaches the Cloudflare measurement service through each line of this subscription. New connections use the line with the lowest latency and move to another line when one stops responding.",
-    "La sélection automatique contacte régulièrement le service de mesure Cloudflare via chaque ligne de cet abonnement. Les nouvelles connexions utilisent la ligne à la latence la plus faible et passent à une autre ligne lorsqu’une ligne ne répond plus.",
-    "Die automatische Auswahl erreicht den Cloudflare-Messdienst regelmäßig über jede Verbindung dieses Abonnements. Neue Verbindungen nutzen die Verbindung mit der geringsten Latenz und wechseln, wenn eine nicht mehr antwortet.",
-    "Automatische selectie bereikt de Cloudflare-meetdienst regelmatig via elke verbinding van dit abonnement. Nieuwe verbindingen gebruiken de verbinding met de laagste latentie en stappen over wanneer er een niet meer reageert.",
-    "La selección automática contacta periódicamente con el servicio de medición de Cloudflare a través de cada conexión de esta suscripción. Las conexiones nuevas usan la de menor latencia y cambian a otra cuando una deja de responder.",
-    "Tự động chọn tuyến định kỳ truy cập dịch vụ đo của Cloudflare qua từng tuyến của đăng ký này. Kết nối mới dùng tuyến có độ trễ thấp nhất và chuyển sang tuyến khác khi một tuyến ngừng phản hồi.",
-    "자동 회선 선택은 이 구독의 각 회선을 통해 Cloudflare 측정 서비스에 주기적으로 접속합니다. 새 연결은 지연 시간이 가장 낮은 회선을 사용하고, 회선이 응답하지 않으면 다른 회선으로 전환합니다."
+    "自动选线会定期经由这个订阅的线路（最多 32 条）访问 Cloudflare 检测服务，新连接使用延迟最低的线路；线路不通时改用其他线路。",
+    "自動選線會定期經由這個訂閱的線路（最多 32 條）訪問 Cloudflare 檢測服務，新連接使用延遲最低的線路；線路不通時改用其他線路。",
+    "Automatic selection regularly reaches the Cloudflare measurement service through up to 32 lines of this subscription. New connections use the line with the lowest latency and move to another line when one stops responding.",
+    "La sélection automatique contacte régulièrement le service de mesure Cloudflare via 32 lignes au maximum de cet abonnement. Les nouvelles connexions utilisent la ligne à la latence la plus faible et passent à une autre ligne lorsqu’une ligne ne répond plus.",
+    "Die automatische Auswahl erreicht den Cloudflare-Messdienst regelmäßig über bis zu 32 Verbindungen dieses Abonnements. Neue Verbindungen nutzen die Verbindung mit der geringsten Latenz und wechseln, wenn eine nicht mehr antwortet.",
+    "Automatische selectie bereikt de Cloudflare-meetdienst regelmatig via maximaal 32 verbindingen van dit abonnement. Nieuwe verbindingen gebruiken de verbinding met de laagste latentie en stappen over wanneer er een niet meer reageert.",
+    "La selección automática contacta periódicamente con el servicio de medición de Cloudflare a través de un máximo de 32 conexiones de esta suscripción. Las conexiones nuevas usan la de menor latencia y cambian a otra cuando una deja de responder.",
+    "Tự động chọn tuyến định kỳ truy cập dịch vụ đo của Cloudflare qua tối đa 32 tuyến của đăng ký này. Kết nối mới dùng tuyến có độ trễ thấp nhất và chuyển sang tuyến khác khi một tuyến ngừng phản hồi.",
+    "자동 회선 선택은 이 구독의 최대 32개 회선을 통해 Cloudflare 측정 서비스에 주기적으로 접속합니다. 새 연결은 지연 시간이 가장 낮은 회선을 사용하고, 회선이 응답하지 않으면 다른 회선으로 전환합니다."
   ],
   [
     "自动选线没有可用线路；请检查网络或刷新订阅",

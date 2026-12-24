@@ -1,13 +1,14 @@
 use ai_free_vpn_model::{NetworkSettings, ProfileSummary, Snapshot};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
 use std::{
     fs, io,
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
     time::{SystemTime, UNIX_EPOCH},
 };
+
+const REFUSED: &str = "官方 Xray 配置校验未通过，请检查节点、DNS 与路由规则；当前配置未改变";
 
 mod auto;
 mod profiles;
@@ -285,19 +286,38 @@ impl Engine {
         if !self.store.profiles.iter().any(|p| p.summary.id == id) {
             return Err("节点不存在".into());
         }
+        let source = self.selected_source();
         self.store.profiles.retain(|p| p.summary.id != id);
         self.prune_automatic_entries();
-        if !self
-            .store
-            .profiles
-            .iter()
-            .any(|p| Some(&p.summary.id) == self.store.selected.as_ref())
-        {
-            self.store.selected = profiles::first_choice(&self.store.profiles);
-        }
+        self.keep_selection(source.as_deref());
         self.persist()?;
 
         Ok(())
+    }
+    /// The subscription the selected node came from, read before nodes are taken away.
+    fn selected_source(&self) -> Option<String> {
+        self.store
+            .profiles
+            .iter()
+            .find(|p| Some(&p.summary.id) == self.store.selected.as_ref())
+            .and_then(|p| p.subscription_id.clone())
+    }
+    /// When the selected node is gone, stay with its subscription as long as that has a node.
+    fn keep_selection(&mut self, source: Option<&str>) {
+        let profiles = &self.store.profiles;
+        if profiles
+            .iter()
+            .any(|p| Some(&p.summary.id) == self.store.selected.as_ref())
+        {
+            return;
+        }
+        self.store.selected = profiles
+            .iter()
+            .find(|p| {
+                source.is_some() && p.subscription_id.as_deref() == source && !p.summary.automatic
+            })
+            .map(|p| p.summary.id.clone())
+            .or_else(|| profiles::first_choice(profiles));
     }
     /// An automatic entry promises at least two usable plain lines of one subscription. A line
     /// removal or edit can break that promise, so retire the entry and keep a real selection.
@@ -313,6 +333,7 @@ impl Engine {
         if stale.is_empty() {
             return;
         }
+        let source = self.selected_source();
         self.store
             .profiles
             .retain(|p| !stale.contains(&p.summary.id));
@@ -322,7 +343,7 @@ impl Engine {
             .as_ref()
             .is_none_or(|id| stale.contains(id))
         {
-            self.store.selected = profiles::first_choice(&self.store.profiles);
+            self.keep_selection(source.as_deref());
         }
     }
     pub fn set_mode(&mut self, mode: &str) -> Result<(), String> {
@@ -350,6 +371,7 @@ impl Engine {
             return Err("请选择 1–500 个节点".into());
         }
         let keys: std::collections::HashSet<_> = ids.iter().collect();
+        let source = self.selected_source();
         if keys
             .iter()
             .any(|id| !self.store.profiles.iter().any(|p| &p.summary.id == *id))
@@ -376,14 +398,7 @@ impl Engine {
             }
         }
         self.prune_automatic_entries();
-        if !self
-            .store
-            .profiles
-            .iter()
-            .any(|p| Some(&p.summary.id) == self.store.selected.as_ref())
-        {
-            self.store.selected = profiles::first_choice(&self.store.profiles);
-        }
+        self.keep_selection(source.as_deref());
         if let Err(e) = self.persist() {
             self.store = previous;
             return Err(e);
@@ -409,7 +424,7 @@ impl Engine {
             let mut p = full_profile(title, &config)?;
             p.summary.id = format!(
                 "full-{}",
-                crate::upstream::hash(&serde_json::to_vec(&config).map_err(|_| "配置无法序列化")?)
+                crate::digest::hash(&serde_json::to_vec(&config).map_err(|_| "配置无法序列化")?)
             );
             if self
                 .store
@@ -504,7 +519,7 @@ impl Engine {
             p.summary.id = format!(
                 "{}-full-{}",
                 id,
-                crate::upstream::hash(&serde_json::to_vec(&config).map_err(|_| "配置无法序列化")?)
+                crate::digest::hash(&serde_json::to_vec(&config).map_err(|_| "配置无法序列化")?)
             );
             p.subscription_id = Some(id.into());
             p.full_config = Some(config.clone());
@@ -559,20 +574,20 @@ impl Engine {
                 .find(|p| p.summary.id == profile.summary.id)
             {
                 profile.summary.group = existing.summary.group.clone();
+                if profile.summary.automatic {
+                    profile.summary.name = existing.summary.name.clone();
+                }
             }
         }
-        self.store
-            .profiles
-            .retain(|p| p.subscription_id.as_deref() != Some(id));
+        let source = self.selected_source();
+        // Lines kept from an earlier removal of this source carry the same ids. Take them back
+        // instead of storing them twice.
+        self.store.profiles.retain(|p| {
+            p.subscription_id.as_deref() != Some(id)
+                && !incoming.iter().any(|line| line.summary.id == p.summary.id)
+        });
         self.store.profiles.extend(incoming);
-        if !self
-            .store
-            .profiles
-            .iter()
-            .any(|p| Some(&p.summary.id) == self.store.selected.as_ref())
-        {
-            self.store.selected = profiles::first_choice(&self.store.profiles);
-        }
+        self.keep_selection(source.as_deref());
         if let Err(e) = self.persist() {
             self.store = previous;
             return Err(e);
@@ -583,17 +598,11 @@ impl Engine {
     pub fn remove_subscription_nodes(&mut self, id: &str) -> Result<(), String> {
         self.ensure_stopped()?;
         let previous = self.store.clone();
+        let source = self.selected_source();
         self.store
             .profiles
             .retain(|p| p.subscription_id.as_deref() != Some(id));
-        if !self
-            .store
-            .profiles
-            .iter()
-            .any(|p| Some(&p.summary.id) == self.store.selected.as_ref())
-        {
-            self.store.selected = profiles::first_choice(&self.store.profiles);
-        }
+        self.keep_selection(source.as_deref());
         if let Err(e) = self.persist() {
             self.store = previous;
             return Err(e);
@@ -603,23 +612,18 @@ impl Engine {
     pub fn detach_subscription(&mut self, id: &str) -> Result<(), String> {
         self.ensure_stopped()?;
         let previous = self.store.clone();
+        let source = self.selected_source();
         // The automatic entry reads its lines through the subscription and cannot outlive it.
         self.store
             .profiles
             .retain(|p| !(p.summary.automatic && p.subscription_id.as_deref() == Some(id)));
+        self.keep_selection(source.as_deref());
         for p in &mut self.store.profiles {
             if p.subscription_id.as_deref() == Some(id) {
                 p.subscription_id = None;
             }
         }
-        if !self
-            .store
-            .profiles
-            .iter()
-            .any(|p| Some(&p.summary.id) == self.store.selected.as_ref())
-        {
-            self.store.selected = profiles::first_choice(&self.store.profiles);
-        }
+        self.keep_selection(source.as_deref());
         if let Err(e) = self.persist() {
             self.store = previous;
             return Err(e);
@@ -662,7 +666,7 @@ impl Engine {
         let mut config = if let Some(full) = &p.full_config {
             crate::full_config::runtime(full, false, &settings)?
         } else if p.summary.automatic {
-            auto::graph(&auto::members(&self.store, p), false, &settings)?.0
+            auto::graph(&self.pool_lines(p)?, false, &settings)?.0
         } else {
             let mut value = build_config(p.outbound.clone(), false);
             crate::network::apply(&mut value, &settings);
@@ -769,6 +773,27 @@ impl Engine {
         crate::network::apply(&mut config, network);
         self.validate_value(&config)
     }
+    /// The lines of an automatic entry that the core agrees to load. It refuses a whole graph for
+    /// one outdated line, such as a retired cipher, so such lines are found and left out here.
+    fn pool_lines(&self, entry: &Profile) -> Result<Vec<&Profile>, String> {
+        let lines = auto::members(&self.store, entry);
+        // Android has already checked every line while importing it.
+        if cfg!(target_os = "android") {
+            return Ok(lines);
+        }
+        let accepted = auto::accepted(&lines, &|lines| {
+            let outbounds: Vec<&Value> = lines.iter().map(|line| &line.outbound).collect();
+            // Only a refusal speaks against a line. A check that cannot run is reported by the
+            // connection itself.
+            !self
+                .validate_value(&auto::outbounds_only(&outbounds))
+                .is_err_and(|error| error == REFUSED)
+        });
+        if accepted.is_empty() {
+            return Err(auto::NO_LINES.into());
+        }
+        Ok(accepted)
+    }
     fn validate_value(&self, config: &Value) -> Result<(), String> {
         #[cfg(target_os = "android")]
         {
@@ -814,9 +839,7 @@ impl Engine {
             .map_err(|_| "无法执行官方 Xray 配置校验")?;
         let _ = fs::remove_file(path);
         if !result.success() {
-            return Err(
-                "官方 Xray 配置校验未通过，请检查节点、DNS 与路由规则；当前配置未改变".into(),
-            );
+            return Err(REFUSED.into());
         }
         Ok(())
     }
@@ -852,11 +875,8 @@ impl Engine {
                     &settings,
                 )?)?;
             } else if p.summary.automatic {
-                let (config, _) = auto::graph(
-                    &auto::members(&self.store, p),
-                    self.store.mode == "tun",
-                    &settings,
-                )?;
+                let (config, _) =
+                    auto::graph(&self.pool_lines(p)?, self.store.mode == "tun", &settings)?;
                 self.validate_value(&config)?;
             } else {
                 self.validate_generated(&p.outbound, &settings)?;
@@ -1103,8 +1123,7 @@ impl Engine {
         let mut config = if let Some(source) = &profile.full_config {
             crate::full_config::runtime(source, tun, &self.network)?
         } else if automatic {
-            let (config, lines) =
-                auto::graph(&auto::members(&self.store, profile), tun, &self.network)?;
+            let (config, lines) = auto::graph(&self.pool_lines(profile)?, tun, &self.network)?;
             auto_lines = lines;
             config
         } else {
@@ -1113,7 +1132,7 @@ impl Engine {
             crate::network::apply(&mut config, &self.network);
             config
         };
-        let graph_hash = crate::upstream::hash(
+        let graph_hash = crate::digest::hash(
             &serde_json::to_vec(&config["outbounds"]).map_err(|_| "配置无法序列化")?,
         );
         let ready_before = fs::read(runtime.join("ready.json"))
@@ -1163,6 +1182,22 @@ impl Engine {
         }
         if automatic {
             if let Some(outbounds) = config["outbounds"].as_array_mut() {
+                // The network guard cannot protect a line that leads back to this computer, and
+                // placeholder entries often do. Such a line must not stop the others.
+                #[cfg(target_os = "macos")]
+                if self.network.kill_switch {
+                    for out in outbounds.iter_mut() {
+                        if out["tag"].as_str().is_some_and(auto::is_line)
+                            && crate::network_guard::rules(
+                                &json!({"outbounds":[out.clone()]}),
+                                self.network.bypass_lan,
+                            )
+                            .is_err()
+                        {
+                            *out = Value::Null;
+                        }
+                    }
+                }
                 outbounds.retain(|out| !out.is_null());
             }
             auto::reconcile(&mut config)?;
@@ -1521,8 +1556,7 @@ impl Engine {
         let mut config = if let Some(source) = &profile.full_config {
             crate::full_config::runtime(source, false, &self.network)?
         } else if profile.summary.automatic {
-            let (config, lines) =
-                auto::graph(&auto::members(&self.store, profile), false, &self.network)?;
+            let (config, lines) = auto::graph(&self.pool_lines(profile)?, false, &self.network)?;
             auto_lines = lines;
             config
         } else {
@@ -1530,7 +1564,12 @@ impl Engine {
             crate::network::apply(&mut config, &self.network);
             config
         };
-        let name = profile.summary.name.clone();
+        // The system shows this name; the stored one of an unrenamed entry is always Chinese.
+        let name = if profile.summary.automatic && profile.summary.name == auto::NAME {
+            crate::preferences::tr(auto::NAME)
+        } else {
+            profile.summary.name.clone()
+        };
         self.auto_lines = auto_lines;
         #[cfg(target_os = "android")]
         {
@@ -1587,6 +1626,18 @@ impl Engine {
         }
         self.state = status["state"].as_str().unwrap_or("disconnected").into();
         self.error = status["error"].as_str().map(str::to_owned);
+        // The VPN outlives this process. Name its lines again after a restart of the interface.
+        if self.state == "connected" && self.auto_lines.is_empty() {
+            self.auto_lines = self
+                .store
+                .profiles
+                .iter()
+                .find(|p| {
+                    p.summary.automatic && Some(&p.summary.id) == self.store.selected.as_ref()
+                })
+                .map(|p| auto::names(&auto::members(&self.store, p)))
+                .unwrap_or_default();
+        }
     }
     #[cfg(any(target_os = "android", target_os = "ios"))]
     pub fn mobile_version(&mut self, version: &str) {
@@ -2990,6 +3041,14 @@ fn resolve_endpoint_outbounds(
         }
     }
     Ok(())
+}
+/// Whether a generated configuration is an automatic selection over several lines.
+pub(crate) fn is_pool(config: &Value) -> bool {
+    config["outbounds"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|out| out["tag"].as_str().is_some_and(auto::is_line))
 }
 fn credential_values(value: &Value) -> Vec<String> {
     fn visit(value: &Value, result: &mut Vec<String>) {

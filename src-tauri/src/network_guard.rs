@@ -346,7 +346,7 @@ fn canonical(text: &str) -> String {
         .join("\n")
 }
 fn digest(text: &str) -> String {
-    crate::upstream::hash(canonical(text).as_bytes())
+    crate::digest::hash(canonical(text).as_bytes())
 }
 fn verify_main(text: &str) -> Result<()> {
     let mut hook = false;
