@@ -237,16 +237,17 @@ impl Controller {
                 if !watch.due(&s, Instant::now()) {
                     continue;
                 }
-                match this.check_line(&s) {
+                let restart = watch.may_restart(Instant::now());
+                match this.check_line(&s, restart) {
                     Some(true) => watch.answered(Instant::now()),
-                    Some(false) => watch.unanswered(Instant::now()),
+                    Some(false) => watch.unanswered(Instant::now(), restart),
                     None => (),
                 }
             }
         });
     }
     /// None when the connection changed meanwhile and the answer says nothing about it.
-    fn check_line(self: &Arc<Self>, s: &Snapshot) -> Option<bool> {
+    fn check_line(self: &Arc<Self>, s: &Snapshot, restart: bool) -> Option<bool> {
         let id = s.operation.request_id;
         let core = self.fresh().ok()?.1;
         let cancelled = || !self.current(id);
@@ -288,7 +289,8 @@ impl Controller {
             .profiles
             .iter()
             .any(|p| p.automatic && Some(&p.id) == s.selected_id.as_ref());
-        if (automatic || s.network.auto_reconnect)
+        if restart
+            && (automatic || s.network.auto_reconnect)
             && self.current(id)
             && matches!(self.driver.renew(), Ok(false))
             && s.mode == "socks"
@@ -928,10 +930,13 @@ mod tests {
             let c = Controller::with_driver(fake.clone());
             c.submit(Desired::Connect(None)).unwrap();
             until(|| c.snapshot().operation.verified);
-            assert_eq!(c.check_line(&c.snapshot()), Some(true));
+            assert_eq!(c.check_line(&c.snapshot(), true), Some(true));
             assert!(c.snapshot().operation.verified);
             fake.silent.store(true, Ordering::Release);
-            assert_eq!(c.check_line(&c.snapshot()), Some(false));
+            // Between two restarts the line is only asked.
+            assert_eq!(c.check_line(&c.snapshot(), false), Some(false));
+            assert!(fake.trace.lock().unwrap().is_empty());
+            assert_eq!(c.check_line(&c.snapshot(), true), Some(false));
             let s = c.snapshot();
             assert!(!s.operation.verified);
             assert_eq!(s.error.as_deref(), Some(SILENT));
@@ -941,7 +946,7 @@ mod tests {
             if reconnect || automatic {
                 fake.core.store(2, Ordering::Release);
             } else {
-                assert_eq!(c.check_line(&c.snapshot()), Some(true));
+                assert_eq!(c.check_line(&c.snapshot(), false), Some(true));
             }
             c.verify_recovered(&c.snapshot());
             until(|| c.snapshot().operation.verified);
@@ -963,14 +968,14 @@ mod tests {
         until(|| c.snapshot().operation.verified);
         let before = c.snapshot();
         fake.silent.store(true, Ordering::Release);
-        assert_eq!(c.check_line(&before), Some(false));
+        assert_eq!(c.check_line(&before, true), Some(false));
         until(|| fake.trace.lock().unwrap().len() == 3);
         assert_eq!(
             *fake.trace.lock().unwrap(),
             vec!["stop", "select:a", "start:a"]
         );
         c.stop_and_wait(Duration::from_secs(2)).unwrap();
-        assert_eq!(c.check_line(&before), None);
+        assert_eq!(c.check_line(&before, true), None);
         assert_eq!(c.snapshot().state, "disconnected");
     }
 

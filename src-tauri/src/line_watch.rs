@@ -21,6 +21,7 @@ pub(crate) struct Watch {
     base: Option<Base>,
     waiting: Option<Instant>,
     hold: Option<Instant>,
+    restart: Option<Instant>,
     failures: u32,
 }
 #[derive(Clone, Copy)]
@@ -82,20 +83,29 @@ impl Watch {
         let busy = since >= ROUTINE && total.saturating_sub(base.total) >= IDLE;
         failed || silent || busy
     }
+    /// Whether a new core may be tried for a line that does not answer.
+    pub(crate) fn may_restart(&self, now: Instant) -> bool {
+        self.restart.is_none_or(|from| now >= from)
+    }
     pub(crate) fn answered(&mut self, now: Instant) {
         self.failures = 0;
-        self.settle(now, GAP);
+        self.restart = None;
+        self.settle(now);
     }
-    /// The first restart is immediate; the pause before asking again grows while nothing helps.
-    pub(crate) fn unanswered(&mut self, now: Instant) {
-        let pause = [30, 60, 120, 300][self.failures.min(3) as usize];
-        self.failures = self.failures.saturating_add(1);
-        self.settle(now, Duration::from_secs(pause));
+    /// The first restart is immediate and the pause before the next one grows while nothing helps.
+    /// Asking goes on in between, so that a line that came back is noticed within about a minute.
+    pub(crate) fn unanswered(&mut self, now: Instant, restarted: bool) {
+        if restarted {
+            let pause = [30, 60, 120, 300][self.failures.min(3) as usize];
+            self.failures = self.failures.saturating_add(1);
+            self.restart = Some(now + Duration::from_secs(pause));
+        }
+        self.settle(now);
     }
-    fn settle(&mut self, now: Instant, pause: Duration) {
+    fn settle(&mut self, now: Instant) {
         self.base = None;
         self.waiting = None;
-        self.hold = Some(now + pause);
+        self.hold = Some(now + GAP);
     }
 }
 
@@ -155,18 +165,44 @@ mod tests {
         let mut clock = start;
         let mut pauses = vec![];
         for _ in 0..5 {
-            watch.unanswered(clock);
-            pauses.push(watch.hold.unwrap().duration_since(clock).as_secs());
+            assert!(watch.may_restart(clock));
+            watch.unanswered(clock, true);
+            assert!(!watch.may_restart(clock));
+            pauses.push(watch.restart.unwrap().duration_since(clock).as_secs());
             clock += Duration::from_secs(400);
         }
         assert_eq!(pauses, [30, 60, 120, 300, 300]);
         watch.answered(clock);
-        assert_eq!(watch.failures, 0);
-        watch.unanswered(clock);
+        assert!(watch.failures == 0 && watch.may_restart(clock));
+        watch.unanswered(clock, true);
         let mut next = snapshot(0, 0);
         next.operation.request_id = 2;
         watch.due(&next, clock);
-        assert!(watch.hold.is_none() && watch.failures == 0);
+        assert!(watch.hold.is_none() && watch.failures == 0 && watch.may_restart(clock));
+    }
+    /// The line of 25 December 2026: silent for 36 minutes, whatever was restarted.
+    #[test]
+    fn a_dead_line_keeps_being_asked_between_restarts() {
+        let start = Instant::now();
+        let mut watch = Watch::default();
+        let (mut asked, mut restarted) = (vec![], vec![]);
+        for second in 0..36 * 60 {
+            let now = start + Duration::from_secs(second);
+            let mut s = snapshot(1000 + second * 500, 9000);
+            if !asked.is_empty() {
+                s.operation.phase = "failed".into();
+            }
+            if watch.due(&s, now) {
+                let restart = watch.may_restart(now);
+                asked.push(second);
+                restarted.extend(restart.then_some(second));
+                watch.unanswered(now, restart);
+            }
+        }
+        assert!(asked.windows(2).all(|pair| pair[1] - pair[0] <= 62));
+        let pauses: Vec<u64> = restarted.windows(2).map(|p| p[1] - p[0]).collect();
+        assert!(pauses.iter().zip([30, 60, 120, 300]).all(|(a, b)| *a >= b));
+        assert!(pauses[3..].iter().all(|pause| (300..=362).contains(pause)));
     }
     #[test]
     fn only_a_settled_connection_is_checked_and_a_new_core_starts_over() {

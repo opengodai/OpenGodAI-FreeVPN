@@ -227,6 +227,12 @@ impl NetworkChanges {
             && s.state == "connected"
     }
 }
+/// The network an IPv6 address belongs to. macOS replaces its temporary address about once a day
+/// inside the same network; that is no change of network and must not cut any connection.
+fn ipv6_network(ip: std::net::Ipv6Addr) -> Option<String> {
+    let [a, b, c, d, ..] = ip.segments();
+    (!ip.is_unicast_link_local()).then(|| format!("{a:x}:{b:x}:{c:x}:{d:x}::/64"))
+}
 fn physical_signature() -> Vec<String> {
     let mut result = vec![];
     let mut list = std::ptr::null_mut();
@@ -254,8 +260,8 @@ fn physical_signature() -> Vec<String> {
                         libc::AF_INET6 => {
                             let address = &*(i.ifa_addr as *const libc::sockaddr_in6);
                             let ip = std::net::Ipv6Addr::from(address.sin6_addr.s6_addr);
-                            if !ip.is_unicast_link_local() {
-                                result.push(format!("{name}:{ip}"));
+                            if let Some(network) = ipv6_network(ip) {
+                                result.push(format!("{name}:{network}"));
                             }
                         }
                         _ => (),
@@ -293,6 +299,14 @@ mod tests {
         assert!(network.observe(b.clone(), &s, later + Duration::from_secs(4)));
         s.operation.request_id += 1; // User intent invalidates the deferred reconnect.
         assert!(!network.observe(b, &s, later + Duration::from_secs(5)));
+    }
+    #[test]
+    fn a_new_temporary_address_is_no_change_of_network() {
+        let network = |ip: &str| ipv6_network(ip.parse().unwrap());
+        let home = network("2001:db8:1:20:147e:9944:7ccd:51f5");
+        assert_eq!(home, network("2001:db8:1:20:5d1c:ab:12:9"));
+        assert_ne!(home, network("2001:db8:1:21:147e:9944:7ccd:51f5"));
+        assert_eq!(network("fe80::1"), None);
     }
     #[test]
     fn sleep_during_a_switch_resumes_the_requested_node_only() {
