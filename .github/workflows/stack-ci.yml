@@ -48,6 +48,8 @@ jobs:
       - name: Prepare the pinned Mac core and UI for the nightly checkout
         if: inputs.name == 'rust-full'
         shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           (cd tools && go run ./cmd/upstream -os darwin -arch arm64 -version v26.12.22 -out ../artifacts/core)

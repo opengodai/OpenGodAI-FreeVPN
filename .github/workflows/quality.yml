@@ -33,6 +33,8 @@ jobs:
           cargo install wasm-bindgen-cli --version 0.2.130 --locked
       - name: Pinned official core
         working-directory: tools
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: go run ./cmd/upstream -os linux -arch amd64 -version v26.12.22 -out ../artifacts/core
       - name: Perl format check
         run: |

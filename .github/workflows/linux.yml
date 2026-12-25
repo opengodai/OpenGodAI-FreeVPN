@@ -36,6 +36,8 @@ jobs:
           cargo install tauri-cli --version 2.12.4 --locked
       - name: Fetch verified official Xray and rule assets
         working-directory: tools
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: go run ./cmd/upstream -os linux -arch '${{ matrix.arch }}' -version v26.12.22 -out ../artifacts/core
       - name: Validate and build shared UI
         run: |

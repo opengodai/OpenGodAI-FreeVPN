@@ -195,6 +195,14 @@ func run() error {
 	fmt.Printf("XTLS/Xray-core %s %s/%s verified and extracted\n", info.Tag, *platform, *arch)
 	return nil
 }
+
+// Without a sign-in GitHub's interface answers one address only 60 times an hour, and hosted
+// runners share their addresses. The token goes to the interface alone, never to a download.
+func authorize(req *http.Request, token string) {
+	if token != "" && req.URL.Scheme == "https" && req.URL.Host == "api.github.com" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+}
 func request(client *http.Client, url string) (*http.Response, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
@@ -203,6 +211,7 @@ func request(client *http.Client, url string) (*http.Response, error) {
 		return nil, err
 	}
 	req.Header.Set("User-Agent", "AI-Free-VPN-upstream-builder/0.1")
+	authorize(req, os.Getenv("GITHUB_TOKEN"))
 	response, err := client.Do(req)
 	if err != nil {
 		cancel()
@@ -211,6 +220,9 @@ func request(client *http.Client, url string) (*http.Response, error) {
 	if response.StatusCode != http.StatusOK {
 		response.Body.Close()
 		cancel()
+		if response.Header.Get("X-RateLimit-Remaining") == "0" {
+			return nil, fmt.Errorf("GitHub answers no more requests from this address for now (HTTP %d); GITHUB_TOKEN raises the limit", response.StatusCode)
+		}
 		return nil, fmt.Errorf("official download returned HTTP %d", response.StatusCode)
 	}
 	response.Body = &cancelReader{ReadCloser: response.Body, cancel: cancel}
